@@ -110,10 +110,11 @@ class LaPantallaLoUsaTests(unittest.TestCase):
         """Con un producto escaneado manda el producto: el adorno es relleno."""
         from pathlib import Path
 
-        codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
-        ).read_text(encoding="utf-8")
-        trozo = codigo[codigo.index("def _apply_lookup_view"):][:900]
+        ui = Path(__file__).resolve().parents[1] / "ui"
+        codigo = (ui / "quote_satellite_window.py").read_text(encoding="utf-8")
+        # La consulta por SKU salió de la ventana a su archivo el 2026-11-30.
+        consulta = (ui / "quote_satellite_consulta.py").read_text(encoding="utf-8")
+        trozo = consulta[consulta.index("def _apply_lookup_view"):][:900]
         self.assertIn("_catalog_row_icon(lookup_row)", trozo)
         self.assertIn("_icono_del_hueco()", trozo)
         # El relleno vive en su propia función (desde el 10/10 también la
