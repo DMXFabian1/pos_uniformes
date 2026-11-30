@@ -1,0 +1,110 @@
+# Arquitectura del POS
+
+> Revisado contra el código el 2026-11-30 (rama `chore/reorganizacion-repo`).
+> Este es el mapa corto del repo. El detalle de cada flujo vive en el vault de
+> Obsidian (`POS Uniformes/00 - Índice General.md`). Si algo de aquí contradice
+> al código, gana el código: corrige este archivo en el mismo PR.
+
+## Qué es
+
+Un punto de venta de escritorio para una tienda de uniformes escolares. Varias
+PCs comparten **un solo PostgreSQL**, el de la PC principal (la «caja»).
+Alrededor de esa base viven seis programas:
+
+| Programa | Arranca en | Corre en | Para qué |
+|---|---|---|---|
+| POS principal | `main.py` | PC principal | Caja, catálogo, inventario, cortes, historial, configuración |
+| Kiosko o satélite | `presupuestos_satelite_main.py` | PCs de mostrador | Presupuestos, venta rápida y consulta de catálogo. Sigue abriendo sin la PC principal, con un caché local |
+| API móvil | `api_server.py` → `api/main.py` | PC principal | FastAPI para el celular. También sirve la Libreta móvil (`pwa/`) en `/app` |
+| Bot de Telegram | `scripts/telegram_bot.py` | PC principal | Órdenes desde el celular del dueño (corte, estado, avisos). Lo levanta `telegram_bot_vigia.py` |
+| Afluencia | `afluencia/contador_afluencia.py` | PC con el DVR | Cuenta entradas por hora con las cámaras (tabla `afluencia_hora`) |
+| Tareas programadas | `scripts/*.bat` / `*.py` | PC principal | Corte automático, respaldos, resumen diario y actualizaciones |
+
+## Capas
+
+```
+ui/ (PyQt6)        api/routers/ (FastAPI)       scripts/ (tareas y bot)
+      \                    |                          /
+       \___________________|_________________________/
+                           |
+                      services/     ← reglas de negocio, probadas
+                           |
+             database/ (SQLAlchemy 2)  +  migrations/ (Alembic)
+                           |
+                PostgreSQL de la PC principal
+```
+
+La regla es que las flechas solo bajan: la interfaz y la API llaman a servicios,
+y los servicios hablan con la base. **Hoy hay excepciones** que conviene ir
+cerrando (fase 2 del plan de arquitectura):
+
+- Unos 10 servicios importan de `ui/` o de PyQt6 (los textos de tickets usan
+  `ui/helpers/ticket_print_layout_helper.py`; bodega y el snapshot del catálogo
+  usan helpers de `ui/helpers/`).
+- La API y `services/corte_remoto_service.py` importan funciones del corte desde
+  `ui/dialogs/corte_caja_dialog.py`.
+- Muchos archivos de `ui/` abren sesiones de base por su cuenta.
+
+Código nuevo: no agregar más excepciones de este tipo.
+
+## Carpetas de `pos_uniformes/`
+
+| Carpeta | Qué hay |
+|---|---|
+| `database/` | `connection.py` (engine y sesiones), `models.py` (todos los modelos), `preflight.py` (revisa la conexión y que el esquema esté en la última migración antes de abrir) |
+| `migrations/versions/` | Migraciones Alembic. `migrations/env.py` toma la URL de `utils/config.py`, no de `alembic.ini` |
+| `services/` | La lógica: unos 240 módulos agrupados por prefijo (`sale_*`, `quote_*`, `layaway_*`, `inventario_*`, `conteo_*`, `catalog_*`, `libreta_*`, `telegram_*`, `corte_*`, `bodega_*`…) y los subpaquetes `beneficios/`, `clientes/` y `fidelizacion/` |
+| `ui/` | `main_window.py` (coordinador del POS), `quote_satellite_window.py` (el kiosko completo), `views/` (pestañas), `dialogs/`, `helpers/` y `styles/` |
+| `api/` | `main.py`, `routers/` (auth, catalog, clients, movil, quotes, sales, search, bodega y conteos móviles…), `schemas/`, `services/` y `dependencies.py` |
+| `pwa/` | La Libreta móvil: HTML y JS estáticos que sirve la API |
+| `utils/` | Configuración (`config.py`), etiquetas, QR, escritura atómica de archivos y el excepthook de la GUI |
+| `scripts/` | Respaldos, actualizaciones, corte automático, bot, generadores de tarifarios, builds de Windows y el smoke `check_startup_health.py` |
+| `tests/` | Unas 590 pruebas. Ver «Pruebas» abajo |
+| `docs/` | Esta carpeta. Lo viejo está en `docs/_historico/` |
+
+## Piezas que conviene conocer
+
+- **A qué base se conecta** (`utils/config.py`): manda `POS_UNIFORMES_DB_HOST`.
+  Si no está definida, `main.py` busca la PC principal en la LAN
+  (`server_db_host()`) y **se conecta a producción**.
+- **Arranque**: excepthook global a `data/pos_errors.log`, luego
+  `assert_database_ready()`, luego el login y `MainWindow`. El kiosko hace lo
+  mismo, pero si la base no contesta abre con el caché local
+  (`services/catalog_local_cache_service.py`).
+- **Impresión centralizada**: las estaciones encolan trabajos en la tabla
+  `trabajo`. Solo la PC con impresoras los imprime (`services/trabajo_dispatcher.py`
+  y `ui/helpers/trabajo_print_handlers.py`), con LISTEN/NOTIFY en el canal
+  `trabajo_nuevo`. Detalle en [arquitectura_impresion.md](arquitectura_impresion.md).
+- **Avisos en vivo**: anuncios entre PCs por el canal `anuncio`
+  (`ui/helpers/anuncio_listener.py`).
+- **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).
+  Si no contesta, la búsqueda sigue con la base o el caché.
+- **Precios**: la fuente de verdad es la base de la caja. Las reglas y guías por
+  familia están en `Gestor_de_Inventarios/` y tienen copia aquí
+  (`reglas_precios_v1.md`, `guia_rapida_*`).
+
+## Pruebas
+
+Se corren siempre desde `pos_uniformes/` (ahí vive `pytest.ini`).
+
+- `pytest tests --fast`: lo puro, sin PostgreSQL ni Qt. Son unas 1600 pruebas en
+  segundos. Es lo que corre el CI en cada push y PR al tronco
+  (`.github/workflows/pruebas-rapidas.yml`).
+- `pytest tests -n 6 --dist load`: todo, unas 7400 pruebas. Necesita la base
+  de prueba local `127.0.0.1/pos_uniformes_test` al día en migraciones.
+- `tests/conftest.py` marca cada archivo como `db` o `qt` leyendo su código,
+  sin importarlo. También hereda la marca de los módulos de prueba que importa
+  y de los servicios que cargan Qt. Además fija la zona horaria
+  (America/Mexico_City) y `QT_QPA_PLATFORM=offscreen`, y **aborta si la base no
+  es local y de prueba**.
+
+## Cómo hacer un cambio
+
+Ver [protocolo_cambios.md](protocolo_cambios.md). En corto:
+
+1. La regla de negocio va en `services/`, con su prueba en
+   `tests/test_<servicio>.py`.
+2. `ui/main_window.py` solo conecta; no se le agrega lógica.
+3. No mezclar un refactor con un cambio de comportamiento.
+4. Si cambia el esquema, va una migración Alembic. Nunca se corre contra la caja
+   sin confirmarlo antes con Daniel.

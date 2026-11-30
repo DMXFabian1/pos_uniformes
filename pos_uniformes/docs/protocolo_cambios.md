@@ -4,9 +4,8 @@
 
 1. Identificar el dominio afectado.
 2. Confirmar si ya existe un servicio puro para esa regla.
-3. Revisar `docs/mapa_modulos.md`.
-4. Revisar `docs/historial_refactors.md`.
-5. Revisar `docs/plan_estabilizacion.md` y `docs/hoja_ruta_mejoras.md` para no abrir una iniciativa fuera de fase o repetir un frente ya documentado.
+3. Revisar `docs/ARQUITECTURA.md`: qué capa toca el cambio y qué excepciones de dependencias hay hoy.
+4. Revisar la nota del tema en el vault de Obsidian (la documentación viva). Los planes y mapas de marzo a julio están en `docs/_historico/` solo como referencia.
 
 ## Orden obligatorio de trabajo
 
@@ -21,17 +20,21 @@
 
 ## Verificaciones minimas
 
-Despues de CADA cambio (rapido, ~4s, sin base ni Qt):
+Siempre desde `pos_uniformes/`, donde vive `pytest.ini`.
+
+Despues de CADA cambio (~1600 tests en ~11 s, sin base ni Qt). Es lo mismo que
+corre el CI en cada push y PR al tronco:
 
 ```
-python -m pytest pos_uniformes/tests --fast -q
+python -m pytest tests --fast -q
 ```
 
-Antes de subir a produccion (todo, incluye base y Qt) — 1,681 tests, ~74s:
+Antes de subir a produccion (todo, incluye base y Qt), unos 7400 tests en
+~2.5 min con 6 procesos:
 
 ```
-python -m pytest pos_uniformes/tests -q
-python pos_uniformes/scripts/check_startup_health.py
+python -m pytest tests -n 6 --dist load -q
+python scripts/check_startup_health.py   # ojo: usa la base que diga el .env
 ```
 
 Los grupos `db` y `qt` se marcan solos — no hay que decorar tests a mano. La
@@ -39,8 +42,8 @@ clasificacion vive en `tests/conftest.py` y se hace leyendo el fuente, sin
 importar el modulo. Para correr un grupo suelto:
 
 ```
-python -m pytest pos_uniformes/tests -m db -q
-python -m pytest pos_uniformes/tests -m "not qt" -q
+python -m pytest tests -m db -q
+python -m pytest tests -m "not qt" -q
 ```
 
 Nota: `--fast` omite los tests que necesitan PostgreSQL real o PyQt6. Son los
@@ -67,7 +70,7 @@ Y despues de cada migracion nueva, repetir el `alembic upgrade head` sobre
 Para diagnosticar contra una base real (en la tienda, con cuidado):
 
 ```
-python -m pytest pos_uniformes/tests --db-real -q
+python -m pytest tests --db-real -q
 ```
 
 ## Verificacion manual sugerida por dominio
