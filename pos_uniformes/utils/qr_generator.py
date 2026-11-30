@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 import qrcode
 from qrcode.constants import ERROR_CORRECT_H
 
