@@ -16,11 +16,11 @@ recolectan.
 
 from __future__ import annotations
 
-from functools import lru_cache
 import os
 from pathlib import Path
 import re
 import sys
+import time
 
 import pytest
 
@@ -56,6 +56,13 @@ if not _USA_BASE_REAL:
     # aparte con `alembic upgrade head`.
     os.environ["POS_UNIFORMES_AUTO_CREATE_SCHEMA"] = "0"
 
+# Las pruebas corren en la hora de la tienda, en cualquier máquina. Varias
+# reglas (el «Hoy» de la Libreta, los cortes) usan la zona local del sistema;
+# en un servidor en UTC daban otro día y fallaban sin que nada estuviera mal.
+os.environ["TZ"] = "America/Mexico_City"
+if hasattr(time, "tzset"):  # Windows no lo tiene: ahí manda la zona del equipo
+    time.tzset()
+
 # Lo que dice el .env de la máquina sobre SÍ MISMA no aplica a los tests: en la
 # Mac de desarrollo los satélites de prueba dejaban de latir (2026-10-11).
 os.environ["POS_UNIFORMES_SATELITE_DESARROLLO"] = "0"
@@ -77,25 +84,117 @@ _DB_PATTERN = re.compile(
 )
 
 
-@lru_cache(maxsize=None)
+# Un test tambien hereda lo que necesitan los modulos de prueba que importa
+# (`from pos_uniformes.tests.test_e4a_membresias import _Base`): asi se
+# escapaban a `--fast` pruebas que usan la base por medio de un ayudante.
+# Y un servicio que importa PyQt6 o `pos_uniformes.ui` al cargarse (import al
+# inicio del archivo, no dentro de una funcion) hace Qt al test que lo usa,
+# aunque el test nunca lo nombre.
+_QT_AL_CARGAR_PATTERN = re.compile(
+    r"^(?:from|import)\s+(?:PyQt6|pos_uniformes\.ui)\b", re.MULTILINE
+)
+_TESTS_DIR = Path(__file__).resolve().parent
+_PAQUETE_DIR = _TESTS_DIR.parent
+_IMPORT_TEST_PATTERN = re.compile(
+    r"^\s*(?:from\s+(?:pos_uniformes\.)?tests\.(\w+)\s+import\b"
+    r"|import\s+(?:pos_uniformes\.)?tests\.(\w+))",
+    re.MULTILINE,
+)
+_IMPORT_SERVICIO_PATTERN = re.compile(
+    r"^(?:from|import)\s+pos_uniformes\.services((?:\.\w+)+)", re.MULTILINE
+)
+_IMPORT_SERVICIO_RELATIVO_PATTERN = re.compile(
+    r"^from\s+pos_uniformes\.services\s+import\s+\(?([\w\s,]+?)\)?\s*$",
+    re.MULTILINE,
+)
+
+
+def _leer(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _modulo_de_servicio(partes: list[str]) -> Path | None:
+    base = _PAQUETE_DIR / "services"
+    for i in range(len(partes), 0, -1):
+        candidato = base.joinpath(*partes[:i])
+        if candidato.with_suffix(".py").is_file():
+            return candidato.with_suffix(".py")
+        if (candidato / "__init__.py").is_file():
+            return candidato / "__init__.py"
+    return None
+
+
+def _servicios_importados(source: str) -> set[Path]:
+    rutas: set[Path] = set()
+    for match in _IMPORT_SERVICIO_PATTERN.finditer(source):
+        ruta = _modulo_de_servicio(match.group(1).strip(".").split("."))
+        if ruta is not None:
+            rutas.add(ruta)
+    for match in _IMPORT_SERVICIO_RELATIVO_PATTERN.finditer(source):
+        for nombre in match.group(1).replace("\n", ",").split(","):
+            nombre = nombre.strip().split(" as ")[0].strip()
+            if nombre:
+                ruta = _modulo_de_servicio([nombre])
+                if ruta is not None:
+                    rutas.add(ruta)
+    return rutas
+
+
+_QT_DE_SERVICIO: dict[str, bool] = {}
+
+
+def _servicio_usa_qt(path_str: str) -> bool:
+    """¿Este modulo de `services/` carga Qt, directo o por otro servicio?"""
+    if path_str in _QT_DE_SERVICIO:
+        return _QT_DE_SERVICIO[path_str]
+    _QT_DE_SERVICIO[path_str] = False  # corta los ciclos de imports
+    source = _leer(Path(path_str))
+    usa_qt = source is not None and (
+        bool(_QT_AL_CARGAR_PATTERN.search(source))
+        or any(_servicio_usa_qt(str(ruta)) for ruta in _servicios_importados(source))
+    )
+    _QT_DE_SERVICIO[path_str] = usa_qt
+    return usa_qt
+
+
+_MARKERS_DE_ARCHIVO: dict[str, frozenset[str]] = {}
+
+
 def _classify(path_str: str) -> frozenset[str]:
     """Devuelve los markers que le tocan a un archivo de test.
 
     Lee el fuente en vez de importarlo: la clasificacion no debe pagar el costo
     que justamente queremos evitar.
     """
-    try:
-        source = Path(path_str).read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    if path_str in _MARKERS_DE_ARCHIVO:
+        return _MARKERS_DE_ARCHIVO[path_str]
+    _MARKERS_DE_ARCHIVO[path_str] = frozenset()  # corta los ciclos de imports
+    source = _leer(Path(path_str))
+    if source is None:
         # Si no se puede leer, no clasificamos: que corra como test normal.
         return frozenset()
-
     markers = set()
     if _QT_PATTERN.search(source):
         markers.add("qt")
     if _DB_PATTERN.search(source):
         markers.add("db")
-    return frozenset(markers)
+    if "qt" not in markers and any(
+        _servicio_usa_qt(str(ruta)) for ruta in _servicios_importados(source)
+    ):
+        markers.add("qt")
+    for match in _IMPORT_TEST_PATTERN.finditer(source):
+        nombre = match.group(1) or match.group(2)
+        if nombre == "conftest":  # este archivo: no es un ayudante de prueba
+            continue
+        importado = _TESTS_DIR / f"{nombre}.py"
+        if importado.is_file():
+            markers |= _classify(str(importado))
+    resultado = frozenset(markers)
+    _MARKERS_DE_ARCHIVO[path_str] = resultado
+    return resultado
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

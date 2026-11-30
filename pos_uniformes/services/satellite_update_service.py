@@ -2,7 +2,7 @@
 
 Un exe no puede sobreescribirse mientras corre, así que "aplicar" =
 cerrar la app y relanzarla a través del lanzador (lanzador_satelite.bat),
-que copia la versión nueva desde \\<servidor>\pos_updates y la abre.
+que copia la versión nueva desde \\\\<servidor>\\pos_updates y la abre.
 """
 
 from __future__ import annotations
