@@ -183,6 +183,15 @@ class RevisarTests(_Escenario):
         self.assertEqual(linea.pidieron, 2)
         self.assertEqual(linea.estado, rv.URGENTE)
 
+    def test_lo_que_se_vendio_enseguida_no_cuenta_dos_veces(self) -> None:
+        """El kiosko decía 0, la empleada la vendió: es venta, no «no había»."""
+        v0 = self.v[0]
+        self.s.add(DemandaNoAtendida(tipo="talla_agotada", sku=v0.sku, piezas=1, created_at=_dt(HOY - timedelta(days=3), 11)))
+        self._venta(HOY - timedelta(days=3), v0.sku, 1)  # a las 12
+        j = self._jornada_con({v0: 0})
+        linea = rv.revisar(self.s, j, hoy=HOY).lineas[0]
+        self.assertEqual((linea.vendidas, linea.pidieron), (1, 0))
+
     def test_lo_de_las_cajas_entra_al_total_y_dice_de_donde(self) -> None:
         v0, v1 = self.v[0], self.v[1]
         self._caja("A-12", v0, 8)

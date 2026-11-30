@@ -146,6 +146,31 @@ class FaltasTest(_Base):
         self.s.flush()
         self.assertIn("Suéter JS · 8", inv.faltas(self.s, hoy=hoy))
 
+    def test_lo_que_se_vendio_enseguida_si_habia(self):
+        """El sistema decía 0 y la empleada la vendió en el mismo minuto: no
+        es «no había» (Pants 3pz UVEG, 2026-11-30)."""
+        from pos_uniformes.database.models import LibretaVenta
+        from pos_uniformes.services.demanda_service import TALLA_AGOTADA
+
+        from datetime import time
+
+        # Mediodía UTC fijo: con now() cerca de la medianoche, toque y venta
+        # caían en días distintos y la prueba fallaba sola.
+        tocada = datetime.combine(date.today() - timedelta(days=1), time(12, 0), tzinfo=timezone.utc)
+        for sku, producto in (("UVEG-MD", "Pants 3pz UVEG"), ("JS-10", "Playera JS")):
+            self.s.add(DemandaNoAtendida(
+                tipo=TALLA_AGOTADA, sku=sku, producto=producto, talla="10", piezas=1, created_at=tocada,
+            ))
+        self.s.add(LibretaVenta(
+            employee_code="VEND-1", tipo="venta", piezas=1,
+            detalle=[{"sku": "UVEG-MD", "cantidad": 1, "precio": "650", "subtotal": "650"}],
+            created_at=tocada + timedelta(seconds=40),
+        ))
+        self.s.flush()
+        r = inv.faltas(self.s)
+        self.assertNotIn("Pants 3pz UVEG", r)
+        self.assertIn("Playera JS · 10", r)
+
     def test_lo_viejo_no_entra(self):
         self._falta("Playera JS", "10", hace_dias=30)
         self.assertIn("Nadie pidió", inv.faltas(self.s, dias=7))

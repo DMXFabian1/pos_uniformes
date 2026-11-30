@@ -187,8 +187,110 @@ def drenar(session) -> int:
         return len(limpias)
 
 
+# ─── «Sí había»: talla agotada que terminó en venta ──────────────────────
+# El kiosko anota `talla_agotada` cuando el SISTEMA dice 0, no cuando la
+# tienda no tiene. Con el stock sin contar, muchas veces la empleada tocó la
+# talla, vio el 0, fue al anaquel y la vendió en el mismo minuto: 51 de los 53
+# «no había» del Pants 3pz UVEG en noviembre de 2026 eran eso. Si ese mismo
+# SKU se vendió ese mismo día después del toque, sí había: no es demanda
+# perdida.
+#
+# Margen por los relojes: el toque lo fecha la PC del mostrador y la venta la
+# fecha la caja (Postgres). Si van desfasados un minuto, la venta podría
+# parecer «antes» del toque.
+TOLERANCIA_RELOJ = timedelta(minutes=2)
+_TIPOS_LIBRETA_CON_PIEZAS = ("venta", "apartado")
+
+
+def _hora_local(momento) -> datetime | None:
+    """Fecha de la tienda sin zona, para comparar la base con el kiosko."""
+    if not isinstance(momento, datetime):
+        return None
+    return momento.astimezone().replace(tzinfo=None) if momento.tzinfo else momento
+
+
+def ventas_de_libreta(rows) -> list[tuple[str, datetime]]:
+    """(sku, hora local) de cada línea vendida o apartada en la Libreta (puro).
+
+    Los abonos no traen prendas. Una línea sin SKU o con cantidad 0 no cuenta.
+    """
+    ventas: list[tuple[str, datetime]] = []
+    for row in rows or []:
+        if str(getattr(row, "tipo", "") or "") not in _TIPOS_LIBRETA_CON_PIEZAS:
+            continue
+        momento = _hora_local(getattr(row, "created_at", None))
+        if momento is None:
+            continue
+        for linea in getattr(row, "detalle", None) or []:
+            if not isinstance(linea, dict):
+                continue
+            sku = str(linea.get("sku") or "").strip()
+            try:
+                cantidad = int(linea.get("cantidad") or 0)
+            except (TypeError, ValueError):
+                cantidad = 0
+            if sku and cantidad > 0:
+                ventas.append((sku, momento))
+    return ventas
+
+
+def sin_las_vendidas(filas, ventas) -> list:
+    """Quita los `talla_agotada` que terminaron en venta (puro).
+
+    Un toque se descarta si ese SKU se vendió el mismo día, después del toque
+    (con `TOLERANCIA_RELOJ` de margen). Una venta en la mañana no prueba que
+    hubiera en la tarde, así que solo cuentan las de después. Lo demás
+    (búsquedas, carritos, tallas sin SKU) pasa intacto.
+    """
+    por_sku: dict[str, list[datetime]] = defaultdict(list)
+    for sku, momento in ventas or []:
+        local = _hora_local(momento)
+        if sku and local is not None:
+            por_sku[str(sku).strip()].append(local)
+
+    quedan = []
+    for f in filas or []:
+        sku = str(getattr(f, "sku", "") or "").strip()
+        tocada = _hora_local(getattr(f, "created_at", None))
+        if getattr(f, "tipo", "") == TALLA_AGOTADA and sku and tocada is not None:
+            if any(
+                v.date() == tocada.date() and v >= tocada - TOLERANCIA_RELOJ
+                for v in por_sku.get(sku, ())
+            ):
+                continue
+        quedan.append(f)
+    return quedan
+
+
+def cargar_ventas(session, desde, hasta) -> list[tuple[str, datetime]]:
+    """Ventas de la Libreta entre `desde` y el fin del día de `hasta`."""
+    from sqlalchemy import select
+
+    from pos_uniformes.database.models import LibretaVenta
+
+    # Un toque a las 19:58 se pudo cobrar a las 20:05: se lee un día de más,
+    # y la regla de «mismo día» recorta lo que sobre.
+    stmt = select(LibretaVenta.tipo, LibretaVenta.created_at, LibretaVenta.detalle).where(
+        LibretaVenta.created_at >= desde,
+        LibretaVenta.created_at <= hasta + timedelta(days=1),
+        LibretaVenta.tipo.in_(_TIPOS_LIBRETA_CON_PIEZAS),
+    )
+    return ventas_de_libreta(session.execute(stmt).all())
+
+
+def _hay_tocadas_con_sku(filas) -> bool:
+    return any(
+        getattr(f, "tipo", "") == TALLA_AGOTADA and str(getattr(f, "sku", "") or "").strip()
+        for f in filas
+    )
+
+
 # ─── Lectura ─────────────────────────────────────────────────────────────
-def listar(session, desde, hasta, *, tipo: str | None = None) -> list:
+def listar(session, desde, hasta, *, tipo: str | None = None, quitar_vendidas: bool = True) -> list:
+    """Señales del periodo, sin las tallas «agotadas» que sí se vendieron.
+
+    `quitar_vendidas=False` da la tabla cruda (para auditar la captura).
+    """
     from sqlalchemy import select
 
     from pos_uniformes.database.models import DemandaNoAtendida
@@ -198,7 +300,10 @@ def listar(session, desde, hasta, *, tipo: str | None = None) -> list:
     )
     if tipo:
         stmt = stmt.where(DemandaNoAtendida.tipo == tipo)
-    return list(session.scalars(stmt.order_by(DemandaNoAtendida.created_at)).all())
+    filas = list(session.scalars(stmt.order_by(DemandaNoAtendida.created_at)).all())
+    if not quitar_vendidas or not _hay_tocadas_con_sku(filas):
+        return filas
+    return sin_las_vendidas(filas, cargar_ventas(session, desde, hasta))
 
 
 @dataclass(frozen=True)
@@ -289,28 +394,32 @@ def pedidas_por_sku(filas) -> dict[str, int]:
 
 
 def cargar_pedidas_por_sku(session, *, ahora: datetime | None = None, dias: int = DIAS_DE_DEMANDA) -> dict[str, int]:
-    """Lo mismo, contado en la base con una sola consulta agrupada.
+    """Lo mismo leyendo de la base, sin las que se vendieron después.
 
-    Si la tabla aún no existe en esa base (migración `z9b0c1d2e3f4` sin
-    correr), devuelve {} y deja la sesión usable: Inventario sigue sin el dato.
+    Dos consultas ligeras (los toques con SKU y las ventas de la Libreta del
+    mismo periodo); el cruce es `sin_las_vendidas`. Si la tabla aún no existe
+    en esa base (migración `z9b0c1d2e3f4` sin correr), devuelve {} y deja la
+    sesión usable: Inventario sigue sin el dato.
     """
-    from sqlalchemy import func, select
+    from sqlalchemy import select
     from sqlalchemy.exc import ProgrammingError
 
     from pos_uniformes.database.models import DemandaNoAtendida
 
-    desde = (ahora or datetime.now()) - timedelta(days=dias)
-    consulta = (
-        select(DemandaNoAtendida.sku, func.count(DemandaNoAtendida.id))
-        .where(
-            DemandaNoAtendida.tipo == TALLA_AGOTADA,
-            DemandaNoAtendida.created_at >= desde,
-            DemandaNoAtendida.sku != "",
-        )
-        .group_by(DemandaNoAtendida.sku)
+    ahora = ahora or datetime.now()
+    desde = ahora - timedelta(days=dias)
+    consulta = select(
+        DemandaNoAtendida.tipo, DemandaNoAtendida.sku, DemandaNoAtendida.created_at
+    ).where(
+        DemandaNoAtendida.tipo == TALLA_AGOTADA,
+        DemandaNoAtendida.created_at >= desde,
+        DemandaNoAtendida.sku != "",
     )
     try:
-        return {str(sku): int(veces) for sku, veces in session.execute(consulta)}
+        tocadas = list(session.execute(consulta).all())
+        if not tocadas:
+            return {}
+        return pedidas_por_sku(sin_las_vendidas(tocadas, cargar_ventas(session, desde, ahora)))
     except ProgrammingError:
         session.rollback()
         return {}

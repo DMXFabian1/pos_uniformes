@@ -100,6 +100,85 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def _toque(sku, *, seg=0, producto="Pants 3pz UVEG", talla="MD", tipo=None):
+    return SimpleNamespace(
+        tipo=tipo or dm.TALLA_AGOTADA, sku=sku, texto="", producto=producto, talla=talla,
+        piezas=1, created_at=_AHORA + timedelta(seconds=seg),
+    )
+
+
+def _venta(sku, *, seg=0):
+    return (sku, _AHORA + timedelta(seconds=seg))
+
+
+class SinLasVendidasTests(unittest.TestCase):
+    """El sistema decía 0, la empleada la buscó en el anaquel y la vendió:
+    sí había (51 de 53 en el Pants 3pz UVEG, noviembre de 2026)."""
+
+    def test_si_se_vendio_enseguida_no_es_demanda_perdida(self) -> None:
+        self.assertEqual(dm.sin_las_vendidas([_toque("SKU1")], [_venta("SKU1", seg=40)]), [])
+
+    def test_una_venta_cubre_los_toques_previos_del_dia(self) -> None:
+        toques = [_toque("SKU1"), _toque("SKU1", seg=5), _toque("SKU1", seg=3600)]
+        self.assertEqual(dm.sin_las_vendidas(toques, [_venta("SKU1", seg=3700)]), [])
+
+    def test_venta_de_otro_sku_no_la_quita(self) -> None:
+        toque = _toque("SKU1")
+        self.assertEqual(dm.sin_las_vendidas([toque], [_venta("SKU2", seg=40)]), [toque])
+
+    def test_venta_de_la_manana_no_prueba_que_hubiera_en_la_tarde(self) -> None:
+        toque = _toque("SKU1", seg=6 * 3600)
+        self.assertEqual(dm.sin_las_vendidas([toque], [_venta("SKU1")]), [toque])
+
+    def test_venta_al_dia_siguiente_no_la_quita(self) -> None:
+        toque = _toque("SKU1")
+        self.assertEqual(dm.sin_las_vendidas([toque], [_venta("SKU1", seg=86400)]), [toque])
+
+    def test_un_minuto_de_desfase_entre_relojes_se_perdona(self) -> None:
+        self.assertEqual(dm.sin_las_vendidas([_toque("SKU1")], [_venta("SKU1", seg=-60)]), [])
+
+    def test_busquedas_carritos_y_toques_sin_sku_pasan_intactos(self) -> None:
+        filas = [
+            _toque("SKU1", tipo=dm.BUSQUEDA_VACIA),
+            _toque("SKU1", tipo=dm.CARRITO_VACIO),
+            _toque(""),
+        ]
+        self.assertEqual(dm.sin_las_vendidas(filas, [_venta("SKU1", seg=10)]), filas)
+
+    def test_compara_horas_de_la_base_con_zona_y_del_kiosko_sin_zona(self) -> None:
+        toque = _toque("SKU1")
+        venta_con_zona = (_AHORA + timedelta(seconds=30)).astimezone()
+        self.assertEqual(dm.sin_las_vendidas([toque], [("SKU1", venta_con_zona)]), [])
+
+    def test_el_resumen_solo_cuenta_lo_que_no_habia(self) -> None:
+        toques = [_toque("UVEG-MD", seg=i * 600) for i in range(53)]
+        ventas = [_venta("UVEG-MD", seg=i * 600 + 30) for i in range(51)]
+        r = dm.resumen(dm.sin_las_vendidas(toques, ventas))
+        self.assertEqual(r.tallas_agotadas, 2)
+
+
+class VentasDeLibretaTests(unittest.TestCase):
+    def _op(self, tipo, detalle):
+        return SimpleNamespace(tipo=tipo, created_at=_AHORA, detalle=detalle)
+
+    def test_saca_sku_y_hora_de_ventas_y_apartados(self) -> None:
+        rows = [
+            self._op("venta", [{"sku": "A", "cantidad": 1}, {"sku": "B", "cantidad": 2}]),
+            self._op("apartado", [{"sku": "C", "cantidad": 1}]),
+        ]
+        self.assertEqual(dm.ventas_de_libreta(rows), [("A", _AHORA), ("B", _AHORA), ("C", _AHORA)])
+
+    def test_abonos_lineas_vacias_y_basura_no_cuentan(self) -> None:
+        rows = [
+            self._op("abono", [{"sku": "A", "cantidad": 1}]),
+            self._op("venta", [{"sku": "", "cantidad": 1}, {"sku": "B", "cantidad": 0},
+                               {"sku": "C", "cantidad": "x"}, "basura"]),
+            self._op("venta", None),
+            SimpleNamespace(tipo="venta", created_at=None, detalle=[{"sku": "D", "cantidad": 1}]),
+        ]
+        self.assertEqual(dm.ventas_de_libreta(rows), [])
+
+
 class BotonTallaApagadoTests(unittest.TestCase):
     """Por defecto la empleada NO ve existencia: el stock no es confiable."""
 

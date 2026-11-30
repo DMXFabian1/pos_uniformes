@@ -35,14 +35,33 @@ class PedidasPorSkuTests(unittest.TestCase):
 
 
 class CargarPedidasTests(unittest.TestCase):
-    def test_una_sola_consulta_agrupada(self) -> None:
+    @staticmethod
+    def _resultado(filas):
+        r = Mock()
+        r.all.return_value = filas
+        return r
+
+    def test_cuenta_por_sku_sin_las_que_se_vendieron_despues(self) -> None:
+        toque = datetime(2026, 11, 12, 10, 0)
+        tocadas = [
+            SimpleNamespace(tipo=dm.TALLA_AGOTADA, sku="SKU1", created_at=toque),
+            SimpleNamespace(tipo=dm.TALLA_AGOTADA, sku="SKU1", created_at=toque),
+            SimpleNamespace(tipo=dm.TALLA_AGOTADA, sku="SKU9", created_at=toque),
+        ]
+        libreta = [SimpleNamespace(tipo="venta", created_at=datetime(2026, 11, 12, 10, 1),
+                                   detalle=[{"sku": "SKU9", "cantidad": 1}])]
         session = Mock()
-        session.execute.return_value = [("SKU1", 3), ("SKU9", 1)]
-        self.assertEqual(dm.cargar_pedidas_por_sku(session, ahora=datetime(2026, 11, 13)), {"SKU1": 3, "SKU9": 1})
+        session.execute.side_effect = [self._resultado(tocadas), self._resultado(libreta)]
+        self.assertEqual(dm.cargar_pedidas_por_sku(session, ahora=datetime(2026, 11, 13)), {"SKU1": 2})
+        sqls = [str(c[0][0]) for c in session.execute.call_args_list]
+        self.assertIn("demanda_no_atendida", sqls[0])
+        self.assertIn("libreta_venta", sqls[1])
+
+    def test_sin_toques_no_lee_la_libreta(self) -> None:
+        session = Mock()
+        session.execute.return_value = self._resultado([])
+        self.assertEqual(dm.cargar_pedidas_por_sku(session), {})
         self.assertEqual(session.execute.call_count, 1)
-        sql = str(session.execute.call_args[0][0])
-        self.assertIn("GROUP BY", sql)
-        self.assertIn("demanda_no_atendida", sql)
 
     def test_sin_la_tabla_no_truena(self) -> None:
         session = Mock()
