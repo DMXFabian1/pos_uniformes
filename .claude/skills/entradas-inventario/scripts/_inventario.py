@@ -8,9 +8,10 @@
 """
 from __future__ import annotations
 
+import re
 import sys
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,19 +29,50 @@ def sin_acentos(s: str | None) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).lower().strip()
 
 
+_HACE = re.compile(r"^hace\s+(\d+)\s*(?:min|mins|minuto|minutos)\.?$")
+HACE_MAX_MIN = 240   # «ya las conté» es de hace un rato; para algo más viejo, la hora fija
+
+
+def minutos_atras(valor: str | None) -> int | None:
+    """«hace 2 min» → 2. Cualquier otra cosa → None. «hace» mal escrito, con 0 o con más de
+    HACE_MAX_MIN minutos es ERROR."""
+    s = sin_acentos(valor)
+    if not s.startswith("hace"):
+        return None
+    m = _HACE.match(s)
+    if not m:
+        raise SystemExit(f"ERROR: conteo «contado»: {valor!r} no se entiende; usa «hace N min» (N entero ≥ 1) "
+                         "o la hora (AAAA-MM-DD HH:MM).")
+    n = int(m.group(1))
+    if n < 1:
+        raise SystemExit("ERROR: conteo «contado»: «hace 0 min» es «ahora»; pon «hace 1 min» o más, o la hora.")
+    if n > HACE_MAX_MIN:
+        raise SystemExit(f"ERROR: conteo «contado»: «hace {n} min» es mucho; «hace N min» llega a {HACE_MAX_MIN} "
+                         "(4 horas). Pregúntale a Daniel la hora y ponla (AAAA-MM-DD HH:MM).")
+    return n
+
+
 def parse_cuando(valor: str | None) -> datetime:
     """«2026-11-19 18:30»: la hora REAL en que se contó (hora de la tienda), nunca en el futuro.
+
+    También «hace N min» (N ≥ 1): la hora de la tienda menos N minutos, al minuto. Es para
+    cuando Daniel dice «ya las conté» sin decir la hora; la vista previa imprime la hora que
+    quedó, para decírsela y para ponerla en el plan antes de --aplicar.
 
     No se acepta «ahora»: el plan se aplica minutos u horas después de contar, y lo que se
     vendió en medio debe restarse; con «ahora» se perdería.
     """
     ahora = datetime.now(ZONA)
     if not valor or str(valor).strip().lower() == "ahora":
-        raise SystemExit("ERROR: conteo «contado»: pon la hora en que se contó (AAAA-MM-DD HH:MM), no «ahora».")
+        raise SystemExit("ERROR: conteo «contado»: pon la hora en que se contó (AAAA-MM-DD HH:MM) "
+                         "o «hace N min», no «ahora».")
+    n = minutos_atras(valor)
+    if n is not None:
+        return (ahora - timedelta(minutes=n)).replace(second=0, microsecond=0)
     try:
         momento = datetime.fromisoformat(str(valor).strip())
     except ValueError:
-        raise SystemExit(f"ERROR: conteo «contado»: hora inválida {valor!r} (formato AAAA-MM-DD HH:MM).")
+        raise SystemExit(f"ERROR: conteo «contado»: hora inválida {valor!r} (formato AAAA-MM-DD HH:MM o «hace N min»).")
     momento = momento if momento.tzinfo else momento.replace(tzinfo=ZONA)
     if momento > ahora:
         raise SystemExit(f"ERROR: la hora del conteo está en el futuro: {momento:%Y-%m-%d %H:%M}.")

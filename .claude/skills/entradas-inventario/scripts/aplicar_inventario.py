@@ -29,7 +29,7 @@ Plan (JSON):
      "items": [{"sku": "SKU005703", "cantidad": 30, "a_caja": 0}]}             # a_caja / "caja": "A-012" opcionales
   ],
   "conteo": {
-    "contado": "2026-11-19 18:30",            # hora REAL en que Daniel contó
+    "contado": "2026-11-19 18:30",            # hora REAL en que Daniel contó; o "hace 2 min" si no dijo la hora
     "incluye_entradas": true,                 # ¿contó DESPUÉS de acomodar lo que llegó en este plan?
     "items": [{"sku": "SKU005234", "hay": 7, "notas": "repisa de accesorios"}]   # hay = en TIENDA
   },
@@ -37,6 +37,13 @@ Plan (JSON):
   "nota": "texto libre, no se usa"
 }
 Cada renglón se identifica con "sku", "variante_id" o "buscar" (+ "talla", "escuela").
+"contado": "hace N min" (N ≥ 1) = la hora de la tienda menos N minutos. Solo para la vista previa:
+imprime la hora que quedó, y para --aplicar esa hora va en el plan (si no, ERROR: al aplicar
+minutos después, «hace 2 min» sería otra hora). «ahora» y una hora futura siguen siendo ERROR.
+Una talla en 0 que NUNCA tuvo movimientos (dada de alta con 0) no avisa «el conteo mueve +N»:
+sale como «primera existencia», que es lo normal para mercancía que nunca se capturó. Solo si el
+conteo es lo único que le da piezas: con una entrada de la misma talla en el plan se queda el
+aviso de siempre (el descuadre se mide contra lo que entró), y con «hay» 0 no sale nada.
 "costo": "actual" usa el costo guardado de esa talla. Un CONJUNTO (Pants 3pz, Chamarra con receta) no
 entra ni se cuenta: van sus piezas, y el conjunto se recalcula solo. Una clave que no se conoce es ERROR.
 
@@ -217,7 +224,8 @@ def preparar(c, plan: dict) -> dict:
         if incluye is not None and not isinstance(incluye, bool):
             falla("conteo: «incluye_entradas» va true o false.")
         conteo = {"contado": contado, "incluye_entradas": True if incluye is None else incluye, "items": [],
-                  "omitidos": []}
+                  "omitidos": [],
+                  "relativo": str(cp["contado"]).strip() if inv.minutos_atras(cp.get("contado")) is not None else None}
         vistos = set()
         for ii, it in enumerate(cp.get("items") or [], 1):
             d = f"conteo, renglón {ii}"
@@ -272,6 +280,19 @@ def movido_desde(c, variante_id: int, desde) -> int:
         where variante_id = :v and created_at > :t"""), {"v": variante_id, "t": desde}).scalar() or 0)
 
 
+def nunca_movida(c, variante_id: int) -> bool:
+    """¿La talla nunca tuvo entrada, venta, ajuste ni conteo? (dada de alta con 0 y nada más).
+
+    Sirve igual con una Connection que con una Session. Solo lee.
+    """
+    movs = c.execute(text("select 1 from movimiento_inventario where variante_id = :v limit 1"),
+                     {"v": variante_id}).first()
+    if movs:
+        return False
+    return c.execute(text("select 1 from conteo_inventario where variante_id = :v limit 1"),
+                     {"v": variante_id}).first() is None
+
+
 def conjuntos_desfasados(c) -> list[tuple[str, str, int, int]]:
     """(sku, nombre, dice, sus piezas dan) de cada talla de conjunto que no cuadra. Solo lee."""
     from sqlalchemy import select
@@ -295,6 +316,7 @@ def conjuntos_desfasados(c) -> list[tuple[str, str, int, int]]:
 
 def vista_previa(c, p: dict) -> list[str]:
     avisos: list[str] = []
+    informativas: list[str] = []     # sin ⚠: no son alertas, no cuentan como avisos
     por_var: dict[int, dict] = {}
 
     def reg(f):
@@ -335,11 +357,15 @@ def vista_previa(c, p: dict) -> list[str]:
     if cont and cont["items"]:
         print(f"\n▸ Conteo de las {cont['contado']:%H:%M} del {cont['contado']:%d-%b} "
               f"({'después' if cont['incluye_entradas'] else 'antes'} de acomodar lo que llegó)")
+        if cont.get("relativo"):
+            print(f"   «{cont['relativo']}» quedó en {cont['contado']:%Y-%m-%d %H:%M}: díselo a Daniel. Para --aplicar, "
+                  f"pon en el plan \"contado\": \"{cont['contado']:%Y-%m-%d %H:%M}\".")
         for it in cont["items"]:
             f = it["fila"]
             r = reg(f)
             r["conteo"] = it
             it["desde"] = movido_desde(c, f["id"], cont["contado"])
+            it["primera"] = int(f["stock_actual"]) == 0 and nunca_movida(c, f["id"])
     if cont and cont["omitidos"]:
         print(f"   ({len(cont['omitidos'])} renglones sin «hay»: se omiten)")
 
@@ -355,7 +381,14 @@ def vista_previa(c, p: dict) -> list[str]:
             nota = f"  (desde el conteo se movieron {it['desde']:+d})" if it["desde"] else ""
             if obj < 0:
                 avisos.append(f"{f['sku']}: con lo vendido desde el conteo la tienda quedaría en {obj}; ¿la hora del conteo es correcta?")
-            if antes >= 0 and abs(queda - (antes + r["entra"])) >= 10:   # en negativo, brincar es lo esperado
+            # Solo es «primera existencia» si el conteo es lo único que le da piezas: con una entrada en
+            # este mismo plan, el descuadre se mide contra lo que entró (llegaron 30, contó 16) y avisa.
+            it["primera"] = bool(it.get("primera")) and r["entra"] == 0 and queda > 0
+            if it["primera"]:
+                # Dada de alta con 0 y nunca capturada: que el conteo «mueva» +16 es su primera existencia, no ruido.
+                informativas.append(f"{f['sku']} {inv.nombre_talla(f)}: primera existencia: esta talla nunca tuvo "
+                                    f"entrada ni conteo (queda en {inv.cifra(queda)}).")
+            elif antes >= 0 and abs(queda - (antes + r["entra"])) >= 10:   # en negativo, brincar es lo esperado
                 avisos.append(f"{f['sku']} {inv.nombre_talla(f)}: el conteo mueve {queda - antes - r['entra']:+d} piezas; confírmalo.")
             contado = str(it["hay"]) + (f"+{cajas}c" if cajas else "")
             for vid_viejo, cuando, dif, jornada in it["viejos"]:
@@ -379,6 +412,8 @@ def vista_previa(c, p: dict) -> list[str]:
             print(f"   {sku:<10} {inv.cifra(actual):>5} → {inv.cifra(debe):<5} {nombre}{'   ↓ baja' if debe < actual else ''}")
         if bajan:
             avisos.append(f"{len(bajan)} conjunto(s) BAJAN al recalcular: el kiosko dejará de ofrecer lo que sus piezas no alcanzan a armar.")
+    for nota in informativas:
+        print(f"· {nota}")
     for a in avisos:
         print(f"⚠ {a}")
     return avisos
@@ -408,8 +443,9 @@ def aplicar(session, p: dict) -> dict:
                                  .with_for_update().execution_options(populate_existing=True)).all()
     antes = {v.id: int(v.stock_actual) for v in bloqueadas}
 
-    # Lo movido desde el conteo se mide ANTES de las entradas de este plan.
+    # Lo movido desde el conteo (y si es su primera existencia) se mide ANTES de las entradas de este plan.
     for it in items_conteo:
+        it["primera"] = antes.get(it["fila"]["id"]) == 0 and nunca_movida(session, it["fila"]["id"])
         it["desde"] = int(session.scalar(select(func.coalesce(func.sum(MovimientoInventario.cantidad), 0)).where(
             MovimientoInventario.variante_id == it["fila"]["id"],
             MovimientoInventario.created_at > cont["contado"])) or 0)
@@ -479,10 +515,14 @@ def aplicar(session, p: dict) -> dict:
         .where(MovimientoInventario.id > max_mov).group_by(MovimientoInventario.variante_id)
     ).all()
     cambios = {int(v): (int(s), int(n)) for v, s, n in movs}
+    # Igual que en la vista previa: sin entrada en este plan y con piezas al final.
+    entraron = {it["fila"]["id"] for g in p["entradas"] for it in g["items"]}
+    primera = {it["fila"]["id"] for it in items_conteo if it.get("primera") and it["fila"]["id"] not in entraron}
     print(f"\n{'SKU':<10} {'antes':>6} {'ahora':>6}  talla")
     for v in session.scalars(select(Variante).where(Variante.id.in_(set(cambios) | tocadas)).order_by(Variante.id)):
         a = antes.get(v.id, int(v.stock_actual) - cambios.get(v.id, (0, 0))[0])
-        marca = "" if v.id in tocadas else "   (conjunto o pieza, por arrastre)"
+        es_primera = v.id in primera and int(v.stock_actual) > 0
+        marca = ("   (primera existencia)" if es_primera else "") if v.id in tocadas else "   (conjunto o pieza, por arrastre)"
         print(f"{v.sku:<10} {inv.cifra(a):>6} {inv.cifra(v.stock_actual):>6}  {v.producto.nombre} {v.talla}{marca}")
     return {"movimientos": sum(n for _, n in cambios.values()), "tallas": len(cambios)}
 
@@ -503,6 +543,12 @@ def main() -> int:
         falla(f"no pude leer el plan: {exc}")
 
     escribe = args.aplicar or args.ensayo
+    cp = plan.get("conteo") if isinstance(plan, dict) else None
+    contado = cp.get("contado") if isinstance(cp, dict) else None
+    if escribe and inv.minutos_atras(contado) is not None:
+        # Antes de conectarse: «hace 2 min» al aplicar sería otra hora que la de la vista previa.
+        falla(f"«contado»: «{contado}» solo sirve para la vista previa. Pon en el plan la hora que salió ahí "
+              "(AAAA-MM-DD HH:MM) y vuelve a correr con --aplicar.")
     engine = _comun.motor(args, solo_lectura=not escribe)
     import os
 
