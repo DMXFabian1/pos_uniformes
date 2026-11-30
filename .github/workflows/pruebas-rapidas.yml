@@ -1,0 +1,57 @@
+name: Pruebas rápidas
+
+# Red de seguridad del tronco: en cada push y en cada PR hacia la rama viva
+# corre `pytest --fast` (lo puro: sin PostgreSQL y sin Qt). Tarda segundos.
+# No construye nada ni toca la tienda; el build de Windows sigue aparte.
+#
+# PyQt6 NO se instala a propósito: si una prueba marcada como rápida necesita
+# Qt o la base, aquí truena y se ve que la clasificación de tests/conftest.py
+# se quedó corta.
+
+on:
+  push:
+    branches:
+      - chore/reorganizacion-repo
+  pull_request:
+    branches:
+      - chore/reorganizacion-repo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-rapidas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pos_uniformes
+    env:
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pos_uniformes/requirements.txt
+            pos_uniformes/requirements-dev.txt
+
+      - name: Dependencias (sin PyQt6)
+        run: |
+          grep -vE '^\s*(#|$)|PyQt6|pywin32|brother_ql' requirements.txt | sed 's/#.*//' > /tmp/requirements-sin-qt.txt
+          python -m pip install --upgrade pip
+          python -m pip install -r /tmp/requirements-sin-qt.txt -r requirements-dev.txt
+
+      - name: pytest --fast
+        run: python -W error::SyntaxWarning -m pytest tests --fast -q

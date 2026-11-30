@@ -28,7 +28,7 @@ Python 3.12. Cada carpeta de trabajo usa su `pos_uniformes/.venv`. Si no existe,
 # la colección de test_pruebas_no_tocan_datos_reales.py por `from tests.conftest`)
 cd pos_uniformes
 "$PY" -m pytest tests/test_lo_que_toque.py -q      # mientras se trabaja
-"$PY" -m pytest tests --fast -q                    # lo puro: ~1250 pruebas en ~6 s
+"$PY" -m pytest tests --fast -q                    # lo puro: ~1600 pruebas en ~11 s
 "$PY" -m pytest tests -n 6 --dist load -q          # todo (ver aviso abajo)
 # Smoke de arranque
 "$PY" scripts/check_startup_health.py
@@ -73,4 +73,4 @@ Prefijo de dominio en español y fecha cuando aplica: `precios: …`, `escuelas:
 
 ## Build Windows
 
-La versión visible sale de `pos_uniformes/VERSION`. El CI (`.github/workflows/windows-build.yml`) solo corre en pushes a `main` y `codex/etiquetas-windows`, así que el tronco vivo no tiene CI.
+La versión visible sale de `pos_uniformes/VERSION`. El build (`.github/workflows/windows-build.yml`) solo corre en pushes a `main` y `codex/etiquetas-windows`. El tronco vivo tiene su propio CI, `.github/workflows/pruebas-rapidas.yml`: corre `pytest --fast` en cada push y PR hacia `chore/reorganizacion-repo`, sin PyQt6 ni PostgreSQL. Si truena porque una prueba "rápida" necesita la base o Qt, hay que arreglar la clasificación en `tests/conftest.py`, no saltarse la prueba.
