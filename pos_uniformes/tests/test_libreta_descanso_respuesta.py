@@ -61,7 +61,7 @@ class LibretaDescansoTests(unittest.TestCase):
             yield self.s
 
         self._parche = mock.patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", _sesion
+            "pos_uniformes.ui.quote_satellite_libreta.get_session", _sesion
         )
         self._parche.start()
 

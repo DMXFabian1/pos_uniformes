@@ -22,6 +22,13 @@ from pos_uniformes.services import prestamos_service as pr
 from pos_uniformes.services import telegram_prestamos_service as prs
 
 _VENTANA = Path(__file__).resolve().parent.parent / "ui" / "quote_satellite_window.py"
+# La Libreta del kiosko vive aparte desde 2026-11-30 (`LibretaDelKioskoMixin`):
+# el código de la ventana es la suma de los dos archivos.
+_LIBRETA = _VENTANA.with_name("quote_satellite_libreta.py")
+
+
+def _fuente_ventana() -> str:
+    return _VENTANA.read_text(encoding="utf-8") + "\n" + _LIBRETA.read_text(encoding="utf-8")
 
 
 class _Sesion:
@@ -143,13 +150,13 @@ class LosBotonesDelAvisoTest(_Base):
 
     def test_la_ventana_manda_el_aviso_con_sus_botones(self):
         # El enganche: sin esto el mensaje llega pelón y hay que ir a /prestamos.
-        codigo = _VENTANA.read_text(encoding="utf-8")
+        codigo = _fuente_ventana()
         self.assertIn("botones=prs.botones_de(prestamo)", codigo)
         self.assertIn("aviso_de_solicitud(prestamo, session=session)", codigo)
 
     def test_por_la_cola_si_se_dice_como_responder(self):
         # La cola de alertas manda texto pelón: ahí los botones no viajan.
-        codigo = _VENTANA.read_text(encoding="utf-8")
+        codigo = _fuente_ventana()
         self.assertIn("Para responder: /prestamos", codigo)
 
 
@@ -202,7 +209,7 @@ class ElBotonDeLaLibretaTest(unittest.TestCase):
     """Se revisa el guion: armar la ventana entera pide base y gafete."""
 
     def setUp(self) -> None:
-        self.fuente = _VENTANA.read_text(encoding="utf-8")
+        self.fuente = _fuente_ventana()
 
     def test_el_dueño_no_se_pide_prestamos_a_si_mismo(self):
         self.assertIn('es_dueno = str(code or "").upper() == "VEND-1"', self.fuente)
@@ -260,7 +267,7 @@ class ChipsDelMotivoTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        self.codigo = _VENTANA.read_text(encoding="utf-8")
+        self.codigo = _fuente_ventana()
         from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
 
         self.ventana = QuoteSatelliteWindow
