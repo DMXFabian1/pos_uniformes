@@ -33,6 +33,7 @@ Secciones: `resumen`, `escuelas`, `prendas`, `productos`, `tallas`, `reabasto`, 
 
 - **Temporada:** septiembre es regreso a clases. Comparar octubre o noviembre contra septiembre siempre "baja". Decirlo antes de alarmar. Cuando haya un año de datos (a partir de sep-2027), el script agrega solo la columna "Año pasado", que es la comparación justa.
 - **Existencia NEGATIVA** = se vendió sin registrar la entrada de mercancía. No quiere decir "agotado": no se sabe cuánto hay. La recomendación es un conteo o capturar las entradas, no "pedir 15".
+- **"Talla agotada que pidieron"** = el kiosko mostró 0, no que la tienda no tuviera. Desde 2026-11-30, `demanda_service.listar` descarta el toque si ese SKU se vendió el mismo día después, porque entonces sí había: 170 de 278 eran así, y del Pants 3pz UVEG eran 51 de 53. El script dice cuántos descartó. No sumar a mano la tabla cruda (`quitar_vendidas=False`).
 - **"(general / sin escuela)"** son prendas sin escuela (pants liso, pijamas, calcetas, playera polo). Suelen ser más de la mitad de la venta.
 - **"(sin dato)"** en prendas son piezas vendidas sin SKU del catálogo (SIN-CODIGO). Si son muchas, hay productos por dar de alta (skill `alta-productos`).
 - **Margen:** usa el `costo_referencia` actual y casi no hay costos capturados. Si la cobertura es menor al 30 %, no sacar conclusiones de la tienda entera.

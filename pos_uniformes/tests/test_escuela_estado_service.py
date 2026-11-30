@@ -167,6 +167,33 @@ class LoQuePidieronYNoHabiaTest(_Base):
         self.assertEqual(faltas[0].veces, 3)
 
 
+    def test_lo_que_se_vendio_enseguida_si_habia(self):
+        """Misma regla que /faltas: el kiosko decía 0 y se vendió (2026-11-30)."""
+        from datetime import date, time
+
+        from pos_uniformes.database.models import LibretaVenta
+
+        v = self._var(self._prod("Pants 3pz JS", escuela=self.esc), "10")
+        tocada = datetime.combine(date.today() - timedelta(days=2), time(18, 0), tzinfo=timezone.utc)
+        self.s.add(DemandaNoAtendida(
+            tipo="talla_agotada", sku=v.sku, producto="Pants 3pz JS", talla="10", piezas=1, created_at=tocada,
+        ))
+        self.s.add(LibretaVenta(
+            employee_code="VEND-1", tipo="venta", piezas=1,
+            detalle=[{"sku": v.sku, "cantidad": 1}], created_at=tocada + timedelta(seconds=40),
+        ))
+        self.s.flush()
+        self.assertEqual(self.estado().faltas_sentidas, [])
+
+    def test_un_carrito_cancelado_no_es_falta(self):
+        v = self._var(self._prod("Playera JS", escuela=self.esc), "10")
+        self.s.add(DemandaNoAtendida(
+            tipo="carrito_vacio", sku=v.sku, producto="Playera JS", talla="10", piezas=1, created_at=_hace(2),
+        ))
+        self.s.flush()
+        self.assertEqual(self.estado().faltas_sentidas, [])
+
+
 class TitularTest(_Base):
     def test_lo_rojo_se_dice_antes_que_nada(self):
         p = self._prod("Calceta Blanca", "Calceta", escuela=self.esc)

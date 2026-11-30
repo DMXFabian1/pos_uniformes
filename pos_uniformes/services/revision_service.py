@@ -213,13 +213,19 @@ def _primera_venta(session: Session) -> date | None:
 
 
 def _pidieron_por_sku(session: Session, desde: date) -> dict[str, list[tuple[date, int]]]:
+    from pos_uniformes.services import demanda_service
+
     inicio = datetime.combine(desde, datetime.min.time())
     filas = session.execute(
-        select(DemandaNoAtendida.sku, DemandaNoAtendida.created_at, DemandaNoAtendida.piezas)
-        .where(DemandaNoAtendida.tipo == "talla_agotada", DemandaNoAtendida.created_at >= inicio)
+        select(DemandaNoAtendida.tipo, DemandaNoAtendida.sku, DemandaNoAtendida.created_at, DemandaNoAtendida.piezas)
+        .where(DemandaNoAtendida.tipo == demanda_service.TALLA_AGOTADA, DemandaNoAtendida.created_at >= inicio)
     ).all()
+    if filas:
+        # Si se vendió ese día después del toque, sí había: contarlo aquí
+        # además de en `vendidas` lo sumaría dos veces al ritmo.
+        filas = demanda_service.sin_las_vendidas(filas, demanda_service.cargar_ventas(session, inicio, datetime.now()))
     out: dict[str, list[tuple[date, int]]] = defaultdict(list)
-    for sku, creado, piezas in filas:
+    for _tipo, sku, creado, piezas in filas:
         fecha = _fecha(creado)
         if sku and fecha is not None:
             out[str(sku)].append((fecha, int(piezas or 1)))

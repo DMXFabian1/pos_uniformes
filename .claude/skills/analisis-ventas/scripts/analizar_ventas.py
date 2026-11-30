@@ -405,8 +405,14 @@ def main() -> int:
                 from pos_uniformes.services import demanda_service
 
                 ini, fin = tablero.limites(desde, hasta)
-                faltas = demanda_service.listar(session, ini, fin)
-                print(f"{len(faltas)} registros en el periodo.")
+                # `listar` ya quita las tallas «agotadas» que se vendieron
+                # enseguida (el sistema decía 0 y sí había). Se cuenta cuántas
+                # fueron para que se vea el tamaño del ajuste.
+                crudas = demanda_service.listar(session, ini, fin, quitar_vendidas=False)
+                faltas = demanda_service.sin_las_vendidas(crudas, demanda_service.cargar_ventas(session, ini, fin))
+                vendidas = len(crudas) - len(faltas)
+                print(f"{len(faltas)} registros en el periodo"
+                      + (f" ({vendidas} «agotadas» no cuentan: se vendieron enseguida, sí había)." if vendidas else "."))
                 tabla(["Talla agotada que pidieron", "Veces", "Piezas"],
                       [[g.clave, g.veces, g.piezas] for g in demanda_service.por_producto_talla(faltas)[: args.top]])
                 print()

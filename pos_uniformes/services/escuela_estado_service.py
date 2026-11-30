@@ -204,7 +204,9 @@ def _vendido(session: Session, variantes: list[int], desde: datetime) -> int:
     return abs(int(total or 0))
 
 
-def _faltas_sentidas(session: Session, variantes: list[int], desde: datetime) -> list[FaltaSentida]:
+def _faltas_sentidas(
+    session: Session, variantes: list[int], desde: datetime, cache: dict | None = None
+) -> list[FaltaSentida]:
     """Lo que pidieron en el mostrador y no se pudo vender, de esta escuela.
 
     La demanda se anota con el SKU, así que se amarra por ahí; lo que se pidió
@@ -218,22 +220,43 @@ def _faltas_sentidas(session: Session, variantes: list[int], desde: datetime) ->
     }
     if not skus:
         return []
+    from pos_uniformes.services import demanda_service
+
     filas = session.execute(
         select(
+            DemandaNoAtendida.tipo,
+            DemandaNoAtendida.sku,
             DemandaNoAtendida.producto,
             DemandaNoAtendida.talla,
-            func.count(DemandaNoAtendida.id),
-            func.coalesce(func.sum(DemandaNoAtendida.piezas), 0),
-        )
-        .where(
+            DemandaNoAtendida.piezas,
+            DemandaNoAtendida.created_at,
+        ).where(
             DemandaNoAtendida.sku.in_(skus),
             DemandaNoAtendida.created_at >= desde,
+            # Un carrito cancelado no dice que faltara algo.
+            DemandaNoAtendida.tipo != demanda_service.CARRITO_VACIO,
         )
-        .group_by(DemandaNoAtendida.producto, DemandaNoAtendida.talla)
     ).all()
+    if filas:
+        # El kiosko decía 0 y se vendió enseguida: sí había (misma regla que
+        # /faltas, Analítica e Inventario; ver demanda_service).
+        # Las ventas son de toda la tienda: con `estados_de_todas` se leen una
+        # sola vez para todas las escuelas, no una por escuela.
+        if cache is not None and "ventas_libreta" in cache:
+            ventas = cache["ventas_libreta"]
+        else:
+            ventas = demanda_service.cargar_ventas(session, desde, datetime.now(timezone.utc))
+            if cache is not None:
+                cache["ventas_libreta"] = ventas
+        filas = demanda_service.sin_las_vendidas(filas, ventas)
+    acc: dict[tuple[str, str], list[int]] = {}
+    for fila in filas:
+        cuenta = acc.setdefault((str(fila.producto), str(fila.talla)), [0, 0])
+        cuenta[0] += 1
+        cuenta[1] += int(fila.piezas or 0)
     faltas = [
-        FaltaSentida(prenda=str(prenda), talla=str(talla), veces=int(veces), piezas=int(piezas))
-        for prenda, talla, veces, piezas in filas
+        FaltaSentida(prenda=prenda, talla=talla, veces=veces, piezas=piezas)
+        for (prenda, talla), (veces, piezas) in acc.items()
     ]
     faltas.sort(key=lambda f: (-f.veces, -f.piezas, f.prenda))
     return faltas
@@ -281,7 +304,7 @@ def estado_de(
         piezas_en_tienda=piezas,
         pedido=_pedido(session, variantes, desde),
         vendido_piezas=_vendido(session, variantes, desde),
-        faltas_sentidas=_faltas_sentidas(session, variantes, desde),
+        faltas_sentidas=_faltas_sentidas(session, variantes, desde, cache),
     )
 
 
