@@ -109,7 +109,8 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
         "services/school_tariff_text_service.py",
         "services/layaway_receipt_text_service.py",
         "ui/views/quick_sale_view.py",
-        "ui/quote_satellite_window.py",
+        # Los tickets del kiosko (antes en ui/quote_satellite_window.py).
+        "ui/helpers/satelite_textos_helper.py",
     )
 
     def _codigo(self, ruta):
