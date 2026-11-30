@@ -570,7 +570,8 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
         window.quote_state_combo.setCurrentIndex(0)
 
         with (
-            patch("pos_uniformes.ui.quote_satellite_window.get_session", return_value=session_cm),
+            # Los presupuestos guardados viven en quote_satellite_presupuestos desde 2026-11-30.
+            patch("pos_uniformes.ui.quote_satellite_presupuestos.get_session", return_value=session_cm),
             patch.object(window, "_refresh_quotes") as refresh_quotes,
         ):
             window._reveal_saved_quote(quote_id=77, state_filter="EMITIDO")

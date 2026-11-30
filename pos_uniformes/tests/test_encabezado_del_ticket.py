@@ -178,8 +178,14 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
     def test_ya_no_hay_cargadores_sueltos(self) -> None:
         from pathlib import Path
 
-        codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
-        ).read_text(encoding="utf-8")
-        self.assertNotIn("def _load_business_name", codigo)
-        self.assertNotIn("def _load_business_phone", codigo)
+        # El kiosko vive en varios archivos desde 2026-11-30.
+        for ruta in (
+            "ui/quote_satellite_window.py",
+            "ui/quote_satellite_presupuestos.py",
+            "ui/quote_satellite_carrito.py",
+            "ui/quote_satellite_libreta.py",
+        ):
+            with self.subTest(archivo=ruta):
+                codigo = Path(__file__).resolve().parents[1].joinpath(ruta).read_text(encoding="utf-8")
+                self.assertNotIn("def _load_business_name", codigo)
+                self.assertNotIn("def _load_business_phone", codigo)
