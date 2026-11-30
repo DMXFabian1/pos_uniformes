@@ -48,7 +48,8 @@ class NadieLoDecidePorSuCuentaTest(unittest.TestCase):
         return (Path(__file__).resolve().parent.parent.joinpath(*partes)).read_text(encoding="utf-8")
 
     def test_el_kiosko_pinta_por_salud_no_por_su_cuenta(self):
-        fuente = self._fuente("ui", "quote_satellite_window.py")
+        # La página de Conteos vive en quote_satellite_conteos.py desde 2026-11-30.
+        fuente = self._fuente("ui", "quote_satellite_window.py") + self._fuente("ui", "quote_satellite_conteos.py")
         self.assertIn("_COLOR_SEMAFORO.get(fila.salud", fuente)
         self.assertNotIn(
             'detalle, color = "nunca se ha contado"',

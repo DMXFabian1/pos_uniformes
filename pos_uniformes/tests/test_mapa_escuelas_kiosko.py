@@ -61,7 +61,11 @@ class KioskoTests(unittest.TestCase):
         spec = (RAIZ / "packaging" / "windows" / "presupuestos_satelite_windows.spec").read_text(encoding="utf-8")
         self.assertIn('"mapas_escuelas" / "mapa_escuelas_san_felipe.html"', spec)
         self.assertIn("pos_uniformes.services.mapa_escuelas_service", spec)
-        ventana = (RAIZ / "ui" / "quote_satellite_window.py").read_text(encoding="utf-8")
+        # La página de Conteos vive en quote_satellite_conteos.py desde 2026-11-30.
+        ventana = "\n".join(
+            (RAIZ / "ui" / archivo).read_text(encoding="utf-8")
+            for archivo in ("quote_satellite_window.py", "quote_satellite_conteos.py")
+        )
         self.assertIn('QPushButton("🏫 Mapa de escuelas")', ventana)
         self.assertIn("abrir_mapa_escuelas(self)", ventana)
         self.assertIn("pos_uniformes.ui.helpers.abrir_consultas", spec)
