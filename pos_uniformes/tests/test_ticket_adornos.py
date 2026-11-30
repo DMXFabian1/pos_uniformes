@@ -15,8 +15,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication
 
 from pos_uniformes.services import temporada_service as temp
-from pos_uniformes.services import ticket_adornos_service as ad
-from pos_uniformes.services import ticket_imagen_service as ti
+from pos_uniformes.ui.helpers import ticket_adornos_helper as ad
+from pos_uniformes.ui.helpers import ticket_imagen_helper as ti
 
 TEMAS = tuple(ad.ADORNOS)
 

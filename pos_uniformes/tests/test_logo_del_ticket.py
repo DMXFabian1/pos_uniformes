@@ -343,7 +343,7 @@ class ElLogoDeLaTiendaEnElPapelTests(unittest.TestCase):
         apolillaba (07/10, medido en papel)."""
         from PIL import Image
 
-        from pos_uniformes.services.ticket_imagen_service import ANCHO_PAPEL, MARGEN
+        from pos_uniformes.ui.helpers.ticket_imagen_helper import ANCHO_PAPEL, MARGEN
 
         self.assertEqual(
             Image.open(self._carpeta() / "logo.png").width, ANCHO_PAPEL - MARGEN * 2

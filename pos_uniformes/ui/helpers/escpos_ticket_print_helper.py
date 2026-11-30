@@ -309,7 +309,7 @@ def build_escpos_imagen(texto: str, settings: EscPosSettings | None = None) -> b
     """
     import io
 
-    from pos_uniformes.services.ticket_imagen_service import render_ticket_png
+    from pos_uniformes.ui.helpers.ticket_imagen_helper import render_ticket_png
 
     s = settings or EscPosSettings()
     png = render_ticket_png(texto)

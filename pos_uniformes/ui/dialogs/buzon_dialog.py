@@ -123,7 +123,7 @@ def _mono() -> QFont:
     `systemFont(FixedFont)` en la Mac devuelve una proporcional y las columnas
     salían chuecas; se busca una monoespaciada por nombre, como en el ticket."""
     try:
-        from pos_uniformes.services.ticket_imagen_service import _fuente_mono
+        from pos_uniformes.ui.helpers.ticket_imagen_helper import _fuente_mono
 
         fuente = QFont(_fuente_mono())
     except Exception:  # noqa: BLE001

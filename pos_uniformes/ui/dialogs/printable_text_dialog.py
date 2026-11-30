@@ -417,7 +417,7 @@ def pintar_previa(editor: QTextEdit, content: str) -> None:
             from PyQt6.QtCore import QUrl
             from PyQt6.QtGui import QTextDocument
 
-            from pos_uniformes.services.ticket_imagen_service import render_ticket
+            from pos_uniformes.ui.helpers.ticket_imagen_helper import render_ticket
 
             imagen = render_ticket(content)
             editor.document().addResource(

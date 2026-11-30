@@ -127,7 +127,7 @@ class RenglonesTests(unittest.TestCase):
 class TicketCompletoTests(unittest.TestCase):
     def _ticket(self, **ajustes) -> bytes:
         s = replace(EscPosSettings(), **ajustes)
-        with patch("pos_uniformes.services.ticket_imagen_service.render_ticket_png",
+        with patch("pos_uniformes.ui.helpers.ticket_imagen_helper.render_ticket_png",
                    return_value=_png(_imagen_de_prueba()).getvalue()):
             return esc.build_escpos_imagen("lo que sea", s)
 

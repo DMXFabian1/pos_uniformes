@@ -892,7 +892,7 @@ class BodegaWidget(QWidget):
     def _on_imprimir_etiqueta(self) -> None:
         if not self._selected_caja_id:
             return
-        from pos_uniformes.services.bodega_label_service import print_caja_label
+        from pos_uniformes.ui.helpers.bodega_label_print_helper import print_caja_label
         with get_session() as session:
             try:
                 print_caja_label(session, self._selected_caja_id)

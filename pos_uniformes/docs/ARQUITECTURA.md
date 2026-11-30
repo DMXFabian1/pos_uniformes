@@ -35,20 +35,25 @@ ui/ (PyQt6)        api/routers/ (FastAPI)       scripts/ (tareas y bot)
 ```
 
 La regla es que las flechas solo bajan: la interfaz y la API llaman a servicios,
-y los servicios hablan con la base. **Hoy hay excepciones** que conviene ir
-cerrando (fase 2 del plan de arquitectura):
+y los servicios hablan con la base. Desde 2026-11-30 **ningún archivo de
+`services/` ni de `api/` importa de `ui/` ni de Qt**:
 
-- 6 servicios todavía importan de `ui/` o de Qt: bodega, el snapshot del
-  catálogo, el recibo de apartado y los que dibujan imágenes o etiquetas. La
-  lista, con el porqué de cada uno, está en `tests/test_capas_sin_ui.py`.
-- Muchos archivos de `ui/` abren sesiones de base por su cuenta.
+- La lógica pura vive en `services/`: el texto del corte
+  (`corte_ticket_texto_service.py`), los renglones del ticket (`ticket_texto.py`),
+  la playera deportiva (`playera_deportiva_service.py`), las filas del catálogo
+  (`catalog_snapshot_service.py`) y el HTML de la etiqueta de bodega
+  (`bodega_label_service.py`).
+- Lo que dibuja o imprime con Qt vive en `ui/helpers/`: la imagen del ticket
+  (`ticket_imagen_helper.py` y `ticket_adornos_helper.py`) y el PDF de la
+  etiqueta de bodega (`bodega_label_print_helper.py`).
+- Los helpers viejos de `ui/helpers/` siguen exponiendo los mismos nombres, así
+  que la interfaz no cambió.
 
-Ya están limpios el texto del corte (`services/corte_ticket_texto_service.py`),
-los renglones del ticket (`services/ticket_texto.py`), los textos de venta,
-presupuesto y tarifario, la API y el corte remoto del bot.
+Queda pendiente que muchos archivos de `ui/` abren sesiones de base por su
+cuenta.
 
-Código nuevo: no agregar más excepciones de este tipo. `tests/test_capas_sin_ui.py`
-falla si un archivo nuevo de `services/` o `api/` importa de `ui/` o de Qt.
+Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
+`api/` importa de `ui/` o de Qt.
 
 ## Carpetas de `pos_uniformes/`
 

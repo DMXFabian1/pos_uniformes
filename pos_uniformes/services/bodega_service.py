@@ -6,9 +6,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from pos_uniformes.ui.helpers.size_option_sort_helper import (
-    _size_sort_key as _talla_sort_key,
-)
+from pos_uniformes.services.talla_orden_service import clave_talla as _talla_sort_key
 
 from pos_uniformes.database.models import (
     CATEGORIA_CAJA_LABELS,

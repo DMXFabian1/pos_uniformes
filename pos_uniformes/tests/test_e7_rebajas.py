@@ -347,7 +347,7 @@ class KioskoTests(_Qt):
         self.assertNotIn("OFERTA", texto)
 
     def test_el_ticket_se_dibuja_con_la_raya(self) -> None:
-        from pos_uniformes.services.ticket_imagen_service import partir_tachado, render_ticket
+        from pos_uniformes.ui.helpers.ticket_imagen_helper import partir_tachado, render_ticket
 
         self.assertEqual(partir_tachado(f"x {reb.tachar('$450')} y"), ("x $450 y", {2, 3, 4, 5}))
         w = self._kiosko()
