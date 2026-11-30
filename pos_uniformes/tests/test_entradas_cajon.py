@@ -101,7 +101,7 @@ class TicketConEntradasTests(unittest.TestCase):
                  SimpleNamespace(employee_name="Cristal Torres", employee_code="VEND-3", total=Decimal("1300.00"), created_at=None)]
         entradas = [SimpleNamespace(motivo="Fondo de papá", monto=Decimal("1750.00"))]
         retiros = [SimpleNamespace(motivo="Comida", monto=Decimal("100.00"))]
-        with patch("pos_uniformes.ui.dialogs.corte_caja_dialog._desglose_pago"):
+        with patch("pos_uniformes.services.corte_ticket_texto_service._desglose_pago"):
             texto = texto_ticket_corte_encargado(corte, Decimal("6660.00"), [], [], retiros=retiros,
                                                  ya_pagados=pagos, entradas=entradas)
         self.assertIn("Entro (Fondo de papa", texto.replace("á", "a"))

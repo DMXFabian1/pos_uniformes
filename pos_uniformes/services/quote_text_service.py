@@ -5,7 +5,7 @@ from __future__ import annotations
 import textwrap
 from decimal import Decimal
 
-from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
+from pos_uniformes.services.ticket_texto import (
     TICKET_CHAR_WIDTH as _W,
     tk_bot,
     tk_center,

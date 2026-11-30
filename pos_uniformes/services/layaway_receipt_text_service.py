@@ -9,7 +9,7 @@ from pos_uniformes.services.sports_uniform_pricing_service import (
     THREE_PIECE_PLAYERA_PRICE,
     THREE_PIECE_PLAYERA_PRICING_LABEL,
 )
-from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
+from pos_uniformes.services.ticket_texto import (
     TICKET_CHAR_WIDTH as _W,
     tk_bot,
     tk_center,
