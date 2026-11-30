@@ -310,7 +310,7 @@ class SatelliteCatalogSearchTests(unittest.TestCase):
             "pos_uniformes.services.meilisearch_service.search",
             return_value=[{"sku": "SKU-1"}],
         ), patch(
-            "pos_uniformes.ui.quote_satellite_window.build_quote_catalog_browser",
+            "pos_uniformes.ui.quote_satellite_catalogo.build_quote_catalog_browser",
             side_effect=_fake_browser,
         ):
             window._refresh_catalog_browser()
