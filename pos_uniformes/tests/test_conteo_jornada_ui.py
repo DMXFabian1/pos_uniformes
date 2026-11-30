@@ -1383,7 +1383,7 @@ class OfrecerSeguirTests(unittest.TestCase):
         caja = MagicMock()
         caja.addButton.side_effect = lambda texto, *a: botones.setdefault(texto, object()) if isinstance(texto, str) else object()
         caja.clickedButton.side_effect = lambda: botones.get(boton_texto)
-        with patch("pos_uniformes.ui.quote_satellite_window.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
             w._conteos_ofrecer_seguir(w, foto)
         return w, foto
 
@@ -1421,7 +1421,7 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Ana", empleada_code="VEND-3")
         llamadas = []
         with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", side_effect=lambda s, **kw: (llamadas.append(kw), (jornada, False))[1]), patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session"
+            "pos_uniformes.ui.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")
         self.assertEqual(llamadas[0]["empleada_code"], "VEND-3")
@@ -1433,7 +1433,7 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         w = self._ventana()
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Fanny", empleada_code="VEND-5")
         with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", return_value=(jornada, True)), patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session"
+            "pos_uniformes.ui.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")
         self.assertIn("otra hoja para la jornada de Fanny", w.estados[-1])
@@ -1450,13 +1450,13 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         caja.addButton.side_effect = lambda texto, *a: botones.setdefault(texto, object())
         caja.buttons.return_value = [object(), botones.get("No imprimir")]
         caja.clickedButton.side_effect = lambda: botones.get("No imprimir")
-        with patch("pos_uniformes.ui.quote_satellite_window.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
             self.assertFalse(w._conteos_confirmar_otra_hoja(foto))
         texto = caja.setText.call_args.args[0]
         self.assertIn("Fanny", texto)
         self.assertIn("hoja impresa 10:32", texto)
         caja.clickedButton.side_effect = lambda: botones.get("Sí, imprimir otra hoja")
-        with patch("pos_uniformes.ui.quote_satellite_window.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
             self.assertTrue(w._conteos_confirmar_otra_hoja(foto))
 
     def test_imprimir_pide_gafete_y_pregunta_si_ya_esta_abierta(self) -> None:
