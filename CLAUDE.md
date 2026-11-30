@@ -59,7 +59,7 @@ Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `pyt
 
 - La documentación viva está en el vault `~/Documents/Obsidian Vault/` (carpetas `POS Uniformes/`, `Gestor de Precios/`, `PWA Móvil/`, `Mapa Tienda/`). La entrada es `POS Uniformes/00 - Índice General.md`, y la nota de la sesión actual es `21 - Sesión de Trabajo.md`.
 - `pos_uniformes/docs/obsidian/` (una copia vieja con secretos) salió del repo el 2026-11-19 y está en `.gitignore`: **no volver a copiar notas del vault al repo**.
-- Varios archivos de `pos_uniformes/docs/*.md` (arquitectura, diagrama de base de datos, mapa de módulos, planes y checklists de marzo a julio) están desactualizados. Ante una contradicción, ganan el código y el vault.
+- El mapa vigente del código es `pos_uniformes/docs/ARQUITECTURA.md`: si un cambio lo vuelve falso, corregirlo en el mismo PR. Los docs viejos (arquitectura, diagrama de base, mapa de módulos, planes y checklists de marzo a julio) se movieron a `pos_uniformes/docs/_historico/` el 2026-11-30. Ante una contradicción, ganan el código y el vault.
 - Las notas del vault usan wikilinks `[[Nota]]` y tienen nombres únicos. Para revisarlo, usar la skill `obsidian-notes`.
 
 ## Precios: la fuente de verdad es la caja

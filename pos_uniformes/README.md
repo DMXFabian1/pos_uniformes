@@ -2,6 +2,14 @@
 
 Repositorio principal del POS en Python con soporte de trabajo diario desde macOS y validacion final en Windows.
 
+## Antes de empezar
+
+- **Rama viva:** `chore/reorganizacion-repo`. De ahí actualiza la tienda y de ahí salen las ramas de trabajo. `main` se quedó en julio de 2026.
+- **Mapa del código:** [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md), con los programas, las capas, las carpetas y las pruebas.
+- **Cómo hacer un cambio sin romper nada:** [docs/protocolo_cambios.md](./docs/protocolo_cambios.md).
+- **Documentación viva:** el vault de Obsidian, fuera del repo. Lo viejo de `docs/` está en [docs/_historico/](./docs/_historico/).
+- **Pruebas:** desde esta carpeta, `python -m pytest tests --fast -q` (segundos) o `python -m pytest tests -n 6 --dist load -q` (todo). El CI corre `--fast` en cada push y PR a la rama viva.
+
 ## Objetivo de portabilidad
 
 La forma recomendada de trabajar es:
@@ -83,16 +91,15 @@ Si todavia no tienes remoto, crea uno privado en GitHub, GitLab o Bitbucket y lu
 
 ```bash
 git remote add origin <tu-remoto-privado>
-git branch -M main
-git push -u origin main
+git push -u origin chore/reorganizacion-repo
 ```
 
 Despues el flujo diario queda asi:
 
-En Mac:
+En Mac (las ramas de trabajo salen de la rama viva):
 
 ```bash
-git checkout -b tu-rama
+git checkout -b tu-rama origin/chore/reorganizacion-repo
 git add .
 git commit -m "mensaje"
 git push -u origin tu-rama
