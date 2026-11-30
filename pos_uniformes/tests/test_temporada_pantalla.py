@@ -137,9 +137,12 @@ class NoSePintaLaVentanaEnteraTests(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[1]
         ventana = (raiz / "ui" / "quote_satellite_window.py").read_text(encoding="utf-8")
         venta = (raiz / "ui" / "views" / "quick_sale_view.py").read_text(encoding="utf-8")
+        # Las piezas de pantalla del kiosko salieron a este archivo (2026-11-30).
+        pantalla = (raiz / "ui" / "helpers" / "satelite_pantalla_helper.py").read_text(encoding="utf-8")
         # En la ventana: la barra del encabezado y el hueco del producto.
         self.assertEqual(ventana.count("TarjetaConTemporada()"), 1)
-        self.assertEqual(ventana.count("_icono_de_temporada("), 2)   # def + uso
+        self.assertEqual(pantalla.count("def _icono_de_temporada("), 1)
+        self.assertEqual((ventana + pantalla).count("_icono_de_temporada("), 2)   # def + uso
         # En venta rápida: solo la tarjeta del gate.
         self.assertEqual(venta.count("temporada_service import actual"), 1)
 
