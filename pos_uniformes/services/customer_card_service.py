@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -18,6 +19,8 @@ from pos_uniformes.database.models import Cliente
 from pos_uniformes.services.business_settings_service import BusinessSettingsService
 from pos_uniformes.utils.headless_browser_helper import resolve_headless_browser_executable
 from pos_uniformes.utils.qr_generator import QrGenerator
+
+logger = logging.getLogger(__name__)
 
 CARD_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "client_cards"
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "customer_card_template"
@@ -98,6 +101,7 @@ class CustomerCardService:
                 if candidate.exists():
                     return candidate
         except Exception:
+            logger.debug("Error ignorado en _configured_logo_path", exc_info=True)
             return None
         return None
 
@@ -109,6 +113,7 @@ class CustomerCardService:
                 if (config.nombre_negocio or "").strip():
                     return str(config.nombre_negocio).strip()
         except Exception:
+            logger.debug("Error ignorado en _business_name", exc_info=True)
             return "POS Uniformes"
         return "POS Uniformes"
 
@@ -337,6 +342,7 @@ class CustomerCardService:
                 try:
                     return ImageFont.truetype(str(path), size=size)
                 except Exception:
+                    logger.debug("Error ignorado en _font", exc_info=True)
                     continue
         return ImageFont.load_default()
 

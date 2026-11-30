@@ -79,7 +79,7 @@ def sincronizar(session, snapshot_rows: list[dict]) -> int:
             if h not in esperados:
                 archivo.unlink(missing_ok=True)
     except Exception:  # noqa: BLE001 — limpiar es lo de menos
-        pass
+        logger.debug("Error ignorado en sincronizar", exc_info=True)
     return bajadas
 
 

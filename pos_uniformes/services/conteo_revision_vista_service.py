@@ -33,6 +33,9 @@ from pos_uniformes.services.revision_service import (
     URGENTE,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
 ZONA_TIENDA = "America/Mexico_City"
 DIAS_AVISO_VIEJO = 7       # desde aquí, aviso ámbar: conviene recontar
 DIAS_BOTON_VIEJO = 14      # desde aquí, el botón de corregir dice la edad del conteo
@@ -51,6 +54,7 @@ def _zona():
 
         return ZoneInfo(ZONA_TIENDA)
     except Exception:  # noqa: BLE001 — sin tzdata, la zona de la máquina
+        logger.debug("Error ignorado en _zona", exc_info=True)
         return None
 
 

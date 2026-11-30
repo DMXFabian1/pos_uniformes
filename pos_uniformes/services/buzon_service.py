@@ -21,6 +21,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import BuzonAdjunto, BuzonLeido, BuzonMensaje
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Lo que se ve en la ventana. Lo viejo sigue en la base, solo no estorba.
 LIMITE = 60
 #: Un mensaje es para leer y copiar, no para guardar un archivo entero.
@@ -48,7 +51,7 @@ def mi_nombre() -> str:
         if nombre:
             return nombre[:60]
     except Exception:  # noqa: BLE001 — sin identidad, el nombre de la máquina
-        pass
+        logger.debug("Error ignorado en mi_nombre", exc_info=True)
     import platform
 
     return (platform.node() or "PC")[:60]
@@ -347,7 +350,7 @@ def marcar_leido(clave: str, hasta_id: int) -> None:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         ruta.write_text(json.dumps(datos), encoding="utf-8")
     except Exception:  # noqa: BLE001 — no recordar lo leído no vale un error
-        pass
+        logger.debug("Error ignorado en marcar_leido", exc_info=True)
 
 
 def parece_codigo(texto: str) -> bool:
@@ -413,7 +416,7 @@ def validar_nombre(session: Session, nuevo: str, *, identificador: str | None = 
     except NoSePuede:
         raise
     except Exception:  # noqa: BLE001 — sin registro de pantallas no hay con qué comparar
-        pass
+        logger.debug("Error ignorado en validar_nombre", exc_info=True)
     return limpio
 
 
@@ -436,5 +439,5 @@ def renombrar_esta_pc(session: Session, nuevo: str, *, viejo: str, identificador
                     update(Satelite).where(Satelite.identificador == identificador).values(nombre=limpio)
                 )
         except Exception:  # noqa: BLE001 — sin registro de pantallas, solo el buzón
-            pass
+            logger.debug("Error ignorado en renombrar_esta_pc", exc_info=True)
     return limpio

@@ -10,6 +10,9 @@ import socket
 
 from pos_uniformes.utils.config import settings
 
+import logging
+logger = logging.getLogger(__name__)
+
 _DEFAULT_PROBE_TIMEOUT_SEC = 3.0
 
 
@@ -83,5 +86,5 @@ def esperar_base(
             try:
                 avisar(intento, restan)
             except Exception:  # noqa: BLE001 — el aviso es adorno
-                pass
+                logger.debug("Error ignorado en esperar_base", exc_info=True)
         dormir(cada_seg)

@@ -178,13 +178,13 @@ class TrabajoDispatcher:
             try:
                 session.rollback()
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en poll_once", exc_info=True)
             return None
         finally:
             try:
                 session.close()
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en poll_once", exc_info=True)
 
     def drain(self, max_trabajos: int = 1000) -> int:
         """Procesa trabajos hasta vaciar la cola (o tope de seguridad). Devuelve cuántos."""
@@ -241,4 +241,4 @@ class TrabajoDispatcher:
         try:
             self._on_event(trabajo_id, estado, error)
         except Exception:  # noqa: BLE001 — un observador roto no debe afectar el loop
-            pass
+            logger.debug("Error ignorado en _emit", exc_info=True)

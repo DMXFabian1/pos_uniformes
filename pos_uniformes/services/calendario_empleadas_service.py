@@ -18,6 +18,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+import logging
+logger = logging.getLogger(__name__)
+
 WEEKDAY_NAMES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 # Estados posibles de un día (para pintar el calendario).
@@ -635,6 +638,7 @@ def bloquear_empleadas(session, employee_codes) -> None:
     try:
         dialecto = session.get_bind().dialect.name
     except Exception:  # noqa: BLE001 — sesión simulada en pruebas
+        logger.debug("Error ignorado en bloquear_empleadas", exc_info=True)
         return
     if dialecto == "postgresql":
         for code in codes:
@@ -660,6 +664,7 @@ def _olvidar_lo_leido_antes_del_candado(session, codes: list[str]) -> None:
         objetos = list(session.identity_map.values())
         con_cambios = set(session.new) | set(session.dirty) | set(session.deleted)
     except Exception:  # noqa: BLE001 — sesión simulada en pruebas
+        logger.debug("Error ignorado en _olvidar_lo_leido_antes_del_candado", exc_info=True)
         return
     from sqlalchemy import inspect as _inspect
 
@@ -773,7 +778,7 @@ def chips_calendario_mes(session, year: int, month: int, hoy: date) -> dict[date
         for emp in session.query(Empleada).filter(Empleada.activo.is_(True)).all():
             nombres[str(emp.codigo).upper()] = (emp.nombre_completo or emp.codigo).split()[0]
     except Exception:  # noqa: BLE001 — sin nombres, se usa el código
-        pass
+        logger.debug("Error ignorado en chips_calendario_mes", exc_info=True)
 
     resultado: dict[date, list[tuple[str, str]]] = {}
 

@@ -99,6 +99,7 @@ def _base_va_adelante(config: Config, current_heads: tuple[str, ...], expected_h
     try:
         script = ScriptDirectory.from_config(config)
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _base_va_adelante", exc_info=True)
         return False
     return _relacion_base(script, current_heads, expected_heads) == BASE_ADELANTE
 
@@ -110,6 +111,7 @@ def _version_del_programa() -> str:
 
         return version_visible() or "desconocida"
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _version_del_programa", exc_info=True)
         return "desconocida"
 
 

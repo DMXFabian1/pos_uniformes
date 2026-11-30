@@ -20,6 +20,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Anuncio, AnuncioVisto
 
+import logging
+logger = logging.getLogger(__name__)
+
 # Tope defensivo del tamaño de imagen embebida (ya reducida antes de llegar aquí).
 MAX_IMAGEN_BYTES = 4 * 1024 * 1024  # 4 MB
 
@@ -196,7 +199,7 @@ def notificar(session: Session, accion: str, anuncio_id: int) -> None:
 
         session.execute(text("SELECT pg_notify('anuncio', :p)"), {"p": payload})
     except Exception:  # noqa: BLE001 — motor sin NOTIFY o sin conexión: ignorar
-        pass
+        logger.debug("Error ignorado en notificar", exc_info=True)
 
 
 def to_cache_dict(anuncio: Anuncio) -> dict:

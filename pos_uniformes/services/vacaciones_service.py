@@ -51,6 +51,9 @@ from pos_uniformes.database.models import (
     SolicitudVacaciones,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
 PEDIDO, APROBADO, RECHAZADO, CANCELADO = "pedido", "aprobado", "rechazado", "cancelado"
 VENCIDO, REVOCADO = "vencido", "revocado"
 TRANSICIONES = {
@@ -118,7 +121,7 @@ def _bloquear(session: Session) -> None:
         if session.get_bind().dialect.name == "postgresql":
             session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _CANDADO})
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en _bloquear", exc_info=True)
 
 
 # ── Ley (puro) ───────────────────────────────────────────────────────────────

@@ -155,6 +155,7 @@ def leer_copia_local() -> str | None:
     try:
         datos = json.loads(_ruta_local().read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001 — sin archivo o dañado
+        logger.debug("Error ignorado en leer_copia_local", exc_info=True)
         return None
     if not isinstance(datos, dict):
         return None
@@ -173,7 +174,7 @@ def refrescar_copia_local(session) -> None:
         try:
             session.rollback()  # que la sesión siga sirviendo a quien la prestó
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en refrescar_copia_local", exc_info=True)
 
 
 # ── verificación completa ────────────────────────────────────────────────

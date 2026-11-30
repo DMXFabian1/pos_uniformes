@@ -16,6 +16,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CACHE_FILENAME = "conteo_auto_orden.json"
 
 
@@ -30,7 +33,7 @@ def load_auto_orden_cache() -> dict[str, str]:
         if isinstance(data, dict):
             return {str(k): str(v) for k, v in data.items()}
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en load_auto_orden_cache", exc_info=True)
     return {}
 
 

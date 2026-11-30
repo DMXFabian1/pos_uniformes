@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
+import logging
+logger = logging.getLogger(__name__)
+
 PAGO_HOY = "pago_hoy"
 PAGO_ATRASADO = "pago_atrasado"
 DESCANSO_HOY = "descanso_hoy"
@@ -79,7 +82,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en pendientes_del_dia", exc_info=True)
         avisos = []
     for a in avisos:
         if a.dias_para_pago is None or a.dias_para_pago > 0:
@@ -162,7 +165,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en pendientes_del_dia", exc_info=True)
 
     # Días de descanso pedidos y sin contestar. El que es para mañana corre
     # prisa de verdad: si nadie contesta, ella no sabe si venir.
@@ -183,7 +186,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en pendientes_del_dia", exc_info=True)
 
     salida.sort(key=_orden)
     return salida

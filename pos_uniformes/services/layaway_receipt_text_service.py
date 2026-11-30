@@ -27,6 +27,9 @@ from pos_uniformes.utils.date_format import format_display_date, format_display_
 from pos_uniformes.services.nombre_con_color_service import nombre_de_variante
 from pos_uniformes.utils.product_name import build_ticket_product_name
 
+import logging
+logger = logging.getLogger(__name__)
+
 _IW = _W - 4
 
 
@@ -188,5 +191,6 @@ def _is_three_piece_playera_detail(detalle, variante) -> bool:
     try:
         unit_price = Decimal(getattr(detalle, "precio_unitario", "0.00")).quantize(Decimal("0.01"))
     except Exception:
+        logger.debug("Error ignorado en _is_three_piece_playera_detail", exc_info=True)
         return False
     return unit_price == THREE_PIECE_PLAYERA_PRICE and is_deportivo_playera_variant(variante)

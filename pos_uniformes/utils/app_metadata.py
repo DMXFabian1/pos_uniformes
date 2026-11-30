@@ -8,6 +8,9 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
 APP_DISPLAY_NAME = "POS Uniformes"
 APP_ORGANIZATION_NAME = "POSUniformes"
 SATELLITE_DISPLAY_NAME = "Kiosko de Presupuestos"
@@ -67,6 +70,7 @@ def _sello_de_git(raiz: str) -> str:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # sin ventana negra en Windows
         )
     except Exception:  # noqa: BLE001 — sin git, sin sello; nunca tumba el arranque
+        logger.debug("Error ignorado en _sello_de_git", exc_info=True)
         return ""
     return salida.stdout.strip() if salida.returncode == 0 else ""
 

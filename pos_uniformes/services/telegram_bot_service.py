@@ -1081,6 +1081,7 @@ def _leer_offset() -> int | None:
         valor = json.loads(ruta.read_text(encoding="utf-8")).get("offset")
         return int(valor) if valor is not None else None
     except Exception:  # noqa: BLE001 — sin memoria se arranca como antes
+        logger.debug("Error ignorado en _leer_offset", exc_info=True)
         return None
 
 
@@ -1096,7 +1097,7 @@ def _guardar_offset(offset: int | None) -> None:
 
         escribir_json(ruta, {"offset": int(offset)})
     except Exception:  # noqa: BLE001 — recordar no vale un error
-        pass
+        logger.debug("Error ignorado en _guardar_offset", exc_info=True)
 
 
 #: Lo que sale al teclear «/» en Telegram (setMyCommands). Lo más usado
@@ -1175,7 +1176,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
             try:
                 on_tick()  # latido: el vigía sabe que seguimos vivos
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en escuchar", exc_info=True)
         if alertas:
             procesar(session_factory, _mandar, vigilante)
             # El latido hacia afuera (healthchecks.io): si deja de llegar, es
@@ -1204,7 +1205,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
             try:
                 on_tick()
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en escuchar", exc_info=True)
         try:
             datos = {"timeout": ESPERA_GETUPDATES_SEG}
             if offset is not None:
@@ -1239,7 +1240,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
 
                 conexion.anotar_fallo()
             except Exception:  # noqa: BLE001 — llevar la cuenta no tumba el bot
-                pass
+                logger.debug("Error ignorado en escuchar", exc_info=True)
             time.sleep(10)
             if una_vez:
                 return
@@ -1296,7 +1297,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
 
                 limpieza.anotar(int(msg.get("message_id") or 0), ts=float(msg.get("date") or 0) or None)
             except Exception:  # noqa: BLE001 — no anotarlo no impide contestar
-                pass
+                logger.debug("Error ignorado en escuchar", exc_info=True)
             trae_foto = bool(telegram_service.foto_mas_grande(msg))
             botones = ""
             if es_rezago and _es_viejo(msg):
@@ -1741,7 +1742,7 @@ def _corte_hecho_en_un_mensaje(tocado: int, texto: str, *, es_el_menu: bool,
                     telegram_service.editar_mensaje(tocado, texto, token=token, chat_id=chat_id, botones="")
                     mostrado = True
                 except Exception:  # noqa: BLE001
-                    pass
+                    logger.debug("Error ignorado en _corte_hecho_en_un_mensaje", exc_info=True)
             if not mostrado:
                 _encolar_aviso_del_corte(texto)
                 return
@@ -1750,7 +1751,7 @@ def _corte_hecho_en_un_mensaje(tocado: int, texto: str, *, es_el_menu: bool,
                     limpieza.recordar_pantalla(0, "")
                 limpieza.conservar(tocado)
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en _corte_hecho_en_un_mensaje", exc_info=True)
             # `salvo`: el tocado ya ES el registro del corte; si era una
             # propuesta vieja no se debe borrar (revisión 2026-11-20).
             _retirar_propuesta_del_corte(salvo=tocado)
@@ -1771,7 +1772,7 @@ def _corte_hecho_en_un_mensaje(tocado: int, texto: str, *, es_el_menu: bool,
                 tocado, "✅ Corte hecho (el detalle está abajo).", token=token, chat_id=chat_id, botones=""
             )
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _corte_hecho_en_un_mensaje", exc_info=True)
 
 
 def asegurar_menu_fijado(*, session_factory, token: str, chat_id: str) -> int:

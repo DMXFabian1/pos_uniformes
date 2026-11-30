@@ -11,6 +11,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CACHE_FILENAME = "ticket_print_settings.json"
 
 
@@ -45,5 +48,6 @@ def falta_impresora_tickets() -> bool:
     try:
         printer, _ = load_ticket_print_settings()
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en falta_impresora_tickets", exc_info=True)
         return True
     return not printer.strip()

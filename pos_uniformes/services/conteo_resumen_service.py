@@ -72,6 +72,9 @@ from pos_uniformes.database.models import (
     Variante,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
 TIPOS_QUE_SACAN = ("venta", "apartado")   # como revision_service.TIPOS_SALIDA
 TIPO_CAMBIO = "cambio"                    # cambio_service.TIPO: regresa una, se lleva otra
 TIPOS_AJUSTE = (TipoMovimientoInventario.AJUSTE_ENTRADA, TipoMovimientoInventario.AJUSTE_SALIDA)
@@ -205,6 +208,7 @@ def _precio(valor) -> Decimal | None:
     try:
         precio = Decimal(str(valor))
     except Exception:  # noqa: BLE001 — un precio raro es «sin precio»
+        logger.debug("Error ignorado en _precio", exc_info=True)
         return None
     return precio if precio > 0 else None
 

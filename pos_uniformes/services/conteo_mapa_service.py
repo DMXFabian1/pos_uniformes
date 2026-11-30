@@ -29,6 +29,9 @@ from pos_uniformes.services.conteo_service import (
     obtener_variantes_para_conteo_varias,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
 AL_DIA, VIEJA, NUNCA = "al_dia", "vieja", "nunca"
 
 
@@ -125,7 +128,7 @@ def _jornadas_por_clave(session: Session) -> dict:
             if u.quien:
                 out[clave]["quien"] = u.quien
     except Exception:  # noqa: BLE001 — sin jornadas el mapa sirve igual
-        pass
+        logger.debug("Error ignorado en _jornadas_por_clave", exc_info=True)
     return out
 
 

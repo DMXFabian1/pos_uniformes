@@ -27,6 +27,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+import logging
+logger = logging.getLogger(__name__)
+
 # ── Interruptor de lo que ven las empleadas ─────────────────────────────
 # Hoy el stock del sistema NO es confiable: la venta del kiosko no lo
 # descuenta y 3,630 de 4,795 variantes activas nunca se han contado. Un
@@ -106,7 +109,7 @@ def anotar(
             entries.append(entrada)
             _save_raw(entries)
     except Exception:  # noqa: BLE001 — una señal perdida no vale una venta
-        pass
+        logger.debug("Error ignorado en anotar", exc_info=True)
 
 
 def pendientes() -> list[dict]:

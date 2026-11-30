@@ -41,6 +41,7 @@ def en_curso(ahora: float | None = None) -> bool:
     try:
         desde = float(_ruta_candado().read_text(encoding="utf-8").strip())
     except Exception:  # noqa: BLE001 — sin candado o ilegible: no hay nada corriendo
+        logger.debug("Error ignorado en en_curso", exc_info=True)
         return False
     return ((ahora or time.time()) - desde) < MINUTOS_EN_CURSO * 60
 

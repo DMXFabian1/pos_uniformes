@@ -16,6 +16,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Satelite
 
+import logging
+logger = logging.getLogger(__name__)
+
 # Margen para considerar "encendido": si latió hace más de esto, se da por
 # apagado. 150 s = 2.5 min → tolera un heartbeat perdido (late cada 60 s).
 UMBRAL_ONLINE_SEG = 150
@@ -106,6 +109,7 @@ def _mi_version() -> str | None:
 
         return (sello_del_codigo() or "")[:40] or None
     except Exception:  # noqa: BLE001 — sin versión no se deja de latir
+        logger.debug("Error ignorado en _mi_version", exc_info=True)
         return None
 
 
@@ -126,6 +130,7 @@ def _lo_que_imprime_esta_pc() -> str:
 
         return ",".join(impresoras_de_esta_pc())[:120]
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _lo_que_imprime_esta_pc", exc_info=True)
         return ""
 
 
@@ -180,7 +185,7 @@ def _llevar_el_buzon(session: Session, viejo: str, nuevo: str) -> None:
             session.execute(update(BuzonMensaje).where(BuzonMensaje.de == viejo).values(de=nuevo))
             session.execute(update(BuzonMensaje).where(BuzonMensaje.para == viejo).values(para=nuevo))
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en _llevar_el_buzon", exc_info=True)
 
 
 def listar(session: Session) -> list[Satelite]:

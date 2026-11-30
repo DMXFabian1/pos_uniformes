@@ -24,6 +24,9 @@ from pos_uniformes.database.models import (
     Variante,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 class NoSePuede(Exception):
     """Algo impide nombrarlo, dicho para enseñarlo en pantalla."""
@@ -243,5 +246,6 @@ def encolar_etiquetas(
                 )
                 total += r.effective_copies
         except Exception:  # noqa: BLE001 — una etiqueta que no sale no frena a las demás
+            logger.debug("Error ignorado en encolar_etiquetas", exc_info=True)
             continue
     return total

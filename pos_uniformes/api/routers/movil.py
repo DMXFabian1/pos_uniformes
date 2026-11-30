@@ -22,6 +22,9 @@ from sqlalchemy.orm import Session
 from pos_uniformes.api.dependencies import get_current_employee, get_db
 from pos_uniformes.services.nombres_empleadas_service import mostrar, nombres_por_codigo
 
+import logging
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/v1/movil", tags=["movil"])
 
 _OWNER_CODE = "VEND-1"
@@ -519,6 +522,7 @@ def _resumen_encargado(db: Session) -> str:
 
         return texto_resumen_encargado(resumen_para_encargado(db))
     except Exception:  # noqa: BLE001 — base sin migrar o snapshot viejo
+        logger.debug("Error ignorado en _resumen_encargado", exc_info=True)
         return ""
 
 
@@ -686,7 +690,7 @@ def encargado_hacer_corte(
         ticket_encolado = True
         db.commit()
     except Exception:  # noqa: BLE001 — el corte ya quedó; el ticket es extra
-        pass
+        logger.debug("Error ignorado en encargado_hacer_corte", exc_info=True)
     retiro = (Decimal(auto.corte.monto_final) - Decimal(auto.corte.reactivo_final)).quantize(Decimal("0.01"))
     return {
         "ok": True,
@@ -809,6 +813,7 @@ def dueno_corte_estado(
         try:
             return (m.astimezone() if m.tzinfo else m).strftime("%d/%m %H:%M")
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _cuando", exc_info=True)
             return ""
 
     pagos_hechos = [
@@ -1006,7 +1011,7 @@ def dueno_hacer_corte(
         ticket_encolado = True
         db.commit()
     except Exception:  # noqa: BLE001 — el corte ya quedó; el ticket es extra
-        pass
+        logger.debug("Error ignorado en dueno_hacer_corte", exc_info=True)
 
     retiro = (Decimal(corte.monto_final) - Decimal(corte.reactivo_final)).quantize(Decimal("0.01"))
     return {

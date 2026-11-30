@@ -17,6 +17,9 @@ from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 from pos_uniformes.services.telegram_formato import cifra, encabezado, es_encabezado, mensaje
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CENT = Decimal("0.01")
 _DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
@@ -403,7 +406,7 @@ def _bloque(session, fn) -> None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _bloque", exc_info=True)
 
 
 def _cortes(session, d: DatosResumen, hoy: date) -> None:

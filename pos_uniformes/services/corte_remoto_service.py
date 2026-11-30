@@ -170,6 +170,7 @@ def _local_hora(corte) -> str:
     try:
         return momento.astimezone().strftime("a las %H:%M") if momento else "hoy"
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _local_hora", exc_info=True)
         return "hoy"
 
 
@@ -187,6 +188,7 @@ def _reciente(previo, ahora: datetime) -> bool:
         m = momento if momento.tzinfo else momento.astimezone()
         return (a - m).total_seconds() < MINUTOS_ENTRE_CORTES * 60
     except Exception:  # noqa: BLE001 — sin saberlo, se frena como antes
+        logger.debug("Error ignorado en _reciente", exc_info=True)
         return True
 
 

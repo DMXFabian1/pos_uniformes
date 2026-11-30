@@ -19,6 +19,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.services import telegram_formato as fmt
 
+import logging
+logger = logging.getLogger(__name__)
+
 PREFIJO = "vc:"
 _ABREV = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
@@ -263,7 +266,7 @@ def aviso_de_solicitud(s, *, session: Session | None = None) -> str:
         try:
             return detalle(session, s.id)[0]
         except Exception:  # noqa: BLE001 — el aviso sale aunque falte el panorama
-            pass
+            logger.debug("Error ignorado en aviso_de_solicitud", exc_info=True)
     # Sin «/vacaciones» al final (2026-11-20): el aviso ya lleva el botón
     # «🏖️ Ver todas» (botones_de).
     return fmt.mensaje(
@@ -294,7 +297,7 @@ def avisar_a_daniel(session: Session, s) -> None:
         enviar_mensaje(texto, botones=botones, conservar=True)
         return
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en avisar_a_daniel", exc_info=True)
     try:
         from pos_uniformes.services.alertas_service import encolar
 

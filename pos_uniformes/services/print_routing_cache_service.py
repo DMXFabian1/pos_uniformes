@@ -18,6 +18,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 MODO_LOCAL = "LOCAL"
 MODO_SATELITE = "SATELITE"
 _MODOS_VALIDOS = {MODO_LOCAL, MODO_SATELITE}
@@ -113,6 +116,7 @@ def tipos_configurados() -> list[str] | None:
     try:
         data = json.loads(_cache_path().read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en tipos_configurados", exc_info=True)
         return None
     if "tipos" not in data:
         return None

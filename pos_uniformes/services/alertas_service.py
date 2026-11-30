@@ -90,7 +90,7 @@ def encolar(session, texto: str, botones: str = "") -> bool:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en encolar", exc_info=True)
         return False
 
 
@@ -333,7 +333,7 @@ def _guardar_memoria(datos: dict) -> None:
             k: (v.isoformat() if isinstance(v, date) else v) for k, v in datos.items()
         })
     except Exception:  # noqa: BLE001 — recordar no vale un error
-        pass
+        logger.debug("Error ignorado en _guardar_memoria", exc_info=True)
 
 
 @dataclass
@@ -420,7 +420,7 @@ class Vigilante:
                 try:
                     session.rollback()
                 except Exception:  # noqa: BLE001
-                    pass
+                    logger.debug("Error ignorado en revisar", exc_info=True)
                 textos += self._revision_fallo(nombre, exc, ahora)
             else:
                 self._fallando.pop(nombre, None)
@@ -585,7 +585,7 @@ class Vigilante:
             if p.hay and p.fecha == hoy:
                 return []
         except Exception:  # noqa: BLE001 — sin propuesta legible, se avisa como siempre
-            pass
+            logger.debug("Error ignorado en _cierre_sin_corte", exc_info=True)
         hubo_movimiento = session.scalar(
             select(func.count(LibretaVenta.id)).where(LibretaVenta.created_at >= inicio)
         )

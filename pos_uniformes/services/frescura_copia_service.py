@@ -16,6 +16,9 @@ from datetime import datetime
 
 from sqlalchemy import text
 
+import logging
+logger = logging.getLogger(__name__)
+
 _DE_LA_TIENDA = re.compile(r"de la tienda a las (\d{4}-\d{2}-\d{2}) (\d{1,2}:\d{2})")
 _NOMBRE_DUMP = re.compile(r"_(\d{8})_(\d{2})(\d{2})\d{2}\.dump")
 
@@ -47,6 +50,7 @@ def datos_de(db) -> str | None:
             "WHERE datname = current_database()"
         )).scalar()
     except Exception:  # noqa: BLE001 — la frescura es un extra, nunca tumba /inicio
+        logger.debug("Error ignorado en datos_de", exc_info=True)
         return None
     hora = hora_de_la_nota(nota)
     return hora.strftime("%Y-%m-%dT%H:%M") if hora else None

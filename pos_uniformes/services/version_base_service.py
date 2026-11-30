@@ -21,6 +21,9 @@ from pathlib import Path
 
 from sqlalchemy import text
 
+import logging
+logger = logging.getLogger(__name__)
+
 VERSIONES = Path(__file__).resolve().parents[1] / "migrations" / "versions"
 _REV = re.compile(r"""^revision\s*(?::[^=]*)?=\s*["']([^"']+)["']""", re.M)
 _ABAJO = re.compile(r"""^down_revision\s*(?::[^=]*)?=\s*(.+)$""", re.M)
@@ -63,7 +66,7 @@ def estado_version(db) -> str:
         try:
             db.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en estado_version", exc_info=True)
         return "desconocida"
     todas, cabezas = revisiones_del_codigo()
     return comparar(base, todas, cabezas)

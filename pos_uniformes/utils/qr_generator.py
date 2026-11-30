@@ -12,6 +12,9 @@ from qrcode.constants import ERROR_CORRECT_H
 
 from pos_uniformes.database.models import BodegaCaja, Cliente, Empleada, Variante
 
+import logging
+logger = logging.getLogger(__name__)
+
 CAJA_QR_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "caja_qrs"
 
 QR_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "qrs"
@@ -285,5 +288,6 @@ class QrGenerator:
                 try:
                     return ImageFont.truetype(str(path), size=size)
                 except Exception:
+                    logger.debug("Error ignorado en _load_employee_monogram_font", exc_info=True)
                     continue
         return ImageFont.load_default()

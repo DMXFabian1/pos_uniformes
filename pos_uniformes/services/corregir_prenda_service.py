@@ -45,6 +45,9 @@ from pos_uniformes.services.alta_prenda_service import SIN_COLOR, cambiar_color_
 from pos_uniformes.services.catalog_service import CatalogService
 from pos_uniformes.services.inventario_precio_lote_service import BajaDePrecio, precios_que_bajan
 
+import logging
+logger = logging.getLogger(__name__)
+
 ORIGEN_CORREGIR = "Corregir prenda · desde la ficha"
 AVISO_ETIQUETAS = "Las etiquetas impresas siguen diciendo lo anterior: vuelve a imprimirlas si hace falta."
 
@@ -167,6 +170,7 @@ def etiquetas_enviadas(session: Session, skus: Iterable[str]) -> int:
             )
         ) or 0)
     except Exception:  # noqa: BLE001 - un dato de cortesía: si la base no deja, se avisa en genérico
+        logger.debug("Error ignorado en etiquetas_enviadas", exc_info=True)
         return 0
 
 

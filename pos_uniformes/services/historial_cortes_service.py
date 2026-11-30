@@ -23,6 +23,9 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CENT = Decimal("0.01")
 FORMATO_DUENO = "dueno"
 FORMATO_ENCARGADO = "encargado"
@@ -71,7 +74,7 @@ def anotar_entradas(session, cortes) -> list:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en anotar_entradas", exc_info=True)
         filas = []
     for c in nuevos:
         total = sum(
