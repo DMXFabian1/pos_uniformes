@@ -252,6 +252,10 @@ class PresupuestosGuardadosMixin:
         )
         if reply == QMessageBox.StandardButton.Yes:
             delete_offline_quote(folio)
+            # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+            logger.info(
+                "Presupuesto local %s eliminado (atiende %s)", folio, self._quien_esta_atendiendo()
+            )
             self._refresh_offline_saved_list()
 
     def _refresh_offline_quotes(self) -> None:
@@ -925,6 +929,11 @@ class PresupuestosGuardadosMixin:
             with get_session() as session:
                 emit_quote(session, quote_id=quote_id, user_id=self.user_id)
                 session.commit()
+            # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+            logger.info(
+                "Presupuesto id %s emitido (usuario %s, atiende %s)",
+                quote_id, self.user_id, self._quien_esta_atendiendo(),
+            )
             self.refresh_all()
             folio = self._selected_quote_folio() or str(quote_id)
             title, message = _quote_result_message("emit_quote", folio)
@@ -949,6 +958,11 @@ class PresupuestosGuardadosMixin:
             with get_session() as session:
                 cancel_quote(session, quote_id=quote_id, user_id=self.user_id)
                 session.commit()
+            # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+            logger.info(
+                "Presupuesto id %s cancelado (usuario %s, atiende %s)",
+                quote_id, self.user_id, self._quien_esta_atendiendo(),
+            )
             self.refresh_all()
             title, message = _quote_result_message("cancel_quote", "")
             QMessageBox.information(self, title, message)

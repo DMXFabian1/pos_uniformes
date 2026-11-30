@@ -3092,6 +3092,11 @@ QLabel#favDialogPriceLabel {
                     payload=self._build_quote_save_payload(target_state),
                 )
                 session.commit()
+            # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+            logger.info(
+                "Presupuesto %s: %s (usuario %s, atiende %s)",
+                result.folio, result.action_key, self.user_id, self._quien_esta_atendiendo(),
+            )
             self.quote_cart.clear()
             self._refresh_quote_cart_table()
             self._reset_quote_form()

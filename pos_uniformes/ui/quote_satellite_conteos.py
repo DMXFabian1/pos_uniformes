@@ -870,6 +870,8 @@ class ConteosDelKioskoMixin:
                 session.commit()
                 session.refresh(jornada)
                 foto = jn.ref(jornada)
+            # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+            logger.info("Conteo: jornada %s (%s) abierta por %s", foto.id, foto.titulo, quien)
         except jn.JornadaEnProceso as en_proceso:
             # Ya la está contando alguien: no se abre otra, se sigue esa.
             self._conteos_ofrecer_seguir(jn.ref(en_proceso.jornada))
@@ -950,6 +952,11 @@ class ConteosDelKioskoMixin:
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "No se eliminó", str(exc))
             return
+        # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+        logger.info(
+            "Conteo: jornada %s (%s, de %s) eliminada por %s con %s tallas",
+            foto.id, foto.titulo, foto.quien, code, n,
+        )
         self._set_status(f"Jornada de {foto.titulo} eliminada" + (f" ({n} tallas)." if n else "."))
         self._refresh_conteos_vista()
 
@@ -995,6 +1002,11 @@ class ConteosDelKioskoMixin:
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "No se reasignó", str(exc))
             return
+        # Rastro (2026-11-30): quién hizo qué, para el log del kiosko.
+        logger.info(
+            "Conteo: jornada %s (%s) pasa de %s a %s (%s) por %s",
+            foto.id, foto.titulo, foto.empleada_code, a_code, a_nombre, jn.DUENO_CODE,
+        )
         self._set_status(f"{foto.titulo} ahora es de {a_nombre or a_code}.")
         self._refresh_conteos_vista()
 
