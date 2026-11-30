@@ -99,7 +99,10 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   no deja agregar `except Exception: pass` mudos en `services/`, `api/`,
   `database/`, `utils/` ni en el kiosko (`ui/quote_satellite_*.py`); en el
   resto de `ui/` y en `scripts/` todavía quedan. El kiosko también lee
-  `POS_UNIFORMES_LOG_NIVEL` (desde 2026-11-30).
+  `POS_UNIFORMES_LOG_NIVEL` (desde 2026-11-30). Las acciones del kiosko que
+  cambian algo (guardar, emitir o cancelar un presupuesto, borrar uno local,
+  abrir, eliminar o reasignar una jornada de conteo) dejan `logger.info` con
+  quién lo hizo; `tests/test_kiosko_deja_rastro_de_acciones.py` lo cuida.
 
 ## Pruebas
 
