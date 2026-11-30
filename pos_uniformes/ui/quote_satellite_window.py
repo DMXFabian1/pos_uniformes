@@ -4,11 +4,13 @@
 -----------------------------------------------
 `QuoteSatelliteWindow` (este archivo) arma la ventana y conecta las partes:
 la barra lateral y las páginas, el arranque y la reconexión con la base, el
-latido, la temporada, la consulta por SKU y el editor del presupuesto. Lo demás vive en mixins que la ventana hereda, cada uno
-en su archivo de `ui/`:
+latido, la temporada y el editor del presupuesto. Lo demás vive en mixins que
+la ventana hereda, cada uno en su archivo de `ui/`:
 
 - `quote_satellite_avisos.py`: los avisos y su acuse
   (`AvisosDelKioskoMixin`).
+- `quote_satellite_consulta.py`: la consulta por SKU y los últimos escaneos
+  (`ConsultaSkuDelKioskoMixin`).
 - `quote_satellite_etiquetas.py`: imprimir etiquetas
   (`EtiquetasDelKioskoMixin`).
 - `quote_satellite_conteos.py`: Conteos (`ConteosDelKioskoMixin`).
@@ -74,7 +76,6 @@ from PyQt6.QtWidgets import (
     QCompleter,
 )
 from sqlalchemy import func, select
-from sqlalchemy.exc import SQLAlchemyError
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -101,7 +102,7 @@ from pos_uniformes.services.quote_client_creation_feedback_service import build_
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
 from pos_uniformes.services.quote_editor_service import QuoteSavePayload, save_quote_from_editor
-from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot, load_quote_kiosk_lookup_snapshot
+from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
 from pos_uniformes.services.sale_selected_client_service import find_active_sale_client_by_code
 from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_edit
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
@@ -110,13 +111,7 @@ from pos_uniformes.ui.helpers.quote_feedback_helper import build_quote_guard_fee
 from pos_uniformes.ui.helpers.quote_scanned_client_helper import build_quote_scanned_client_ui_state
 from pos_uniformes.ui.helpers.quote_sports_uniform_helper import build_quote_presupuesto_inputs
 from pos_uniformes.ui.helpers.quote_guided_catalog_helper import build_favorites_catalog_view
-from pos_uniformes.ui.helpers.quote_kiosk_lookup_helper import (
-    build_empty_quote_kiosk_lookup_view,
-    build_error_quote_kiosk_lookup_view,
-    build_quote_kiosk_lookup_view,
-    build_quote_kiosk_recent_scan_rows,
-    push_quote_kiosk_recent_scan,
-)
+from pos_uniformes.ui.helpers.quote_kiosk_lookup_helper import build_empty_quote_kiosk_lookup_view
 from pos_uniformes.ui.helpers.quote_satellite_filter_helper import build_quote_satellite_action_state
 from pos_uniformes.ui.styles.satellite_styles import build_satellite_stylesheet
 from pos_uniformes.utils.app_metadata import satellite_build_label, satellite_display_name, satellite_windows_icon_path
@@ -187,6 +182,9 @@ from pos_uniformes.ui.quote_satellite_avisos import (  # noqa: F401  (movidos 20
 from pos_uniformes.ui.quote_satellite_etiquetas import (  # noqa: F401  (movidos 2026-11-30)
     EtiquetasDelKioskoMixin,
 )
+from pos_uniformes.ui.quote_satellite_consulta import (  # noqa: F401  (movidos 2026-11-30)
+    ConsultaSkuDelKioskoMixin,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -203,6 +201,7 @@ except Exception:
 
 
 class QuoteSatelliteWindow(
+    ConsultaSkuDelKioskoMixin,
     EtiquetasDelKioskoMixin,
     AvisosDelKioskoMixin,
     ConteosDelKioskoMixin,
@@ -2955,98 +2954,6 @@ QLabel#favDialogPriceLabel {
         dialog.sku_selected.connect(_on_add_to_quote)
         dialog.exec()
 
-    def _handle_lookup_scan(self) -> None:
-        raw = self.kiosk_scan_input.text()
-        sku = raw.strip().upper()
-        if not sku:
-            QMessageBox.warning(self, "SKU faltante", "Escanea o captura un SKU para consultarlo.")
-            return
-        # El gafete de una empleada (QR EMP:VEND-N) no es un producto: en
-        # esta pestaña se ignora sin buscarlo (pedido de Daniel 2026-09-05).
-        from pos_uniformes.services.employee_identity_service import (
-            EmployeeIdentityService,
-        )
-
-        if EmployeeIdentityService.looks_like_employee_qr(raw):
-            self.kiosk_scan_input.clear()
-            self._set_status("Gafete ignorado — aquí se escanean productos.")
-            QTimer.singleShot(0, self.kiosk_scan_input.setFocus)
-            return
-        fell_back_to_cache = False
-        try:
-            if self.offline_mode:
-                snapshot = self._kiosk_lookup_from_cache(sku)
-            else:
-                try:
-                    with get_session() as session:
-                        snapshot = load_quote_kiosk_lookup_snapshot(session, sku=sku)
-                except SQLAlchemyError as db_exc:
-                    # La conexión con la PC principal se cayó (LAN inestable /
-                    # Postgres reiniciado). En vez del traceback feo, usamos el
-                    # catálogo guardado localmente — igual que en modo offline.
-                    logger.warning("Consulta online falló, usando catálogo local: %s", db_exc)
-                    snapshot = self._kiosk_lookup_from_cache(sku)
-                    fell_back_to_cache = True
-            self.lookup_snapshot = snapshot
-            self.lookup_history = push_quote_kiosk_recent_scan(self.lookup_history, snapshot)
-            self._apply_lookup_view(build_quote_kiosk_lookup_view(snapshot))
-            self._refresh_recent_lookup_table()
-            if fell_back_to_cache:
-                self._set_status(f"{snapshot.sku} — precio del catalogo guardado (sin conexion).")
-            else:
-                self._set_status(f"{snapshot.sku} — precio del catalogo guardado.")
-        except Exception as exc:  # noqa: BLE001
-            self.lookup_snapshot = None
-            friendly = str(exc)
-            if isinstance(exc, SQLAlchemyError):
-                friendly = "Sin conexion con la PC principal. Intenta de nuevo en unos segundos."
-            self._apply_lookup_view(build_error_quote_kiosk_lookup_view(friendly))
-            QMessageBox.warning(self, "Consulta no disponible", friendly)
-        # Limpiar el cajón SIEMPRE (éxito o error) para que el siguiente
-        # escaneo no se apile con un código previo que no existía.
-        self.kiosk_scan_input.clear()
-        self._apply_action_state()
-        self.kiosk_scan_input.setFocus()
-
-    def _kiosk_lookup_from_cache(self, sku: str) -> "QuoteKioskLookupSnapshot":
-        """Construye el snapshot del kiosko buscando en catalog_snapshot_rows (sin DB)."""
-        from decimal import Decimal as _Decimal
-
-        from pos_uniformes.services.nombre_con_color_service import multicolor_en_filas
-
-        normalized = sku.strip().upper()
-        row = self._find_row_by_sku(normalized)
-        if row is None:
-            raise ValueError(f"No existe una presentacion activa para el SKU '{normalized}' en el catalogo guardado.")
-        if not row.get("producto_activo") or not row.get("variante_activo"):
-            raise ValueError(f"El SKU '{normalized}' esta inactivo en el catalogo guardado.")
-
-        school = str(row.get("escuela_nombre") or "General")
-        return QuoteKioskLookupSnapshot(
-            sku=normalized,
-            product_name=str(row.get("producto_nombre_base") or row.get("producto_nombre") or ""),
-            school_name=school,
-            garment_type_name=str(row.get("tipo_prenda_nombre") or "Sin tipo de prenda"),
-            piece_type_name=str(row.get("tipo_pieza_nombre") or "Sin tipo de pieza"),
-            size_label=str(row.get("talla") or ""),
-            color_label=str(row.get("color") or ""),
-            price=_Decimal(str(row.get("precio_venta") or "0")).quantize(_Decimal("0.01")),
-            stock_actual=int(row.get("stock_actual") or 0),
-            location_label="",
-            description_text=str(row.get("producto_descripcion") or ""),
-            origin_label="Legacy" if row.get("origen_legacy") else "Catalogo actual",
-            multicolor=multicolor_en_filas(self.catalog_snapshot_rows, row.get("producto_id")),
-        )
-
-    def _handle_recent_scan_selection(self) -> None:
-        selected_row = self.kiosk_recent_table.currentRow()
-        if selected_row < 0 or selected_row >= len(self.lookup_history):
-            return
-        snapshot = self.lookup_history[selected_row]
-        self.lookup_snapshot = snapshot
-        self._apply_lookup_view(build_quote_kiosk_lookup_view(snapshot))
-        self._apply_action_state()
-
     def _handle_save_quote_draft(self) -> None:
         if self.offline_mode:
             self._handle_offline_save_draft()
@@ -3396,36 +3303,6 @@ QLabel#favDialogPriceLabel {
             icono = _scaled_asset_pixmap("qr_icons/default.png", _DIBUJO_VISUAL)
         return icono
 
-    def _apply_lookup_view(self, lookup_view) -> None:
-        lookup_row = None
-        if self.lookup_snapshot is not None:
-            lookup_row = self._find_row_by_sku(self.lookup_snapshot.sku)
-        if lookup_row is not None:
-            icono = _catalog_row_icon(lookup_row)
-        else:
-            icono = self._icono_del_hueco()
-        self.kiosk_visual_icon_label.setPixmap(icono)
-        self.kiosk_lookup_sku_label.setText(lookup_view.sku_label)
-        self.kiosk_lookup_product_label.setText(lookup_view.product_label)
-        self.kiosk_lookup_talla_label.setText(lookup_view.talla_label)
-        self.kiosk_lookup_talla_label.setVisible(bool(lookup_view.talla_label))
-        self.kiosk_lookup_price_label.setText(lookup_view.price_label)
-        self.kiosk_lookup_status_label.setText(lookup_view.status_badge.text)
-        _style_badge_label(self.kiosk_lookup_status_label, lookup_view.status_badge.tone)
-        self.kiosk_lookup_detail_label.setText(lookup_view.detail_label)
-        self.kiosk_lookup_context_label.setText(lookup_view.context_label)
-        self.kiosk_lookup_notes_label.setText(lookup_view.notes_label)
-        self.kiosk_lookup_notes_label.setVisible(bool(lookup_view.notes_label.strip()))
-
-    def _refresh_recent_lookup_table(self) -> None:
-        row_views = build_quote_kiosk_recent_scan_rows(self.lookup_history)
-        self.kiosk_recent_table.setRowCount(len(row_views))
-        for row_index, row_view in enumerate(row_views):
-            for column_index, value in enumerate(row_view.values):
-                self.kiosk_recent_table.setItem(row_index, column_index, _table_item(value))
-            item = self.kiosk_recent_table.item(row_index, 0)
-            if item is not None:
-                item.setData(Qt.ItemDataRole.UserRole, row_view.sku)
     def _reset_quote_form(self) -> None:
         self.quote_editing_id = None
         self.quote_client_combo.setCurrentIndex(0)

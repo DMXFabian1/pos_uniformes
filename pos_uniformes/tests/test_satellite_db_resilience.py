@@ -59,7 +59,7 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window = self._online_window()
         window.kiosk_scan_input.setText("SKU004201")
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", side_effect=_db_down
+            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch(
             "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
         ) as warn:
@@ -74,7 +74,7 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window.catalog_snapshot_rows = []  # ni en cache
         window.kiosk_scan_input.setText("SKU999999")
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", side_effect=_db_down
+            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch(
             "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
         ) as warn:
@@ -93,7 +93,7 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window = self._online_window()
         window.kiosk_scan_input.setText("SKU004201")
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", side_effect=_db_down
+            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch.object(
             window, "_kiosk_lookup_from_cache", side_effect=_db_down
         ), patch(
