@@ -63,6 +63,11 @@ os.environ["TZ"] = "America/Mexico_City"
 if hasattr(time, "tzset"):  # Windows no lo tiene: ahí manda la zona del equipo
     time.tzset()
 
+# Las pruebas de Qt nunca usan la pantalla de verdad: así dan lo mismo en la
+# Mac (con o sin la pantalla bloqueada) que en un servidor. Quien quiera ver
+# las ventanas puede poner otra plataforma a mano.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 # Lo que dice el .env de la máquina sobre SÍ MISMA no aplica a los tests: en la
 # Mac de desarrollo los satélites de prueba dejaban de latir (2026-10-11).
 os.environ["POS_UNIFORMES_SATELITE_DESARROLLO"] = "0"

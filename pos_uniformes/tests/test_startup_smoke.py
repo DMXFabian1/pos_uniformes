@@ -4,7 +4,7 @@ import importlib
 import unittest
 
 from pos_uniformes.database.connection import engine
-from pos_uniformes.database.preflight import assert_database_ready
+from pos_uniformes.database.preflight import DatabasePreflightError, assert_database_ready
 
 
 class StartupSmokeTests(unittest.TestCase):
@@ -14,7 +14,16 @@ class StartupSmokeTests(unittest.TestCase):
         super().tearDownClass()
 
     def test_database_preflight_passes(self) -> None:
-        status = assert_database_ready()
+        try:
+            status = assert_database_ready()
+        except DatabasePreflightError as exc:
+            # Casi siempre es la base de prueba local, que va atrás en
+            # migraciones: el código no tiene nada mal.
+            self.fail(
+                f"{exc}\n\nSi es la base de prueba local, ponla al día desde pos_uniformes/:\n"
+                "  POS_UNIFORMES_DB_HOST=127.0.0.1 POS_UNIFORMES_DB_NAME=pos_uniformes_test "
+                "python -m alembic upgrade head"
+            )
         self.assertTrue(status.is_up_to_date)
         self.assertTrue(status.current_heads)
         self.assertEqual(status.current_heads, status.expected_heads)
