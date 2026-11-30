@@ -1,4 +1,31 @@
-"""Ventana satelite para gestion dedicada de Presupuestos."""
+"""Ventana satelite para gestion dedicada de Presupuestos.
+
+Índice: qué archivo tiene cada parte del kiosko
+-----------------------------------------------
+`QuoteSatelliteWindow` (este archivo) arma la ventana y conecta las partes:
+la barra lateral y las páginas, el arranque y la reconexión con la base, el
+latido y los anuncios, la temporada, la consulta por SKU, las etiquetas y el
+editor del presupuesto. Lo demás vive en mixins que la ventana hereda, cada uno
+en su archivo de `ui/`:
+
+- `quote_satellite_conteos.py`: Conteos (`ConteosDelKioskoMixin`).
+- `quote_satellite_catalogo.py`: catálogo, filtros y paginación
+  (`CatalogoDelKioskoMixin`).
+- `quote_satellite_busqueda.py`: el cuadro «Buscar», sus tarjetas y
+  Meilisearch (`BusquedaDelKioskoMixin`).
+- `quote_satellite_guiado.py`: el flujo guiado por botones
+  (`FlujoGuiadoMixin`).
+- `quote_satellite_presupuestos.py`: los presupuestos guardados y el
+  tarifario (`PresupuestosGuardadosMixin`).
+- `quote_satellite_carrito.py`: el carrito (`CarritoDelKioskoMixin`).
+- `quote_satellite_libreta.py`: la Libreta (`LibretaDelKioskoMixin`).
+
+Todos comparten `self`: un método de un mixin puede llamar a otro de la
+ventana o de otro mixin como si estuviera aquí. Por eso dos partes no deben
+definir un método con el mismo nombre (el primero en la lista de la clase
+taparía al otro). Para encontrar dónde está un método, buscar `def <nombre>`
+en `ui/quote_satellite_*.py`.
+"""
 
 from __future__ import annotations
 
