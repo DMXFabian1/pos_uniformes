@@ -38,14 +38,17 @@ La regla es que las flechas solo bajan: la interfaz y la API llaman a servicios,
 y los servicios hablan con la base. **Hoy hay excepciones** que conviene ir
 cerrando (fase 2 del plan de arquitectura):
 
-- Unos 10 servicios importan de `ui/` o de PyQt6 (los textos de tickets usan
-  `ui/helpers/ticket_print_layout_helper.py`; bodega y el snapshot del catálogo
-  usan helpers de `ui/helpers/`).
-- La API y `services/corte_remoto_service.py` importan funciones del corte desde
-  `ui/dialogs/corte_caja_dialog.py`.
+- 6 servicios todavía importan de `ui/` o de Qt: bodega, el snapshot del
+  catálogo, el recibo de apartado y los que dibujan imágenes o etiquetas. La
+  lista, con el porqué de cada uno, está en `tests/test_capas_sin_ui.py`.
 - Muchos archivos de `ui/` abren sesiones de base por su cuenta.
 
-Código nuevo: no agregar más excepciones de este tipo.
+Ya están limpios el texto del corte (`services/corte_ticket_texto_service.py`),
+los renglones del ticket (`services/ticket_texto.py`), los textos de venta,
+presupuesto y tarifario, la API y el corte remoto del bot.
+
+Código nuevo: no agregar más excepciones de este tipo. `tests/test_capas_sin_ui.py`
+falla si un archivo nuevo de `services/` o `api/` importa de `ui/` o de Qt.
 
 ## Carpetas de `pos_uniformes/`
 

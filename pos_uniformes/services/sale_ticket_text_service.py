@@ -7,7 +7,7 @@ from decimal import Decimal
 import re
 
 from pos_uniformes.services.sale_ticket_totals_service import resolve_sale_ticket_totals
-from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
+from pos_uniformes.services.ticket_texto import (
     TICKET_CHAR_WIDTH as _W,
     tk_bot,
     tk_center,

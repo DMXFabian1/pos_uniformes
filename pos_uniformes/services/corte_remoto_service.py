@@ -217,7 +217,7 @@ def hacer_corte_y_avisar(
         pagos_que_tocan_hoy,
     )
     from pos_uniformes.services.libreta_service import resumir_por_empleada
-    from pos_uniformes.ui.dialogs.corte_caja_dialog import (
+    from pos_uniformes.services.corte_ticket_texto_service import (
         contar_tarjeta,
         lineas_pago_dueno,
         pagos_previos_del_periodo,

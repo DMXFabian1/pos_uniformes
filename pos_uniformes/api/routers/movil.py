@@ -666,7 +666,7 @@ def encargado_hacer_corte(
         cerrar_corte_automatico,
         datos_ticket_encargado,
     )
-    from pos_uniformes.ui.dialogs.corte_caja_dialog import lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.corte_ticket_texto_service import lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -908,7 +908,7 @@ def dueno_hacer_corte(
         pagos_registrados_del_periodo,
     )
     from pos_uniformes.services.libreta_service import resumir_por_empleada
-    from pos_uniformes.ui.dialogs.corte_caja_dialog import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_dueno(empleada)
