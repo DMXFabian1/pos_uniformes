@@ -38,6 +38,8 @@ cd pos_uniformes
 
 **Suite completa (2026-11-11):** corre limpia desde `pos_uniformes/` (5171 pruebas, 0 fallas). Desde la raíz falla la colección de `test_pruebas_no_tocan_datos_reales.py`. El visor de PDF necesita `PyQt6.QtPdf`: desde PyQt6-WebEngine 6.140 viene aparte, en el paquete `PyQt6-Pdf` (`pip install PyQt6-Pdf`).
 
+Las pruebas de Qt corren siempre en `QT_QPA_PLATFORM=offscreen` (lo pone `tests/conftest.py`): con la pantalla real, y la Mac bloqueada, `test_satellite_splash` tumbaba su proceso y `-n 6` se colgaba. Si `test_startup_smoke::test_database_preflight_passes` falla con "base desactualizada", es la base de prueba local que va atrás: `POS_UNIFORMES_DB_HOST=127.0.0.1 POS_UNIFORMES_DB_NAME=pos_uniformes_test "$PY" -m alembic upgrade head` desde `pos_uniformes/` (solo esa base; nunca la caja).
+
 Para ahorrar tokens, mandar la salida a un archivo y mostrar solo el resumen y los nombres de las pruebas que fallan.
 Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `python -m alembic upgrade head` desde `pos_uniformes/`.
 

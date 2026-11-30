@@ -235,7 +235,11 @@ class ElKioskoSeEnteraSinReiniciarTests(unittest.TestCase):
         codigo = Path(__file__).resolve().parents[1].joinpath(
             "ui/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
-        trozo = codigo[codigo.index("def _enviar_heartbeat"):][:1800]
+        # El método completo, hasta el siguiente método de la clase: un recorte
+        # de N caracteres se quedaba corto cada vez que el latido crecía.
+        inicio = codigo.index("def _enviar_heartbeat")
+        fin = codigo.find("\n    def ", inicio + 1)
+        trozo = codigo[inicio:fin if fin != -1 else None]
         self.assertIn("from pos_uniformes.services.temporada_service import actual",
                       trozo)
         # El cruce de hilos es una señal, no un QTimer: Qt solo arma timers
