@@ -109,8 +109,9 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window = self._online_window()
         window._can_build_cart = lambda: True
         window._add_quote_item_from_cache = Mock()
+        # El carrito vive en quote_satellite_carrito desde 2026-11-30.
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", side_effect=_db_down
+            "pos_uniformes.ui.quote_satellite_carrito.get_session", side_effect=_db_down
         ):
             window._add_quote_item_by_sku("SKU004201", 1)
         window._add_quote_item_from_cache.assert_called_once_with("SKU004201", 1)
