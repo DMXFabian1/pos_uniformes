@@ -126,9 +126,12 @@ def main() -> int:
         return _modo_servidor_de_impresion(app)
     # Log a archivo: el .exe no tiene consola (console=False) y sin esto los
     # errores (p. ej. «cobrada sin anotar») no quedaban en ningún lado.
+    # Nivel INFO, igual que el POS; con POS_UNIFORMES_LOG_NIVEL=DEBUG también
+    # quedan los errores que el kiosko ignora (ver utils/log_rotativo.py).
     from pos_uniformes.utils.kiosk_logging import configurar_log_kiosko
+    from pos_uniformes.utils.log_rotativo import nivel_configurado
 
-    configurar_log_kiosko()
+    configurar_log_kiosko(nivel=nivel_configurado())
     app.setApplicationName(satellite_display_name())
     app.setOrganizationName("POSUniformes")
     from pos_uniformes.utils.qt_spanish import instalar_espanol_qt

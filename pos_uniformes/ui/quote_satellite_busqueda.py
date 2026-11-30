@@ -12,6 +12,8 @@ re-exporta las dos clases de Meilisearch.
 
 from __future__ import annotations
 
+import logging
+
 from PyQt6.QtCore import QThread, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QDialog,
@@ -26,6 +28,9 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
 from pos_uniformes.ui.quote_satellite_guiado import _DoubleClickButton
+
+# Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
+logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
 
 
 class _MeilisearchWorker(QThread):
@@ -199,6 +204,7 @@ class BusquedaDelKioskoMixin:
             if suggestions:
                 self._search_completer.complete()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _update_search_suggestions", exc_info=True)
             pass
 
     def _on_search_suggestion_selected(self, text: str) -> None:
@@ -344,6 +350,7 @@ class BusquedaDelKioskoMixin:
                 **campos,
             )
         except Exception:  # noqa: BLE001 — una señal perdida no vale una venta
+            logger.debug("Error ignorado en _anotar_demanda", exc_info=True)
             pass
 
     def _enter_search_mode(self) -> None:

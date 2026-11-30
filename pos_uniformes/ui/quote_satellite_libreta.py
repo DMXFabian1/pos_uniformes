@@ -57,6 +57,7 @@ def _vacaciones_en_obra() -> bool:
 
         return bool(vs.EN_CONSTRUCCION)
     except Exception:  # noqa: BLE001 — sin el módulo, no se ofrece
+        logger.debug("Error ignorado en _vacaciones_en_obra", exc_info=True)
         return True
 
 
@@ -1667,6 +1668,7 @@ class LibretaDelKioskoMixin:
             try:
                 session.rollback()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _cargar_pendientes_libreta", exc_info=True)
                 pass
             return []
 
@@ -1772,6 +1774,7 @@ class LibretaDelKioskoMixin:
             try:
                 session.rollback()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _cargar_afluencia_libreta", exc_info=True)
                 pass
             return []
 
@@ -2673,6 +2676,7 @@ class LibretaDelKioskoMixin:
             try:
                 anterior.close()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _ver_momento_libreta", exc_info=True)
                 pass
         self._camera_playback_dialog = dialog
         dialog.show()

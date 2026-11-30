@@ -97,7 +97,9 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   error a propósito dejan `logger.debug(..., exc_info=True)`: para verlos, se
   arranca con `POS_UNIFORMES_LOG_NIVEL=DEBUG`. `tests/test_errores_con_rastro.py`
   no deja agregar `except Exception: pass` mudos en `services/`, `api/`,
-  `database/` ni `utils/` (en `ui/` y `scripts/` todavía quedan).
+  `database/`, `utils/` ni en el kiosko (`ui/quote_satellite_*.py`); en el
+  resto de `ui/` y en `scripts/` todavía quedan. El kiosko también lee
+  `POS_UNIFORMES_LOG_NIVEL` (desde 2026-11-30).
 
 ## Pruebas
 
