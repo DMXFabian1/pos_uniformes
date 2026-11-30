@@ -16,6 +16,9 @@ La entrada sigue siendo el MISMO texto de 38 columnas que ya arman los
 servicios de ticket, apartado, presupuesto y corte. Eso es a propósito: no hay
 que tocar a ninguno de ellos, y lo que se ve en pantalla y lo que sale en papel
 siguen saliendo de la misma fuente.
+
+Vive en `ui/helpers/` porque dibuja con Qt (hasta 2026-11-30 estaba en
+`services/ticket_imagen_service.py`).
 """
 
 from __future__ import annotations
@@ -156,7 +159,7 @@ def render_ticket(texto: str, *, ancho: int = ANCHO_PAPEL, adornos: bool | None 
     from PyQt6.QtCore import QRect, Qt
     from PyQt6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QImage, QPainter
 
-    from pos_uniformes.services import ticket_adornos_service as adornos_svc
+    from pos_uniformes.ui.helpers import ticket_adornos_helper as adornos_svc
 
     lineas = (texto or "").split("\n")
     if adornos is None:

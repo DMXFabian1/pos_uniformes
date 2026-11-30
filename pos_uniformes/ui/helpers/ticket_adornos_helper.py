@@ -17,7 +17,7 @@ existe:
   cambia de sitio ni de tamaño.
 - **Solo en el ticket dibujado.** El texto de 38 columnas sigue siendo el mismo
   para la pantalla, QPrinter y ESC/POS en texto. Los adornos los pone
-  `ticket_imagen_service.render_ticket` encima, y se apagan con un ajuste
+  `ticket_imagen_helper.render_ticket` encima, y se apagan con un ajuste
   (`adornos_de_temporada`) o quitando la temporada.
 
 El tema NO se pregunta a la fecha: se lee del propio ticket, del marcador

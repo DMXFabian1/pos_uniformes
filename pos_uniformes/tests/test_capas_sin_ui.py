@@ -5,9 +5,12 @@ arrastrar la interfaz, y un cambio visual en un diálogo podía romper la API (e
 texto del corte vivía en `corte_caja_dialog.py` hasta 2026-11-30). Ver
 docs/ARQUITECTURA.md.
 
-La lista de abajo son las excepciones que quedan hoy. Solo puede achicarse:
-- si un archivo nuevo importa de `ui/` o de Qt, esta prueba falla;
-- si uno de la lista ya no lo hace, también falla, para sacarlo de la lista.
+Desde 2026-11-30 no queda ninguna excepción: lo que dibuja o imprime con Qt
+vive en `ui/helpers/` (ticket_imagen_helper, ticket_adornos_helper,
+bodega_label_print_helper) y la lógica pura en `services/`. Si algún día hace
+falta una excepción, va en EXCEPCIONES con su porqué, y la lista solo puede
+achicarse: si uno de la lista ya no importa de `ui/` ni de Qt, la prueba falla
+para sacarlo.
 
 Lee el código sin importarlo, así que corre con `--fast`. (Por eso aquí no se
 escribe el nombre del paquete de Qt de corrido: `tests/conftest.py` marcaría
@@ -26,15 +29,8 @@ _RAIZ = Path(__file__).resolve().parents[1]
 _QT = "PyQt" + "6"
 _IMPORTA_UI = re.compile(rf"^\s*(?:from|import)\s+(?:{_QT}|pos_uniformes[.]ui)\b", re.MULTILINE)
 
-# Excepciones de hoy (2026-11-30) y por qué siguen aquí.
-EXCEPCIONES = {
-    "services/bodega_label_service.py": "imprime la etiqueta con QPrinter (dentro de una función)",
-    "services/bodega_service.py": "orden de tallas desde ui/helpers/size_option_sort_helper",
-    "services/catalog_snapshot_service.py": "filas del catálogo desde ui/helpers/catalog_refresh_helper",
-    "services/layaway_receipt_text_service.py": "detección de playera deportiva desde ui/helpers/sale_sports_uniform_helper",
-    "services/ticket_adornos_service.py": "dibuja los adornos del ticket con Qt (dentro de funciones)",
-    "services/ticket_imagen_service.py": "arma la imagen del ticket con Qt (dentro de funciones)",
-}
+# Excepciones permitidas, con su porqué. Hoy (2026-11-30) no hay ninguna.
+EXCEPCIONES: dict[str, str] = {}
 
 
 def _que_importan_ui() -> set[str]:
@@ -66,7 +62,10 @@ class CapasSinUiTests(unittest.TestCase):
 
     def test_el_texto_del_corte_y_los_renglones_del_ticket_no_cargan_qt(self) -> None:
         for modulo in ("services/corte_ticket_texto_service.py", "services/ticket_texto.py",
-                       "services/corte_remoto_service.py", "api/routers/movil.py"):
+                       "services/corte_remoto_service.py", "api/routers/movil.py",
+                       "services/playera_deportiva_service.py", "services/catalog_snapshot_service.py",
+                       "services/bodega_service.py", "services/bodega_label_service.py",
+                       "services/layaway_receipt_text_service.py"):
             with self.subTest(modulo=modulo):
                 fuente = (_RAIZ / modulo).read_text(encoding="utf-8")
                 self.assertIsNone(_IMPORTA_UI.search(fuente))

@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import ticket_imagen_service as ti
+from pos_uniformes.ui.helpers import ticket_imagen_helper as ti
 
 TICKET = "\n".join([
     "              MAXIMODA                ",
@@ -168,7 +168,7 @@ class LaPreviaEnseñaLoQueSaleTests(_ConApp):
             "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
             return_value=EscPosSettings(enabled=True, ticket_como_imagen=True),
         ), patch(
-            "pos_uniformes.services.ticket_imagen_service.render_ticket",
+            "pos_uniformes.ui.helpers.ticket_imagen_helper.render_ticket",
             side_effect=RuntimeError("sin fuente"),
         ):
             editor = ptd._build_ticket_editor(TICKET)

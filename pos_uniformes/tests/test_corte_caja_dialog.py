@@ -365,7 +365,7 @@ class ElCorteEnPapelTests(unittest.TestCase):
         self.assertNotIn("Nota:", self._ticket())
 
     def test_sacar_de_la_venta_se_dibuja_en_grande(self) -> None:
-        from pos_uniformes.services.ticket_imagen_service import _es_total
+        from pos_uniformes.ui.helpers.ticket_imagen_helper import _es_total
 
         self.assertTrue(_es_total("│ SACAR DE LA VENTA:       $2,995.33 │"))
         self.assertTrue(_es_total("│ TOTAL A PAGAR:           $1,200.00 │"))

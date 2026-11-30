@@ -5,10 +5,6 @@ from __future__ import annotations
 import base64
 import logging
 import math
-import os
-import subprocess
-import sys
-import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import CATEGORIA_CAJA_LABELS, BodegaCaja
 from pos_uniformes.services.bodega_service import BodegaService
-from pos_uniformes.utils.qr_generator import QrGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -279,48 +274,3 @@ def generate_caja_label_html(session: Session, caja_id: int, qr_data_uri: str = 
 </html>"""
 
 
-def _html_to_pdf(html: str, pdf_path: Path) -> None:
-    """Renderiza HTML a PDF usando QTextDocument + QPrinter de PyQt6."""
-    from PyQt6.QtCore import QMarginsF
-    from PyQt6.QtGui import QPageLayout, QPageSize, QTextDocument
-    from PyQt6.QtPrintSupport import QPrinter
-
-    printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-    printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-    printer.setOutputFileName(str(pdf_path))
-
-    page_layout = QPageLayout(
-        QPageSize(QPageSize.PageSizeId.Letter),
-        QPageLayout.Orientation.Portrait,
-        QMarginsF(12, 12, 12, 10),
-        QPageLayout.Unit.Millimeter,
-    )
-    printer.setPageLayout(page_layout)
-
-    doc = QTextDocument()
-    doc.setHtml(html)
-    doc.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
-    doc.print(printer)
-
-
-def print_caja_label(session: Session, caja_id: int, qr_data_uri: str = "") -> Path:
-    """Genera PDF de etiqueta de caja y lo abre con el visor del sistema."""
-    if not qr_data_uri:
-        caja = session.get(BodegaCaja, caja_id)
-        if caja:
-            qr_png_path = QrGenerator.generate_for_caja(caja)
-            qr_data_uri = _qr_png_to_data_uri(qr_png_path)
-    html = generate_caja_label_html(session, caja_id, qr_data_uri=qr_data_uri)
-
-    tmp_dir = Path(tempfile.mkdtemp())
-    pdf_path = tmp_dir / "etiqueta_caja.pdf"
-    _html_to_pdf(html, pdf_path)
-
-    if sys.platform == "darwin":
-        subprocess.Popen(["open", str(pdf_path)])
-    elif sys.platform == "win32":
-        os.startfile(str(pdf_path))
-    else:
-        subprocess.Popen(["xdg-open", str(pdf_path)])
-
-    return pdf_path
