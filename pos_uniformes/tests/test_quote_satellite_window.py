@@ -125,7 +125,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
         summary = SimpleNamespace(status_label="60 producto(s) visibles")
 
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.build_quote_catalog_browser",
+            "pos_uniformes.ui.quote_satellite_catalogo.build_quote_catalog_browser",
             return_value=(row_views, summary),
         ):
             window._refresh_catalog_browser()
