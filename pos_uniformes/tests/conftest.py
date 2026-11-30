@@ -63,10 +63,9 @@ os.environ["TZ"] = "America/Mexico_City"
 if hasattr(time, "tzset"):  # Windows no lo tiene: ahí manda la zona del equipo
     time.tzset()
 
-# Las pruebas de Qt nunca usan la pantalla de verdad. En la Mac, con la pantalla
-# bloqueada, una ventana real tumbaba su proceso («Fatal Python error: Aborted»
-# en test_satellite_splash) y la corrida con -n 6 se quedaba colgada al 96 %
-# (2026-11-30). Quien quiera ver las ventanas puede poner otra plataforma a mano.
+# Las pruebas de Qt nunca usan la pantalla de verdad: así dan lo mismo en la
+# Mac (con o sin la pantalla bloqueada) que en un servidor. Quien quiera ver
+# las ventanas puede poner otra plataforma a mano.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # Lo que dice el .env de la máquina sobre SÍ MISMA no aplica a los tests: en la

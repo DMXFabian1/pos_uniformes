@@ -156,7 +156,12 @@ class SeCaeAMediaTardeTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _ventana(self) -> QuoteSatelliteWindow:
-        return QuoteSatelliteWindow(user_id=1)
+        w = QuoteSatelliteWindow(user_id=1)
+        # La ventana sigue viva hasta el final de la sesión: que sus relojes no
+        # disparen el refresco de la base a media corrida, en la prueba de otro.
+        self.addCleanup(w._reconnect_timer.stop)
+        self.addCleanup(w._heartbeat_timer.stop)
+        return w
 
     def test_arranca_en_linea(self) -> None:
         w = self._ventana()
@@ -206,6 +211,12 @@ class SeCaeAMediaTardeTests(unittest.TestCase):
     def test_avisar_del_banner_no_puede_tumbar_la_venta(self) -> None:
         w = self._ventana()
         w._set_db_connectivity_banner = Mock(side_effect=RuntimeError("widget muerto"))
+        # Al terminar se quita el mock que truena. Si se quedaba, el primer
+        # refresco de la ventana (QTimer.singleShot de 60 s en su __init__)
+        # lo llamaba dentro de un slot, en plena prueba de otro archivo, y
+        # PyQt6 abortaba el proceso: «Fatal Python error: Aborted» en
+        # test_satellite_splash con -n 6 (2026-11-30).
+        self.addCleanup(delattr, w, "_set_db_connectivity_banner")
         w.marcar_sin_conexion()          # no debe propagar
         self.assertTrue(w.offline_mode)
 
