@@ -108,7 +108,7 @@ class LibretaVisibleTests(_Base):
             with F() as s:
                 yield s
 
-        with mock.patch("pos_uniformes.ui.quote_satellite_window.get_session", _sesion):
+        with mock.patch("pos_uniformes.ui.quote_satellite_libreta.get_session", _sesion):
             QuoteSatelliteWindow._libreta_descanso_refrescar(w)
         return w
 

@@ -748,7 +748,7 @@ class BorrarRegistroLibretaTests(unittest.TestCase):
             "pos_uniformes.ui.quote_satellite_window.QMessageBox.question",
             return_value=QMessageBox.StandardButton.Yes,
         ), patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", return_value=ctx
+            "pos_uniformes.ui.quote_satellite_libreta.get_session", return_value=ctx
         ), patch(
             "pos_uniformes.services.libreta_service.borrar_desde_libreta",
             return_value=(True, None),
@@ -1161,7 +1161,7 @@ class GateLibretaValidaTests(unittest.TestCase):
         cm.__exit__ = lambda s, *a: False
         fake = SimpleNamespace(offline_mode=False)
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session", return_value=cm
+            "pos_uniformes.ui.quote_satellite_libreta.get_session", return_value=cm
         ):
             valido = QuoteSatelliteWindow._gafete_libreta_valido
             self.assertTrue(valido(fake, "VEND-2"))
@@ -1729,7 +1729,7 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         )
         cm = MagicMock(); cm.__enter__ = lambda s: "sesion"; cm.__exit__ = lambda s, *a: False
         with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
-                patch("pos_uniformes.ui.quote_satellite_window.get_session", return_value=cm), \
+                patch("pos_uniformes.ui.quote_satellite_libreta.get_session", return_value=cm), \
                 patch("pos_uniformes.services.libreta_service.cambiar_pago_tarjeta") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_called_once_with("sesion", 7, True)  # efectivo → tarjeta
@@ -1908,7 +1908,7 @@ class ReasignarEmpleadaTests(unittest.TestCase):
             _set_status=MagicMock(),
             _refresh_libreta_view=MagicMock(),
         )
-        with patch("pos_uniformes.ui.quote_satellite_window.get_session") as gs, \
+        with patch("pos_uniformes.ui.quote_satellite_libreta.get_session") as gs, \
                 patch("pos_uniformes.services.libreta_service.reasignar_empleada") as reas:
             gs.return_value.__enter__.return_value = "sesion"
             QuoteSatelliteWindow._reasignar_libreta(fake)

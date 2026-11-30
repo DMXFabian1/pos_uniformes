@@ -324,7 +324,7 @@ class LibretaTests(_Kiosko):
             if hasattr(widget, "deleteLater"):
                 self.addCleanup(widget.deleteLater)
         w._libreta_descanso_refrescar = lambda: QuoteSatelliteWindow._libreta_descanso_refrescar(w)
-        p = patch("pos_uniformes.ui.quote_satellite_window.get_session", self.f)
+        p = patch("pos_uniformes.ui.quote_satellite_libreta.get_session", self.f)
         p.start()
         self.addCleanup(p.stop)
         return w, (lambda: QuoteSatelliteWindow._libreta_descanso_visto(w))
