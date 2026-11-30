@@ -10,6 +10,9 @@ from pos_uniformes.database.models import Variante
 from pos_uniformes.utils.label_generator import LabelGenerator, LabelRenderResult
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class InventoryLabelContext:
@@ -31,6 +34,7 @@ def precio_por_defecto_de(variante) -> bool:
     try:
         return bool(resolve_inventory_label_profile(variante).show_price)
     except Exception:  # noqa: BLE001 — ante la duda, como siempre
+        logger.debug("Error ignorado en precio_por_defecto_de", exc_info=True)
         return True
 
 
@@ -39,6 +43,7 @@ def precio_por_defecto_de_fila(row: dict) -> bool:
     try:
         return precio_por_defecto_de(_build_fake_variante_from_cache_row(row))
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en precio_por_defecto_de_fila", exc_info=True)
         return True
 
 

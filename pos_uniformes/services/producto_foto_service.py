@@ -21,6 +21,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Producto, ProductoFoto
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Lado largo de cada tamaño. La miniatura a 400 se ve nítida en una tarjeta
 #: de 250 px aun en pantallas densas; la mediana llena la ficha.
 LADO_MINIATURA = 400
@@ -140,4 +143,4 @@ def _avisar_catalogo() -> None:
 
         notify_catalog_changed()
     except Exception:  # noqa: BLE001 — sin búsqueda, la foto se guardó igual
-        pass
+        logger.debug("Error ignorado en _avisar_catalogo", exc_info=True)

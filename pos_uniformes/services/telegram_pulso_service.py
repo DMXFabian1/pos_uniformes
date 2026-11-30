@@ -19,6 +19,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
+import logging
+logger = logging.getLogger(__name__)
+
 BIEN = "✅"
 OJO = "⚠️"
 MUDO = "·"
@@ -38,7 +41,7 @@ def _bloque(session, lineas: list[str], hacer) -> None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _bloque", exc_info=True)
         lineas.append(f"{OJO} (no se pudo leer este dato)")
         return
     if resultado:
@@ -206,7 +209,7 @@ def _esperando(session) -> list[str]:
             )
             pendientes.append(f"{OJO} Días de descanso por responder: {quienes} → /descansos")
     except Exception:  # noqa: BLE001 — base sin la tabla todavía
-        pass
+        logger.debug("Error ignorado en _esperando", exc_info=True)
     avisos = [a for a in asvc.listar_activos(session) if a.pide_acuse]
     sin_ver = [a for a in avisos if not asvc.quien_vio(session, a.id)]
     if sin_ver:

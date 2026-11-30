@@ -30,6 +30,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.services import telegram_formato as fmt
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Prefijo de los botones de esta pantalla.
 PREFIJO = "pr:"
 
@@ -50,6 +53,7 @@ def _cuando(prestamo) -> str:
     try:
         return format_display_datetime(prestamo.created_at)
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _cuando", exc_info=True)
         return ""
 
 
@@ -311,6 +315,7 @@ def _lo_que_se_llevo(prestamo, session: Session | None) -> str:
         venta = session.get(LibretaVenta, int(venta_id))
         return describir_detalle(list(venta.detalle or [])) if venta is not None else ""
     except Exception:  # noqa: BLE001 — el aviso vale más que su adorno
+        logger.debug("Error ignorado en _lo_que_se_llevo", exc_info=True)
         return ""
 
 

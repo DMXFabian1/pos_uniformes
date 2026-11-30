@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.services import telegram_formato as fmt
 
+logger = logging.getLogger(__name__)
+
 #: La segunda palabra que hace falta para que el dinero se mueva de verdad.
 CONFIRMAR = {"si", "sí", "ok", "confirmar", "dale", "va"}
 
@@ -325,7 +327,7 @@ def _en_cajon(session) -> Decimal | None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _en_cajon", exc_info=True)
         return None
 
 

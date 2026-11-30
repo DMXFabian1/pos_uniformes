@@ -164,7 +164,7 @@ def _cuenta(session) -> pd.ConfigPagoDueno:
             try:
                 session.rollback()
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en _cuenta", exc_info=True)
             raise SinCuenta(TEXTO_SIN_TABLAS) from exc
         raise
     if config is None or not config.vigente:
@@ -184,7 +184,7 @@ def _a_salvo(session, hacer, *, botones_si_falla: str = ""):
             try:
                 session.rollback()
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en _a_salvo", exc_info=True)
             return TEXTO_SIN_TABLAS, botones_si_falla
         raise
 
@@ -950,7 +950,7 @@ def marcar_dueno(session, accion: str, *, hoy: date | None = None, quien: str = 
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en marcar_dueno", exc_info=True)
     # Formato común (2026-11-20): «🗓️ TU DÍA · mar 24 nov» arriba.
     return fmt.encabezado("🗓️", "Tu día", hoy) + "\n" + "\n".join(lineas), botones
 
@@ -1128,6 +1128,6 @@ def atender(dato: str, *, session_factory, hoy: date | None = None, quien: str =
                 try:
                     session.rollback()
                 except Exception:  # noqa: BLE001
-                    pass
+                    logger.debug("Error ignorado en atender", exc_info=True)
                 return "Sin cuenta", TEXTO_SIN_TABLAS, _volver(mi_pago=False)
             raise

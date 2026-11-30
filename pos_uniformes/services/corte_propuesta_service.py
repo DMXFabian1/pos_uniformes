@@ -25,6 +25,9 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 def ruta_estado() -> Path:
     from pos_uniformes.utils.config import runtime_base_dir
@@ -148,6 +151,7 @@ def retirar_mensaje(hoy: date | None = None, *, salvo: int = 0) -> bool:
 
             motivo = telegram_service.borrar_con_motivo(mid)
         except Exception:  # noqa: BLE001 — sin credenciales o sin red: se queda para otra vez
+            logger.debug("Error ignorado en _borrar", exc_info=True)
             return "red"
         if motivo != "red":
             # Fuera de la lista del barrido: si no, se reintentaba cada hora
@@ -157,7 +161,7 @@ def retirar_mensaje(hoy: date | None = None, *, salvo: int = 0) -> bool:
 
                 limpieza.olvidar(mid)
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en _borrar", exc_info=True)
         return motivo
 
     viejos = tuple(v for v in p.viejos if v != salvo and _borrar(v) == "red")

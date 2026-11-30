@@ -44,6 +44,9 @@ from datetime import datetime, timezone
 from pos_uniformes.services.telegram_formato import encabezado
 from pos_uniformes.services.telegram_formato import mensaje as _mensaje
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Prefijo de los botones de avisos (máx. 64 bytes por regla de Telegram).
 PREFIJO = "av:"
 
@@ -369,6 +372,7 @@ def _cuantas_pantallas(session) -> int | None:
 
         return sum(1 for s in rsvc.listar_con_estado(session) if s["online"])
     except Exception:  # noqa: BLE001 — el aviso ya salió; esto es solo el adorno
+        logger.debug("Error ignorado en _cuantas_pantallas", exc_info=True)
         return None
 
 

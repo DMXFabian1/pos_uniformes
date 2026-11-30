@@ -21,6 +21,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _FILENAME = "satellite_identity.json"
 _DATA_SUBDIR = "data"
 
@@ -85,6 +88,7 @@ def _hostname() -> str:
     try:
         return socket.gethostname() or "satelite"
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _hostname", exc_info=True)
         return "satelite"
 
 

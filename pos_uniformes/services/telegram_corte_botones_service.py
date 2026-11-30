@@ -26,6 +26,9 @@ from decimal import Decimal
 
 from pos_uniformes.services.telegram_formato import cifra, encabezado
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Prefijo de los botones de esta pantalla.
 PREFIJO = "cc:"
 
@@ -397,6 +400,7 @@ def _cifra(crudo: str) -> Decimal | None:
     try:
         return Decimal(str(crudo)).quantize(Decimal("0.01"))
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _cifra", exc_info=True)
         return None
 
 

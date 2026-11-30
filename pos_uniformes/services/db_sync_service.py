@@ -273,4 +273,4 @@ def sync_remote_to_local(
         try:
             Path(tmp_path).unlink(missing_ok=True)
         except Exception:
-            pass
+            logger.debug("Error ignorado en sync_remote_to_local", exc_info=True)

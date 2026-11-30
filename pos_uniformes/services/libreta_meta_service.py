@@ -12,6 +12,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _DATA_SUBDIR = "data"
 _META_FILENAME = "libreta_meta.json"
 
@@ -29,6 +32,7 @@ def load_meta_semanal() -> int:
         value = int(payload.get("meta_semanal", 0))
         return value if value >= 0 else 0
     except Exception:  # noqa: BLE001 — config corrupta = sin meta, no crash
+        logger.debug("Error ignorado en load_meta_semanal", exc_info=True)
         return 0
 
 

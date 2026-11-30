@@ -11,6 +11,9 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
+import logging
+logger = logging.getLogger(__name__)
+
 MOTIVOS_RAPIDOS = ("Proveedor", "Renta", "Cambio", "Comida", "Luz / agua", "Otro")
 _CENT = Decimal("0.01")
 
@@ -98,7 +101,7 @@ def avisar_retiro(session, retiro) -> None:
 
         encolar(session, texto_alerta_retiro(retiro))
     except Exception:  # noqa: BLE001 — el retiro ya quedó guardado
-        pass
+        logger.debug("Error ignorado en avisar_retiro", exc_info=True)
 
 
 def registrar_retiro_de_compra_a_cuenta(session, prestamo, *, creado_por: str):
@@ -176,7 +179,7 @@ def registrar_gasto(session, *, monto, motivo: str, employee_code: str):
             f"Lo apuntó {mostrar(code)}. Si estuvo mal, bórralo desde el corte.",
         )
     except Exception:  # noqa: BLE001 — el gasto ya quedó guardado
-        pass
+        logger.debug("Error ignorado en registrar_gasto", exc_info=True)
     return retiro
 
 

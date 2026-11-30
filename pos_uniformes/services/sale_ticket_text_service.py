@@ -24,6 +24,9 @@ from pos_uniformes.utils.date_format import format_display_datetime
 from pos_uniformes.services.nombre_con_color_service import nombre_de_variante
 from pos_uniformes.utils.product_name import build_ticket_product_name, sanitize_product_display_name
 
+import logging
+logger = logging.getLogger(__name__)
+
 _IW = _W - 4
 
 
@@ -96,6 +99,7 @@ def _marcador_de_logo(business_name: str) -> str:
 
         return marcador_de("logo", business_name)
     except Exception:  # noqa: BLE001 — sin logo, el nombre escrito de siempre
+        logger.debug("Error ignorado en _marcador_de_logo", exc_info=True)
         return ""
 
 

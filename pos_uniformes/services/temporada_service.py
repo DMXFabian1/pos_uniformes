@@ -248,6 +248,7 @@ def _ajuste_de_la_tienda():
             if modo in (AUTO, APAGADA, FIJA):
                 leido = (modo, str(getattr(config, "temporada_archivo", "") or ""))
     except Exception:  # noqa: BLE001 — sin red manda el cache de esta máquina
+        logger.debug("Error ignorado en _ajuste_de_la_tienda", exc_info=True)
         return None
     _memoria = (ahora, leido)
     return leido
@@ -401,6 +402,7 @@ def forzada() -> "Temporada | None":
             return None
         return next((t for t in temporadas_vigentes() if t.nombre == datos["nombre"]), None)
     except Exception:  # noqa: BLE001 — un archivo raro no fuerza nada
+        logger.debug("Error ignorado en forzada", exc_info=True)
         return None
 
 
@@ -564,6 +566,7 @@ def imagen_para_marcador(nombre: str):
 
             return png_para_marcador(limpio)
         except Exception:  # noqa: BLE001 — sin QR, sale el folio escrito
+            logger.debug("Error ignorado en imagen_para_marcador", exc_info=True)
             return None
     for carpeta in (carpeta_dibujos(), carpeta_imagenes_ticket()):
         ruta = carpeta / f"{limpio}.png"
@@ -742,7 +745,7 @@ def tema_activo(hoy: date | None = None) -> Tema:
         if ajuste()[0] == APAGADA:
             return Tema(**{**TEMA_MAXIMODA.__dict__, "saludo": ""})
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en tema_activo", exc_info=True)
     return TEMA_MAXIMODA
 
 
@@ -790,6 +793,7 @@ def _fechas_de_la_tienda():
             datos = getattr(config, "temporada_fechas", None)
             leido = dict(datos) if isinstance(datos, dict) else {}
     except Exception:  # noqa: BLE001 — sin red manda el cache de esta máquina
+        logger.debug("Error ignorado en _fechas_de_la_tienda", exc_info=True)
         return None
     _memoria_fechas = (ahora, leido)
     return leido
@@ -827,7 +831,7 @@ def _md(valor) -> "tuple[int, int] | None":
         if 1 <= mes <= 12 and 1 <= dia <= 31:
             return (mes, dia)
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en _md", exc_info=True)
     return None
 
 
@@ -988,7 +992,7 @@ def anotar(evento: str, **datos) -> None:
         lineas.append(json.dumps(renglon, ensure_ascii=False))
         ruta.write_text("\n".join(lineas[-MAX_RENGLONES_BITACORA:]) + "\n", encoding="utf-8")
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en anotar", exc_info=True)
 
 
 def bitacora(ultimos: int = 50) -> list[dict]:

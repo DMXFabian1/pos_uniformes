@@ -387,7 +387,7 @@ def _conciliar_respaldos(session) -> None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _conciliar_respaldos", exc_info=True)
 
 
 def cashback_pendiente() -> Decimal:
@@ -398,6 +398,7 @@ def cashback_pendiente() -> Decimal:
         try:
             total += Decimal(str(e.get("cashback_estimado") or "0"))
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en cashback_pendiente", exc_info=True)
             continue
     return total.quantize(Decimal("0.01"))
 

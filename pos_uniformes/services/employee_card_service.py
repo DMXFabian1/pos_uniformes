@@ -16,6 +16,9 @@ from pos_uniformes.services.employee_identity_service import EmployeeIdentitySer
 from pos_uniformes.utils.headless_browser_helper import resolve_headless_browser_executable
 from pos_uniformes.utils.qr_generator import QrGenerator
 
+import logging
+logger = logging.getLogger(__name__)
+
 CARD_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "employee_cards"
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "employee_card_template"
 TEMPLATE_HTML_PATH = TEMPLATE_DIR / "employee-card.html"
@@ -66,6 +69,7 @@ class EmployeeCardService:
                 if (config.nombre_negocio or "").strip():
                     return str(config.nombre_negocio).strip()
         except Exception:
+            logger.debug("Error ignorado en _business_name", exc_info=True)
             return "POS Uniformes"
         return "POS Uniformes"
 
@@ -81,7 +85,7 @@ class EmployeeCardService:
                     if candidate.exists():
                         return candidate
         except Exception:
-            pass
+            logger.debug("Error ignorado en default_logo_path", exc_info=True)
         candidates = [
             Path(__file__).resolve().parents[1] / "assets" / "logo.png",
             Path(__file__).resolve().parents[1] / "assets" / "logo.jpg",
@@ -248,6 +252,7 @@ class EmployeeCardService:
                 try:
                     return ImageFont.truetype(str(path), size=size)
                 except Exception:
+                    logger.debug("Error ignorado en _font", exc_info=True)
                     continue
         return ImageFont.load_default()
 
@@ -314,7 +319,7 @@ class EmployeeCardService:
                     canvas.paste(ImageChops.multiply(region, flat), (pos_x, 190))
                     return
                 except Exception:
-                    pass
+                    logger.debug("Error ignorado en _draw_logo_block", exc_info=True)
         draw = ImageDraw.Draw(canvas)
         draw.text(
             (CARD_SIZE[0] // 2, 210),

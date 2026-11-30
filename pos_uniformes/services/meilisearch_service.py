@@ -77,6 +77,7 @@ def _indice_de_busqueda():
     try:
         return _buscador.index(INDEX_NAME)
     except Exception:
+        logger.debug("Error ignorado en _indice_de_busqueda", exc_info=True)
         return None
 
 
@@ -87,6 +88,7 @@ def _get_index():
     try:
         return client.index(INDEX_NAME)
     except Exception:
+        logger.debug("Error ignorado en _get_index", exc_info=True)
         return None
 
 
@@ -269,7 +271,7 @@ def ventas_por_sku(session: Session, dias: int = 60) -> dict[str, int]:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en ventas_por_sku", exc_info=True)
         return {}
 
 
@@ -474,7 +476,7 @@ def _ensure_vcruntime(on_progress: Any = None) -> None:
         try:
             tmp_path.unlink(missing_ok=True)
         except Exception:
-            pass
+            logger.debug("Error ignorado en _ensure_vcruntime", exc_info=True)
 
 
 def _start_binary(bin_path, data_dir, port: int = 7700) -> bool:

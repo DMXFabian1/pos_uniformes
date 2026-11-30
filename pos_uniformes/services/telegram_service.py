@@ -18,6 +18,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+logger = logging.getLogger(__name__)
+
 _API = "https://api.telegram.org/bot{token}/{metodo}"
 _API_ARCHIVO = "https://api.telegram.org/file/bot{token}/{ruta}"
 _MAX = 4000  # Telegram corta en 4096
@@ -133,6 +135,7 @@ def _ya_se_mando(exc: BaseException) -> bool:
     try:
         from urllib3.exceptions import ReadTimeoutError
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _ya_se_mando", exc_info=True)
         return False
     return isinstance(exc, ReadTimeoutError)
 
@@ -376,7 +379,7 @@ def _anotar_para_barrer(respuesta: dict, *, conservar: bool = False) -> None:
             # Cualquier mensaje nuevo queda abajo de la pantalla de trabajo.
             limpieza.tapar_pantalla(mid)
     except Exception:  # noqa: BLE001 — no poder apuntarlo no impide mandarlo
-        pass
+        logger.debug("Error ignorado en _anotar_para_barrer", exc_info=True)
 
 
 def borrar_mensaje(message_id: int, *, token: str | None = None, chat_id: str | None = None) -> bool:
@@ -434,6 +437,7 @@ def fijar_mensaje(message_id: int, *, token: str | None = None, chat_id: str | N
         })
         return True
     except Exception:  # noqa: BLE001 — sin fijar, el menú sigue sirviendo
+        logger.debug("Error ignorado en fijar_mensaje", exc_info=True)
         return False
 
 
@@ -444,6 +448,7 @@ def desfijar_mensaje(message_id: int, *, token: str | None = None, chat_id: str 
         _llamar(token, "unpinChatMessage", {"chat_id": chat_id, "message_id": str(int(message_id))})
         return True
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en desfijar_mensaje", exc_info=True)
         return False
 
 

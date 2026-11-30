@@ -16,6 +16,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Colores que no distinguen nada (no cuentan como «otro color»).
 _SIN_COLOR = {"", "sin color", "-"}
 
@@ -53,6 +56,7 @@ def multicolor_de_producto(producto: object) -> bool:
     try:
         variantes = list(getattr(producto, "variantes", None) or [])
     except Exception:  # noqa: BLE001 — sin sesión no se adivina
+        logger.debug("Error ignorado en multicolor_de_producto", exc_info=True)
         return False
     return es_multicolor(
         getattr(v, "color", "") for v in variantes if getattr(v, "activo", True)

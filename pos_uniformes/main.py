@@ -87,6 +87,12 @@ def main() -> int:
 
     install_gui_excepthook(runtime_base_dir() / "data" / "pos_errors.log")
 
+    # Los logger.warning/error de los servicios ya no se pierden: van a
+    # data/logs/pos.log (antes no había handler y el .exe no tiene consola).
+    from pos_uniformes.utils.log_rotativo import configurar_log_pos
+
+    configurar_log_pos(runtime_base_dir() / "data" / "logs" / "pos.log")
+
     bootstrap_schema()
 
     # QtWebEngineWidgets ya NO se importa al arranque (costaba ~1.7s): se carga

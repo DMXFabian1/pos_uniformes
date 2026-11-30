@@ -75,7 +75,8 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
 - **A qué base se conecta** (`utils/config.py`): manda `POS_UNIFORMES_DB_HOST`.
   Si no está definida, `main.py` busca la PC principal en la LAN
   (`server_db_host()`) y **se conecta a producción**.
-- **Arranque**: excepthook global a `data/pos_errors.log`, luego
+- **Arranque**: excepthook global a `data/pos_errors.log`, log rotativo
+  `data/logs/pos.log` (`utils/log_rotativo.py`), luego
   `assert_database_ready()`, luego el login y `MainWindow`. El kiosko hace lo
   mismo, pero si la base no contesta abre con el caché local
   (`services/catalog_local_cache_service.py`).
@@ -90,6 +91,13 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
 - **Precios**: la fuente de verdad es la base de la caja. Las reglas y guías por
   familia están en `Gestor_de_Inventarios/` y tienen copia aquí
   (`reglas_precios_v1.md`, `guia_rapida_*`).
+
+- **Errores y logs**: cada programa escribe su log (POS en `data/logs/pos.log`,
+  kiosko en `logs/kiosko.log`, bot en el suyo). Los `except` que ignoran un
+  error a propósito dejan `logger.debug(..., exc_info=True)`: para verlos, se
+  arranca con `POS_UNIFORMES_LOG_NIVEL=DEBUG`. `tests/test_errores_con_rastro.py`
+  no deja agregar `except Exception: pass` mudos en `services/`, `api/`,
+  `database/` ni `utils/` (en `ui/` y `scripts/` todavía quedan).
 
 ## Pruebas
 

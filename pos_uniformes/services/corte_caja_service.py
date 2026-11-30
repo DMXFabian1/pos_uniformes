@@ -401,7 +401,7 @@ def _avisar_corte(session, corte, estado: EstadoCaja) -> None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _avisar_corte", exc_info=True)
 
 
 def ajustes_en_rango(session, desde, hasta) -> Decimal:
@@ -443,7 +443,7 @@ def recordar_ocultar_tarjeta(session, valor: bool) -> None:
         try:
             session.rollback()
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en recordar_ocultar_tarjeta", exc_info=True)
 
 
 def _etiqueta_periodo(desde: datetime | None, hasta: datetime) -> str:

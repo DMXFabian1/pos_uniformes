@@ -16,6 +16,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CACHE_FILENAME = "catalog_cache.json"
 _DATA_SUBDIR = "data"
 
@@ -55,6 +58,7 @@ def load_catalog_cache() -> list[dict] | None:
             return None
         return rows
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en load_catalog_cache", exc_info=True)
         return None
 
 
@@ -67,6 +71,7 @@ def catalog_cache_saved_at() -> str | None:
         payload = json.loads(path.read_text(encoding="utf-8"))
         return payload.get("saved_at")
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en catalog_cache_saved_at", exc_info=True)
         return None
 
 
@@ -80,6 +85,7 @@ def format_cache_age_label(saved_at_iso: str) -> str:
         local_dt = dt.astimezone()
         return local_dt.strftime("guardado el %d/%m/%Y a las %H:%M")
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en format_cache_age_label", exc_info=True)
         return "guardado anteriormente"
 
 

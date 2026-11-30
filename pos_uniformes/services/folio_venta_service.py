@@ -24,6 +24,9 @@ import re
 import uuid
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
 PREFIJO = "VTA"
 PREFIJO_MARCADOR = "qr_"
 _RE_CODIGO = re.compile(r"VTA([0-9A-F]{32})")
@@ -132,6 +135,7 @@ def _fuente(tamano: int):
             try:
                 return ImageFont.truetype(ruta, size=tamano)
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _fuente", exc_info=True)
                 continue
     return ImageFont.load_default(size=tamano)
 

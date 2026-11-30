@@ -43,6 +43,9 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.models import SolicitudDescanso
 from pos_uniformes.services.calendario_empleadas_service import ANTICIPACION_DIAS  # noqa: F401
 
+import logging
+logger = logging.getLogger(__name__)
+
 PEDIDO, APROBADO, RECHAZADO, CANCELADO = "pedido", "aprobado", "rechazado", "cancelado"
 VENCIDO, REVOCADO = "vencido", "revocado"
 #: Los que gastan uno de los cambios del mes (D2: revocar no lo devuelve).
@@ -103,7 +106,7 @@ def _bloquear(session: Session) -> None:
         if session.get_bind().dialect.name == "postgresql":
             session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _CANDADO})
     except Exception:  # noqa: BLE001 — sin candado se valida igual
-        pass
+        logger.debug("Error ignorado en _bloquear", exc_info=True)
 
 
 def _auditar(session, s: SolicitudDescanso, operacion: str, *, quien, origen,
@@ -145,7 +148,7 @@ def _horarios_frescos(session, horarios: dict | None = None) -> dict:
     try:
         base.update(cargar_horarios_todos(session))
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en _horarios_frescos", exc_info=True)
     return base
 
 
@@ -730,7 +733,7 @@ def contexto_de(session: Session, solicitud: SolicitudDescanso) -> Contexto:
         try:
             horarios[_code(e.codigo)] = cargar_horario(session, e.codigo)
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en contexto_de", exc_info=True)
 
     # También cuentan los descansos que YA se autorizaron para ese día.
     aprobados_ese_dia = {
@@ -775,6 +778,7 @@ def contexto_de(session: Session, solicitud: SolicitudDescanso) -> Contexto:
         try:
             return estado_del_dia(h, dia) == DESCANSO
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _descansa", exc_info=True)
             return False
 
     fuera, dentro = [], []
@@ -870,6 +874,7 @@ def _le_toca_pago(session: Session, code: str, fecha: date) -> bool:
     try:
         return fecha_proximo_pago(cargar_horario(session, code), fecha) == fecha
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _le_toca_pago", exc_info=True)
         return False
 
 

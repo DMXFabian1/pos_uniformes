@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
+import logging
+logger = logging.getLogger(__name__)
+
 NEGOCIO_POR_OMISION = "Maximoda"
 
 
@@ -126,6 +129,7 @@ def _programa_activo(session, cliente_id: int) -> str | None:
         estado = membresia_service.estado_de_cliente(session, cliente_id)
         return str(estado.activa.programa.nombre) if estado.activa is not None else None
     except Exception:  # noqa: BLE001 - es adorno del mensaje; sin él va sin programa
+        logger.debug("Error ignorado en _programa_activo", exc_info=True)
         return None
 
 

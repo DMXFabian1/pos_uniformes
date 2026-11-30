@@ -14,6 +14,9 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
+import logging
+logger = logging.getLogger(__name__)
+
 MOTIVO_POR_DEFECTO = "Fondo de papá"
 _CENT = Decimal("0.01")
 
@@ -51,7 +54,7 @@ def registrar_entrada(session, *, monto, motivo: str, creado_por: str, momento: 
 
         encolar(session, texto_alerta_entrada(entrada))
     except Exception:  # noqa: BLE001 — la entrada ya quedó guardada
-        pass
+        logger.debug("Error ignorado en registrar_entrada", exc_info=True)
     return entrada
 
 

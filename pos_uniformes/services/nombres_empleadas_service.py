@@ -21,6 +21,9 @@ import re
 import time
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CODIGO = re.compile(r"\b([A-Z]{2,6}-\d{1,4})\b")
 _TTL_SEG = 300
 
@@ -40,7 +43,7 @@ def _guardar_local(nombres: dict[str, str]) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(nombres, ensure_ascii=False, indent=1), encoding="utf-8")
     except Exception:  # noqa: BLE001 — la copia local es un extra
-        pass
+        logger.debug("Error ignorado en _guardar_local", exc_info=True)
 
 
 def _leer_local() -> dict[str, str]:
@@ -77,7 +80,7 @@ def nombres_por_codigo(session=None) -> dict[str, str]:
                 _guardar_local(nombres)
                 return _cache
         except Exception:  # noqa: BLE001 — sin base se usa lo que haya
-            pass
+            logger.debug("Error ignorado en nombres_por_codigo", exc_info=True)
     if _cache:
         return _cache
     _cache = _leer_local()

@@ -12,6 +12,9 @@ from fastapi.responses import JSONResponse
 
 from pos_uniformes.api.routers import health, auth, bodega_movil, catalog, clients, conteos_movil, favorites, movil, quotes, sales, search
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
@@ -37,7 +40,7 @@ def _try_meilisearch_warmup() -> None:
                 import logging
                 logging.getLogger(__name__).info("Meilisearch: %d variantes indexadas al iniciar.", count)
     except Exception:
-        pass
+        logger.debug("Error ignorado en _try_meilisearch_warmup", exc_info=True)
 
 
 app = FastAPI(

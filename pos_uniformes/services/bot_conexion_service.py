@@ -29,6 +29,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Un sondeo suelto que falla no es un apagón: la red parpadea. Por debajo de
 #: esto no se dice nada.
 MINIMO_PARA_AVISAR = timedelta(minutes=5)
@@ -94,7 +97,7 @@ def _guardar(estado: Estado) -> None:
             ),
         )
     except Exception:  # noqa: BLE001 — llevar la cuenta jamás puede tumbar el bot
-        pass
+        logger.debug("Error ignorado en _guardar", exc_info=True)
 
 
 def anotar_fallo(ahora: datetime | None = None) -> None:

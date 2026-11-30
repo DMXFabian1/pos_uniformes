@@ -21,6 +21,9 @@ import sys
 import time
 from dataclasses import dataclass
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Quién puede mandar algo que se ofrezca para ejecutar.
 REMITENTES_DE_CONFIANZA = ("Claude", "PC principal")
 #: Segundos antes de cortar un comando que no termina.
@@ -112,11 +115,11 @@ def _matar_arbol(proc) -> None:
                 timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en _matar_arbol", exc_info=True)
     try:
         proc.kill()
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en _matar_arbol", exc_info=True)
 
 
 def ejecutar(script: str, *, tiempo_limite: int = TIEMPO_LIMITE) -> Resultado:
@@ -166,7 +169,7 @@ def ejecutar(script: str, *, tiempo_limite: int = TIEMPO_LIMITE) -> Resultado:
                 try:
                     proc.wait(timeout=10)
                 except Exception:  # noqa: BLE001 — ya se le mató; no se espera más
-                    pass
+                    logger.debug("Error ignorado en ejecutar", exc_info=True)
                 error = f"Se cortó: pasó de {tiempo_limite} segundos sin terminar."
         with open(ruta, "rb") as leido:
             salida = leido.read().decode("utf-8", errors="replace")
@@ -177,7 +180,7 @@ def ejecutar(script: str, *, tiempo_limite: int = TIEMPO_LIMITE) -> Resultado:
             try:
                 os.remove(sobra)
             except Exception:  # noqa: BLE001
-                pass
+                logger.debug("Error ignorado en ejecutar", exc_info=True)
     return Resultado(salida, None if error else codigo, time.monotonic() - inicio, error=error)
 
 

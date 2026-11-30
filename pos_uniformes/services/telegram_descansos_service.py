@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.services import telegram_formato as fmt
 
+import logging
+logger = logging.getLogger(__name__)
+
 #: Prefijo de los botones de esta pantalla.
 PREFIJO = "dc:"
 
@@ -288,7 +291,7 @@ def aviso_de_solicitud(solicitud, *, session: Session | None = None, hoy=None) -
             lineas.append("")
             lineas.extend(texto_de_contexto(ds.contexto_de(session, solicitud)))
         except Exception:  # noqa: BLE001
-            pass
+            logger.debug("Error ignorado en aviso_de_solicitud", exc_info=True)
     return "\n".join(lineas)
 
 
@@ -309,7 +312,7 @@ def avisar_a_daniel(session: Session, solicitud) -> None:
         enviar_mensaje(texto, botones=botones, conservar=True)
         return
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("Error ignorado en avisar_a_daniel", exc_info=True)
     try:
         from pos_uniformes.services.alertas_service import encolar
 

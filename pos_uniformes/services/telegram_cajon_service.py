@@ -19,6 +19,8 @@ import logging
 from dataclasses import dataclass
 from decimal import Decimal
 
+logger = logging.getLogger(__name__)
+
 #: Prefijo de los botones de esta pantalla.
 PREFIJO = "cj:"
 
@@ -59,6 +61,7 @@ def _cuando(momento) -> str:
     try:
         return momento.astimezone().strftime("%d/%m %H:%M")
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _cuando", exc_info=True)
         return ""
 
 

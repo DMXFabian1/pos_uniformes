@@ -424,6 +424,7 @@ def _proceso_existe_windows(pid: int) -> bool | None:
         finally:
             kernel32.CloseHandle(handle)
     except Exception:  # noqa: BLE001 — ante la duda, vivo
+        logger.debug("Error ignorado en _proceso_existe_windows", exc_info=True)
         return None
 
 

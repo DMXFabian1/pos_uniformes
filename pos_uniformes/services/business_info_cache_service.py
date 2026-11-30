@@ -13,6 +13,9 @@ from pathlib import Path
 
 from pos_uniformes.utils.config import satellite_data_dir
 
+import logging
+logger = logging.getLogger(__name__)
+
 _CACHE_FILENAME = "business_info.json"
 
 
@@ -42,6 +45,7 @@ def load_business_info() -> tuple[str, str, str] | None:
             str(data.get("direccion", "")),
         )
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en load_business_info", exc_info=True)
         return None
 
 
@@ -72,7 +76,7 @@ def datos_del_negocio() -> tuple[str, str, str]:
         try:
             save_business_info(*info)
         except Exception:  # noqa: BLE001 — sin cache, igual se imprime
-            pass
+            logger.debug("Error ignorado en datos_del_negocio", exc_info=True)
         return info
     except Exception:  # noqa: BLE001 — sin base, lo del último arranque
         cache = load_business_info()
