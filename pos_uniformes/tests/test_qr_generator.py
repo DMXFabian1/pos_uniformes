@@ -150,6 +150,39 @@ class QrGeneratorTests(unittest.TestCase):
                 self.assertNotEqual(center_pixel[:3], (255, 255, 255))
                 self.assertNotEqual(center_pixel[:3], (0, 0, 0))
 
+    def test_sin_icono_default_dibuja_el_monograma(self) -> None:
+        """Si falta assets/qr_icons/default.png, el QR de la empleada lleva la «M».
+
+        Hasta 2026-11-30 `ImageFont` no estaba importado: el monograma tronaba
+        con NameError, el except de afuera lo tapaba y salía el QR sin nada al
+        centro. En la tienda no se notaba porque default.png sí existe.
+        """
+        employee = SimpleNamespace(codigo="VEND-1")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            output_path = temp_path / "VEND-1.png"
+            sin_iconos = temp_path / "sin_iconos"
+            sin_iconos.mkdir()
+            with (
+                patch("pos_uniformes.utils.qr_generator.QR_ICON_DIR", sin_iconos),
+                patch.object(QrGenerator, "path_for_employee", return_value=output_path),
+                patch.object(QrGenerator, "_build_employee_monogram_icon",
+                             wraps=QrGenerator._build_employee_monogram_icon) as monograma,
+            ):
+                QrGenerator.generate_for_employee(employee)
+
+            self.assertEqual(monograma.call_count, 1)
+            with Image.open(output_path).convert("RGBA") as image:
+                # El QR pelón solo tiene blanco y negro; con el monograma al
+                # centro aparecen el crema y los grises de la «M».
+                x, y = image.width // 2, image.height // 2
+                colores = {image.getpixel((x + dx, y + dy))[:3]
+                           for dx in range(-25, 26, 5) for dy in range(-25, 26, 5)}
+                self.assertTrue(colores - {(0, 0, 0), (255, 255, 255)}, colores)
+
+    def test_la_fuente_del_monograma_siempre_regresa_algo(self) -> None:
+        self.assertIsNotNone(QrGenerator._load_employee_monogram_font(94))
+
     def test_generate_for_employee_prefers_default_icon_asset(self) -> None:
         employee = SimpleNamespace(codigo="VEND-1")
         with tempfile.TemporaryDirectory() as temp_dir:
