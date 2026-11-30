@@ -453,6 +453,7 @@ class QuoteSatelliteWindow(
             if not falta_impresora_tickets():
                 return
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _advertir_impresora_tickets_sin_elegir", exc_info=True)
             return
         QMessageBox.warning(
             self,
@@ -477,6 +478,7 @@ class QuoteSatelliteWindow(
 
                 logging.getLogger(__name__).info("Limpieza: %s trabajo(s) viejos borrados", n)
         except Exception:  # noqa: BLE001 — la limpieza nunca debe molestar
+            logger.debug("Error ignorado en _limpiar_trabajos_viejos", exc_info=True)
             pass
 
     def _on_trabajo_event(self, trabajo_id, estado, error) -> None:
@@ -494,6 +496,7 @@ class QuoteSatelliteWindow(
             try:
                 panel.refresh()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _on_trabajo_event", exc_info=True)
                 pass
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)
@@ -516,6 +519,7 @@ class QuoteSatelliteWindow(
                     listener.stop()
                     listener.wait(1000)
                 except Exception:  # noqa: BLE001
+                    logger.debug("Error ignorado en closeEvent", exc_info=True)
                     pass
         for attr in ("_camera_wall_dialog", "_camera_playback_dialog"):
             camaras = getattr(self, attr, None)
@@ -523,6 +527,7 @@ class QuoteSatelliteWindow(
                 try:
                     camaras.close()
                 except Exception:  # noqa: BLE001
+                    logger.debug("Error ignorado en closeEvent", exc_info=True)
                     pass
         super().closeEvent(event)
 
@@ -574,6 +579,7 @@ class QuoteSatelliteWindow(
         try:
             self._set_db_connectivity_banner(online=False)
         except Exception:  # noqa: BLE001 — avisar nunca puede tumbar la venta
+            logger.debug("Error ignorado en marcar_sin_conexion", exc_info=True)
             pass
 
     def _volvio_la_base(self) -> None:
@@ -611,6 +617,7 @@ class QuoteSatelliteWindow(
                         try:
                             nombres_por_codigo(session)   # y su copia local, para sin red
                         except Exception:  # noqa: BLE001
+                            logger.debug("Error ignorado en _worker", exc_info=True)
                             pass
                         # La copia local del PIN del dueño, para validarlo sin red.
                         refrescar_copia_pin_dueno(session)
@@ -683,12 +690,14 @@ class QuoteSatelliteWindow(
         try:
             save_catalog_cache(rows)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _on_db_refresh_ready", exc_info=True)
             pass
         if links is not None:
             self._school_links = links
             try:
                 save_school_links_cache(links)
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _on_db_refresh_ready", exc_info=True)
                 pass
         # Repintar lo que muestra el catálogo: con el arranque cache-first,
         # este es el camino por el que llegan las filas frescas — sin esto,
@@ -1218,6 +1227,7 @@ class QuoteSatelliteWindow(
 
             t = actual()
         except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra
+            logger.debug("Error ignorado en _marca_de_temporada", exc_info=True)
             return None
         if t is None:
             return None
@@ -1267,6 +1277,7 @@ class QuoteSatelliteWindow(
 
                 nueva = hoy()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en releer", exc_info=True)
                 return
             if nueva is not None:
                 vestir(nueva)
@@ -1298,6 +1309,7 @@ class QuoteSatelliteWindow(
                 scroll.viewport(), QScroller.ScrollerGestureType.TouchGesture
             )
         except Exception:  # noqa: BLE001 — sin gesto, el scrollbar sigue ahí
+            logger.debug("Error ignorado en _scrollable", exc_info=True)
             pass
         return scroll
 
@@ -1761,6 +1773,7 @@ class QuoteSatelliteWindow(
                         if cartelera is not None:
                             cartelera.notar_actividad()
                     except Exception:  # noqa: BLE001
+                        logger.debug("Error ignorado en eventFilter", exc_info=True)
                         pass
                     # Y la del dueño: 5 min sin tocar cierran su sesión.
                     try:
@@ -1768,6 +1781,7 @@ class QuoteSatelliteWindow(
                         if cierre is not None:
                             cierre.notar_actividad()
                     except Exception:  # noqa: BLE001
+                        logger.debug("Error ignorado en eventFilter", exc_info=True)
                         pass
                 if tipo == QEvent.Type.KeyPress:
                     mods = event.modifiers()
@@ -2100,6 +2114,7 @@ class QuoteSatelliteWindow(
         try:
             rows = load_catalog_cache()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _load_catalog_from_disk_cache", exc_info=True)
             return False
         if not rows:
             return False
@@ -2137,11 +2152,13 @@ class QuoteSatelliteWindow(
         try:
             save_catalog_cache(self.catalog_snapshot_rows)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _refresh_catalog_snapshot", exc_info=True)
             pass
         try:
             self._school_links = list_all_active_links(session)
             save_school_links_cache(self._school_links)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _refresh_catalog_snapshot", exc_info=True)
             pass
         self._rebuild_catalog_level_combo()
         # Antes aquí se indexaba Meilisearch SÍNCRONO en el hilo de UI (hasta
@@ -2322,6 +2339,7 @@ class QuoteSatelliteWindow(
             )
             return str(nombre).strip() or None if nombre else None
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _quien_esta_atendiendo", exc_info=True)
             return None
 
     def _avisar_acuse_atrasado(self, subido: dict) -> None:
@@ -2418,6 +2436,7 @@ class QuoteSatelliteWindow(
                     )
                 )
             except Exception:  # noqa: BLE001 — sin internet el acuse igual quedó escrito
+                logger.debug("Error ignorado en _worker", exc_info=True)
                 pass
 
         threading.Thread(target=_worker, daemon=True, name="anuncio-acuse").start()
@@ -2430,6 +2449,7 @@ class QuoteSatelliteWindow(
 
             return tema_activo()
         except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra
+            logger.debug("Error ignorado en _tema_de_hoy", exc_info=True)
             return None
 
     def releer_temporada(self) -> None:
@@ -2447,6 +2467,7 @@ class QuoteSatelliteWindow(
             if hoja != self.styleSheet():
                 self.setStyleSheet(hoja)
         except Exception:  # noqa: BLE001 — la hoja de siempre sigue puesta
+            logger.debug("Error ignorado en releer_temporada", exc_info=True)
             pass
 
     def _repintar_si_cambio_la_temporada(self, nombre: str) -> None:
@@ -2465,12 +2486,14 @@ class QuoteSatelliteWindow(
                 try:
                     releer()
                 except Exception:  # noqa: BLE001 — un adorno no tumba nada
+                    logger.debug("Error ignorado en _repintar_si_cambio_la_temporada", exc_info=True)
                     pass
         try:
             from pos_uniformes.services.temporada_service import anotar
 
             anotar("aplicada", temporada=nombre or "Maximoda")
         except Exception:  # noqa: BLE001 — anotar no vale un error
+            logger.debug("Error ignorado en _repintar_si_cambio_la_temporada", exc_info=True)
             pass
 
     def _enviar_heartbeat(self) -> None:
@@ -2515,6 +2538,7 @@ class QuoteSatelliteWindow(
                 nombre = getattr(actual(), "nombre", "") or ""
                 self._temporada_leida.emit(str(nombre))
             except Exception:  # noqa: BLE001 — presencia es best-effort
+                logger.debug("Error ignorado en _worker", exc_info=True)
                 pass
 
         threading.Thread(target=_worker, daemon=True, name="satellite-heartbeat").start()
@@ -2604,6 +2628,7 @@ class QuoteSatelliteWindow(
                 self._school_links = list_all_active_links(session)
                 save_school_links_cache(self._school_links)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _reload_school_links", exc_info=True)
             pass
         self._refresh_guided_browser()
 

@@ -17,6 +17,7 @@ Para las pruebas: lo que aquí se usa de los helpers (por ejemplo
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 
 from PyQt6.QtCore import Qt
@@ -44,6 +45,9 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (
     _scaled_asset_pixmap,
     _table_item,
 )
+
+# Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
+logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
 
 SATELLITE_CATALOG_PAGE_SIZE = 25
 
@@ -265,6 +269,7 @@ class CatalogoDelKioskoMixin:
                         source_rows = [r for r in self.catalog_snapshot_rows if str(r.get("sku", "")) in hit_skus]
                         used_meili = True
             except Exception:
+                logger.debug("Error ignorado en _refresh_catalog_browser", exc_info=True)
                 pass  # fallback al filtro local
 
         rows, summary = build_quote_catalog_browser(
