@@ -17,7 +17,7 @@ Sistema de punto de venta de una tienda de uniformes escolares. Todo en español
 | `Gestor_de_Inventarios/` | App vieja (customtkinter + SQLite `data/productos.db`). Viven aquí las reglas de precios, las guías y los generadores de tarifarios. |
 | `mapa_tienda/`, `mapas_escuelas/` | Mapas HTML y JS de la tienda y de las escuelas. |
 | `_archivo/` | Lo que salió de la raíz en agosto de 2026. No se usa (ver su README). |
-| `cien_mexicanos/`, `libro_mayor/` | Otros proyectos. Ignorar salvo que se pida. |
+| `otros_proyectos/` | Proyectos ajenos al POS (`cien_mexicanos/`, `libro_mayor/`). Ignorar salvo que se pida. |
 
 ## Comandos
 
