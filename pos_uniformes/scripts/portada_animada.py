@@ -29,7 +29,7 @@ import random
 import sys
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 Color = tuple[int, int, int]
 Celda = tuple[str, Color]
@@ -40,18 +40,19 @@ LETRAS = "MAXIMODA"                 # el nombre de la tienda
 FPS = 25
 
 # Paleta del árbol (a color, como en el video)
-VERDE_OSCURO: Color = (8, 48, 22)
-VERDE_CLARO: Color = (120, 205, 95)
+VERDE_OSCURO: Color = (4, 40, 18)
+VERDE_CLARO: Color = (50, 235, 95)
+VERDE_LIMA: Color = (175, 255, 70)
 ESCARCHA: Color = (225, 240, 225)
-ORO: Color = (255, 196, 70)
-ROJO: Color = (225, 35, 45)
-PLATA: Color = (215, 222, 238)
+ORO: Color = (255, 190, 25)
+ROJO: Color = (255, 25, 50)
+PLATA: Color = (190, 215, 255)
 SUELO: Color = (150, 160, 190)
 ESTRELLAS: Color = (200, 210, 235)
 TEXTO_HUD: Color = (125, 130, 145)
 TIEMPO_HUD: Color = (235, 90, 110)
-LUZ_CALIDA: Color = (255, 225, 150)
-LUCES: tuple[Color, ...] = (LUZ_CALIDA, LUZ_CALIDA, (255, 90, 90), (120, 190, 255), (255, 150, 220), LUZ_CALIDA)
+LUZ_CALIDA: Color = (255, 220, 120)
+LUCES: tuple[Color, ...] = (LUZ_CALIDA, (255, 50, 60), (60, 170, 255), LUZ_CALIDA, (255, 80, 220), (90, 255, 120), (255, 200, 30))
 
 # El árbol se arma solo, como en el video: primero las ramas de abajo hacia
 # arriba, luego la guirnalda, las esferas, las luces y al final la estrella.
@@ -127,7 +128,7 @@ def armar_arbol(semilla: int = 7) -> list[Punto]:
         a = rnd.random() * math.tau
         r = radio(h) * 1.04
         x, z = r * math.cos(a), r * math.sin(a)
-        color = (ROJO, ORO, PLATA, ROJO, ORO)[k % 5]
+        color = (ROJO, ORO, PLATA, ROJO, ORO, (40, 120, 255))[k % 6]
         puntos.append(Punto(x, h - 0.035, z, "@", color, "esfera", cuando("esfera", rnd.random()), *_normal(x, z, 0.2)))
 
     for i in range(170):                                  # luces
@@ -141,8 +142,16 @@ def armar_arbol(semilla: int = 7) -> list[Punto]:
     return puntos
 
 
+class Lienzo(list):
+    """Las filas de celdas, más el color de fondo de algunas celdas (los resplandores)."""
+
+    fondo: dict[tuple[int, int], Color]
+
+
 def _nuevo(ancho: int, alto: int) -> Cuadro:
-    return [[VACIO for _ in range(ancho)] for _ in range(alto)]
+    c = Lienzo([VACIO for _ in range(ancho)] for _ in range(alto))
+    c.fondo = {}
+    return c
 
 
 def _poner(c: Cuadro, x: int, y: int, celda: Celda) -> None:
@@ -182,106 +191,234 @@ def _cielo(c: Cuadro, t: float) -> None:
 # Luz que viene de arriba a la izquierda y un poco de frente (en la vista).
 _LX, _LY, _LZ = -0.55, 0.55, 0.63
 _RAMPA = " .,:;+*"
+INCLINACION = 0.2       # la cámara mira un poco desde arriba (radianes)
+PERSPECTIVA = 0.16      # cuánto crece lo que está cerca
 
 
-def cuadro_arbol(t: float, ancho: int, alto: int, puntos: list[Punto]) -> Cuadro:
+def _halo(c: Cuadro, cx: int, cy: int, rx: float, ry: float, color: Color, fuerza: float) -> None:
+    """Tiñe el fondo alrededor de un punto: el resplandor."""
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        for x in range(int(cx - rx), int(cx + rx) + 1):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if d < 1 and 0 <= y < len(c) and 0 <= x < len(c[0]):
+                f = (1 - d) ** 3 * fuerza
+                previo = c.fondo.get((x, y), (0, 0, 0))
+                c.fondo[(x, y)] = tuple(min(255, int(p + v * f)) for p, v in zip(previo, color))  # type: ignore[assignment]
+
+
+# Palabras que flotan alrededor del árbol y giran con él (idea del árbol de
+# Año Nuevo que mandó Dany: SaadRimeh/NEW-YEAR-TREE; el código es nuestro).
+ETIQUETAS: tuple[tuple[str, float, float], ...] = (
+    ("MAXIMODA", 0.78, 0.3), ("uniformes", 0.62, 2.4), ("feliz navidad", 0.46, 4.4),
+    ("{siguiente}", 0.32, 1.3), ("{ tienda }", 0.18, 3.5), ("ventas++", 0.55, 5.6),
+)
+COLORES_FUEGOS: tuple[Color, ...] = ((255, 70, 90), (90, 200, 255), (255, 210, 60), (180, 110, 255), (90, 255, 150))
+
+
+def _fuegos(c: Cuadro, t: float) -> None:
+    """Fuegos artificiales: un cohete sube con su estela y revienta en chispas que caen."""
+    alto, ancho = len(c), len(c[0])
+    for n in range(4):
+        h = _hash(n, 2027)
+        periodo = 3.2 + (h % 10) / 10
+        salida = 1.0 + n * 0.9 + (h >> 4) % 10 / 10       # cuándo sale el primero
+        if t < salida:
+            continue
+        fase = (t - salida) % periodo
+        ronda = int((t - salida) / periodo)
+        h = _hash(n, ronda, 7)
+        lado = -1 if n % 2 == 0 else 1
+        x0 = ancho // 2 + lado * (ancho // 5 + h % max(1, ancho // 6))
+        cima = 2 + (h >> 6) % max(1, alto // 4)
+        color = COLORES_FUEGOS[(h >> 3) % len(COLORES_FUEGOS)]
+        subida = 0.8
+        if fase < subida:                                 # el cohete
+            y = int(alto - 5 - (alto - 5 - cima) * fase / subida)
+            for k in range(4):
+                _poner(c, x0, y + k, ("|" if k == 0 else ".", _escala((255, 230, 170), 1 - k / 4)))
+            continue
+        e = fase - subida                                 # la explosión
+        if e > 1.6:
+            continue
+        vida = 1 - e / 1.6
+        for k in range(28):
+            a = k / 28 * math.tau
+            v = 9 + (_hash(n, ronda, k) % 5)
+            px = x0 + math.cos(a) * v * e * 2.0
+            py = cima + math.sin(a) * v * e * 0.9 + 4 * e * e   # cae con la gravedad
+            ch = "*" if vida > 0.6 else "+" if vida > 0.3 else "."
+            _poner(c, int(px), int(py), (ch, _escala(_mezcla(color, (255, 255, 240), max(0.0, vida - 0.75) * 3), 0.35 + 0.65 * vida)))
+        if e < 0.12:                                      # el destello del estallido
+            _poner(c, x0, cima, ("@", (255, 255, 240)))
+
+
+def _cuenta_regresiva(ahora: datetime) -> str:
+    falta = datetime(ahora.year + 1, 1, 1) - ahora
+    horas, resto = divmod(falta.seconds, 3600)
+    return f"faltan {falta.days}d {horas:02d}h {resto // 60:02d}m para {ahora.year + 1}"
+
+
+def cuadro_arbol(t: float, ancho: int, alto: int, puntos: list[Punto], ahora: datetime | None = None) -> Cuadro:
     c = _nuevo(ancho, alto)
     _cielo(c, t)
+    _fuegos(c, t)
 
     alto_arbol = alto - 7
     cx = ancho // 2
-    arriba = 2
-    esc_y = alto_arbol * 0.95
-    esc_x = esc_y * 1.6                                   # las celdas son el doble de altas que anchas
-    giro = 2.4 + t * 0.55
+    arriba = 3
+    esc_y = alto_arbol * 0.74
+    esc_x = esc_y * 1.3                                   # las celdas son el doble de altas que anchas
+    giro = 2.4 + t * 0.6
     cs, sn = math.cos(giro), math.sin(giro)
+    ci, si = math.cos(INCLINACION), math.sin(INCLINACION)
 
-    # Suelo nevado: un disco de puntos, más claro al frente y al centro.
-    suelo_y = arriba + esc_y + 0.3
-    radio_suelo = esc_x * 1.05
-    for y in range(int(suelo_y - 3), int(suelo_y + 4)):
-        for x in range(int(cx - radio_suelo), int(cx + radio_suelo) + 1):
-            dx = (x - cx) / radio_suelo
-            dy = (y - suelo_y) / 3.0
-            d = dx * dx + dy * dy
-            if d > 1 or _hash(x, y, 5) % 3 == 0:
-                continue
-            luz = (1 - d) * (0.55 + 0.45 * max(0.0, dy + 0.4))
-            _poner(c, x, y, (".:"[_hash(x, y) % 2] if luz < 0.5 else ":", _escala(SUELO, 0.3 + 0.7 * luz)))
+    def proyectar(x: float, y: float, z: float) -> tuple[int, int, float]:
+        """Mundo → pantalla, con la cámara un poco arriba y perspectiva."""
+        xr = x * cs + z * sn
+        zr = -x * sn + z * cs                             # z > 0: hacia quien mira
+        k = 1 / (1 - PERSPECTIVA * zr)
+        abajo = (0.5 - y) * ci + zr * si
+        return int(round(cx + xr * esc_x * k)), int(round(arriba + esc_y * (0.5 + abajo * k))), zr
+
+    # Suelo nevado: un disco que gira con el árbol, con la sombra del árbol encima.
+    for i in range(1400):
+        h = _hash(i, 13)
+        r = 1.12 * math.sqrt((h % 1000) / 1000)
+        a = ((h >> 10) % 3600) / 3600 * math.tau
+        sx, sy, z = proyectar(r * math.cos(a), -0.03, r * math.sin(a))
+        if not (0 <= sy < alto - 4 and 0 <= sx < ancho):
+            continue
+        luz = (0.45 + 0.55 * (z + 1.12) / 2.24) * (1 - 0.5 * (r / 1.12) ** 3)
+        if r < 0.75:
+            luz *= 0.35 + 0.65 * (r / 0.75) ** 2          # la sombra del árbol
+        c[sy][sx] = ("." if luz < 0.45 else ":" if luz < 0.75 else "*", _escala(SUELO, 0.2 + 0.8 * luz))
 
     zbuf = [[-9.0] * ancho for _ in range(alto)]
     brillo_luz: list[tuple[int, int, Color]] = []
     luces_on = letras = 0
     for p in puntos:
-        if t < p.aparece:
+        if t < p.aparece or p.tipo == "estrella":
             continue
-        x = p.x * cs + p.z * sn
-        z = -p.x * sn + p.z * cs                          # z > 0: hacia quien mira
-        sx = int(round(cx + x * esc_x))
-        sy = int(round(arriba + (1.0 - p.y) * esc_y))
+        sx, sy, z = proyectar(p.x, p.y, p.z)
         adorno = 0.0 if p.tipo == "aguja" else 0.25     # los adornos van encima de las ramas
         if not (0 <= sy < alto and 0 <= sx < ancho) or z + adorno <= zbuf[sy][sx]:
             continue
         nx = p.nx * cs + p.nz * sn
         nz = -p.nx * sn + p.nz * cs
         difusa = max(0.0, nx * _LX + p.ny * _LY + nz * _LZ)
-        fondo = 0.55 + 0.45 * (z + 1) / 2                 # lo de atrás, más oscuro
+        brillo = max(0.0, difusa - 0.82) * 5              # el reflejo fuerte, del lado de la luz
+        fondo = 0.35 + 0.65 * (z + 1) / 2                 # lo de atrás, mucho más oscuro
         nuevo = max(0.0, 1 - (t - p.aparece) / DESTELLO)  # al aparecer, un destello
         letra, color = p.letra, p.color
 
         if p.tipo == "aguja":
-            luz = (0.42 + 0.58 * difusa) * fondo
-            base = ESCARCHA if p.color == ESCARCHA else _mezcla(VERDE_OSCURO, VERDE_CLARO, luz)
-            color = _mezcla(base, ESCARCHA, nuevo)
-            letra = p.letra if luz > 0.45 else _RAMPA[max(1, min(len(_RAMPA) - 1, int(luz * 2.2 * len(_RAMPA))))]
+            luz = (0.22 + 0.78 * difusa) * fondo
+            if p.color == ESCARCHA:
+                base = _escala(ESCARCHA, 0.4 + 0.6 * luz)
+            else:
+                tono = (_hash(int(p.x * 997), int(p.z * 991)) % 100) / 100
+                claro = _mezcla(VERDE_CLARO, VERDE_LIMA, tono * 0.6)
+                base = _mezcla(VERDE_OSCURO, claro, luz)
+            color = _mezcla(_mezcla(base, (230, 255, 200), brillo * 0.5), ESCARCHA, nuevo)
+            letra = p.letra if luz > 0.42 else _RAMPA[max(1, min(len(_RAMPA) - 1, int(luz * 2.4 * len(_RAMPA))))]
             letras += 1
         elif p.tipo == "guirnalda":
-            color = _mezcla(_escala(ORO, 0.35 + 0.65 * difusa * fondo + 0.2), (255, 255, 230), nuevo)
+            luz = 0.3 + 0.7 * difusa * fondo + 0.15
+            color = _mezcla(_mezcla(_escala(ORO, luz), (255, 250, 210), brillo), (255, 255, 230), nuevo)
+            letra = "~" if z > -0.2 else "-"
         elif p.tipo == "esfera":
-            luz = 0.35 + 0.65 * difusa * fondo
-            color = _mezcla(_escala(p.color, luz), (255, 255, 255), max(nuevo, difusa - 0.75))
-            letra = "@" if z > -0.1 else "o"
+            luz = 0.3 + 0.7 * difusa * fondo
+            color = _mezcla(_escala(p.color, luz), (255, 255, 255), max(nuevo, brillo))
+            letra = "@" if z > 0.1 else "o" if z > -0.4 else "."
         elif p.tipo == "luz":
             fase = math.sin(t * 5 + p.x * 40 + p.z * 30)
             if fase < -0.35:
                 continue                                  # apagada en este instante
             luces_on += 1
-            color = _escala(p.color, (0.65 + 0.35 * fase) * (0.6 + 0.4 * fondo))
+            color = _escala(p.color, (0.7 + 0.3 * fase) * (0.5 + 0.5 * fondo))
             letra = "*" if fase > 0.4 else "o"
-            if z > -0.3:
-                brillo_luz.append((sx, sy, color))
-        elif p.tipo == "estrella":
-            continue                                      # se dibuja aparte
+            if z > -0.3 and fase > 0.4:
+                brillo_luz.append((sx, sy, p.color if fase > 0.4 else color))
         zbuf[sy][sx] = z + adorno
         c[sy][sx] = (letra, color)
 
-    # Cada luz tiñe un poco lo que tiene alrededor: el brillo cálido del video.
+    # Cada luz encendida tiñe su alrededor y su fondo: el brillo del video.
     for sx, sy, color in brillo_luz:
+        c.fondo[(sx, sy)] = _escala(color, 0.22)
         for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             x, y = sx + dx, sy + dy
             if 0 <= y < alto and 0 <= x < ancho and c[y][x][0] != " ":
                 ch, actual = c[y][x]
-                c[y][x] = (ch, _mezcla(actual, color, 0.35))
+                c[y][x] = (ch, _mezcla(actual, color, 0.4))
 
     if t >= ARMADO["estrella"][0]:
-        sy = int(round(arriba + 0.065 * esc_y))
-        b = 0.75 + 0.25 * math.sin(t * 4)
-        rayos = ((0, 0, "*", 1.0), (-1, 0, "-", b), (1, 0, "-", b), (0, -1, "|", b), (0, 1, "|", b * 0.7),
-                 (-2, 0, "-", b * 0.5), (2, 0, "-", b * 0.5), (-1, -1, "\\", b * 0.5), (1, -1, "/", b * 0.5))
-        for dx, dy, ch, f in rayos:
-            _poner(c, cx + dx, sy + dy, (ch, _escala((255, 230, 120), f)))
+        _estrella(c, t - ARMADO["estrella"][0], *proyectar(0.0, 0.985, 0.0)[:2])
+
+    # Las palabras que flotan: solo se leen cuando pasan por delante.
+    if t > ARMADO["luz"][0]:
+        anio = (ahora or datetime.now()).year
+        for texto, y, a in ETIQUETAS:
+            texto = texto.replace("{siguiente}", str(anio + 1))
+            r = 1.05 * 0.95 * (1 - y) + 0.12
+            sx, sy, z = proyectar(r * math.cos(a), y, r * math.sin(a))
+            if z > 0.15:
+                _texto(c, sx - len(texto) // 2, sy, texto, _escala((255, 255, 255), 0.55 + 0.45 * z))
+
+    # Panel de arriba, como en el de Año Nuevo.
+    _texto(c, 1, 0, "// MAXIMODA_NAVIDAD", (120, 230, 140))
+    if ahora is not None:
+        _texto(c, 1, 1, _cuenta_regresiva(ahora), TEXTO_HUD)
 
     # HUD como en el video.
     grados = math.degrees(giro) % 360
     _texto(c, ancho - 11, 0, f"t {t:05.2f}s", TIEMPO_HUD)
     base = alto - 4
-    _texto(c, 1, base, "maximoda  -  uniformes  -  2026", TEXTO_HUD)
+    _texto(c, 1, base, f"maximoda  -  uniformes  -  {(ahora or datetime.now()).year}", TEXTO_HUD)
     _texto(c, 1, base + 1, f"rotacion {grados:6.1f}    luces {luces_on:3d}", TEXTO_HUD)
     _texto(c, 1, base + 2, f"letras {letras:,}", TEXTO_HUD)
     _texto(c, 1, base + 3, "py arbol_maximoda.py", TEXTO_HUD)
     fps = f"corriendo  -  {FPS} fps"
     _texto(c, ancho - len(fps) - 1, base + 3, fps, TEXTO_HUD)
     return c
+
+
+def _estrella(c: Cuadro, t: float, cx: int, cy: int) -> None:
+    """La estrella de la punta: resplandor que late, rayos que giran y chispas."""
+    entrada = min(1.0, t / 0.4)                           # se enciende con un golpe de luz
+    latido = 0.8 + 0.2 * math.sin(t * 6)
+    golpe = max(0.0, 1 - t / 0.5) * 0.8
+    # Resplandor: anillos de polvo dorado que laten (con letras, no con bloques de fondo).
+    for anillo in range(1, 4):
+        rx, ry = (2.5 + anillo * 2.2) * (1 + golpe), (1 + anillo * 0.9) * (1 + golpe)
+        for k in range(int(rx * 3)):
+            a = k / int(rx * 3) * math.tau + t * (0.6 if anillo % 2 else -0.6)
+            x, y = int(round(cx + math.cos(a) * rx)), int(round(cy + math.sin(a) * ry))
+            if 0 <= y < len(c) and 0 <= x < len(c[0]) and c[y][x][0] in " .+*":
+                f = (1 - anillo / 4) * latido * entrada * (0.6 + 0.4 * math.sin(t * 5 + k))
+                c[y][x] = (".:"[anillo % 2] if f < 0.5 else "*", _escala((255, 200, 70), 0.3 + 0.7 * f))
+    _halo(c, cx, cy, 2.5, 1.2, (150, 110, 20), (latido + golpe) * entrada)
+
+    largo = (3 + 1.5 * math.sin(t * 3) + 3 * golpe) * entrada
+    for k in range(8):
+        a = k * math.tau / 8 + t * 0.8
+        dx, dy = math.cos(a), math.sin(a) * 0.5           # las celdas son altas: rayos achatados
+        ch = "-" if abs(dy) < 0.15 else "|" if abs(dx) < 0.3 else "/" if dx * dy < 0 else "\\"
+        for paso in range(1, int(largo * (1.4 if k % 2 == 0 else 0.9)) + 1):
+            f = (1 - paso / (largo * 1.5 + 1)) * latido
+            _poner(c, int(round(cx + dx * paso * 2)), int(round(cy + dy * paso * 2)),
+                   (ch, _mezcla((255, 170, 30), (255, 255, 220), f)))
+
+    for k in range(10):                                   # chispas alrededor
+        h = _hash(k, int(t * 8))
+        if h % 3:
+            continue
+        a = (h % 360) / 360 * math.tau
+        d = 3 + (h >> 9) % 6
+        _poner(c, int(cx + math.cos(a) * d * 2), int(cy + math.sin(a) * d), ("+" if h % 2 else "*", (255, 240, 170)))
+
+    for dx, ch in ((-1, "<"), (0, "*"), (1, ">")):
+        _poner(c, cx + dx, cy, (ch, (255, 255, 235)))
+    c.fondo[(cx, cy)] = (200, 150, 40)
 
 
 # ───────────────────────────────────────────────────────────── el resto del año
@@ -328,7 +465,7 @@ CABEZA: Color = (215, 255, 220)
 # Cuándo pasa cada cosa (segundos desde que empieza su parte).
 T_DESCIFRAR = 1.2       # antes, solo lluvia
 T_TECLEAR = 3.0         # MAXIMODA ya descifrada; empiezan las líneas
-T_ARBOL = 5.0           # en temporada, lo que dura el árbol antes del letrero
+T_ARBOL = 6.5           # en temporada, lo que dura el árbol antes del letrero
 
 
 def _hash(*n: int) -> int:
@@ -430,7 +567,7 @@ def cuadro_hacker(t: float, ancho: int, alto: int, hoy: date | None = None) -> C
 def cuadro(t: float, ancho: int, alto: int, navidad: bool, puntos: list[Punto], hoy: date | None = None) -> Cuadro:
     """El cuadro que toca: en temporada, primero el árbol en verde fósforo."""
     if navidad and t < T_ARBOL:
-        return cuadro_arbol(t, ancho, alto, puntos)
+        return cuadro_arbol(t, ancho, alto, puntos, datetime.now())
     desfase = T_ARBOL - T_DESCIFRAR if navidad else 0.0  # tras el árbol, directo a descifrar
     return cuadro_hacker(t - desfase, ancho, alto, hoy)
 
@@ -440,13 +577,21 @@ def cuadro(t: float, ancho: int, alto: int, navidad: bool, puntos: list[Punto], 
 def a_ansi(c: Cuadro) -> str:
     """Un cuadro en texto con color de 24 bits; solo cambia el color cuando hace falta."""
     partes: list[str] = []
+    fondos: dict[tuple[int, int], Color] = getattr(c, "fondo", {})
     for y, fila in enumerate(c):
         actual: Color | None = None
-        for ch, color in fila:
+        actual_fondo: Color | None = None
+        for x, (ch, color) in enumerate(fila):
+            f = fondos.get((x, y))
+            if f != actual_fondo:
+                partes.append(f"\x1b[48;2;{f[0]};{f[1]};{f[2]}m" if f else "\x1b[49m")
+                actual_fondo = f
             if ch != " " and color != actual:
                 partes.append(f"\x1b[38;2;{color[0]};{color[1]};{color[2]}m")
                 actual = color
             partes.append(ch)
+        if actual_fondo:
+            partes.append("\x1b[49m")
         if y < len(c) - 1:
             partes.append("\n")
     return "".join(partes)

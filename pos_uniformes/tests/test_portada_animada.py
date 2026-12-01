@@ -61,6 +61,18 @@ class CuadrosTests(unittest.TestCase):
         rojos = [col for ch, col in celdas(4.0) if ch in "@o" and col[0] > 2 * col[1] and col[0] > 120]
         self.assertTrue(rojos, "faltan las esferas rojas")
 
+    def test_cuenta_regresiva_al_anio_nuevo(self) -> None:
+        from datetime import datetime
+
+        self.assertEqual(pa._cuenta_regresiva(datetime(2026, 12, 1, 11, 35)), "faltan 30d 12h 25m para 2027")
+
+    def test_el_resplandor_pinta_el_fondo_y_se_apaga_al_final_de_la_fila(self) -> None:
+        c = pa._nuevo(10, 3)
+        c.fondo[(2, 1)] = (150, 110, 20)
+        fila = pa.a_ansi(c).split("\n")[1]
+        self.assertIn("\x1b[48;2;150;110;20m", fila)
+        self.assertIn("\x1b[49m", fila)
+
     def test_todo_es_verde(self) -> None:
         for fila in pa.cuadro_hacker(4.0, 80, 30):
             for ch, (r, g, b) in fila:
