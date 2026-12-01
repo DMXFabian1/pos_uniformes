@@ -12,7 +12,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from pos_uniformes.services import escuela_estado_service as svc
+from pos_uniformes.services.escuelas import escuela_estado_service as svc
 
 MAPAS = Path(__file__).resolve().parents[2] / "mapas_escuelas"
 

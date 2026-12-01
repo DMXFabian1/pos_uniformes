@@ -80,7 +80,7 @@ def build_quote_text(
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_detalles = sorted(
         quote.detalles,
         key=lambda d: _tariff_product_sort_key(

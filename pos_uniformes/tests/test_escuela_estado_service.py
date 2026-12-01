@@ -29,7 +29,7 @@ from pos_uniformes.database.models import (
     TipoPrenda,
     Variante,
 )
-from pos_uniformes.services import escuela_estado_service as ee
+from pos_uniformes.services.escuelas import escuela_estado_service as ee
 
 
 def _hace(dias: int) -> datetime:

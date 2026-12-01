@@ -629,7 +629,7 @@ class PresupuestosGuardadosMixin:
         self.tariff_school_combo.clear()
 
         if session is not None:
-            from pos_uniformes.services.school_tariff_service import list_schools_for_tariff
+            from pos_uniformes.services.escuelas.school_tariff_service import list_schools_for_tariff
             schools = list_schools_for_tariff(session)
             for s in schools:
                 # userData = (escuela_id, nivel_id) para poder filtrar al generar
@@ -655,7 +655,7 @@ class PresupuestosGuardadosMixin:
         self.tariff_school_combo.blockSignals(False)
 
     def _handle_generate_tariff(self) -> None:
-        from pos_uniformes.services.school_tariff_text_service import build_school_tariff_text
+        from pos_uniformes.services.escuelas.school_tariff_text_service import build_school_tariff_text
 
         escuela_data = self.tariff_school_combo.currentData()
         if escuela_data is None:
@@ -665,7 +665,7 @@ class PresupuestosGuardadosMixin:
             if self.offline_mode:
                 tariff = self._build_tariff_from_cache(str(self.tariff_school_combo.currentText()))
             else:
-                from pos_uniformes.services.school_tariff_service import build_school_tariff
+                from pos_uniformes.services.escuelas.school_tariff_service import build_school_tariff
                 escuela_id, nivel_id = escuela_data if isinstance(escuela_data, tuple) else (escuela_data, None)
                 with get_session() as session:
                     tariff = build_school_tariff(session, escuela_id, nivel_id=nivel_id)
@@ -683,7 +683,7 @@ class PresupuestosGuardadosMixin:
             self._current_tariff = tariff
             # Vista previa HTML moderna; plain text solo va a impresión
             try:
-                from pos_uniformes.services.school_tariff_preview_service import build_school_tariff_html
+                from pos_uniformes.services.escuelas.school_tariff_preview_service import build_school_tariff_html
                 self.tariff_preview.setHtml(build_school_tariff_html(
                     tariff=tariff,
                     business_name=business_name,
@@ -700,7 +700,7 @@ class PresupuestosGuardadosMixin:
     def _build_tariff_from_cache(self, escuela_nombre: str) -> dict:
         """Construye tarifario desde catalog_snapshot_rows (modo offline)."""
         from decimal import Decimal
-        from pos_uniformes.services.school_tariff_service import (
+        from pos_uniformes.services.escuelas.school_tariff_service import (
             _merge_same_price_products,
             _talla_sort_key,
             _tariff_product_sort_key,
@@ -849,7 +849,7 @@ class PresupuestosGuardadosMixin:
 
         # ── Regenerar texto con el filtro elegido ───────────────────────
         from pos_uniformes.services.business_info_cache_service import datos_del_negocio
-        from pos_uniformes.services.school_tariff_text_service import build_school_tariff_text
+        from pos_uniformes.services.escuelas.school_tariff_text_service import build_school_tariff_text
 
         nombre, telefono, direccion = datos_del_negocio()
         content = build_school_tariff_text(

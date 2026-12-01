@@ -89,7 +89,7 @@ from pos_uniformes.services.catalogo.catalog_local_cache_service import (
     save_catalog_cache,
 )
 from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_active_links
-from pos_uniformes.services.school_links_cache_service import load_school_links_cache, save_school_links_cache
+from pos_uniformes.services.escuelas.school_links_cache_service import load_school_links_cache, save_school_links_cache
 from pos_uniformes.ui.dialogs.school_product_link_dialog import prompt_school_product_link_admin
 from pos_uniformes.services.kiosko.satellite_favorites_service import load_favorites, seed_favorites_from_bundle, toggle_favorite
 from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows

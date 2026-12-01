@@ -22,7 +22,7 @@ from pos_uniformes.database.models import (
     Uniforme,
     UniformePieza,
 )
-from pos_uniformes.services.school_tariff_service import _PIEZA_ORDER
+from pos_uniformes.services.escuelas.school_tariff_service import _PIEZA_ORDER
 
 GRUPOS = ("Diario", "Deportivo", "Escolta", "Accesorio", "Otro")
 

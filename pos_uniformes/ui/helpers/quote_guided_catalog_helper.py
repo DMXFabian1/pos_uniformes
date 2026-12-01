@@ -456,7 +456,7 @@ def _build_product_cards(rows: list[dict[str, object]], *, mode_key: str) -> tup
     for key, family_rows in grouped.items():
         representative = family_rows[0]
         cards.append(_to_grouped_product_card(key, family_rows, representative, mode_key=mode_key))
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     cards.sort(key=lambda card: (*_tariff_product_sort_key(card.tipo_pieza), card.title.lower()))
     return tuple(cards)
 
@@ -936,7 +936,7 @@ def _variant_sort_key(row: dict[str, object]) -> tuple[tuple[int, object], str, 
 
 
 def _piece_group_sort_key(piece_label: str) -> tuple[int, int, str]:
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     pieza_order, _ = _tariff_product_sort_key(piece_label.strip())
     return (_piece_group_rank(piece_label), pieza_order, piece_label.lower())
 
