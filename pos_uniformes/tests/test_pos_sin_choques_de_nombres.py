@@ -67,7 +67,7 @@ class PosSinChoquesDeNombresTests(unittest.TestCase):
         # Si la lista se vacía (otro nombre de clase, otro import), la prueba
         # de abajo pasaría sin revisar nada.
         mixins = _mixins_de_la_ventana()
-        self.assertGreaterEqual(len(mixins), 3, mixins)  # sube con cada pestaña que salga
+        self.assertGreaterEqual(len(mixins), 4, mixins)  # sube con cada pestaña que salga
         for clase, archivo in mixins:
             self.assertTrue(archivo.is_file(), (clase, archivo))
 
