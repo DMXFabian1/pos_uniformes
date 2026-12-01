@@ -97,7 +97,7 @@ hiddenimports += [
     "pos_uniformes.ui.dialogs.dia_calendario_dialog",
     "pos_uniformes.ui.dialogs.equipo_dialog",
     "pos_uniformes.services.equipo_service",
-    "pos_uniformes.services.retiros_service",
+    "pos_uniformes.services.cajon.retiros_service",
     "pos_uniformes.services.horario_tienda_service",
     "pos_uniformes.services.cortes.corte_remoto_service",
     "pos_uniformes.services.cortes.corte_caja_service",

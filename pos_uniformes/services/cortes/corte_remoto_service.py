@@ -303,8 +303,8 @@ def hacer_corte_y_avisar(
     # retiros ni entradas, como si no hubiera habido (revisión de deuda,
     # 2026-11-12). El mensaje lo dice y se reimprime desde 🧾 Cortes.
     from pos_uniformes.services.cortes.corte_caja_service import datos_ticket_encargado
-    from pos_uniformes.services.entradas_service import entradas_del_periodo
-    from pos_uniformes.services.retiros_service import retiros_del_periodo
+    from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
+    from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
     try:
         retiros = retiros_del_periodo(session, auto.estado.desde, auto.estado.hasta)

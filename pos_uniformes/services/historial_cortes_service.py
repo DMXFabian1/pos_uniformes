@@ -135,7 +135,7 @@ def datos_para_reimprimir(session, corte, *, para_encargado: bool = False) -> Da
     if para_encargado:
         rows = sin_privados(rows)
     try:
-        from pos_uniformes.services.retiros_service import retiros_del_periodo
+        from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
         retiros = retiros_del_periodo(session, desde, hasta)
     except Exception:  # noqa: BLE001 — base sin la tabla todavía

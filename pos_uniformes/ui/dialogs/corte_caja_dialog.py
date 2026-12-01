@@ -178,7 +178,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             # Lo que YA salió del cajón en el periodo, uno por uno: Daniel
             # desmarca lo que no salió (2026-09-18: "el pago a Evelyn lo hice
             # ayer, así que no tomé el dinero hoy, pero los otros gastos sí").
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             pagos_hechos = [
                 (p.id, _nombre_de(p.employee_name or p.employee_code, corto=True), Decimal(p.total), _cuando(p.created_at), bool(p.en_cajon))
@@ -190,7 +190,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 (r.id, str(r.motivo or "Retiro"), Decimal(r.monto), _cuando(r.created_at), bool(r.en_cajon))
                 for r in retiros_del_periodo(session, estado.desde, estado.hasta, solo_en_cajon=False)
             ]
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas_hechas = [
                 (str(e.motivo or "Entrada"), Decimal(e.monto), _cuando(e.created_at))
@@ -343,7 +343,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
     ly.addWidget(card)
 
     # Lo que casi nunca se usa, plegado: no estorba y sigue a un toque.
-    from pos_uniformes.services.entradas_service import MOTIVO_POR_DEFECTO
+    from pos_uniformes.services.cajon.entradas_service import MOTIVO_POR_DEFECTO
 
     mas_btn = QPushButton("▸  Más opciones  (otros retiros, dinero que entró, nota)")
     mas_btn.setObjectName("corteMas")
@@ -542,7 +542,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                     fecha=estado.hasta.date(), momento=estado.hasta,
                 )
             if Decimal(str(entro.value())) > 0:
-                from pos_uniformes.services.entradas_service import registrar_entrada
+                from pos_uniformes.services.cajon.entradas_service import registrar_entrada
 
                 registrar_entrada(
                     session, monto=Decimal(str(entro.value())), motivo=entro_motivo.text(),
@@ -579,10 +579,10 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             else:
                 ocultos = 0
             pagos_periodo = pagos_registrados_del_periodo(session, estado.desde, estado.hasta)
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             retiros_periodo = retiros_del_periodo(session, estado.desde, estado.hasta)
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas_periodo = entradas_del_periodo(session, estado.desde, estado.hasta)
             # Formato por defecto: el ticket SIMPLE (Daniel 2026-09-10), el
@@ -858,7 +858,7 @@ def hacer_corte_automatico(parent: QWidget | None, *, creado_por: str):
 def apuntar_retiro(parent: QWidget | None, *, creado_por: str, grande: bool = False):
     """Saqué dinero del cajón: monto + motivo. Devuelve CajaRetiro o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.retiros_service import MOTIVOS_RAPIDOS, registrar_retiro
+    from pos_uniformes.services.cajon.retiros_service import MOTIVOS_RAPIDOS, registrar_retiro
 
     dlg = QDialog(parent)
     dlg.setObjectName("corteDialog")

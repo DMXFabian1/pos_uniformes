@@ -59,7 +59,7 @@ class TicketConRetiroTests(unittest.TestCase):
         ) as ticket, patch(
             "pos_uniformes.services.trabajos_service.enviar_ticket"
         ), patch(
-            "pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=list(entradas)
+            "pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=list(entradas)
         ):
             resultado = crs.hacer_corte_y_avisar(
                 MagicMock(), creado_por="VEND-1", ahora=_HASTA,
@@ -135,8 +135,8 @@ class ElCorteSeGuardaAntesDelPapelTests(unittest.TestCase):
              patch("pos_uniformes.services.cortes.corte_caja_service.operaciones_del_periodo", return_value=[]), \
              patch("pos_uniformes.services.cortes.corte_caja_service.datos_ticket_encargado", return_value=datos), \
              patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)), \
-             patch("pos_uniformes.services.retiros_service.retiros_del_periodo", return_value=[], side_effect=retiros_error), \
-             patch("pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=[]), \
+             patch("pos_uniformes.services.cajon.retiros_service.retiros_del_periodo", return_value=[], side_effect=retiros_error), \
+             patch("pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=[]), \
              patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
              patch("pos_uniformes.services.cortes.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"), \
              patch("pos_uniformes.services.trabajos_service.enviar_corte", manager.enviar):

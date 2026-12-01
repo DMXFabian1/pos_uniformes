@@ -767,7 +767,7 @@ def encargado_retiro(
     db: Session = Depends(get_db),
 ) -> dict:
     """Saqué dinero del cajón (proveedor, renta...). El corte lo descuenta."""
-    from pos_uniformes.services.retiros_service import registrar_retiro
+    from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -822,7 +822,7 @@ def dueno_corte_estado(
         for p in pagos_registrados_del_periodo(db, estado.desde, estado.hasta, solo_en_cajon=False)
     ]
     try:
-        from pos_uniformes.services.retiros_service import retiros_del_periodo
+        from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
         retiros_hechos = [
             {"id": x.id, "motivo": str(x.motivo or "Retiro"), "monto": str(Decimal(x.monto)),
@@ -833,7 +833,7 @@ def dueno_corte_estado(
         db.rollback()
         retiros_hechos = []
     try:
-        from pos_uniformes.services.entradas_service import entradas_del_periodo
+        from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
         entradas_hechas = [
             {"motivo": str(x.motivo or "Entrada"), "monto": str(Decimal(x.monto)), "cuando": _cuando(x.created_at)}
@@ -933,7 +933,7 @@ def dueno_hacer_corte(
                     db, code, creado_por=quien, fecha=estado.hasta.date(), momento=estado.hasta,
                 )
         if body.entro > 0:
-            from pos_uniformes.services.entradas_service import registrar_entrada
+            from pos_uniformes.services.cajon.entradas_service import registrar_entrada
 
             registrar_entrada(db, monto=body.entro, motivo=body.entro_motivo, creado_por=quien, momento=estado.hasta)
         marcar_fuera_del_cajon(db, pagos_ids=body.fuera_pagos, retiros_ids=body.fuera_retiros, en_cajon=False)
@@ -980,14 +980,14 @@ def dueno_hacer_corte(
     ticket_encolado = False
     try:
         try:
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             retiros = retiros_del_periodo(db, estado.desde, estado.hasta)
         except Exception:  # noqa: BLE001 — base sin la tabla todavía
             db.rollback()
             retiros = []
         try:
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas = entradas_del_periodo(db, estado.desde, estado.hasta)
         except Exception:  # noqa: BLE001

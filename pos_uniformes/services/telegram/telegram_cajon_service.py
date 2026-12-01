@@ -87,7 +87,7 @@ def filas_del_periodo(session) -> list[Fila]:
                  _cuando(p.created_at), bool(p.en_cajon))
         )
     try:
-        from pos_uniformes.services.retiros_service import retiros_del_periodo
+        from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
         for r in retiros_del_periodo(session, estado.desde, estado.hasta, solo_en_cajon=False):
             filas.append(
@@ -127,7 +127,7 @@ def texto_y_botones(session) -> tuple[str, str]:
         from datetime import datetime
 
         from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
-        from pos_uniformes.services.entradas_service import entradas_del_periodo
+        from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
         for e in entradas_del_periodo(session, inicio_periodo(session), datetime.now().astimezone()):
             lineas.append(f"➕ Entró ({e.motivo}) — ${Decimal(str(e.monto)):,.2f} · {_cuando(e.created_at)}")

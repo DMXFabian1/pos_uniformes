@@ -231,7 +231,7 @@ def registrar(session, *, employee_code: str, nombre: str, monto, opcion: Opcion
     from sqlalchemy import select
 
     from pos_uniformes.database.models import LibretaVenta, PrestamoEmpleada
-    from pos_uniformes.services.retiros_service import registrar_retiro_de_compra_a_cuenta
+    from pos_uniformes.services.cajon.retiros_service import registrar_retiro_de_compra_a_cuenta
 
     monto = Decimal(str(monto)).quantize(_CENT)
     if monto <= 0:
@@ -313,7 +313,7 @@ def registrar_venta_a_cuenta(session, *, entrada: dict, employee_code: str, nomb
     # commit), el kiosko diría «cóbrale al momento» de una compra que sí
     # quedó a cuenta, y se la cobrarían dos veces.
     try:
-        from pos_uniformes.services.retiros_service import avisar_retiro
+        from pos_uniformes.services.cajon.retiros_service import avisar_retiro
 
         retiro = session.scalars(select(CajaRetiro).where(CajaRetiro.prestamo_id == compra.id)).first()
         if retiro is not None:

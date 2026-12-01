@@ -316,8 +316,8 @@ def estado_caja(session, ahora: datetime | None = None, otros_retiros=Decimal("0
     # septiembre): si no se pueden leer, el esperado no se puede calcular y
     # contar cero lo inventaba; además el rollback deshacía lo que quien
     # llamó tenía sin commit (revisión de deuda, 2026-11-12).
-    from pos_uniformes.services.entradas_service import total_entradas
-    from pos_uniformes.services.retiros_service import total_retiros
+    from pos_uniformes.services.cajon.entradas_service import total_entradas
+    from pos_uniformes.services.cajon.retiros_service import total_retiros
 
     retiros = total_retiros(session, desde, ahora)
     entradas = total_entradas(session, desde, ahora)
@@ -527,7 +527,7 @@ def datos_ticket_encargado(session, desde: datetime | None, hasta: datetime) -> 
         ),
         Decimal("0.00"),
     )
-    from pos_uniformes.services.retiros_service import retiros_del_periodo
+    from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
     retiros = retiros_del_periodo(session, desde, hasta)  # sin red: un papel sin retiros miente
     return DatosTicketEncargado(

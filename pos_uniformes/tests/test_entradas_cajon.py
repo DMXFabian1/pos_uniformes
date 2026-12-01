@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 from pos_uniformes.database.models import CajaEntrada
 from pos_uniformes.services.telegram import telegram_pagos_service as pg
 from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
-from pos_uniformes.services.entradas_service import (
+from pos_uniformes.services.cajon.entradas_service import (
     eliminar_entrada,
     entradas_del_periodo,
     registrar_entrada,
@@ -114,7 +114,7 @@ class TicketConEntradasTests(unittest.TestCase):
 
 class BotEntradaTests(unittest.TestCase):
     def _correr(self, argumento, registrar=None):
-        from pos_uniformes.services import entradas_service
+        from pos_uniformes.services.cajon import entradas_service
 
         with patch.object(entradas_service, "registrar_entrada", side_effect=registrar) as reg:
             texto = pg.entrada(MagicMock(), argumento, quien="VEND-1")

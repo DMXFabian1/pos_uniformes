@@ -26,7 +26,7 @@ from pos_uniformes.database.models import CajaRetiro, Empleada, LibretaVenta, Pr
 from pos_uniformes.services import compra_a_cuenta_service as cac
 from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services.nomina import prestamos_service as pr
-from pos_uniformes.services import retiros_service as rs
+from pos_uniformes.services.cajon import retiros_service as rs
 
 SAB14 = date(2026, 11, 14)
 FOLIO = "abcdef12-0000-4000-8000-000000000001"

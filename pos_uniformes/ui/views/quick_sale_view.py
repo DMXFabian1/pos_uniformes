@@ -2552,7 +2552,7 @@ class QuickSaleWidget(
         datos = self._ask_gasto()
         if datos is None:
             return
-        from pos_uniformes.services.retiros_service import registrar_gasto
+        from pos_uniformes.services.cajon.retiros_service import registrar_gasto
 
         try:
             with get_session() as session:

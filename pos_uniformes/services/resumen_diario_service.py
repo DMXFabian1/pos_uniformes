@@ -371,7 +371,7 @@ def _inicio_del_primer_corte_de_hoy(session, hoy: date):
 
 
 def _retiros(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
-    from pos_uniformes.services.retiros_service import retiros_del_periodo
+    from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
     d.retiros = [(r.motivo, Decimal(r.monto), _nombre_de(r.creado_por)) for r in retiros_del_periodo(session, desde - timedelta(seconds=1), hasta)]
 

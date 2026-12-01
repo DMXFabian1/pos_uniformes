@@ -155,7 +155,7 @@ class RegistrarTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.services.cortes import corte_caja_service as cc
-        from pos_uniformes.services import retiros_service as rs
+        from pos_uniformes.services.cajon import retiros_service as rs
 
         desde, hasta = datetime(2000, 1, 1), datetime(2100, 1, 1)
         rows = cc.operaciones_del_periodo(self.s, desde, hasta)
@@ -170,7 +170,7 @@ class RegistrarTests(unittest.TestCase):
         otra = self._venta_empleada("99999999-0000-4000-8000-000000000002")   # pagó al momento
         p = cac.registrar(self.s, employee_code="VEND-3", nombre="Cristal", monto="332",
                           opcion=cac.opciones_de_pago(SAB14, 7)[0], quien="VEND-1", folio=folio)
-        from pos_uniformes.services import retiros_service as rs
+        from pos_uniformes.services.cajon import retiros_service as rs
 
         rs.registrar_retiro(self.s, monto="50", motivo="Proveedor", creado_por="VEND-1")
         ventas, retiros, total = self._corte()

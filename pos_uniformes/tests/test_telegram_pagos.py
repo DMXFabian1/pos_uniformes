@@ -138,7 +138,7 @@ class RetiroTest(unittest.TestCase):
         self.hechos = []
 
     def _correr(self, argumento):
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         sesion = type("S", (), {
                     "commit": lambda self_: None,
@@ -335,7 +335,7 @@ class RetiroRepetidoTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import Base, CajaRetiro
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)

@@ -197,7 +197,7 @@ def aprobar(session: Session, prestamo_id: int, *, quien: str) -> PrestamoEmplea
         session.flush()
         return prestamo
 
-    from pos_uniformes.services.retiros_service import registrar_retiro
+    from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
     registrar_retiro(
         session,
