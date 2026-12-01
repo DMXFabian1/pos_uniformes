@@ -448,7 +448,10 @@ from pos_uniformes.ui.views.products_view import build_products_tab
 from pos_uniformes.ui.views.bodega_view import build_bodega_tab
 from pos_uniformes.ui.views.panel_uniformes_view import build_panel_uniformes_tab
 from pos_uniformes.ui.views.settings_view import build_settings_tab
-from pos_uniformes.ui.styles.main_window_styles import build_main_window_stylesheet
+from pos_uniformes.ui.styles.main_window_styles import (
+    build_main_window_stylesheet,
+    tema_de_hoy,
+)
 from pos_uniformes.utils.date_format import format_display_date, format_display_datetime
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 from pos_uniformes.utils.qr_generator import QrGenerator
@@ -2717,7 +2720,8 @@ class MainWindow(
         return card
 
     def _apply_styles(self) -> None:
-        self.setStyleSheet(build_main_window_stylesheet())
+        # Encabezado y pestaña marcada con el tema de la temporada, como el kiosko.
+        self.setStyleSheet(build_main_window_stylesheet(tema_de_hoy()))
 
 
 def main() -> int:

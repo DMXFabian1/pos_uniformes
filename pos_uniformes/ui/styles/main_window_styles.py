@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from pos_uniformes.ui.styles.main_window_control_styles import (
     build_main_window_control_styles,
 )
@@ -12,15 +14,63 @@ from pos_uniformes.ui.styles.main_window_inventory_analytics_styles import (
     build_main_window_inventory_analytics_styles,
 )
 
+logger = logging.getLogger(__name__)
 
-def build_main_window_stylesheet() -> str:
-    return "\n".join(
+
+def build_main_window_stylesheet(tema=None) -> str:
+    """La hoja del POS. Con `tema` (un `temporada_service.Tema`), el
+    encabezado y la pestaña marcada se visten de la temporada, igual que el
+    kiosko; sin él, los colores de fábrica.
+    """
+    hoja = "\n".join(
         [
             _build_main_window_shell_styles(),
             build_main_window_hero_cashier_styles(),
             build_main_window_inventory_analytics_styles(),
             build_main_window_control_styles(),
         ]
+    )
+    return _vestir_hoja(hoja, tema)
+
+
+def tema_de_hoy():
+    """El tema de la temporada, o None (colores de fábrica) si algo truena.
+
+    Es el mismo que viste el kiosko (`quote_satellite_window._tema_de_hoy`),
+    para que el POS y el kiosko se vean de la misma familia el mismo día.
+    """
+    try:
+        from pos_uniformes.services.temporada_service import tema_activo
+
+        return tema_activo()
+    except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra
+        logger.debug("Error ignorado en tema_de_hoy", exc_info=True)
+        return None
+
+
+#: Lo que la temporada puede cambiar, como en el kiosko: el degradado del
+#: encabezado y la pestaña marcada (señalización, no acción). Los botones de
+#: acción, peligro y campos conservan su color: un botón que un día sale
+#: verde deja de decir lo mismo (Daniel, 2026-10-10).
+_DEGRADADO_FABRICA = "stop:0 #6b1f3a, stop:0.6 #a84f2d, stop:1 #c96a35"
+_PESTANA_FABRICA = "QTabBar::tab:selected {\n                background: #6b1f3a;"
+
+
+def _vestir_hoja(hoja: str, tema) -> str:
+    if tema is None:
+        return hoja
+    barra = getattr(tema, "color_barra", "") or ""
+    claro = getattr(tema, "color_barra_claro", "") or ""
+    oscuro = getattr(tema, "color_barra_oscuro", "") or ""
+    if not (barra and claro and oscuro):
+        return hoja
+    hoja = hoja.replace(
+        _DEGRADADO_FABRICA,
+        f"stop:0 {oscuro}, stop:0.6 {barra}, stop:1 {claro}",
+    )
+    return hoja.replace(
+        _PESTANA_FABRICA,
+        f"QTabBar::tab:selected {{\n                background: {barra};",
     )
 
 
@@ -31,6 +81,11 @@ def _build_main_window_shell_styles() -> str:
                 color: #1f1f1b;
                 font-family: "Avenir Next", "Helvetica Neue", sans-serif;
                 font-size: 14px;
+            }
+            /* Las etiquetas toman el fondo de su tarjeta, como en el kiosko:
+               sin esto, cada texto dibujaba un recuadro gris (2026-12-01). */
+            QLabel {
+                background: transparent;
             }
             QTabWidget::pane {
                 border: 1px solid #ddd4c8;
@@ -229,10 +284,12 @@ def _build_main_window_shell_styles() -> str:
                 border: 1px solid #ddd0c0;
                 border-radius: 18px;
             }
+            /* Los módulos de Configuración como los botones del menú del
+               kiosko: crema, letra terracota, el color fuerte al pasar. */
             QPushButton#settingsLaunchButton {
-                background: #a84f2d;
-                color: #f9f4ea;
-                border: none;
+                background: #fffaf5;
+                color: #73341c;
+                border: 1px solid #ddd0c0;
                 border-radius: 14px;
                 padding: 14px 16px;
                 text-align: left;
@@ -240,12 +297,15 @@ def _build_main_window_shell_styles() -> str:
                 font-weight: 800;
             }
             QPushButton#settingsLaunchButton:hover {
-                background: #bb613c;
+                background: #f4d4bb;
+                color: #73341c;
+                border-color: #d3bca8;
             }
+            /* Tarjetas con título como las del kiosko (2026-12-01). */
             QGroupBox, #infoCard {
-                background: #fdfcf9;
-                border: 1px solid #ddd4c8;
-                border-radius: 18px;
+                background: #fbf8f2;
+                border: 1px solid #ddd0c0;
+                border-radius: 16px;
                 margin-top: 12px;
                 padding-top: 12px;
                 font-weight: 700;
@@ -254,7 +314,7 @@ def _build_main_window_shell_styles() -> str:
                 subcontrol-origin: margin;
                 left: 16px;
                 padding: 0 6px;
-                color: #51483f;
+                color: #87492c;
             }
             #kpiCard {
                 background: #fdfaf6;
