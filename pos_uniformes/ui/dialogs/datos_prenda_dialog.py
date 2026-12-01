@@ -5,7 +5,7 @@ prenda, pieza, atributo, nivel, escuela, género, escudo, ubicación,
 descripción y el costo de todas las tallas. Todas las listas son cerradas
 (no se escribe: se elige). Reemplaza al editor viejo de la prenda.
 
-Las reglas viven en `services/datos_prenda_service.py`; aquí solo hay
+Las reglas viven en `services/prenda/datos_prenda_service.py`; aquí solo hay
 pantalla. Cancelar no cambia nada.
 """
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QComboBox, QGridLayout, QLineEdit, QWidget
 
-from pos_uniformes.services import datos_prenda_service as dp
+from pos_uniformes.services.prenda import datos_prenda_service as dp
 from pos_uniformes.ui.dialogs.ficha_prenda_dialogs import _etiqueta, _poner, _primer_error, _Ventanita
 
 SUB_DATOS = ("Lo que no es nombre, color ni precio. Se elige de la lista; los códigos, "

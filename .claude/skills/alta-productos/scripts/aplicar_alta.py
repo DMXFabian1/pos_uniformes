@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Aplica un plan de catálogo por el motor del alta del POS (alta_prenda_service).
 
-Las altas pasan por `services/alta_prenda_service.py`, el mismo motor que usa
+Las altas pasan por `services/prenda/alta_prenda_service.py`, el mismo motor que usa
 la pantalla «Nueva prenda»: revisa valores (nada se crea sin confirmar), arma
 el nombre, crea prenda y tallas, la liga al uniforme, propone o completa la
 receta (Pants 3pz / Chamarra) sin pisar una que ya existe, da entrada a lo que
@@ -527,7 +527,7 @@ def main(argv: list[str] | None = None) -> int:
     from sqlalchemy.orm import Session
 
     from pos_uniformes.database.models import Escuela, Producto, RolUsuario, Usuario, Variante
-    from pos_uniformes.services import alta_prenda_service as alta
+    from pos_uniformes.services.prenda import alta_prenda_service as alta
     from pos_uniformes.services import uniforme_service
     from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
