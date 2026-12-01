@@ -88,7 +88,7 @@ class ElResumenCuentaElDiaCompletoTests(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[1]
         # /resumen ayer: el día cambia, el «día completo» no (sección 5).
         self.assertIn("formatear(recolectar(session, dia, todo_el_dia=True))",
-                      (raiz / "services" / "telegram_bot_service.py").read_text(encoding="utf-8"))
+                      (raiz / "services" / "telegram" / "telegram_bot_service.py").read_text(encoding="utf-8"))
         self.assertIn("formatear(recolectar(session, hoy, todo_el_dia=True))",
                       (raiz / "scripts" / "resumen_diario_telegram.py").read_text(encoding="utf-8"))
 

@@ -15,9 +15,9 @@ from sqlalchemy import select
 
 from pos_uniformes.database.models import AlertaTelegram, Membresia
 from pos_uniformes.services import alertas_service
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_menu_service as menu
-from pos_uniformes.services import telegram_membresias_service as tm
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_menu_service as menu
+from pos_uniformes.services.telegram import telegram_membresias_service as tm
 from pos_uniformes.services.fidelizacion import membresia_service as ms
 from pos_uniformes.tests.test_e4a_membresias import _Base
 
@@ -172,14 +172,14 @@ class AvisoTests(_ConBot):
             self.assertLessEqual(len(d.encode()), 64)
 
     def test_avisar_manda_con_botones_y_sin_red_queda_en_la_cola(self) -> None:
-        with mock.patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar:
+        with mock.patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar:
             tm.avisar_a_daniel(self.s, self.m)
         _texto, kw = enviar.call_args.args[0], enviar.call_args.kwargs
         self.assertTrue(kw["conservar"])
         self.assertIn(f"mb:ok:{self.m.id}", kw["botones"])
 
         antes = self.s.scalar(select(AlertaTelegram.id).order_by(AlertaTelegram.id.desc()).limit(1)) or 0
-        with mock.patch("pos_uniformes.services.telegram_service.enviar_mensaje", side_effect=RuntimeError("sin red")), \
+        with mock.patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje", side_effect=RuntimeError("sin red")), \
                 mock.patch.object(self.s, "commit"):
             tm.avisar_a_daniel(self.s, self.m)
         en_cola = list(self.s.scalars(select(AlertaTelegram).where(AlertaTelegram.id > antes)))

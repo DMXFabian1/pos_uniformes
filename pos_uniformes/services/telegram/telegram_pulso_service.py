@@ -55,7 +55,7 @@ def pulso(session, *, hoy: date | None = None, ahora: datetime | None = None) ->
 
     # Formato común del bot (2026-11-20): encabezado con fecha y hora, y
     # debajo la cifra que importa (lo que entró); luego el resto de renglones.
-    from pos_uniformes.services.telegram_formato import encabezado
+    from pos_uniformes.services.telegram.telegram_formato import encabezado
 
     lineas: list[str] = [encabezado("🫀", "La tienda ahora", ahora, hora=True)]
     _bloque(session, lineas, lambda: _venta(session, hoy, ahora))
@@ -102,7 +102,7 @@ def _venta(session, hoy: date, ahora: datetime) -> list[str]:
     del día, que es lo que se puede comparar semana contra semana."""
     from pos_uniformes.services import comparativa_service as comp
     from pos_uniformes.services.resumen_diario_service import entro_real, recolectar
-    from pos_uniformes.services.telegram_formato import cifra
+    from pos_uniformes.services.telegram.telegram_formato import cifra
 
     d = recolectar(session, hoy)
     entro = entro_real(d)

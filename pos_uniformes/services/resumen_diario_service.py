@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
-from pos_uniformes.services.telegram_formato import cifra, encabezado, es_encabezado, mensaje
+from pos_uniformes.services.telegram.telegram_formato import cifra, encabezado, es_encabezado, mensaje
 
 import logging
 logger = logging.getLogger(__name__)
@@ -353,7 +353,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
 def _pago_dueno(session, d: DatosResumen, hoy: date) -> None:
     """La línea del pago de Daniel si hoy toca, mañana toca o va atrasado.
     Sin cuenta configurada (o sin tablas), nada: el resumen sale igual."""
-    from pos_uniformes.services.telegram_mi_pago_service import aviso
+    from pos_uniformes.services.telegram.telegram_mi_pago_service import aviso
 
     d.pago_dueno = aviso(session, hoy, incluir_manana=True)
 

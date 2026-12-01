@@ -14,7 +14,7 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
-from pos_uniformes.services import telegram_corte_botones_service as cb
+from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 
 
 def _datos(botones: str) -> list[str]:
@@ -136,7 +136,7 @@ class TocarLosBotonesTests(unittest.TestCase):
     def test_el_bot_enruta_estos_botones(self) -> None:
         from pathlib import Path
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         codigo = Path(bot.__file__).read_text(encoding="utf-8")
         self.assertIn("cb.es_de_corte(dato)", codigo)
@@ -378,7 +378,7 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
 
     def _responder(self, entrada):
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(crs, "cifras_de_propuesta",
                           return_value=(Decimal("460.00"), Decimal("10760.00"))), \
@@ -479,7 +479,7 @@ class DesdeElCajonSeVuelveTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock, patch
 
-        from pos_uniformes.services import telegram_cajon_service as cj
+        from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
         @contextmanager
         def factory():
@@ -498,7 +498,7 @@ class BotonesQueYaNoValenTests(unittest.TestCase):
     def test_un_boton_de_dinero_de_otro_dia_ya_no_hace_nada(self) -> None:
         from datetime import datetime, timedelta, timezone
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         tz = timezone(timedelta(hours=-6))
         ahora = datetime(2026, 11, 7, 8, 30, tzinfo=tz)

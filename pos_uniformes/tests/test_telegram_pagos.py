@@ -13,7 +13,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
 
 class _Det:
@@ -60,7 +60,7 @@ class PagarTest(unittest.TestCase):
              patch.object(nom, "registrar_pago_con_monto", side_effect=registrar), \
              patch.object(pg, "_nombre", return_value="Evelyn Ortiz"), \
              patch.object(pg, "_detalle_texto", wraps=pg._detalle_texto):
-            with patch("pos_uniformes.services.telegram_pagos_service.Session"):
+            with patch("pos_uniformes.services.telegram.telegram_pagos_service.Session"):
                 sesion = type("S", (), {
                     "commit": lambda self_: None,
                     # `pagar_por_code` comprueba que la empleada exista y
@@ -217,12 +217,12 @@ class ElBotLosConoceTest(unittest.TestCase):
     def test_estan_en_la_ayuda_y_en_el_despachador(self):
         from pathlib import Path
 
-        from pos_uniformes.services.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
 
         for c in ("/pagos", "/pagar", "/retiro", "/deshacerpago"):
             self.assertIn(c, AYUDA, f"{c} no sale en /ayuda")
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram_bot_service.py"
+            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         for c in ("pagos", "pagar", "retiro"):
             self.assertIn(f'cmd.nombre == "{c}"', fuente)

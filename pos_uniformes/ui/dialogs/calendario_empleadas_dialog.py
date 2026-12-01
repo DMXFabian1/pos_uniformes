@@ -821,7 +821,7 @@ class CalendarioEmpleadasDialog(QDialog):
             QMessageBox.warning(self, "Sin conexión", "No se pudo guardar. Revisa la conexión.")
             return
         extra = " Su siguiente pago también se recorrió." if r["ciclo_movido"] else ""
-        from pos_uniformes.services.telegram_pagos_service import _ajuste_comisiones
+        from pos_uniformes.services.telegram.telegram_pagos_service import _ajuste_comisiones
 
         extra += _ajuste_comisiones(r)
         QMessageBox.information(

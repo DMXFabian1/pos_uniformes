@@ -373,7 +373,7 @@ def _anotar_para_barrer(respuesta: dict, *, conservar: bool = False) -> None:
     try:
         mid = int(((respuesta or {}).get("result") or {}).get("message_id") or 0)
         if mid:
-            from pos_uniformes.services import telegram_limpieza_service as limpieza
+            from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
             limpieza.anotar(mid, conservar=conservar)
             # Cualquier mensaje nuevo queda abajo de la pantalla de trabajo.

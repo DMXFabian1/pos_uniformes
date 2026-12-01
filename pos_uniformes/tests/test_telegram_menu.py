@@ -11,7 +11,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services import telegram_menu_service as menu
+from pos_uniformes.services.telegram import telegram_menu_service as menu
 
 
 def _textos(botones: str) -> list[str]:
@@ -59,10 +59,10 @@ class ReconocerTest(unittest.TestCase):
 
 class NavegarTest(unittest.TestCase):
     def _atender(self, dato, **parches):
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(bot, "atender_texto", return_value="lo que sea") as texto_mock:
-            with patch.multiple("pos_uniformes.services.telegram_pagos_service", **parches) if parches \
+            with patch.multiple("pos_uniformes.services.telegram.telegram_pagos_service", **parches) if parches \
                     else _Nada():
                 salida = menu.atender(dato, session_factory=_Sesion())
         self.texto_mock = texto_mock
@@ -100,7 +100,7 @@ class PagarConDosToquesTest(unittest.TestCase):
     def _parches(self, *, pendiente=True, monto="1412.00"):
         from decimal import Decimal
 
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         return patch.multiple(
             pg,
@@ -161,13 +161,13 @@ class ElBotLoConoceTest(unittest.TestCase):
         from pathlib import Path
 
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram_bot_service.py"
+            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn("menu.es_del_menu(dato)", fuente)
         self.assertIn('cmd.nombre in ("menu", "menú")', fuente)
 
     def test_esta_en_la_ayuda(self):
-        from pos_uniformes.services.telegram_bot_service import AYUDA
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA
 
         self.assertIn("/menu", AYUDA)
 
@@ -230,7 +230,7 @@ class ElTableroNoRepiteLoQueYaDiceTests(unittest.TestCase):
         """Los botones de ayer siguen en el chat y tienen que servir."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         for dato in ("m:hoy", "m:pendientes"):
             with self.subTest(dato=dato):

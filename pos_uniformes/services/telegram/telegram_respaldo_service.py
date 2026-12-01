@@ -42,7 +42,7 @@ def es_de_respaldo(dato: str) -> bool:
 
 def botones_del_aviso() -> str:
     """El teclado que acompaña al aviso de respaldo viejo."""
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(
         [[("💾 Hacer el respaldo ahora", f"{PREFIJO}ahora")]]
@@ -54,7 +54,7 @@ def _con_encabezado(principal: str, detalle: str = "") -> str:
     la hora en que terminó, y lo que pasó justo debajo."""
     from datetime import datetime
 
-    from pos_uniformes.services.telegram_formato import mensaje
+    from pos_uniformes.services.telegram.telegram_formato import mensaje
 
     return mensaje("💾", "Respaldo", cuando=datetime.now().astimezone(), hora=True,
                    principal=principal, detalle=detalle)
@@ -68,7 +68,7 @@ def _correr_respaldo() -> tuple[bool, str]:
 
     from pos_uniformes.services import respaldo_estado_service as est
 
-    raiz = Path(__file__).resolve().parents[2]
+    raiz = Path(__file__).resolve().parents[3]
     try:
         antes = est.leer_estado().ultimo
     except Exception:  # noqa: BLE001

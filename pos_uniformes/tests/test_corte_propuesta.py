@@ -165,7 +165,7 @@ class OpcionesCorteTests(unittest.TestCase):
     """/corte 5000 sintarjeta — cuánto se retira y si se esconde la tarjeta."""
 
     def _leer(self, texto):
-        from pos_uniformes.services.telegram_bot_service import leer_opciones_corte
+        from pos_uniformes.services.telegram.telegram_bot_service import leer_opciones_corte
 
         return leer_opciones_corte(texto)
 
@@ -220,7 +220,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
         def _sesion():
@@ -237,7 +237,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
         def _sesion():
@@ -254,7 +254,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
         def _sesion():
@@ -271,7 +271,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
         def _sesion():
@@ -291,7 +291,7 @@ class CorteConModificacionesTests(unittest.TestCase):
 
 class BotTests(unittest.TestCase):
     def test_nocorte_responde_segun_haya_propuesta(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(prop, "cancelar", return_value=True):
             r = bot.atender_texto("/nocorte", session_factory=None)
@@ -301,7 +301,7 @@ class BotTests(unittest.TestCase):
         self.assertIn("Anotado: hoy no se hace el corte", r)
 
     def test_el_comando_esta_en_la_ayuda(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.assertIn("/nocorte", bot.AYUDA)
 

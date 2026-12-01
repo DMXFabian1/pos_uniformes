@@ -244,7 +244,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual((sum(sin.values()), sum(con.values())), (5, 4))
 
     def test_compras_del_cliente_para_membresias(self) -> None:
-        from pos_uniformes.services import telegram_membresias_service as tm
+        from pos_uniformes.services.telegram import telegram_membresias_service as tm
 
         n, monto, _ = tm._sumar(self.s, 7, "venta")
         self.assertEqual((n, monto), (2, Decimal("650")))

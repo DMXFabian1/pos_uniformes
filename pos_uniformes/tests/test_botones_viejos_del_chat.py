@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_bot_service as bot
 
 
 class _Base(unittest.TestCase):
@@ -62,7 +62,7 @@ class PagarleAAlguienQueNoExisteTests(_Base):
     def test_una_empleada_dada_de_baja_cuenta_como_que_no_está(self) -> None:
         """El caso de verdad: el botón es de antes de la baja."""
         from pos_uniformes.database.models import Empleada
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with self.factory() as s:
             s.add(Empleada(codigo="VEND-9", nombre_completo="Quien Se Fue", activo=False))
@@ -71,7 +71,7 @@ class PagarleAAlguienQueNoExisteTests(_Base):
 
     def test_una_activa_sí_pasa_el_filtro(self) -> None:
         from pos_uniformes.database.models import Empleada
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with self.factory() as s:
             s.add(Empleada(codigo="VEND-8", nombre_completo="Quien Trabaja", activo=True))

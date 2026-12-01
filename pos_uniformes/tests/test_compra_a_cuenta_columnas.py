@@ -122,7 +122,7 @@ class LigaPorColumnasTests(_Base):
         self.assertEqual(self._corte()[2], D("50.00"))
 
     def test_lo_que_se_llevo_sale_de_la_columna(self):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         venta = self._venta(folio="sin-ticket-en-el-motivo")
         p = self._compra(folio=None, venta=venta)

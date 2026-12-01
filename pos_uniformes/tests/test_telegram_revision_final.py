@@ -9,9 +9,9 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services import corte_propuesta_service as prop
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_limpieza_service as limpieza
-from pos_uniformes.services import telegram_service
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+from pos_uniformes.services.telegram import telegram_service
 
 HOY = date(2026, 11, 20)
 
@@ -40,7 +40,7 @@ class MenuDeUnaSolaLecturaTests(_Base):
         limpieza.recordar_menu(10)
         with patch.object(limpieza, "menu_fijado", return_value=0), \
              patch.object(limpieza, "huella_del_menu", return_value=""), \
-             patch("pos_uniformes.services.telegram_menu_service.menu_raiz", return_value=("📋 TIENDA", "{}")), \
+             patch("pos_uniformes.services.telegram.telegram_menu_service.menu_raiz", return_value=("📋 TIENDA", "{}")), \
              patch.object(telegram_service, "editar_mensaje") as editar, \
              patch.object(telegram_service, "_llamar") as llamar:
             mid = bot.asegurar_menu_fijado(session_factory=MagicMock(side_effect=RuntimeError), token="t", chat_id="1")

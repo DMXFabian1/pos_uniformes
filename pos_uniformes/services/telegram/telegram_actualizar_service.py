@@ -22,7 +22,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from pos_uniformes.services.telegram_formato import encabezado, mensaje
+from pos_uniformes.services.telegram.telegram_formato import encabezado, mensaje
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ def quitar_candado() -> None:
 
 def _arrancar_aparte() -> None:
     """Corre actualizar_desatendida.bat sin colgarlo de este proceso."""
-    bat = Path(__file__).resolve().parents[1] / "scripts" / "actualizar_desatendida.bat"
+    bat = Path(__file__).resolve().parents[2] / "scripts" / "actualizar_desatendida.bat"
     banderas = (
         getattr(subprocess, "DETACHED_PROCESS", 0)
         | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)

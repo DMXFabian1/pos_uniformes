@@ -400,11 +400,11 @@ def avisar_a_daniel(session, prestamo) -> None:
     cola de alertas (texto sin botones: se contesta con /prestamos)."""
     import logging
 
-    from pos_uniformes.services import telegram_prestamos_service as prs
+    from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
     texto = prs.aviso_de_solicitud(prestamo, session=session)
     try:
-        from pos_uniformes.services.telegram_service import enviar_mensaje
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
         enviar_mensaje(texto, botones=prs.botones_de(prestamo))
     except Exception:  # noqa: BLE001

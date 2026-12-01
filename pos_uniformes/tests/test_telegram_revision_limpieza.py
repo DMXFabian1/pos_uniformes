@@ -19,7 +19,7 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import telegram_limpieza_service as limpieza
+from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
 
 class _ConArchivo(unittest.TestCase):
@@ -41,7 +41,7 @@ def _sin_lectura():
 
 
 def _menu_fijo():
-    from pos_uniformes.services import telegram_menu_service as menu
+    from pos_uniformes.services.telegram import telegram_menu_service as menu
 
     return patch.object(menu, "menu_raiz", return_value=("Menú de hoy", "{}"))
 
@@ -75,8 +75,8 @@ class SinLeerLaListaTests(_ConArchivo):
     HOY = datetime(2026, 11, 20, 9, 5)
 
     def test_limpiar_si_toca_no_manda_menus_en_cada_vuelta(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(10)
         falso = _Telegram()
@@ -87,8 +87,8 @@ class SinLeerLaListaTests(_ConArchivo):
         self.assertEqual(limpieza.menu_fijado(), 10)
 
     def test_asegurar_menu_no_manda_otro_sin_lista(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         falso = _Telegram()
         with _sin_lectura(), _menu_fijo(), patch.object(telegram_service, "_llamar", falso):
@@ -97,8 +97,8 @@ class SinLeerLaListaTests(_ConArchivo):
         self.assertEqual(falso.metodos, [])
 
     def test_si_no_se_pudo_apuntar_el_menu_nuevo_se_quita_y_no_se_fija(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         falso = _Telegram(mid=100)
         with _menu_fijo(), patch.object(telegram_service, "_llamar", falso), \
@@ -109,8 +109,8 @@ class SinLeerLaListaTests(_ConArchivo):
 
     def test_un_toque_sin_lista_no_reescribe_el_mensaje_tocado(self) -> None:
         """Si no se sabe cuál es el menú, se trata como el menú: no se pisa."""
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         toque = {"id": "q1", "data": "mn:caja",
                  "message": {"chat": {"id": "c"}, "message_id": 10, "date": int(time.time())}}
@@ -129,8 +129,8 @@ class SinLeerLaListaTests(_ConArchivo):
 
 class PantallaTapadaTests(_ConArchivo):
     def test_el_menu_nuevo_de_media_tarde_tapa_la_pantalla(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         hoy = date.today().isoformat()
         limpieza.recordar_pantalla(200, hoy)
@@ -158,7 +158,7 @@ class PantallaTapadaTests(_ConArchivo):
 
 class MotivosDeBorradoTests(unittest.TestCase):
     def _motivo(self, exc) -> str:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "_llamar", side_effect=exc):
             return telegram_service.borrar_con_motivo(5, token="t", chat_id="c")
@@ -176,7 +176,7 @@ class MotivosDeBorradoTests(unittest.TestCase):
         self.assertEqual(self._motivo(exc), "no")
 
     def test_es_limite_de_velocidad(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         self.assertTrue(telegram_service.es_limite_de_velocidad(
             RuntimeError("Telegram respondió: Too Many Requests: retry after 3")))
@@ -185,7 +185,7 @@ class MotivosDeBorradoTests(unittest.TestCase):
 
 class BarridoConLimiteTests(_ConArchivo):
     def test_un_429_para_la_vuelta_y_no_pospone_lo_demas_una_hora(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         for mid in (1, 2, 3):
             limpieza.anotar(mid, ts=datetime(2026, 11, 19, 12, 0).timestamp())
@@ -207,7 +207,7 @@ class BarridoConLimiteTests(_ConArchivo):
 class PropuestaRetiradaSeOlvidaTests(_ConArchivo):
     def test_retirar_la_propuesta_la_quita_de_la_lista(self) -> None:
         from pos_uniformes.services import corte_propuesta_service as cps
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(cps, "ruta_estado", return_value=Path(self._dir.name) / "corte.json"):
             cps.anotar_propuesta(datetime.now(), message_id=501)
@@ -219,8 +219,8 @@ class PropuestaRetiradaSeOlvidaTests(_ConArchivo):
 
 class MenuConLimiteTests(_ConArchivo):
     def test_un_429_al_reescribir_no_cambia_el_menu(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(100)
         falso = _Telegram(

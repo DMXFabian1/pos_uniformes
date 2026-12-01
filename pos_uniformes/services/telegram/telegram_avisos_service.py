@@ -41,8 +41,8 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-from pos_uniformes.services.telegram_formato import encabezado
-from pos_uniformes.services.telegram_formato import mensaje as _mensaje
+from pos_uniformes.services.telegram.telegram_formato import encabezado
+from pos_uniformes.services.telegram.telegram_formato import mensaje as _mensaje
 
 import logging
 logger = logging.getLogger(__name__)
@@ -346,7 +346,7 @@ def mandar_foto(
     poner nada que poner un cuadro en negro en la tienda.
     """
     from pos_uniformes.services.anuncio_image_service import preparar_imagen
-    from pos_uniformes.services.telegram_service import bajar_archivo
+    from pos_uniformes.services.telegram.telegram_service import bajar_archivo
 
     try:
         crudos = bajar_archivo(file_id, token=token)
@@ -463,7 +463,7 @@ def detalle(session, anuncio_id: int) -> tuple[str, list[list[tuple[str, str]]]]
 def texto_y_botones(session) -> tuple[str, str]:
     """(texto, botones) de la pantalla de avisos del menú."""
     from pos_uniformes.services import anuncio_service as asvc
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     activos = asvc.listar_activos(session)
     filas = [[(_etiqueta(a), f"{PREFIJO}ver:{a.id}")] for a in activos]
@@ -478,7 +478,7 @@ def es_de_avisos(dato: str) -> bool:
 
 
 def _con_volver(filas: list[list[tuple[str, str]]]) -> str:
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas + [[("‹ Avisos", f"{PREFIJO}lista")]])
 

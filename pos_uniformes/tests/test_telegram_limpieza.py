@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_limpieza_service as limpieza
+from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
 HORA = 3600.0
 
@@ -143,8 +143,8 @@ class ElMenuSeRenuevaCadaMananaTests(unittest.TestCase):
         self.addCleanup(parche.stop)
 
     def _limpiar(self, *, nuevo: int, borra_viejo: bool = True):
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service as ts
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service as ts
 
         with patch.object(bot, "asegurar_menu_fijado", return_value=nuevo) as asegurar, \
                 patch.object(ts, "borrar_con_motivo", return_value="ok" if borra_viejo else "no") as borrar, \
@@ -190,8 +190,8 @@ class ElMenuSeFijaUnaSolaVezTests(unittest.TestCase):
         self.factory = lambda: MagicMock(__enter__=lambda s: s, __exit__=lambda *a: False)
 
     def test_la_primera_vez_lo_manda_y_lo_fija(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(
             telegram_service, "_llamar",
@@ -206,8 +206,8 @@ class ElMenuSeFijaUnaSolaVezTests(unittest.TestCase):
 
     def test_despues_solo_lo_reescribe(self) -> None:
         """Mandar uno nuevo cada arranque llenaría el chat de menús viejos."""
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(42)
         with patch.object(telegram_service, "editar_mensaje") as editar, \
@@ -222,8 +222,8 @@ class ElMenuSeFijaUnaSolaVezTests(unittest.TestCase):
         fijar.assert_not_called()
 
     def test_si_lo_borraron_a_mano_se_manda_otro(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(42)
         no_existe = RuntimeError("Telegram respondió: Bad Request: message to edit not found")
@@ -243,8 +243,8 @@ class ElMenuSeFijaUnaSolaVezTests(unittest.TestCase):
     def test_sin_red_no_manda_otro_menu(self) -> None:
         """Antes un timeout al reescribir mandaba un menú nuevo y dejaba el
         viejo fijado para siempre."""
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(42)
         with patch.object(telegram_service, "editar_mensaje", side_effect=OSError("timeout")), \
@@ -255,8 +255,8 @@ class ElMenuSeFijaUnaSolaVezTests(unittest.TestCase):
         self.assertEqual(limpieza.menu_fijado(), 42)
 
     def test_si_no_cambio_nada_no_manda_otro(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(42)
         igual = RuntimeError("Telegram respondió: Bad Request: message is not modified")
@@ -282,8 +282,8 @@ class TocarElMenuNoLoDeshaceTests(unittest.TestCase):
         self.addCleanup(parche.stop)
 
     def _tocar(self, message_id: int):
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         toque = {
             "id": "1", "data": "m:cortes",
@@ -346,9 +346,9 @@ class ElMenuFijadoNoSeQuedaConLaHoraDeAyerTests(unittest.TestCase):
         self.factory = lambda: MagicMock(__enter__=lambda s: s, __exit__=lambda *a: False)
 
     def _refrescar(self, texto="MENU"):
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_menu_service as menu
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(menu, "menu_raiz", return_value=(texto, "{}")), \
              patch.object(telegram_service, "editar_mensaje") as editar, \
@@ -409,8 +409,8 @@ class LoImportanteSeQuedaDosDiasTests(unittest.TestCase):
         nunca; ahora se quedan dos días (Daniel, 2026-10-15)."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_limpieza_service as limpieza
-        from pos_uniformes.services import telegram_service as ts
+        from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+        from pos_uniformes.services.telegram import telegram_service as ts
 
         with patch.object(limpieza, "anotar") as anotar:
             ts._anotar_para_barrer({"result": {"message_id": 5}}, conservar=True)

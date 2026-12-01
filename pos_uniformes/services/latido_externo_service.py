@@ -33,7 +33,7 @@ _candado = threading.Lock()
 
 
 def url_configurada() -> str:
-    from pos_uniformes.services.telegram_service import _config
+    from pos_uniformes.services.telegram.telegram_service import _config
 
     return _config(VARIABLE)
 
@@ -48,7 +48,7 @@ def es_url_valida(url: str) -> bool:
 
 
 def _mandar(url: str, timeout: float = 10.0) -> None:
-    from pos_uniformes.services.telegram_service import _contexto_ssl
+    from pos_uniformes.services.telegram.telegram_service import _contexto_ssl
 
     req = urllib.request.Request(url, headers={"User-Agent": "pos-uniformes-latido"})
     with urllib.request.urlopen(req, timeout=timeout, context=_contexto_ssl(True)) as resp:

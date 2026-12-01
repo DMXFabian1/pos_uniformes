@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from pos_uniformes.services.telegram_formato import cifra, encabezado
+from pos_uniformes.services.telegram.telegram_formato import cifra, encabezado
 
 import logging
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ DE_SIEMPRE = (500, 1000, 2000, 3000, 5000)
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -299,7 +299,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
         return "", "No hay ningún corte propuesto hoy. Si lo quieres hacer, /corte.", ""
 
     if accion == "cajon":
-        from pos_uniformes.services import telegram_cajon_service as cj
+        from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
         import json
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 import logging
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ def _en_plural(nombre_dia: str) -> str:
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -305,7 +305,7 @@ def avisar_a_daniel(session: Session, solicitud) -> None:
     texto = aviso_de_solicitud(solicitud, session=session)
     botones = botones_de(solicitud)
     try:
-        from pos_uniformes.services.telegram_service import enviar_mensaje
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
         # conservar: es una pregunta que espera respuesta; la limpieza de la
         # mañana la borraba antes de que se contestara (auditoría 2026-11-07, #31).

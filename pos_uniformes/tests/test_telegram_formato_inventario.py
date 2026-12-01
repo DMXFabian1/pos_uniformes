@@ -14,12 +14,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services import telegram_actualizar_service as tact
-from pos_uniformes.services import telegram_avisos_service as av
-from pos_uniformes.services import telegram_inventario_service as inv
-from pos_uniformes.services import telegram_pulso_service as pul
-from pos_uniformes.services import telegram_respaldo_service as rs
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram import telegram_actualizar_service as tact
+from pos_uniformes.services.telegram import telegram_avisos_service as av
+from pos_uniformes.services.telegram import telegram_inventario_service as inv
+from pos_uniformes.services.telegram import telegram_pulso_service as pul
+from pos_uniformes.services.telegram import telegram_respaldo_service as rs
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
 
 def _abre_con_encabezado(caso: unittest.TestCase, texto: str) -> None:

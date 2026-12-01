@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaEntrada, CajaRetiro, LibretaCorte
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_cortes_service as ct
-from pos_uniformes.services import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_cortes_service as ct
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
 
 def _nunca_abre():
@@ -113,7 +113,7 @@ class AyudaYAutocompletarTests(unittest.TestCase):
             llamadas.append((metodo, datos))
             return {"result": []}
 
-        with patch("pos_uniformes.services.telegram_service._llamar", side_effect=_llamar), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", side_effect=_llamar), \
                 patch.object(bot, "asegurar_menu_fijado"), patch.object(bot, "limpiar_si_toca"), \
                 patch.object(bot, "refrescar_menu_si_toca"):
             bot.escuchar(session_factory=MagicMock(), token="t", chat_id="1", una_vez=True, alertas=False)

@@ -57,7 +57,7 @@ class LaVentaDeCadaCorteTests(unittest.TestCase):
         self.assertEqual(r["nota"], "")
 
     def test_el_detalle_del_celular_lo_dice(self) -> None:
-        from pos_uniformes.services import telegram_cortes_service as tc
+        from pos_uniformes.services.telegram import telegram_cortes_service as tc
 
         texto, _ = tc.detalle(self.s, self.c.id)
         self.assertIn("$1,500.00 dice el ticket", texto)   # cifra principal (2026-11-20)
@@ -76,7 +76,7 @@ class LaVentaDeCadaCorteTests(unittest.TestCase):
 class CortesDeUnDiaTests(unittest.TestCase):
     def test_un_dia_es_hoy(self) -> None:
         """`/cortes 1` enseñaba hoy y ayer (auditoría 2026-11-07)."""
-        from pos_uniformes.services import telegram_cortes_service as tc
+        from pos_uniformes.services.telegram import telegram_cortes_service as tc
 
         hoy = date(2026, 11, 7)
         self.assertEqual(tc.desde_de(1, hoy), hoy)

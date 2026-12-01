@@ -52,7 +52,7 @@ class CuandoElPrestamoSeComeElPagoTest(unittest.TestCase):
 
 class ElDesgloseLoDiceTest(unittest.TestCase):
     def test_el_bot_enseña_el_prestamo_y_lo_que_falto(self):
-        from pos_uniformes.services.telegram_pagos_service import _detalle_texto
+        from pos_uniformes.services.telegram.telegram_pagos_service import _detalle_texto
 
         texto = "\n".join(_detalle_texto(_detalle(prestamos="2000"), "Fanny Ortiz"))
         # Se enseña lo DESCONTADO (1,412), no el préstamo entero: el total no
@@ -65,7 +65,7 @@ class ElDesgloseLoDiceTest(unittest.TestCase):
         self.assertIn("$588.00 del préstamo para el próximo pago", texto)
 
     def test_sin_prestamo_no_ensucia_el_desglose(self):
-        from pos_uniformes.services.telegram_pagos_service import _detalle_texto
+        from pos_uniformes.services.telegram.telegram_pagos_service import _detalle_texto
 
         texto = "\n".join(_detalle_texto(_detalle(), "Fanny Ortiz"))
         self.assertNotIn("Préstamo", texto)

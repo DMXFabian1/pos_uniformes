@@ -28,7 +28,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from pos_uniformes.services import pago_dueno_service as pd
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +96,7 @@ class SinCuenta(Exception):
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -462,7 +462,7 @@ def leer_pedido_pago(argumento: str, hoy: date, dias_de_pago) -> tuple[date | No
         t = (t[:m.start()] + " " + t[m.end():]).strip()
     fecha_pago = None
     monto = None
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     for palabra in t.split():
         if palabra in ("si", "sí", "el", "me", "pagaron"):
@@ -592,7 +592,7 @@ def _pagar_ok(session, crudo: str, *, quien: str, hoy: date) -> tuple[str, str, 
     fecha_pago = _de_iso(partes[1]) if len(partes) > 1 else None
     if programada is None or fecha_pago is None or len(partes) < 3 or partes[2][:1] not in ("c", "m"):
         return "No conozco ese botón", "", ""
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     calculado = partes[2][0] == "c"
     visto = leer_cifra(partes[2][1:])
@@ -701,7 +701,7 @@ def _deshacer_ok(session, crudo: str, *, quien: str, hoy: date) -> tuple[str, st
     fecha_pago = _de_iso(partes[1]) if len(partes) > 1 else None
     if programada is None or fecha_pago is None or len(partes) < 3:
         return "No conozco ese botón", "", ""
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     monto = leer_cifra(partes[2])
     config = _cuenta(session)

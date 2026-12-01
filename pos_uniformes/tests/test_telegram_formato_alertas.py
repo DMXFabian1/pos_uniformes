@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from pos_uniformes.services import alertas_service as al
 from pos_uniformes.services import resumen_diario_service as rd
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
 
 def _primera(texto: str) -> str:

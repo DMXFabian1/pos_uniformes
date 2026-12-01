@@ -56,7 +56,7 @@ def _gente():
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -88,7 +88,7 @@ def _titulo(hoy: date | None = None) -> str:
     el tablero se reescribe solo cada tantos minutos."""
     from datetime import datetime
 
-    from pos_uniformes.services.telegram_formato import encabezado
+    from pos_uniformes.services.telegram.telegram_formato import encabezado
 
     ahora = datetime.now()
     if hoy is None or hoy == ahora.date():
@@ -104,7 +104,7 @@ def _sin_dia(hoy: date | None = None) -> str:
 def _sin_su_encabezado(texto: str) -> str:
     """`texto_hoy()` trae su propio encabezado («📅 Hoy · …»); en el tablero
     manda el de la tienda, así que el suyo se quita (2026-11-20)."""
-    from pos_uniformes.services.telegram_formato import es_encabezado
+    from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
     lineas = texto.splitlines()
     if lineas and (lineas[0].startswith("📅") or es_encabezado(lineas[0])):
@@ -136,7 +136,7 @@ def cabecera(session, *, hoy: date | None = None) -> str:
     # El pago de Daniel, si hoy toca o va atrasado: el menú de la mañana es lo
     # primero que ve (2026-11-19). Sin cuenta, sin tablas o con error, nada.
     try:
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         linea = mp.aviso(session, hoy)
     except Exception:  # noqa: BLE001
@@ -159,8 +159,8 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
 
     El aviso corto es el globito que Telegram enseña arriba; el texto y los
     botones reemplazan el mensaje, para no dejar un reguero en el chat."""
-    from pos_uniformes.services import telegram_bot_service as bot
-    from pos_uniformes.services import telegram_pagos_service as pg
+    from pos_uniformes.services.telegram import telegram_bot_service as bot
+    from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
     accion = str(dato or "")[len(PREFIJO):]
 
@@ -170,7 +170,7 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
         return "", texto, botones
 
     if accion == "gente":
-        from pos_uniformes.services.telegram_formato import encabezado
+        from pos_uniformes.services.telegram.telegram_formato import encabezado
 
         return "", encabezado("👥", "Las muchachas") + "\n¿De las muchachas, qué?", _con_volver(_gente())
 
@@ -196,7 +196,7 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
                 ahora_es = pg.monto_pendiente(session, code, hoy=hoy)
                 visto = bot.leer_cifra(mostrado)
                 if visto is not None and ahora_es > 0 and abs(ahora_es - visto) >= Decimal("0.01"):
-                    from pos_uniformes.services.telegram_formato import SALTO
+                    from pos_uniformes.services.telegram.telegram_formato import SALTO
 
                     texto = pg.desglose_por_code(session, code, hoy=hoy)
                     # Un solo encabezado y una sola cifra 💰: los del desglose
@@ -215,28 +215,28 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
         return ("Pagado" if texto.startswith("✅") else ""), texto, _con_volver()
 
     if accion == "prestamos":
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         with session_factory() as session:
             texto, botones = prs.texto_y_botones(session)
         return "", texto, botones
 
     if accion == "descansos":
-        from pos_uniformes.services import telegram_descansos_service as dsc
+        from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         with session_factory() as session:
             texto, botones = dsc.texto_y_botones(session, hoy=hoy)
         return "", texto, botones
 
     if accion == "programas":
-        from pos_uniformes.services import telegram_membresias_service as mbs
+        from pos_uniformes.services.telegram import telegram_membresias_service as mbs
 
         with session_factory() as session:
             texto, botones = mbs.texto_y_botones(session)
         return "", texto, botones
 
     if accion == "vacaciones":
-        from pos_uniformes.services import telegram_vacaciones_service as vac
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
         from pos_uniformes.services import vacaciones_service as vs
 
         if vs.EN_CONSTRUCCION:
@@ -247,14 +247,14 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
         return "", texto, botones
 
     if accion in ("cajon", "cajón"):
-        from pos_uniformes.services import telegram_cajon_service as cj
+        from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
         with session_factory() as session:
             texto, botones = cj.texto_y_botones(session)
         return "", texto, botones
 
     if accion == "avisos":
-        from pos_uniformes.services import telegram_avisos_service as av
+        from pos_uniformes.services.telegram import telegram_avisos_service as av
 
         with session_factory() as session:
             texto, botones = av.texto_y_botones(session)
@@ -271,7 +271,7 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
 
     # Lo demás es de solo mirar: se contesta con el mismo comando de siempre.
     if accion == "cortes":
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         with session_factory() as session:
             texto, botones = ct.texto_y_botones(session)

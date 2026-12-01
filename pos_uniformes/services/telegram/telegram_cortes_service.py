@@ -17,7 +17,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.telegram_formato import cifra, encabezado
+from pos_uniformes.services.telegram.telegram_formato import cifra, encabezado
 
 _CENT = Decimal("0.01")
 
@@ -363,7 +363,7 @@ def es_de_cortes(dato: str) -> bool:
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -480,7 +480,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
         import json
 
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services.telegram_corte_botones_service import (
+        from pos_uniformes.services.telegram.telegram_corte_botones_service import (
             botones_de_propuesta,
         )
 
@@ -648,7 +648,7 @@ def ajustar(session: Session, argumento: str, *, quien: str) -> str:
             "Se usa así:\n/ajustar 12 12500 depósito al banco\n\n"
             "El número de corte sale en /cortes, tocando el que sea."
         )
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     try:
         corte_id = int(partes[0])
@@ -661,7 +661,7 @@ def ajustar(session: Session, argumento: str, *, quien: str) -> str:
     # Dos pasos (auditoría 2026-11-07, sección 5): sin «si» al final solo
     # se enseña cómo quedaría. Se revisa todo sin guardar, para que
     # los errores (falta el por qué, deja el cajón negativo) salgan ya.
-    from pos_uniformes.services.telegram_pagos_service import CONFIRMAR
+    from pos_uniformes.services.telegram.telegram_pagos_service import CONFIRMAR
 
     palabras = nota.split()
     confirmado = bool(palabras) and palabras[-1].lower() in CONFIRMAR

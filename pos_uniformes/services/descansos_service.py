@@ -633,7 +633,7 @@ def texto_de_respuesta(s: SolicitudDescanso, employee_code: str) -> str:
 def tarea_periodica(session: Session, *, ahora: datetime | None = None) -> list[tuple[str, str]]:
     """Cierra las vencidas y arma los recordatorios que tocan; sin commit (lo
     confirma quien encola, así un aviso que no entró se vuelve a intentar)."""
-    from pos_uniformes.services import telegram_descansos_service as dsc
+    from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
     ahora = ahora or _ahora()
     hoy = ahora.astimezone().date()

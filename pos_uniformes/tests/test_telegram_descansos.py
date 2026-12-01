@@ -13,7 +13,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 from pos_uniformes.services import descansos_service as ds
-from pos_uniformes.services import telegram_descansos_service as dsc
+from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
 MIERCOLES = date(2026, 10, 7)
 
@@ -136,7 +136,7 @@ class ElBotonDeRegresoTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock, patch
 
-        from pos_uniformes.services import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
 
         @contextmanager
         def factory():
@@ -150,7 +150,7 @@ class ElBotonDeRegresoTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
 
         @contextmanager
         def factory():
@@ -203,7 +203,7 @@ class BotonViejoTests(unittest.TestCase):
             return s.get(SolicitudDescanso, self.sid).estado
 
     def test_aprobar_desde_un_aviso_ya_rechazado_no_hace_nada(self) -> None:
-        from pos_uniformes.services import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
 
         aviso, _t, _b = tds.atender(f"dc:no:{self.sid}", session_factory=self.factory, quien="VEND-1")
         self.assertEqual(aviso, "Rechazado")
@@ -213,7 +213,7 @@ class BotonViejoTests(unittest.TestCase):
         self.assertEqual(self._eventos(), 0)
 
     def test_dos_toques_en_dárselo_aplican_una_vez(self) -> None:
-        from pos_uniformes.services import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
 
         tds.atender(f"dc:ok:{self.sid}", session_factory=self.factory, quien="VEND-1")
         n = self._eventos()

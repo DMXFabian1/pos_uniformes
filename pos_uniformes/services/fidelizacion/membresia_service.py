@@ -563,7 +563,7 @@ def tarea_periodica(session: Session, *, ahora: datetime | None = None) -> list[
     """Caduca las propuestas de más de 7 días y arma el recordatorio diario de
     las que siguen esperando. Sin commit: lo confirma quien encola el aviso,
     así un aviso que no entró se vuelve a intentar en la siguiente vuelta."""
-    from pos_uniformes.services import telegram_membresias_service as tm
+    from pos_uniformes.services.telegram import telegram_membresias_service as tm
 
     ahora = ahora or _ahora()
     avisos: list[tuple[str, str]] = []

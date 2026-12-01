@@ -109,7 +109,7 @@ _IMPORT_SERVICIO_PATTERN = re.compile(
     r"^(?:from|import)\s+pos_uniformes\.services((?:\.\w+)+)", re.MULTILINE
 )
 _IMPORT_SERVICIO_RELATIVO_PATTERN = re.compile(
-    r"^from\s+pos_uniformes\.services\s+import\s+\(?([\w\s,]+?)\)?\s*$",
+    r"^from\s+pos_uniformes\.services((?:\.\w+)*)\s+import\s+\(?([\w\s,]+?)\)?\s*$",
     re.MULTILINE,
 )
 
@@ -139,10 +139,13 @@ def _servicios_importados(source: str) -> set[Path]:
         if ruta is not None:
             rutas.add(ruta)
     for match in _IMPORT_SERVICIO_RELATIVO_PATTERN.finditer(source):
-        for nombre in match.group(1).replace("\n", ",").split(","):
+        # `from pos_uniformes.services[.subpaquete] import a, b`: cada nombre
+        # puede ser un módulo del subpaquete (p. ej. services/telegram/).
+        paquete = [p for p in match.group(1).split(".") if p]
+        for nombre in match.group(2).replace("\n", ",").split(","):
             nombre = nombre.strip().split(" as ")[0].strip()
             if nombre:
-                ruta = _modulo_de_servicio([nombre])
+                ruta = _modulo_de_servicio([*paquete, nombre])
                 if ruta is not None:
                     rutas.add(ruta)
     return rutas
@@ -630,7 +633,7 @@ def _desviar_identidad_y_buzon() -> None:
     from pos_uniformes.services import buzon_service as bz
     from pos_uniformes.services import satellite_identity_service as ident
 
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
     d = Path(tempfile.mkdtemp(prefix="identidad_pc_"))
     ident.satellite_data_dir = lambda: d
@@ -661,9 +664,9 @@ def _vigilante_sin_memoria_de_esta_maquina(tmp_path):
 
     from pos_uniformes.services import alertas_service as al
 
-    from pos_uniformes.services import telegram_bot_service as tbs
+    from pos_uniformes.services.telegram import telegram_bot_service as tbs
 
-    from pos_uniformes.services import telegram_corte_botones_service as tcb
+    from pos_uniformes.services.telegram import telegram_corte_botones_service as tcb
 
     from pos_uniformes.scripts import resumen_diario_telegram as rdt
 
@@ -839,7 +842,7 @@ def _formato_del_bot_en_2026():
     from datetime import date
     from unittest.mock import patch
 
-    from pos_uniformes.services import telegram_formato
+    from pos_uniformes.services.telegram import telegram_formato
 
     with patch.object(telegram_formato, "_hoy", return_value=date(2026, 11, 20)):
         yield
