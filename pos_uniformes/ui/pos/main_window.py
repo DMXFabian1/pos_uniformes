@@ -92,7 +92,7 @@ from pos_uniformes.services.analitica.analytics_layaway_service import load_anal
 from pos_uniformes.services.analitica.analytics_top_clients_service import load_analytics_top_client_snapshot_rows
 from pos_uniformes.services.analitica.analytics_top_products_service import load_analytics_top_product_snapshot_rows
 from pos_uniformes.services.analitica.analytics_stock_service import load_analytics_stock_snapshot_rows
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.respaldos.backup_service import (
     AutomaticBackupStatus,
     read_automatic_backup_status,
@@ -214,7 +214,7 @@ from pos_uniformes.services.configuracion.settings_employee_action_service impor
     update_settings_employee,
 )
 from pos_uniformes.services.compras.supplier_service import SupplierService
-from pos_uniformes.services.user_service import UserService
+from pos_uniformes.services.acceso.user_service import UserService
 from pos_uniformes.ui.login_dialog import LoginDialog
 from pos_uniformes.ui.dialogs.settings_dialogs import (
     build_backup_settings_dialog,

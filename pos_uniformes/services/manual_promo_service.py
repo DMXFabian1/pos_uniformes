@@ -16,7 +16,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Venta,
 )
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.utils.date_format import local_day_window
 
 DEFAULT_PROMO_AUTHORIZATION_CODE = "634700"

@@ -23,8 +23,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import pin_dueno_service as pin_svc
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso import pin_dueno_service as pin_svc
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.ui.helpers import pin_dueno_dialog as pin_dlg
 
 # La función de verdad, guardada al importar: conftest la reemplaza en cada

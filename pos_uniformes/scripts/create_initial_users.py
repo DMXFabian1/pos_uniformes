@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import RolUsuario, Usuario
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 
 
 def parse_args() -> argparse.Namespace:

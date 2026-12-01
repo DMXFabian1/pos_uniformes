@@ -126,6 +126,6 @@ def _resolve_settings_user_model():
 
 def _resolve_settings_user_action_dependencies():
     from pos_uniformes.database.models import Usuario
-    from pos_uniformes.services.user_service import UserService
+    from pos_uniformes.services.acceso.user_service import UserService
 
     return UserService, Usuario

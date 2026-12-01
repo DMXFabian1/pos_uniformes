@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 
 #: Ya no hay un PIN fijo en el código: Administración, «Ver todas»
 #: las cámaras, ejecutar desde el buzón y ligar productos piden el PIN del
-#: dueño (`services/pin_dueno_service.py`). Daniel, 2026-11-19: «un solo PIN».
+#: dueño (`services/acceso/pin_dueno_service.py`). Daniel, 2026-11-19: «un solo PIN».
 
 #: Lo propio de la ventana de Administración: cabecera, menú lateral y estado.
 _ESTILO_ADMIN = """
@@ -1261,7 +1261,7 @@ def _sin_red_ni_copia_del_pin(parent: QWidget) -> bool:
 
     Entonces ningún PIN se puede validar, y la conexión (lo único que lo
     arreglaría) vive en Administración: sin esta salida quedaría encerrado."""
-    from pos_uniformes.services import pin_dueno_service
+    from pos_uniformes.services.acceso import pin_dueno_service
     from pos_uniformes.ui.helpers import pin_dueno_dialog
 
     if pin_dueno_dialog.en_linea_de(parent):

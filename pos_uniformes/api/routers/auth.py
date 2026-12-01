@@ -16,7 +16,7 @@ from pos_uniformes.api.schemas.auth import (
 from pos_uniformes.api.services.limite_login import limite_login
 from pos_uniformes.api.services.token_service import TokenService
 from pos_uniformes.database.models import Empleada
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 from pos_uniformes.utils.config import settings
 

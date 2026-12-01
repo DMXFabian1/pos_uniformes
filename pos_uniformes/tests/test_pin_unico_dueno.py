@@ -119,7 +119,7 @@ class RescateDeConexionTest(_Qt):
         return ventana
 
     def test_sin_red_y_sin_copia_es_rescate(self) -> None:
-        from pos_uniformes.services import pin_dueno_service as pin_svc
+        from pos_uniformes.services.acceso import pin_dueno_service as pin_svc
         from pos_uniformes.ui.dialogs import satellite_admin_dialog as admin
 
         with patch.object(pin_svc, "leer_copia_local", return_value=None):

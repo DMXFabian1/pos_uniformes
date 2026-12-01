@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import Mock
 
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 
 
