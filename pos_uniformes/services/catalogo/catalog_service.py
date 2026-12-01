@@ -31,7 +31,7 @@ from pos_uniformes.database.models import (
     Variante,
     VentaDetalle,
 )
-from pos_uniformes.services.catalog_audit_service import CatalogAuditService
+from pos_uniformes.services.catalogo.catalog_audit_service import CatalogAuditService
 from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 
@@ -102,7 +102,7 @@ class CatalogService:
         «ESTV 154» o «Ignacio Ramírez López». Arregla el hallazgo 1 de la
         auditoría: editar volvía a pegar la escuela («Pants 3pz Deportivo
         Estv 154 ESTV 154»)."""
-        from pos_uniformes.services.catalogo_valores_service import normalizar
+        from pos_uniformes.services.catalogo.catalogo_valores_service import normalizar
 
         palabras = [w for w in str(nombre or "").split() if normalizar(w)]
         escuela = normalizar(escuela_nombre).split()
@@ -137,7 +137,7 @@ class CatalogService:
         # De la más larga a la más corta: si la nueva («Miguel Hidalgo») está
         # dentro de la anterior («Miguel Hidalgo (Rancho Nuevo)»), quitar
         # primero la corta dejaría un pedazo de la larga en el nombre.
-        from pos_uniformes.services.catalogo_valores_service import normalizar
+        from pos_uniformes.services.catalogo.catalogo_valores_service import normalizar
 
         por_quitar = sorted(
             (otra for otra in (escuela, *quitar) if otra),

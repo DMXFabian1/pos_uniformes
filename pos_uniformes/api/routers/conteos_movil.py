@@ -98,7 +98,7 @@ def listar(current: tuple = Depends(get_current_employee), db: Session = Depends
         }
     except Exception:  # noqa: BLE001 — sin calendario igual se puede contar
         db.rollback()
-    from pos_uniformes.services.catalog_school_link_service import list_all_schools
+    from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools
 
     # Cuándo se contó cada una: para no contar la misma escuela a cada rato.
     try:

@@ -28,7 +28,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services.catalog_service import CatalogService as C
+from pos_uniformes.services.catalogo.catalog_service import CatalogService as C
 
 
 class ArmarNombreTests(unittest.TestCase):

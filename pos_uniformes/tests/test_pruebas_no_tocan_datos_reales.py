@@ -52,7 +52,7 @@ class RutasDesviadasTests(unittest.TestCase):
                 self.assertFalse(_dentro_de_protegidas(ruta), ruta)
 
     def test_quien_desvia_su_carpeta_la_sigue_usando(self) -> None:
-        from pos_uniformes.services import catalog_local_cache_service as cat
+        from pos_uniformes.services.catalogo import catalog_local_cache_service as cat
 
         with tempfile.TemporaryDirectory() as d, \
                 patch.object(cat, "satellite_data_dir", return_value=Path(d)):

@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.catalog_school_link_service import list_all_schools
+from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools
 from pos_uniformes.services.inventario.conteo_service import (
     ESCUELA_ID_BASICOS,
     NOMBRE_BASICOS,

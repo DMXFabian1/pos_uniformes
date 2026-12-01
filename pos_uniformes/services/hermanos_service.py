@@ -40,8 +40,8 @@ from pos_uniformes.database.models import (
     UniformePieza,
     Variante,
 )
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.catalogo_valores_service import forma_oficial_talla, normalizar
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalogo_valores_service import forma_oficial_talla, normalizar
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 #: Cuántos moldes distintos se ofrecen además del elegido («Copiado de: ▾»).

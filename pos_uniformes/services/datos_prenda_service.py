@@ -52,9 +52,9 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import uniforme_service as us
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
 ORIGEN_DATOS = "Editar datos · desde la ficha"
 GENEROS = ("Unisex", "Mujer", "Hombre")

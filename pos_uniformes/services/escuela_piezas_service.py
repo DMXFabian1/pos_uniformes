@@ -24,7 +24,7 @@ from pos_uniformes.database.models import (
     Producto,
     TipoPieza,
 )
-from pos_uniformes.services import catalog_school_link_service
+from pos_uniformes.services.catalogo import catalog_school_link_service
 from pos_uniformes.utils.text_normalization import normalize_text_unicode
 
 

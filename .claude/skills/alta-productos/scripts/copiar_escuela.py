@@ -77,7 +77,7 @@ def main() -> int:
     from sqlalchemy.orm import Session
 
     from pos_uniformes.database.models import RolUsuario, Usuario
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
     from pos_uniformes.services import copiar_escuela_service as ce
 
     norm = valores.normalizar

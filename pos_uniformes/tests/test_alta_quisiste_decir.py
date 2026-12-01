@@ -44,8 +44,8 @@ from pos_uniformes.database.models import (  # noqa: E402
     Usuario,
     Variante,
 )
-from pos_uniformes.services import catalogo_valores_service as cv  # noqa: E402
-from pos_uniformes.services.catalog_service import CatalogService  # noqa: E402
+from pos_uniformes.services.catalogo import catalogo_valores_service as cv  # noqa: E402
+from pos_uniformes.services.catalogo.catalog_service import CatalogService  # noqa: E402
 from pos_uniformes.ui.dialogs import catalog_variant_dialog as cvd  # noqa: E402
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import (  # noqa: E402
     ACCION_CORREGIR,

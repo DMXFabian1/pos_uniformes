@@ -1211,7 +1211,7 @@ def tablero_conteos(session: Session, *, cache: dict | None = None) -> list[Fila
     2026-09-14: "sé que esas no son todas las escuelas que se han contado").
     Orden: en proceso primero, luego de la contada más reciente a la más
     vieja, y al final las que nunca se han contado."""
-    from pos_uniformes.services.catalog_school_link_service import list_all_schools
+    from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools
     from pos_uniformes.services.inventario.conteo_service import obtener_variantes_basicos_agrupadas
 
     ultimos = ultimos_conteos(session)

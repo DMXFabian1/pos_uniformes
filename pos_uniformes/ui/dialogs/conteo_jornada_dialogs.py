@@ -216,7 +216,7 @@ class ConteoNuevaJornadaDialog(QDialog):
         self._cargar_escuelas()
 
     def _cargar_escuelas(self) -> None:
-        from pos_uniformes.services.catalog_school_link_service import list_all_schools
+        from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools
 
         from pos_uniformes.services.inventario.conteo_jornada_service import ultimo_conteo_de, ultimos_conteos
 

@@ -34,8 +34,8 @@ from pos_uniformes.services.active_filter_service import (
     build_active_filter_labels,
     build_active_filter_tokens,
 )
-from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
-from pos_uniformes.services.catalog_mutation_service import (
+from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows
+from pos_uniformes.services.catalogo.catalog_mutation_service import (
     delete_catalog_product,
     delete_catalog_variant,
     toggle_catalog_product_state,

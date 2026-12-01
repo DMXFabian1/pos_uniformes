@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.catalog_school_link_service import (
+from pos_uniformes.services.catalogo.catalog_school_link_service import (
     add_school_product_link,
     list_all_schools,
     list_general_products,

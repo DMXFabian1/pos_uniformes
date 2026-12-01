@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import CambioCatalogo, Marca, Producto
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.ui.dialogs.datos_prenda_dialog import SIN_VALOR, DatosPrendaDialog
 from pos_uniformes.ui.helpers import inventario_ficha_prenda as ifp
 from tests._ayuda_mini_caja import MiniCaja

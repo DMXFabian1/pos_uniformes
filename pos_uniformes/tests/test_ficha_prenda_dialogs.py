@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import CambioCatalogo, Producto, Variante
 from pos_uniformes.services import alta_ficha_service as af
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.ui.dialogs import ficha_prenda_dialogs as fpd
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import ACCION_USAR, Eleccion
 from pos_uniformes.ui.helpers.inventario_ficha_prenda import SeccionPrenda

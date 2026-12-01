@@ -37,10 +37,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import copiar_escuela_service as ce
 from pos_uniformes.services import nueva_prenda_service as nps
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import ACCION_CREAR, ACCION_DEJAR, ACCION_USAR
 from pos_uniformes.ui.helpers.nueva_prenda_ficha import FichaAsiQueda
 from pos_uniformes.ui.styles.nueva_prenda_styles import ANCHO_FICHA

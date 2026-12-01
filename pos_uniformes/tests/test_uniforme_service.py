@@ -210,7 +210,7 @@ class GuiadoTests(_Base):
     armado, son las piezas generales del uniforme; sin él, las ligas."""
 
     def _links(self):
-        from pos_uniformes.services.catalog_school_link_service import list_all_active_links
+        from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_active_links
         return [(f["escuela_nombre"], f["producto_nombre_base"]) for f in list_all_active_links(self.s)]
 
     def test_sin_uniforme_son_las_ligas(self) -> None:

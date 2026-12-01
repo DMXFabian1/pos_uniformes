@@ -42,7 +42,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from pos_uniformes.database.models import Usuario
 from pos_uniformes.services import alta_ficha_service as af
 from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import corregir_prenda_service as cp
 from pos_uniformes.services import nueva_prenda_service as nps
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import (

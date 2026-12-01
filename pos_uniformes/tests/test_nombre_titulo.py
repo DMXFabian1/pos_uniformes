@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.catalog_service import CatalogService as C
+from pos_uniformes.services.catalogo.catalog_service import CatalogService as C
 
 
 class TituloTests(unittest.TestCase):
