@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.sports_uniform_size_service import (
+from pos_uniformes.services.deportivo.sports_uniform_size_service import (
     build_sports_uniform_size_guidance,
     build_sports_uniform_size_hint,
     classify_playera_size_match,

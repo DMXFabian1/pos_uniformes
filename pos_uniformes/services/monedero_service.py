@@ -196,7 +196,7 @@ def base_cashback_legada(libreta_venta, excluir_playeras: bool | None = None) ->
     pagado = importe_elegible(libreta_venta.monto_total, getattr(libreta_venta, "monto_monedero", None))
     # E7: lo cobrado en Oferta o Liquidación no genera Monedero.
     from pos_uniformes.services.rebaja_service import importe_rebajado
-    from pos_uniformes.services import sports_uniform_pricing_service as spp
+    from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
     detalle = getattr(libreta_venta, "detalle", None) or []
     sin_monedero = importe_rebajado(detalle)

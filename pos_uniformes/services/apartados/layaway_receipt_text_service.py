@@ -5,7 +5,7 @@ from __future__ import annotations
 import textwrap
 from decimal import Decimal
 
-from pos_uniformes.services.sports_uniform_pricing_service import (
+from pos_uniformes.services.deportivo.sports_uniform_pricing_service import (
     THREE_PIECE_PLAYERA_PRICE,
     THREE_PIECE_PLAYERA_PRICING_LABEL,
 )
@@ -22,7 +22,7 @@ from pos_uniformes.services.ventas.ticket_texto import (
     tk_row,
     tk_top,
 )
-from pos_uniformes.services.playera_deportiva_service import is_deportivo_playera_variant
+from pos_uniformes.services.deportivo.playera_deportiva_service import is_deportivo_playera_variant
 from pos_uniformes.utils.date_format import format_display_date, format_display_datetime
 from pos_uniformes.services.nombre_con_color_service import nombre_de_variante
 from pos_uniformes.utils.product_name import build_ticket_product_name

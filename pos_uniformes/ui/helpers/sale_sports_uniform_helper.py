@@ -10,12 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
 from pos_uniformes.database.models import Producto, Variante
-from pos_uniformes.services.sports_uniform_pricing_service import build_three_piece_playera_price_note
-from pos_uniformes.services.sports_uniform_size_service import (
+from pos_uniformes.services.deportivo.sports_uniform_pricing_service import build_three_piece_playera_price_note
+from pos_uniformes.services.deportivo.sports_uniform_size_service import (
     build_sports_uniform_size_guidance,
     build_sports_uniform_size_hint,
 )
-from pos_uniformes.services.playera_deportiva_service import (  # noqa: F401  (se re-exportan)
+from pos_uniformes.services.deportivo.playera_deportiva_service import (  # noqa: F401  (se re-exportan)
     _PLAYERA_PATTERNS,
     _SPORT_PATTERNS,
     _TWO_PIECE_PATTERNS,
