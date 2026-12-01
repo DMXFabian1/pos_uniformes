@@ -15,6 +15,8 @@ parchea `pos_uniformes.ui.main_window_inventario`.
 
 from __future__ import annotations
 
+import logging
+
 from datetime import datetime
 import unicodedata
 from uuid import uuid4
@@ -84,6 +86,8 @@ from pos_uniformes.ui.helpers import inventario_acciones
 from pos_uniformes.ui.helpers.inventario_tabla_helper import pintar_filas_inventario
 from pos_uniformes.ui.views.inventory_view import build_inventory_tab
 from pos_uniformes.utils.product_name import sanitize_product_display_name
+
+logger = logging.getLogger(__name__)
 
 
 INVENTORY_PAGE_SIZE = 100  # tanda 3: 100 filas por página (pintarlas tarda milisegundos)
@@ -362,6 +366,7 @@ class InventarioDelPOSMixin:
                         )
                         used_meili = True
             except Exception:
+                logger.debug("Error ignorado en _refresh_inventory_table", exc_info=True)
                 pass
         search_terms = compile_search_terms("" if used_meili else search_text)
         use_filter = str(self.inventory_use_filter_combo.currentData() or "")

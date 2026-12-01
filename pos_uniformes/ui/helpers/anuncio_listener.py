@@ -93,4 +93,5 @@ class AnuncioNotifyListener(QThread):
                     try:
                         conn.close()
                     except Exception:  # noqa: BLE001
+                        logger.debug("Error ignorado en run", exc_info=True)
                         pass

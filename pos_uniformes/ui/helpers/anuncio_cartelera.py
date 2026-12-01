@@ -66,6 +66,7 @@ class AnuncioCartelera(QObject):
 
             self._acusados |= cola.ids_pendientes()
         except Exception:  # noqa: BLE001 — sin cola se sigue igual
+            _logger.debug("Error ignorado en __init__", exc_info=True)
             pass
         #: El anuncio que se está pintando, para saber qué se acusó.
         self._actual: dict | None = None
@@ -152,6 +153,7 @@ class AnuncioCartelera(QObject):
 
             return QApplication.activeModalWidget() is not None
         except Exception:  # noqa: BLE001 — si no se puede saber, no se estorba
+            _logger.debug("Error ignorado en ocupada", exc_info=True)
             return True
 
     def _intentar_pendiente(self) -> None:
@@ -244,6 +246,7 @@ class AnuncioCartelera(QObject):
             try:
                 self._cerrar_overlay()
             except Exception:  # noqa: BLE001
+                _logger.debug("Error ignorado en _pintar", exc_info=True)
                 pass
 
     def _pintar_de_verdad(self, anuncio: dict) -> None:
@@ -277,6 +280,7 @@ class AnuncioCartelera(QObject):
             try:
                 self._al_acusar_cb(anuncio)
             except Exception:  # noqa: BLE001 — el acuse local ya quedó; no reventar la caja
+                _logger.debug("Error ignorado en _al_acusar", exc_info=True)
                 pass
 
     def _al_descartar(self) -> None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import os
 import sys
 from pathlib import Path
@@ -43,6 +45,8 @@ from pos_uniformes.services.ticket_print_settings_cache_service import (
     save_ticket_print_settings,
 )
 from pos_uniformes.utils.config import settings, _appdata_config_dir, runtime_base_dir
+
+logger = logging.getLogger(__name__)
 
 #: Ya no hay un PIN fijo en el código: Administración, «Ver todas»
 #: las cámaras, ejecutar desde el buzón y ligar productos piden el PIN del
@@ -105,6 +109,7 @@ def _release_instance_lock() -> None:
     try:
         lock.unlock()
     except Exception:  # noqa: BLE001 — reiniciar es mejor que quedarse trabado
+        logger.debug("Error ignorado en _release_instance_lock", exc_info=True)
         pass
 
 
@@ -222,6 +227,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             with get_session() as session:
                 sat_estado.extend(rsvc.listar_con_estado(session))
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _refrescar_satelites", exc_info=True)
             pass
         # Lista de presencia (solo lectura).
         satelites_list.clear()
@@ -853,6 +859,7 @@ def _repintar_adornos(dialog: QWidget) -> None:
                 if callable(releer):
                     releer()
     except Exception:  # noqa: BLE001 — se verá al reabrir; no vale un error
+        logger.debug("Error ignorado en _repintar_adornos", exc_info=True)
         pass
 
 
@@ -1262,6 +1269,7 @@ def _sin_red_ni_copia_del_pin(parent: QWidget) -> bool:
     try:
         return pin_dueno_service.leer_copia_local() is None
     except Exception:  # noqa: BLE001 — sin poder leerla, es como no tenerla
+        logger.debug("Error ignorado en _sin_red_ni_copia_del_pin", exc_info=True)
         return True
 
 

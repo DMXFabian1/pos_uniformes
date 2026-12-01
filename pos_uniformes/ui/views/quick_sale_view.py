@@ -125,6 +125,7 @@ def _botones_sin_cortar(*botones) -> None:
             boton.ensurePolished()
             boton.setMinimumWidth(boton.sizeHint().width())
         except Exception:  # noqa: BLE001 — un botón angosto no detiene el aviso
+            _logger.debug("Error ignorado en _botones_sin_cortar", exc_info=True)
             pass
 
 
@@ -135,6 +136,7 @@ def _temporada_de_hoy():
 
         return actual()
     except Exception:  # noqa: BLE001 — un adorno no puede impedir que se venda
+        _logger.debug("Error ignorado en _temporada_de_hoy", exc_info=True)
         return None
 
 if TYPE_CHECKING:
@@ -438,6 +440,7 @@ class QuickSaleWidget(
                 with get_session() as session:
                     resumen = gh.resumen_de_hoy(session)
             except Exception:  # noqa: BLE001 — sin base, el pie se queda como estaba
+                _logger.debug("Error ignorado en _leer", exc_info=True)
                 return
             try:
                 self._pie_gafete_leido.emit(resumen)
@@ -583,6 +586,7 @@ class QuickSaleWidget(
             try:
                 marcar()
             except Exception:  # noqa: BLE001
+                _logger.debug("Error ignorado en _avisar_sin_conexion", exc_info=True)
                 pass
 
     # ─── Vista de venta ──────────────────────────────────────────────────
@@ -1078,6 +1082,7 @@ class QuickSaleWidget(
         try:
             return finder(sku.strip().upper())
         except Exception:  # noqa: BLE001
+            _logger.debug("Error ignorado en _find_satellite_row", exc_info=True)
             return None
 
     # ─── Tabla de items ──────────────────────────────────────────────────
@@ -1397,6 +1402,7 @@ class QuickSaleWidget(
                     employee_code=str(self._employee_code or ""),
                 )
         except Exception:  # noqa: BLE001 — jamás estorbar al mostrador
+            _logger.debug("Error ignorado en _anotar_carrito_cancelado", exc_info=True)
             pass
 
     # ─── Tickets ─────────────────────────────────────────────────────────
@@ -1586,6 +1592,7 @@ class QuickSaleWidget(
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001
+            _logger.debug("Error ignorado en _origen_satelite", exc_info=True)
             return None
 
     def _anotar(self, entradas: list[dict], *, aviso_exito: str | None = None) -> bool:
@@ -1891,6 +1898,7 @@ class QuickSaleWidget(
                 try:
                     aviso.close()
                 except Exception:  # noqa: BLE001
+                    _logger.debug("Error ignorado en _reintentar_anotacion", exc_info=True)
                     pass
                 self._aviso_anotacion = None
             self._despues_de_encolar()
@@ -2430,6 +2438,7 @@ class QuickSaleWidget(
                 return f"Por cobrar\n${resto:,.2f}"
             return f"Total\n${Decimal(str(total)):,.2f}"
         except Exception:  # noqa: BLE001 — el recuadro es ayuda, no bloquea el cobro
+            _logger.debug("Error ignorado en _total_para_cobrar_txt", exc_info=True)
             return ""
 
     def build_reprint_ticket(
@@ -2755,6 +2764,7 @@ class QuickSaleWidget(
         try:
             return Decimal(raw).quantize(Decimal("0.01"))
         except Exception:  # noqa: BLE001
+            _logger.debug("Error ignorado en _monto_de_texto", exc_info=True)
             return None
 
     def _ask_producto_sin_codigo(self) -> dict | None:
@@ -3513,6 +3523,7 @@ class QuickSaleWidget(
             try:
                 save_business_info_cache(*info)
             except Exception:
+                _logger.debug("Error ignorado en _resolve_business_info", exc_info=True)
                 pass
             return info
         except Exception:
@@ -3748,6 +3759,7 @@ class QuickSaleWidget(
             else:
                 adorno = [""] + [renglon.center(_TW) for renglon in renglones_de_ticket()]
         except Exception:  # noqa: BLE001 — un adorno jamás detiene un ticket
+            _logger.debug("Error ignorado en _append_temporada", exc_info=True)
             return
         lines.extend(adorno)
 

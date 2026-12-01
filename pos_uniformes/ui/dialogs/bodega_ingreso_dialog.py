@@ -509,6 +509,7 @@ class BodegaIngresoDialog(QDialog):
                     names.append(label)
             self._completer_model.setStringList(names)
         except Exception:
+            logger.debug("Error ignorado en _update_suggestions", exc_info=True)
             pass
 
     def _on_completer_activated(self, text: str) -> None:

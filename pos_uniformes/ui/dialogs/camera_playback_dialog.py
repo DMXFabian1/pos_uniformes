@@ -11,6 +11,8 @@ Mismas reglas de acceso que el visor en vivo: sin PIN solo cámaras de entrada;
 
 from __future__ import annotations
 
+import logging
+
 from datetime import datetime, timedelta
 from typing import Callable
 
@@ -34,6 +36,8 @@ from pos_uniformes.ui.dialogs.camera_wall_dialog import (
     _default_player_factory,
     _default_video_widget_factory,
 )
+
+logger = logging.getLogger(__name__)
 
 ANTES = timedelta(minutes=1)
 DESPUES = timedelta(minutes=2)
@@ -277,6 +281,7 @@ class CameraPlaybackDialog(QDialog):
             self.player.stop()
             self.player.setSource(QUrl())
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en closeEvent", exc_info=True)
             pass
         self._admin = False
         super().closeEvent(event)

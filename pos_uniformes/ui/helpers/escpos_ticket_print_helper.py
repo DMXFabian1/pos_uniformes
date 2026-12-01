@@ -279,6 +279,7 @@ def _trozos_con_imagenes(text: str, s: EscPosSettings) -> bytes:
                     salida += _imagen_en_el_texto(ruta, s)
                     puesto = True
                 except Exception:  # noqa: BLE001 — sin dibujo, el ticket sigue
+                    logger.debug("Error ignorado en _trozos_con_imagenes", exc_info=True)
                     pass
             if not puesto and respaldo:
                 # El logo no se pudo poner: el nombre de la tienda escrito es

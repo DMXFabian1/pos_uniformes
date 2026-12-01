@@ -14,6 +14,8 @@ Los reproductores se detienen al ocultar/cerrar para no gastar red ni CPU.
 
 from __future__ import annotations
 
+import logging
+
 import math
 from typing import Callable
 
@@ -31,6 +33,8 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services.dvr_settings_cache_service import CanalDVR, DVRSettings, load_dvr_settings
+
+logger = logging.getLogger(__name__)
 
 _RETRY_MS = 5000
 PlayerFactory = Callable[[], object]
@@ -81,6 +85,7 @@ def _reproductor_en_vivo():
         try:
             player.setPlaybackOptions(opciones)
         except Exception:  # noqa: BLE001 — sin la opción se ve igual, solo con retraso
+            logger.debug("Error ignorado en _reproductor_en_vivo", exc_info=True)
             pass
     return player
 
@@ -166,6 +171,7 @@ class CameraTile(QFrame):
             self.player.stop()
             self.player.setSource(QUrl())
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en stop", exc_info=True)
             pass
 
     def _reconnect(self) -> None:

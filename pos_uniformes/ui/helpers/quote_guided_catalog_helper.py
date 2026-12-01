@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -9,6 +11,8 @@ from functools import lru_cache
 
 from pos_uniformes.ui.helpers.categorias_catalogo import REGULAR_CATEGORY_EXCLUSION_SET
 from pos_uniformes.utils.text_normalization import normalize_text_unicode
+
+logger = logging.getLogger(__name__)
 
 
 # Cada toque del flujo guiado recorre todo el catálogo y normaliza los mismos
@@ -1272,6 +1276,7 @@ def _mostrar_existencia() -> bool:
 
         return bool(EXISTENCIA_CONFIABLE)
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _mostrar_existencia", exc_info=True)
         return False
 
 

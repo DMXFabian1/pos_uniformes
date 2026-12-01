@@ -62,6 +62,7 @@ class _Camara:
         try:
             self.camara.stop()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en detener", exc_info=True)
             pass
 
     def tomar(self, al_capturar) -> None:

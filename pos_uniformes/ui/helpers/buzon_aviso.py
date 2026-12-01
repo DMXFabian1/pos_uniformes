@@ -122,6 +122,7 @@ def _contar_no_leidos() -> int:
         if not probe_database_host(0.5):
             return 0
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _contar_no_leidos", exc_info=True)
         pass
     with get_session() as session:
         return bz.no_leidos_total(session, yo=bz.mi_nombre(), leidos=bz.leidos())

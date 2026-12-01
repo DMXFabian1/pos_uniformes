@@ -314,6 +314,7 @@ class MonederoVentaMixin:
         try:
             calculo = self._calculo_motor(pago_tarjeta=bool(tarjeta))
         except Exception:  # noqa: BLE001 — se usa la cuenta de antes
+            _logger.debug("Error ignorado en _base_cashback_del_motor", exc_info=True)
             return None
         if calculo is None or calculo.monedero is None:
             return None
@@ -641,6 +642,7 @@ class MonederoVentaMixin:
 
             origen = get_satellite_id()
         except Exception:  # noqa: BLE001
+            _logger.debug("Error ignorado en _cobrar_con_monedero", exc_info=True)
             pass
         # M2: el motor decide UNA vez (con el pago) y la fotografía viaja al
         # servidor, que recalcula antes de cobrar el saldo (T3).
