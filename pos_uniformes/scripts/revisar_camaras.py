@@ -10,7 +10,7 @@ import sys
 
 def main(argv: list[str] | None = None) -> int:
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import camaras_revision_service as rev
+    from pos_uniformes.services.camaras import camaras_revision_service as rev
 
     argv = sys.argv[1:] if argv is None else argv
     dias = int(argv[0]) if argv else 7

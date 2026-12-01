@@ -222,7 +222,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
         self.assertFalse(win.libreta_afluencia_vacio.isHidden())      # dice por qué está vacía
 
     def test_afluencia_con_datos_ensena_la_tabla(self) -> None:
-        from pos_uniformes.services.afluencia_service import FilaAfluencia
+        from pos_uniformes.services.camaras.afluencia_service import FilaAfluencia
 
         win = self._ventana()
         win.show()

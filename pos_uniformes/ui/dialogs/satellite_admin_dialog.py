@@ -1025,7 +1025,7 @@ def _build_camaras_box(dialog: QWidget) -> QGroupBox:
     Marcar un canal = las empleadas lo ven sin PIN (cámaras de entrada). Los
     demás solo se ven en modo administrador dentro del visor.
     """
-    from pos_uniformes.services.dvr_settings_cache_service import (
+    from pos_uniformes.services.camaras.dvr_settings_cache_service import (
         CanalDVR,
         DVRSettings,
         detectar_canales,

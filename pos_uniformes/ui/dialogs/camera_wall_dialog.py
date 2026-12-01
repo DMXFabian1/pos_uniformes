@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.dvr_settings_cache_service import CanalDVR, DVRSettings, load_dvr_settings
+from pos_uniformes.services.camaras.dvr_settings_cache_service import CanalDVR, DVRSettings, load_dvr_settings
 
 logger = logging.getLogger(__name__)
 
