@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Escuela
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 from pos_uniformes.utils.text_normalization import normalize_text_unicode
 
 #: Cuántos renglones caben sin que el mensaje se vuelva un muro.

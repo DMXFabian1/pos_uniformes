@@ -28,7 +28,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 import logging
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ PREFIJO = "pr:"
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 

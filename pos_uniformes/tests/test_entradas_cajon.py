@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import CajaEntrada
-from pos_uniformes.services import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
 from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
 from pos_uniformes.services.entradas_service import (
     eliminar_entrada,

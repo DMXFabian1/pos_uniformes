@@ -104,8 +104,8 @@ def filas_del_periodo(session) -> list[Fila]:
 
 def texto_y_botones(session) -> tuple[str, str]:
     """(texto, botones) de la lista. Un botón por renglón: tocarlo lo cambia."""
-    from pos_uniformes.services import telegram_service
-    from pos_uniformes.services.telegram_formato import encabezado, mensaje
+    from pos_uniformes.services.telegram import telegram_service
+    from pos_uniformes.services.telegram.telegram_formato import encabezado, mensaje
 
     filas = filas_del_periodo(session)
     if not filas:

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from pos_uniformes.services.telegram_formato import cifra, encabezado
+from pos_uniformes.services.telegram.telegram_formato import cifra, encabezado
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +159,7 @@ def botones_propuesta_corte(session, ahora: datetime | None = None) -> str:
     /corte 5000 y agrega sintarjeta»—: cuatro renglones de instrucciones para la
     cosa que más se hace con el bot. Ahora la decisión se toma ahí mismo.
     """
-    from pos_uniformes.services.telegram_corte_botones_service import botones_de_propuesta
+    from pos_uniformes.services.telegram.telegram_corte_botones_service import botones_de_propuesta
 
     retiro, fondo = cifras_de_propuesta(session, ahora)
     return botones_de_propuesta(retiro, fondo)

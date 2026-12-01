@@ -13,7 +13,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from pos_uniformes.services.telegram_bot_service import leer_opciones_corte
+from pos_uniformes.services.telegram.telegram_bot_service import leer_opciones_corte
 
 
 class LeerLaOpcionTests(unittest.TestCase):

@@ -91,10 +91,10 @@ class ElBotLoConoceTest(unittest.TestCase):
     def test_esta_en_la_ayuda_el_despachador_y_el_menu(self):
         from pathlib import Path
 
-        from pos_uniformes.services.telegram_bot_service import AYUDA
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA
 
         self.assertIn("/hoy", AYUDA)
-        base = Path(__file__).resolve().parent.parent / "services"
+        base = Path(__file__).resolve().parent.parent / "services" / "telegram"
         bot = (base / "telegram_bot_service.py").read_text(encoding="utf-8")
         self.assertIn('cmd.nombre == "hoy"', bot)
         menu = (base / "telegram_menu_service.py").read_text(encoding="utf-8")

@@ -299,13 +299,13 @@ class EnganchesTests(unittest.TestCase):
 
 class BotIntegraTests(unittest.TestCase):
     def test_escuchar_manda_alertas_pendientes(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = _sqlite(AlertaTelegram, LibretaVenta, LibretaCorte)
         with factory() as s:
             al.encolar(s, "🧾 corte")
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value={"result": []}), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value={"result": []}), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ) as enviar:
             bot.escuchar(session_factory=factory, token="t", chat_id="123", una_vez=True)
         enviar.assert_called_once()

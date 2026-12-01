@@ -402,7 +402,7 @@ def _sin_argumento(cmd, texto: str) -> str:
 
 def _sin_pendientes(hoy: date | None = None) -> str:
     """«📝 PENDIENTES · vie 20 nov» + «✅ Sin pendientes.» (formato común, 2026-11-20)."""
-    from pos_uniformes.services.telegram_formato import encabezado
+    from pos_uniformes.services.telegram.telegram_formato import encabezado
 
     return encabezado("📝", "Pendientes", hoy or date.today()) + "\n✅ Sin pendientes."
 
@@ -442,7 +442,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             return CorteHecho(mensaje)
         return mensaje
     if cmd.nombre in ("actualizar", "actualiza"):
-        from pos_uniformes.services import telegram_actualizar_service as tact
+        from pos_uniformes.services.telegram import telegram_actualizar_service as tact
 
         return tact.atender_actualizar(cmd.argumento)
     if cmd.nombre in ("camaras", "cámaras", "afluencia"):
@@ -451,11 +451,11 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
         with session_factory() as session:
             return crev.texto(crev.revisar(session, hoy=hoy))
     if cmd.nombre in ("version", "versión"):
-        from pos_uniformes.services import telegram_actualizar_service as tact
+        from pos_uniformes.services.telegram import telegram_actualizar_service as tact
 
         return tact.atender_version()
     if cmd.nombre == "volver":
-        from pos_uniformes.services import telegram_actualizar_service as tact
+        from pos_uniformes.services.telegram import telegram_actualizar_service as tact
 
         return tact.atender_volver(cmd.argumento)
     if cmd.nombre == "nocorte":
@@ -467,7 +467,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
                     f"«{cmd.argumento.strip()}» no lo entiendo. No cancelé nada.\n"
                     "Si es el de hoy: /nocorte (solo).")
 
-        from pos_uniformes.services.telegram_formato import mensaje
+        from pos_uniformes.services.telegram.telegram_formato import mensaje
 
         # Formato común (2026-11-20). /corte se queda escrito: el corte lleva
         # cantidad y motivo, y a propósito no tiene botón en el menú.
@@ -494,7 +494,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             if dia == (hoy or date.today()):
                 # La salud es de ahora: en el resumen de otro día no aplica.
                 try:
-                    from pos_uniformes.services.telegram_pulso_service import texto_salud
+                    from pos_uniformes.services.telegram.telegram_pulso_service import texto_salud
 
                     texto += "\n\n" + texto_salud(session)
                 except Exception:  # noqa: BLE001
@@ -519,7 +519,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
                 linea = ""
             return _sin_argumento(cmd, texto + (f"\n\n{linea}" if linea else ""))
     if cmd.nombre in ("pulso", "pulse", "todo"):
-        from pos_uniformes.services.telegram_pulso_service import pulso
+        from pos_uniformes.services.telegram.telegram_pulso_service import pulso
 
         with session_factory() as session:
             return _sin_argumento(cmd, pulso(session, hoy=hoy))
@@ -532,61 +532,61 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
         with session_factory() as session:
             return _sin_argumento(cmd, mensaje_asistencia(session, hoy)[0])
     if cmd.nombre in ("menu", "menú"):
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         with session_factory() as session:
             return menu.menu_raiz(session, hoy=hoy)[0]
     if cmd.nombre in ("prestamos", "préstamos"):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         with session_factory() as session:
             return prs.texto_y_botones(session)[0]
     if cmd.nombre == "aviso":
-        from pos_uniformes.services import telegram_avisos_service as av
+        from pos_uniformes.services.telegram import telegram_avisos_service as av
 
         with session_factory() as session:
             return av.mandar(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("cartel", "cartelera"):
-        from pos_uniformes.services import telegram_avisos_service as av
+        from pos_uniformes.services.telegram import telegram_avisos_service as av
 
         with session_factory() as session:
             return av.mandar(
                 session, cmd.argumento, quien=CODIGO_REMOTO, interrumpe=False
             )
     if cmd.nombre == "avisos":
-        from pos_uniformes.services import telegram_avisos_service as av
+        from pos_uniformes.services.telegram import telegram_avisos_service as av
 
         with session_factory() as session:
             return av.resumen(session)
     if cmd.nombre in ("cajon", "cajón"):
-        from pos_uniformes.services import telegram_cajon_service as cj
+        from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
         with session_factory() as session:
             return cj.texto_y_botones(session)[0]
     if cmd.nombre == "cortes":
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         with session_factory() as session:
             return ct.resumen(session, dias=ct.dias_de_argumento(cmd.argumento))
     if cmd.nombre == "ajustar":
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         with session_factory() as session:
             return ct.ajustar(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("sintarjeta", "sin-tarjeta", "sin_tarjeta"):
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         with session_factory() as session:
             return ct.esconder_tarjetas(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("contarjeta", "con-tarjeta", "con_tarjeta"):
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         with session_factory() as session:
             return ct.mostrar_tarjetas(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("sonidos", "sonido"):
         from pos_uniformes.services import sonidos_service as sn
 
-        from pos_uniformes.services.telegram_formato import mensaje
+        from pos_uniformes.services.telegram.telegram_formato import mensaje
 
         nombres = sn.nombres()
         if not nombres:
@@ -601,12 +601,12 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             pie=f"Ejemplo:\n/aviso sonido={nombres[0]} 🤡 Te veo...",
         )
     if cmd.nombre == "descansos":
-        from pos_uniformes.services import telegram_descansos_service as dsc
+        from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         with session_factory() as session:
             return dsc.texto_y_botones(session, hoy=hoy)[0]
     if cmd.nombre == "programas":
-        from pos_uniformes.services import telegram_membresias_service as mbs
+        from pos_uniformes.services.telegram import telegram_membresias_service as mbs
 
         with session_factory() as session:
             return mbs.texto_y_botones(session)[0]
@@ -618,37 +618,37 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
         with session_factory() as session:
             return _receso(session, cmd.argumento, hoy=hoy)
     if cmd.nombre == "vacaciones":
-        from pos_uniformes.services import telegram_vacaciones_service as vac
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
 
         with session_factory() as session:
             return vac.comando(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre == "primas":
-        from pos_uniformes.services import telegram_vacaciones_service as vac
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
 
         with session_factory() as session:
             return vac.primas(session)[0]
     if cmd.nombre == "ingreso":
-        from pos_uniformes.services import telegram_vacaciones_service as vac
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
 
         with session_factory() as session:
             return vac.ingreso(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre == "pagos":
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return _sin_argumento(cmd, pg.pagos(session, hoy=hoy))
     if cmd.nombre == "pagar":
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.pagar(session, cmd.argumento, quien=CODIGO_REMOTO, hoy=hoy)
     if cmd.nombre == "retiro":
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.retiro(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("entrada", "entro", "entró", "fondo"):
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.entrada(session, cmd.argumento, quien=CODIGO_REMOTO)
@@ -659,37 +659,37 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             return lat.guardar_url(cmd.argumento)
         return lat.texto_estado() + "\n\n" + lat.instrucciones()
     if cmd.nombre == "deshacer":
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.deshacer(session, cmd.argumento, quien=CODIGO_REMOTO, hoy=hoy)
     if cmd.nombre in ("deshacerpago", "deshacer_pago"):
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.deshacer_pago(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre in ("fechapago", "fecha_pago", "pagofecha"):
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         with session_factory() as session:
             return pg.fecha_pago(session, cmd.argumento, quien=CODIGO_REMOTO, hoy=hoy)
     if cmd.nombre in ("prenda", "precio"):
-        from pos_uniformes.services import telegram_inventario_service as inv
+        from pos_uniformes.services.telegram import telegram_inventario_service as inv
 
         with session_factory() as session:
             return inv.prenda(session, cmd.argumento)
     if cmd.nombre == "contar":
-        from pos_uniformes.services import telegram_inventario_service as inv
+        from pos_uniformes.services.telegram import telegram_inventario_service as inv
 
         with session_factory() as session:
             return _sin_argumento(cmd, inv.contar(session))
     if cmd.nombre == "escuela":
-        from pos_uniformes.services import telegram_inventario_service as inv
+        from pos_uniformes.services.telegram import telegram_inventario_service as inv
 
         with session_factory() as session:
             return inv.escuela(session, cmd.argumento)
     if cmd.nombre == "faltas":
-        from pos_uniformes.services import telegram_inventario_service as inv
+        from pos_uniformes.services.telegram import telegram_inventario_service as inv
 
         dias = inv.DIAS_FALTAS
         if cmd.argumento:
@@ -702,12 +702,12 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
     if cmd.nombre in ("mipago", "mi_pago", "mispagos", "mepagaron", "me_pagaron", "yamepagaron",
                       "deshacermipago", "diasdemas", "dias_de_mas", "díasdemás"):
         # «💼 Mi pago» (los mismos de `_MI_PAGO`; aquí escritos para que se vean).
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         return mp.comando(cmd.nombre, cmd.argumento, session_factory=session_factory, hoy=hoy)[0]
     if cmd.nombre in ("vino", "falta", "descanso"):
         from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         accion = {"vino": asis.VINO, "falta": asis.NO_VINO, "descanso": asis.DESCANSA}[cmd.nombre]
         with session_factory() as session:
@@ -760,18 +760,18 @@ _MI_PAGO = frozenset({
 #: para quitarlo» y mandaba el texto pelón: no había nada que tocar, y había
 #: que acordarse de entrar por el menú — justo lo que el menú vino a evitar.
 _CON_BOTONES = {
-    "avisos": ("pos_uniformes.services.telegram_avisos_service", "texto_y_botones"),
-    "cajon": ("pos_uniformes.services.telegram_cajon_service", "texto_y_botones"),
-    "cortes": ("pos_uniformes.services.telegram_cortes_service", "texto_y_botones"),
-    "cajón": ("pos_uniformes.services.telegram_cajon_service", "texto_y_botones"),
-    "prestamos": ("pos_uniformes.services.telegram_prestamos_service", "texto_y_botones"),
-    "descansos": ("pos_uniformes.services.telegram_descansos_service", "texto_y_botones"),
-    "programas": ("pos_uniformes.services.telegram_membresias_service", "texto_y_botones"),
-    "primas": ("pos_uniformes.services.telegram_vacaciones_service", "primas"),
-    "vacaciones": ("pos_uniformes.services.telegram_vacaciones_service", "con_botones"),
-    "préstamos": ("pos_uniformes.services.telegram_prestamos_service", "texto_y_botones"),
-    "menu": ("pos_uniformes.services.telegram_menu_service", "menu_raiz"),
-    "menú": ("pos_uniformes.services.telegram_menu_service", "menu_raiz"),
+    "avisos": ("pos_uniformes.services.telegram.telegram_avisos_service", "texto_y_botones"),
+    "cajon": ("pos_uniformes.services.telegram.telegram_cajon_service", "texto_y_botones"),
+    "cortes": ("pos_uniformes.services.telegram.telegram_cortes_service", "texto_y_botones"),
+    "cajón": ("pos_uniformes.services.telegram.telegram_cajon_service", "texto_y_botones"),
+    "prestamos": ("pos_uniformes.services.telegram.telegram_prestamos_service", "texto_y_botones"),
+    "descansos": ("pos_uniformes.services.telegram.telegram_descansos_service", "texto_y_botones"),
+    "programas": ("pos_uniformes.services.telegram.telegram_membresias_service", "texto_y_botones"),
+    "primas": ("pos_uniformes.services.telegram.telegram_vacaciones_service", "primas"),
+    "vacaciones": ("pos_uniformes.services.telegram.telegram_vacaciones_service", "con_botones"),
+    "préstamos": ("pos_uniformes.services.telegram.telegram_prestamos_service", "texto_y_botones"),
+    "menu": ("pos_uniformes.services.telegram.telegram_menu_service", "menu_raiz"),
+    "menú": ("pos_uniformes.services.telegram.telegram_menu_service", "menu_raiz"),
 }
 
 
@@ -833,7 +833,7 @@ def _receso(session, argumento: str, *, hoy: date | None = None) -> str:
         return "No tienes receso apuntado. Así: /receso 2026-10-27 2026-11-04"
     hoy = hoy or date.today()
     estado = "ya pasó" if dias[-1] < hoy else ("va corriendo" if dias[0] <= hoy else f"empieza en {(dias[0] - hoy).days} días")
-    from pos_uniformes.services.telegram_formato import mensaje
+    from pos_uniformes.services.telegram.telegram_formato import mensaje
 
     return mensaje(
         "🏖️", "Tu receso",
@@ -852,7 +852,7 @@ def responder(texto: str, *, session_factory, hoy: date | None = None) -> tuple[
     cmd = parsear(texto)
     if cmd is not None and cmd.nombre == "corte":
         from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_corte_botones_service as cb
+        from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 
         nota = _corte_solo_con_nota(cmd.argumento)
         if nota:
@@ -864,11 +864,11 @@ def responder(texto: str, *, session_factory, hoy: date | None = None) -> tuple[
                 retiro, _ = crs.cifras_de_propuesta(session)
             return cb.preguntar_por_la_nota(nota, retiro)
     if cmd is not None and cmd.nombre in _MI_PAGO:
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         return mp.comando(cmd.nombre, cmd.argumento, session_factory=session_factory, hoy=hoy)
     if cmd is not None and cmd.nombre in ("vino", "falta", "descanso"):
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         if mp.es_el_dueno(cmd.argumento):
             with session_factory() as session:
@@ -880,7 +880,7 @@ def responder(texto: str, *, session_factory, hoy: date | None = None) -> tuple[
         # «está en /menu» se toca ahí mismo (formato común, 2026-11-20).
         texto_ayuda = atender_texto(texto, session_factory=session_factory, hoy=hoy)
         if texto_ayuda == AYUDA:
-            from pos_uniformes.services import telegram_menu_service as menu
+            from pos_uniformes.services.telegram import telegram_menu_service as menu
 
             return texto_ayuda, menu.botones_raiz()
         return texto_ayuda, ""
@@ -916,7 +916,7 @@ def atender_foto(msg: dict, *, session_factory, token: str | None = None) -> str
     en `/aviso`. Mandar una foto es el gesto más corto que hay para poner algo
     en las pantallas, así que no lleva comando.
     """
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     file_id = telegram_service.foto_mas_grande(msg)
     if not file_id:
@@ -937,7 +937,7 @@ def atender_foto(msg: dict, *, session_factory, token: str | None = None) -> str
     elif pie.lower().startswith("/aviso"):
         pie = pie.split(maxsplit=1)[1].strip() if " " in pie else ""
 
-    from pos_uniformes.services import telegram_avisos_service as av
+    from pos_uniformes.services.telegram import telegram_avisos_service as av
 
     with session_factory() as session:
         return av.mandar_foto(
@@ -971,54 +971,54 @@ def atender_toque(
     respuesta: el botón contesta al instante y el resultado llega después.
     """
     from pos_uniformes.services import asistencia_service as asis
-    from pos_uniformes.services import telegram_menu_service as menu
+    from pos_uniformes.services.telegram import telegram_menu_service as menu
 
     if menu.es_del_menu(dato):
         return menu.atender(dato, session_factory=session_factory, hoy=hoy)
 
-    from pos_uniformes.services import telegram_respaldo_service as rs
+    from pos_uniformes.services.telegram import telegram_respaldo_service as rs
 
     if rs.es_de_respaldo(dato):
         if enviar is None:
             return "No puedo hacerlo desde aquí", "", ""
         return rs.atender(dato, enviar=enviar)
 
-    from pos_uniformes.services import telegram_avisos_service as av
+    from pos_uniformes.services.telegram import telegram_avisos_service as av
 
     if av.es_de_avisos(dato):
         return av.atender(dato, session_factory=session_factory)
 
-    from pos_uniformes.services import telegram_cajon_service as cj
+    from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
     if cj.es_del_cajon(dato):
         return cj.atender(dato, session_factory=session_factory)
 
-    from pos_uniformes.services import telegram_cortes_service as ct
+    from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
     if ct.es_de_cortes(dato):
         return ct.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_corte_botones_service as cb
+    from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 
     if cb.es_de_corte(dato):
         return cb.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_prestamos_service as prs
+    from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
     if prs.es_de_prestamos(dato):
         return prs.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_descansos_service as dsc
+    from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
     if dsc.es_de_descansos(dato):
         return dsc.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_membresias_service as mbs
+    from pos_uniformes.services.telegram import telegram_membresias_service as mbs
 
     if mbs.es_de_membresias(dato):
         return mbs.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_vacaciones_service as vac
+    from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
 
     if vac.es_de_vacaciones(dato):
         if _vacaciones_en_obra():
@@ -1027,7 +1027,7 @@ def atender_toque(
             return vs.EN_CONSTRUCCION_TEXTO, "", ""
         return vac.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)
 
-    from pos_uniformes.services import telegram_mi_pago_service as mp
+    from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
     if mp.es_de_mi_pago(dato):
         return mp.atender(dato, session_factory=session_factory, hoy=hoy, quien=CODIGO_REMOTO)
@@ -1125,7 +1125,7 @@ def registrar_comandos(token: str) -> None:
     """Le dice a Telegram la lista de comandos para que la ofrezca al teclear «/»."""
     import json
 
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     telegram_service._llamar(token, "setMyCommands", {
         "commands": json.dumps([{"command": c, "description": d} for c, d in COMANDOS_MENU], ensure_ascii=False)
@@ -1136,7 +1136,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
     """Long-polling: atiende mensajes del chat autorizado hasta que lo paren.
     En cada vuelta también manda las alertas encoladas (cortes, retiros) y
     lo que vea el vigilante (cierre sin corte, movimientos fuera de horario)."""
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
     from pos_uniformes.services.alertas_service import Vigilante, procesar
 
     offset = _leer_offset()
@@ -1293,7 +1293,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
             # Lo que escribe Daniel también se limpia en la mañana: el bot sí
             # puede borrarlo en un chat privado (2026-10-15).
             try:
-                from pos_uniformes.services import telegram_limpieza_service as limpieza
+                from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
                 limpieza.anotar(int(msg.get("message_id") or 0), ts=float(msg.get("date") or 0) or None)
             except Exception:  # noqa: BLE001 — no anotarlo no impide contestar
@@ -1366,8 +1366,8 @@ def mostrar_en_pantalla(texto: str, botones: str = "", *, token: str, chat_id: s
     tiene que nacer con la fecha de hoy)."""
     from datetime import date
 
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     if len(texto or "") > telegram_service._MAX:
         telegram_service.enviar_mensaje(texto, token=token, chat_id=chat_id, botones=botones or None)
@@ -1396,8 +1396,8 @@ def mostrar_en_pantalla(texto: str, botones: str = "", *, token: str, chat_id: s
 def _quitar_comando(msg: dict, *, token: str, chat_id: str) -> None:
     """Borra el comando que escribió Daniel, ya contestado. Si no se pudo, se
     queda apuntado y se va con el barrido."""
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     mid = int(msg.get("message_id") or 0)
     if mid <= 0:
@@ -1422,8 +1422,8 @@ def _quitar_aviso_de_servicio(msg: dict, *, token: str, chat_id: str) -> None:
     mid = int(msg.get("message_id") or 0)
     if mid <= 0:
         return
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     try:
         if telegram_service.borrar_con_motivo(mid, token=token, chat_id=chat_id) == "red":
@@ -1513,7 +1513,7 @@ class _Conflicto:
         if self.avisado or ahora - self.desde < self.SEGUNDOS:
             return ""
         self.avisado = True
-        from pos_uniformes.services.telegram_formato import encabezado
+        from pos_uniformes.services.telegram.telegram_formato import encabezado
 
         return (encabezado("⚠️", "Otro bot con mi token", datetime.fromtimestamp(ahora), hora=True) + "\n"
                 "Hay otro bot usando mi token (¿uno abierto en otra PC o en la Mac?).\n"
@@ -1530,7 +1530,7 @@ _conflicto = _Conflicto()
 def _atender_toque(toque: dict, *, session_factory, token: str, chat_id: str) -> None:
     """Un botón tocado en el celular: marca, avisa y reescribe la lista en el
     mismo mensaje. Solo del chat autorizado."""
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     msg = toque.get("message") or {}
     chat = str((msg.get("chat") or {}).get("id", ""))
@@ -1570,7 +1570,7 @@ def _atender_toque(toque: dict, *, session_factory, token: str, chat_id: str) ->
         # (auditoría 2026-11-07, #27). El mensaje tocado no se toca: sus
         # botones siguen ahí para intentarlo otra vez.
         try:
-            from pos_uniformes.services.telegram_formato import encabezado
+            from pos_uniformes.services.telegram.telegram_formato import encabezado
 
             _mandar(encabezado("⚠️", "Botón sin hacer", datetime.now(), hora=True)
                     + f"\nEse botón no se pudo hacer.\n{resultado[0]}\n\nNo cambió nada; inténtalo otra vez en un rato.")
@@ -1579,7 +1579,7 @@ def _atender_toque(toque: dict, *, session_factory, token: str, chat_id: str) ->
     if resultado and resultado[1] and msg.get("message_id") is not None:
         tocado = int(msg["message_id"])
         try:
-            from pos_uniformes.services import telegram_limpieza_service as limpieza
+            from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
             # Sin poder leer la lista no se sabe: se trata como el menú, que
             # así no se reescribe ni se borra (2026-11-20).
@@ -1657,7 +1657,7 @@ def _mandar_corte_hecho(texto: str, botones: str = "", *, token: str, chat_id: s
                         session_factory=None) -> None:
     """Manda el corte hecho y lo conserva. Si no sale, a la cola: un corte
     hecho nunca se queda sin aviso en el chat (2026-11-20)."""
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     try:
         telegram_service.enviar_mensaje(
@@ -1708,8 +1708,8 @@ def _corte_hecho_en_un_mensaje(tocado: int, texto: str, *, es_el_menu: bool,
       menú) y la propuesta, si estaba, también.
     """
     from pos_uniformes.services import corte_propuesta_service as cps
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     try:
         propuesta = cps.mensaje_de_hoy()
@@ -1782,9 +1782,9 @@ def asegurar_menu_fijado(*, session_factory, token: str, chat_id: str) -> int:
     mandar uno nuevo cada arranque dejaría el chat lleno de menús viejos
     —justo lo que se quiere evitar— y además desfijaría el anterior.
     """
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_menu_service as menu
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_menu_service as menu
+    from pos_uniformes.services.telegram import telegram_service
 
     try:
         with session_factory() as session:
@@ -1873,7 +1873,7 @@ def refrescar_menu_si_toca(*, session_factory, token: str, chat_id: str) -> bool
     a media tarde. Un tablero fijado que miente es peor que no tenerlo
     (Daniel, 2026-10-08, viéndolo en su propia pantalla).
     """
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
     if not limpieza.menu_fijado() or not limpieza.toca_refrescar_menu():
         return False
@@ -1889,8 +1889,8 @@ def limpiar_si_toca(*, session_factory, token: str, chat_id: str, ahora=None) ->
     El menú nuevo se manda ANTES de quitar el viejo: nunca se queda el chat
     sin menú. Sin red, el menú de ayer se queda y se reintenta en la siguiente
     vuelta (antes el día se daba por limpio igual)."""
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     borrados = limpieza.barrer(
         borrar=lambda mid: telegram_service.borrar_con_motivo(mid, token=token, chat_id=chat_id),
@@ -1917,8 +1917,8 @@ def limpiar_si_toca(*, session_factory, token: str, chat_id: str, ahora=None) ->
 def _retirar_menu_viejo(viejo: int, *, token: str, chat_id: str) -> None:
     """Quita un menú que ya no es el fijado: se borra; si Telegram ya no deja,
     se desfija; si no hubo red, se apunta para el barrido."""
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_service
 
     motivo = telegram_service.borrar_con_motivo(viejo, token=token, chat_id=chat_id)
     if motivo == "ok":

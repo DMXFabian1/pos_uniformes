@@ -339,7 +339,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         try:
             from pos_uniformes.database.connection import get_session
             from pos_uniformes.services import anuncio_service as asvc
-            from pos_uniformes.services import telegram_avisos_service as avsvc
+            from pos_uniformes.services.telegram import telegram_avisos_service as avsvc
 
             with get_session() as session:
                 activos = asvc.listar_activos(session)

@@ -530,7 +530,7 @@ def _escribir_marca(nombre: str, valor: str) -> None:
 def _avisar(texto: str) -> None:
     """Por Telegram, si está configurado. Si no sale, se dice: el silencio no es éxito."""
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         if not (telegram_service.token_configurado() and telegram_service.chat_id_configurado()):
             return
@@ -617,7 +617,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         # Si la arrancó el bot (/actualizar), ya puede arrancarse otra.
         try:
-            from pos_uniformes.services.telegram_actualizar_service import quitar_candado
+            from pos_uniformes.services.telegram.telegram_actualizar_service import quitar_candado
 
             quitar_candado()
         except Exception:  # noqa: BLE001

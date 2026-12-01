@@ -15,7 +15,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 HOY = date(2026, 11, 20)
 
@@ -54,7 +54,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
 
     def test_prestamos(self) -> None:
         from pos_uniformes.services import prestamos_service as pr
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         p = SimpleNamespace(employee_name="Ana López", employee_code="ana", monto=Decimal("500"))
         with mock.patch.object(pr, "aprobar", return_value=p), \
@@ -68,7 +68,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
 
     def test_descansos(self) -> None:
         from pos_uniformes.services import descansos_service as ds
-        from pos_uniformes.services import telegram_descansos_service as dsc
+        from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         s = SimpleNamespace(employee_name="Ana", employee_code="ana", fecha=date(2026, 11, 22))
         with mock.patch.object(ds, "aprobar", return_value=s), \
@@ -78,7 +78,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
         self._uno(texto)
 
     def test_vacaciones(self) -> None:
-        from pos_uniformes.services import telegram_vacaciones_service as vcs
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as vcs
         from pos_uniformes.services import vacaciones_service as vs
 
         s = SimpleNamespace(employee_name="Ana", employee_code="ana", desde=date(2026, 12, 1),
@@ -90,7 +90,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
         self._uno(texto)
 
     def test_programas(self) -> None:
-        from pos_uniformes.services import telegram_membresias_service as tm
+        from pos_uniformes.services.telegram import telegram_membresias_service as tm
         from pos_uniformes.services.fidelizacion import membresia_service as ms
 
         m = SimpleNamespace(cliente_id=7, programa=SimpleNamespace(nombre="Profesional"))
@@ -102,7 +102,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
         self._uno(texto)
 
     def _dias(self, *, falla: bool = False) -> str:
-        from pos_uniformes.services import telegram_mi_pago_service as mp
+        from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         lineas = [fmt.encabezado("📆", "Tus días de más", HOY), "1 día de más", "", "· sáb 15 nov — 💵"]
         config = SimpleNamespace(valor_dia=Decimal("400"))
@@ -164,9 +164,9 @@ class PagarConMontoCambiadoTest(unittest.TestCase):
     """#14: «Cambió el monto» llevaba dos encabezados y la cifra tres veces."""
 
     def test_un_encabezado_y_una_cifra(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_menu_service as menu
-        from pos_uniformes.services import telegram_pagos_service as pg
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
         desglose = fmt.mensaje("💵", "Pago a Fanny", cuando=HOY, principal=fmt.cifra(Decimal("2115"), "a pagar"),
                                detalle="Sueldo $2,115.00\nTOTAL $2,115.00")
@@ -190,8 +190,8 @@ class AyudaCabeEnUnMensajeTest(unittest.TestCase):
     """#15: «/ayuda todo» pasaba de telegram_service._MAX y salía partida."""
 
     def test_ayuda_completa_con_margen(self) -> None:
-        from pos_uniformes.services import telegram_service
-        from pos_uniformes.services.telegram_bot_service import AYUDA_COMPLETA
+        from pos_uniformes.services.telegram import telegram_service
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA
 
         # Telegram cuenta en UTF-16; margen de 50 para lo que se le agregue.
         largo = len(AYUDA_COMPLETA.encode("utf-16-le")) // 2
@@ -205,7 +205,7 @@ class RecordatorioConEncabezadoArribaTest(unittest.TestCase):
     def test_descanso_y_fechada(self) -> None:
         from pos_uniformes.services import alertas_service as al
         from pos_uniformes.services import descansos_service as ds
-        from pos_uniformes.services import telegram_descansos_service as dsc
+        from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         ahora = datetime(2026, 11, 20, 18, 0, tzinfo=timezone.utc)
         s = SimpleNamespace(ultimo_recordatorio_at=None, created_at=ahora - timedelta(days=2),

@@ -15,10 +15,10 @@ from unittest.mock import MagicMock, patch
 import tests.test_corte_remoto as tcr
 from pos_uniformes.scripts import corte_automatico as script
 from pos_uniformes.services import corte_remoto_service as crs
-from pos_uniformes.services import telegram_cajon_service as cj
-from pos_uniformes.services import telegram_corte_botones_service as cb
-from pos_uniformes.services import telegram_cortes_service as ct
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram import telegram_cajon_service as cj
+from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
+from pos_uniformes.services.telegram import telegram_cortes_service as ct
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
 
 def _primera(texto: str) -> str:
@@ -53,7 +53,7 @@ class PropuestaYCorteTests(unittest.TestCase):
 
 class BotonesDelCorteTests(unittest.TestCase):
     def test_las_pantallas_de_cantidades_llevan_encabezado(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.teclado", return_value="{}"):
+        with patch("pos_uniformes.services.telegram.telegram_service.teclado", return_value="{}"):
             textos = [
                 cb.pantalla_bajar(Decimal("5000"), Decimal("700"))[0],
                 cb.pantalla_cantidades("retirar", Decimal("3000"), Decimal("5000"))[0],

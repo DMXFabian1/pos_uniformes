@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services import alertas_service as al
 from pos_uniformes.services import latido_externo_service as lat
-from pos_uniformes.services import telegram_pulso_service as pul
+from pos_uniformes.services.telegram import telegram_pulso_service as pul
 
 #: La de verdad: conftest la apaga para las demás pruebas del vigilante.
 _RESUMEN_QUE_NO_SALIO = al.Vigilante._resumen_que_no_salio
@@ -152,9 +152,9 @@ class LatidoExternoTests(unittest.TestCase):
             escribir.assert_called_with("")
 
     def test_el_bot_late_en_cada_vuelta(self):
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value={"result": []}), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value={"result": []}), \
                 patch.object(bot, "asegurar_menu_fijado"), patch.object(bot, "registrar_comandos"), \
                 patch.object(bot, "limpiar_si_toca"), patch.object(bot, "refrescar_menu_si_toca"), \
                 patch("pos_uniformes.services.alertas_service.procesar"), \
@@ -163,7 +163,7 @@ class LatidoExternoTests(unittest.TestCase):
         latir.assert_called_once()
 
     def test_comando_latido(self):
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(lat, "url_configurada", return_value=""):
             r = bot.atender_texto("/latido", session_factory=MagicMock())

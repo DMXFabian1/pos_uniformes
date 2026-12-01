@@ -17,7 +17,7 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 import logging
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ _ABREV = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -290,7 +290,7 @@ def avisar_a_daniel(session: Session, s) -> None:
 
     texto, botones = aviso_de_solicitud(s, session=session), botones_de(s)
     try:
-        from pos_uniformes.services.telegram_service import enviar_mensaje
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
         # conservar: es una pregunta que espera respuesta; la limpieza de la
         # mañana la borraba antes de que se contestara (auditoría 2026-11-07, #31).
@@ -308,7 +308,7 @@ def avisar_a_daniel(session: Session, s) -> None:
 
 def con_botones(session: Session, argumento: str = "") -> tuple[str, str]:
     """`/vacaciones` sola trae botones; con argumento es el rechazo con motivo."""
-    from pos_uniformes.services.telegram_bot_service import CODIGO_REMOTO
+    from pos_uniformes.services.telegram.telegram_bot_service import CODIGO_REMOTO
 
     if (argumento or "").strip():
         return comando(session, argumento, quien=CODIGO_REMOTO), ""

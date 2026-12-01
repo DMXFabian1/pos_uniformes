@@ -234,7 +234,7 @@ class SesionConDatosViejosTests(_Pg):
     conserva; la prueba lo simula reteniéndolo, y así falla sin la corrección."""
 
     def test_pagar_por_telegram_usa_lo_que_hay_despues_del_candado(self) -> None:
-        from pos_uniformes.services import telegram_pagos_service as tg
+        from pos_uniformes.services.telegram import telegram_pagos_service as tg
 
         hoy = date.today()
         ayer = hoy - timedelta(days=1)

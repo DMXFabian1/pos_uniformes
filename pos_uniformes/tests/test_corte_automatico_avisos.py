@@ -13,8 +13,8 @@ from pos_uniformes.services import (
     corte_caja_service,
     corte_propuesta_service,
     corte_remoto_service,
-    telegram_service,
 )
+from pos_uniformes.services.telegram import telegram_service
 from pos_uniformes.services.corte_remoto_service import ResultadoCorte
 
 
@@ -93,7 +93,7 @@ class SinLineaSeEncolaTests(unittest.TestCase):
              patch.object(rd, "anotar_resumen_enviado") as anotar, \
              patch.object(rd, "resumen_ya_enviado", return_value=False), \
              patch("pos_uniformes.services.horario_tienda_service.es_momento_de_resumen", return_value=True), \
-             patch("pos_uniformes.services.telegram_pulso_service.texto_salud", return_value="🩺 SALUD"):
+             patch("pos_uniformes.services.telegram.telegram_pulso_service.texto_salud", return_value="🩺 SALUD"):
             codigo = rd.main(["--si-toca"])
         self.assertEqual(codigo, 0)
         encolar.assert_called_once_with("📊 Resumen\n\n🩺 SALUD", None)

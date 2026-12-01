@@ -15,12 +15,12 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_descansos_service as dsc
-from pos_uniformes.services import telegram_membresias_service as tm
-from pos_uniformes.services import telegram_pagos_service as pg
-from pos_uniformes.services import telegram_prestamos_service as prs
-from pos_uniformes.services import telegram_vacaciones_service as tv
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram import telegram_descansos_service as dsc
+from pos_uniformes.services.telegram import telegram_membresias_service as tm
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_prestamos_service as prs
+from pos_uniformes.services.telegram import telegram_vacaciones_service as tv
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 from tests.test_telegram_mi_pago import JUE_19, _ConBase
 
 HOY = date(2026, 11, 20)

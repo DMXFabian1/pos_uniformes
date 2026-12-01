@@ -22,7 +22,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from pos_uniformes.services.telegram_formato import cifra, dinero, encabezado, es_encabezado, mensaje
+from pos_uniformes.services.telegram.telegram_formato import cifra, dinero, encabezado, es_encabezado, mensaje
 
 logger = logging.getLogger("alertas")
 
@@ -250,8 +250,8 @@ def botones_ver_corte() -> str:
     Reemplaza el «Manda /corte»: `cc:volver` ya existe y enseña la propuesta
     con las cifras de ese momento y sus botones para hacerlo (o «Hoy no»).
     Un toque de más que /corte, pero nada se hace sin ver la cifra."""
-    from pos_uniformes.services import telegram_corte_botones_service as cb
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado([[("🧾 Ver el corte para hacerlo", f"{cb.PREFIJO}volver")]])
 
@@ -484,7 +484,7 @@ class Vigilante:
         if resumen_ya_enviado(hoy):
             return []
         from pos_uniformes.services.resumen_diario_service import formatear, recolectar
-        from pos_uniformes.services.telegram_pulso_service import texto_salud
+        from pos_uniformes.services.telegram.telegram_pulso_service import texto_salud
 
         texto = formatear(recolectar(session, hoy, todo_el_dia=True))
         salud = texto_salud(session, ahora=ahora)
@@ -662,7 +662,7 @@ class Vigilante:
         if estado.al_dia:
             return []
         try:
-            from pos_uniformes.services import telegram_respaldo_service as rs
+            from pos_uniformes.services.telegram import telegram_respaldo_service as rs
 
             return [(est.texto_sin_respaldo(estado), rs.botones_del_aviso())]
         except Exception:  # noqa: BLE001 — sin botón, el aviso sale igual

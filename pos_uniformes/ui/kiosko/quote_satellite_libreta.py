@@ -1954,11 +1954,11 @@ class LibretaDelKioskoMixin:
     def _avisar_prestamo(session, prestamo) -> None:
         """Le llega a Daniel al instante; si no se puede, no se pierde: queda
         en la cola de alertas."""
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         texto = prs.aviso_de_solicitud(prestamo, session=session)
         try:
-            from pos_uniformes.services.telegram_service import enviar_mensaje
+            from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
             # Con sus botones: se decide desde el aviso mismo, sin tener que
             # acordarse de /prestamos ni volver a buscar de quién era.
@@ -2127,7 +2127,7 @@ class LibretaDelKioskoMixin:
     def _avisar_descanso(session, solicitud) -> None:
         """Le llega a Daniel al instante con el panorama del día; si no se
         puede, no se pierde: queda en la cola de alertas."""
-        from pos_uniformes.services import telegram_descansos_service as dsc
+        from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         dsc.avisar_a_daniel(session, solicitud)
 

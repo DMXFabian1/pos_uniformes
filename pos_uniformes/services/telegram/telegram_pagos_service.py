@@ -18,7 +18,7 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 logger = logging.getLogger(__name__)
 
@@ -273,7 +273,7 @@ def retiro(session: Session, argumento: str, *, quien: str) -> str:
     if not partes:
         return "¿Cuánto y para qué? Por ejemplo:\n/retiro 500 gasolina"
 
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     monto = leer_cifra(partes[0])
     if monto is None:
@@ -342,7 +342,7 @@ def entrada(session: Session, argumento: str, *, quien: str) -> str:
     if not partes:
         return "¿Cuánto entró y de dónde? Por ejemplo:\n/entrada 1750 papá"
 
-    from pos_uniformes.services.telegram_bot_service import leer_cifra
+    from pos_uniformes.services.telegram.telegram_bot_service import leer_cifra
 
     monto = leer_cifra(partes[0])
     if monto is None:

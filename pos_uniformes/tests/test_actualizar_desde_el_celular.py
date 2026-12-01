@@ -11,8 +11,8 @@ from unittest.mock import MagicMock, patch
 
 from pos_uniformes.scripts import postactualizacion as post
 from pos_uniformes.services import satelite_registry_service as reg
-from pos_uniformes.services import telegram_actualizar_service as tact
-from pos_uniformes.services import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_actualizar_service as tact
+from pos_uniformes.services.telegram import telegram_bot_service as bot
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 

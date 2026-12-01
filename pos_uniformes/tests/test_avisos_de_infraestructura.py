@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from pos_uniformes.scripts import supervisor as sup
 from pos_uniformes.services import alertas_service as al
-from pos_uniformes.services import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_bot_service as bot
 
 
 class BaseCaidaTests(unittest.TestCase):

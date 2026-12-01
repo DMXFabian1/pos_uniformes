@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from pos_uniformes.services import sonidos_service as sn
-from pos_uniformes.services import telegram_avisos_service as av
+from pos_uniformes.services.telegram import telegram_avisos_service as av
 
 
 class NombresDeSonidoTests(unittest.TestCase):

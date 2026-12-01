@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
             print("El resumen de hoy ya salió; no se manda dos veces.")
             return 0
 
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     if args.guardar_token:
         _escribir_env("POS_UNIFORMES_TELEGRAM_BOT_TOKEN", args.guardar_token.strip())
@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("Sin pendientes: no se envía nada.")
                 return 0
         elif args.asistencia:
-            from pos_uniformes.services.telegram_bot_service import mensaje_asistencia
+            from pos_uniformes.services.telegram.telegram_bot_service import mensaje_asistencia
 
             # La tienda abre todos los días (horario_tienda_service).
             texto, botones = mensaje_asistencia(session, hoy)
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
             # Lo que está mal (pantallas, impresión, respaldo) también aquí:
             # solo se veía abriendo /pulso (auditoría 2026-11-07, sección 6).
             try:
-                from pos_uniformes.services.telegram_pulso_service import texto_salud
+                from pos_uniformes.services.telegram.telegram_pulso_service import texto_salud
 
                 texto += "\n\n" + texto_salud(session)
             except Exception as exc:  # noqa: BLE001 — el resumen sale igual

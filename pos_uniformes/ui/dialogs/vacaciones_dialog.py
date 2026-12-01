@@ -202,7 +202,7 @@ class VacacionesDialog(QDialog):
 
     # ── acciones ──
     def _pedir(self) -> None:
-        from pos_uniformes.services import telegram_vacaciones_service as tvac
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as tvac
         from pos_uniformes.services import vacaciones_service as vs
 
         try:

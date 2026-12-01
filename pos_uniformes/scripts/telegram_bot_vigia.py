@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     reiniciar = "--reiniciar" in argv
     from pos_uniformes.scripts.telegram_bot import latido_fresco
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     if not telegram_service.token_configurado() or not telegram_service.chat_id_configurado():
         print("Telegram no configurado en esta PC; el vigía no hace nada.")

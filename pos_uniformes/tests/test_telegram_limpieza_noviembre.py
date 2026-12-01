@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_limpieza_service as limpieza
+from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
 
 class _ConArchivo(unittest.TestCase):
@@ -157,8 +157,8 @@ class ElAvisoDeFijadoSeBorraTests(_ConArchivo):
         return {"message_id": 77, "date": int(time.time()), "pinned_message": {"message_id": 76}}
 
     def test_se_borra_en_cuanto_llega(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "borrar_con_motivo", return_value="ok") as borrar:
             bot._quitar_aviso_de_servicio(self._aviso(), token="t", chat_id="c")
@@ -166,16 +166,16 @@ class ElAvisoDeFijadoSeBorraTests(_ConArchivo):
         self.assertEqual(self._ids(), [])
 
     def test_sin_red_se_apunta_para_el_barrido(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "borrar_con_motivo", return_value="red"):
             bot._quitar_aviso_de_servicio(self._aviso(), token="t", chat_id="c")
         self.assertEqual(self._ids(), [77])
 
     def test_otros_mensajes_de_servicio_no_se_tocan(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "borrar_con_motivo") as borrar:
             bot._quitar_aviso_de_servicio({"message_id": 5, "new_chat_title": "x"}, token="t", chat_id="c")
@@ -186,8 +186,8 @@ class ElMenuDeLaMananaTests(_ConArchivo):
     HOY = datetime(2026, 11, 20, 9, 5)
 
     def test_sin_red_no_se_da_el_dia_por_hecho(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(50)
         with patch.object(bot, "asegurar_menu_fijado", return_value=0), \
@@ -197,8 +197,8 @@ class ElMenuDeLaMananaTests(_ConArchivo):
         self.assertEqual(limpieza.menu_fijado(), 50)
 
     def test_el_menu_viejo_sin_red_se_desfija_y_se_apunta(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_menu(50)
         with patch.object(bot, "asegurar_menu_fijado", return_value=60), \
@@ -212,7 +212,7 @@ class ElMenuDeLaMananaTests(_ConArchivo):
 
 class BorrarConMotivoTests(unittest.TestCase):
     def _motivo(self, efecto) -> str:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "_llamar", side_effect=efecto):
             return telegram_service.borrar_con_motivo(1, token="t", chat_id="c")
@@ -236,7 +236,8 @@ class ElKioskoMandaPorLaColaTests(unittest.TestCase):
     def test_en_el_kiosko_va_a_la_cola_y_no_a_telegram(self) -> None:
         import sys
 
-        from pos_uniformes.services import alertas_service, telegram_service
+        from pos_uniformes.services import alertas_service
+        from pos_uniformes.services.telegram import telegram_service
 
         sesion = MagicMock()
         fabrica = MagicMock()
@@ -253,7 +254,8 @@ class ElKioskoMandaPorLaColaTests(unittest.TestCase):
     def test_si_la_cola_no_responde_quien_llama_sigue_su_plan_b(self) -> None:
         import sys
 
-        from pos_uniformes.services import alertas_service, telegram_service
+        from pos_uniformes.services import alertas_service
+        from pos_uniformes.services.telegram import telegram_service
 
         fabrica = MagicMock()
         with patch.object(sys, "frozen", True, create=True), \
@@ -263,7 +265,7 @@ class ElKioskoMandaPorLaColaTests(unittest.TestCase):
                 telegram_service.enviar_mensaje("Acuse")
 
     def test_en_la_pc_principal_sigue_directo(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "_es_kiosko", return_value=False), \
                 patch.object(telegram_service, "_llamar", return_value={"result": {"message_id": 0}}) as llamar:
@@ -278,8 +280,8 @@ class UnaSolaPantallaTests(_ConArchivo):
     misma pantalla de trabajo y el comando se borra al contestar."""
 
     def _mostrar(self, texto="Caja", *, nuevo_id=90, editar=None, nueva=False):
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "editar_mensaje", side_effect=editar) as ed, \
                 patch.object(telegram_service, "enviar_y_dar_id", return_value=nuevo_id) as env, \
@@ -337,8 +339,8 @@ class UnaSolaPantallaTests(_ConArchivo):
         self.assertEqual(mid, 92)
 
     def test_el_comando_de_daniel_se_borra_y_sale_de_la_lista(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.anotar(55)
         with patch.object(telegram_service, "borrar_con_motivo", return_value="ok") as borrar:
@@ -347,8 +349,8 @@ class UnaSolaPantallaTests(_ConArchivo):
         self.assertEqual(self._ids(), [])
 
     def test_si_no_se_pudo_borrar_el_comando_se_queda_para_el_barrido(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.anotar(55)
         with patch.object(telegram_service, "borrar_con_motivo", return_value="red"):
@@ -356,7 +358,7 @@ class UnaSolaPantallaTests(_ConArchivo):
         self.assertEqual(self._ids(), [55])
 
     def test_mandar_cualquier_aviso_tapa_la_pantalla(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         limpieza.recordar_pantalla(90, "2026-11-20")
         telegram_service._anotar_para_barrer(respuesta={"result": {"message_id": 91}})

@@ -40,7 +40,7 @@ def _avisar(texto: str, *, callar: bool = False) -> None:
     if callar or not texto:
         return
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         if telegram_service.token_configurado() and telegram_service.chat_id_configurado():
             telegram_service.enviar_mensaje(texto)

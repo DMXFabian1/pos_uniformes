@@ -148,13 +148,13 @@ class LasSolicitudesNoSeBarrenTests(unittest.TestCase):
     de la mañana antes de contestarla (auditoría 2026-11-07, #31)."""
 
     def test_descanso_y_vacaciones_se_conservan(self) -> None:
-        from pos_uniformes.services import telegram_descansos_service as tds
-        from pos_uniformes.services import telegram_vacaciones_service as tvs
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as tvs
 
         for modulo in (tds, tvs):
             with patch.object(modulo, "aviso_de_solicitud", return_value="🙋 Ana pide el sábado"), \
                  patch.object(modulo, "botones_de", return_value="{}"), \
-                 patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar:
+                 patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar:
                 modulo.avisar_a_daniel(None, SimpleNamespace(id=1))
             self.assertTrue(enviar.call_args.kwargs["conservar"], modulo.__name__)
 

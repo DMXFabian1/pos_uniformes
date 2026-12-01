@@ -71,7 +71,7 @@ y no tiene que ver con esto: sola pasa 3 de 3, y la segunda corrida completa sal
 
 **Nuevos:**
 - `services/vacaciones_service.py` (lógica de vacaciones)
-- `services/telegram_vacaciones_service.py` (vacaciones en Telegram)
+- `services/telegram/telegram_vacaciones_service.py` (vacaciones en Telegram)
 - `services/auditoria_ausencias_service.py` (bitácora)
 - `ui/dialogs/vacaciones_dialog.py` (ventana «Mis vacaciones»)
 - `scripts/reporte_discrepancias_descansos.py` (solo lectura)

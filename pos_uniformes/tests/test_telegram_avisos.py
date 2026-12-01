@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.services import anuncio_service as asvc
-from pos_uniformes.services import telegram_avisos_service as av
+from pos_uniformes.services.telegram import telegram_avisos_service as av
 
 
 class PlazoTests(unittest.TestCase):
@@ -277,7 +277,7 @@ class BotTests(unittest.TestCase):
         self.factory = sessionmaker(self.engine)
 
     def test_el_comando_pone_el_aviso(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         respuesta = bot.atender_texto("/aviso Junta a las 6", session_factory=self.factory)
         self.assertIn("Junta a las 6", respuesta)
@@ -285,20 +285,20 @@ class BotTests(unittest.TestCase):
             self.assertEqual(len(asvc.listar_activos(session)), 1)
 
     def test_avisos_lista(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         bot.atender_texto("/aviso Junta", session_factory=self.factory)
         respuesta = bot.atender_texto("/avisos", session_factory=self.factory)
         self.assertIn("Junta", respuesta)
 
     def test_la_ayuda_los_menciona(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.assertIn("/aviso", bot.AYUDA_COMPLETA)
         self.assertIn("/avisos", bot.AYUDA_COMPLETA)
 
     def test_el_menu_tiene_el_boton(self) -> None:
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         acciones = {
             dato for fila in menu._RAIZ for _, dato in fila
@@ -306,7 +306,7 @@ class BotTests(unittest.TestCase):
         self.assertIn("m:avisos", acciones)
 
     def test_el_boton_del_menu_abre_la_lista(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         bot.atender_texto("/aviso Junta", session_factory=self.factory)
         _, texto, botones = bot.atender_toque("m:avisos", session_factory=self.factory)
@@ -315,7 +315,7 @@ class BotTests(unittest.TestCase):
         self.assertIn("av:ver:", botones)
 
     def test_el_toque_de_quitar_llega_por_el_bot(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         bot.atender_texto("/aviso Junta", session_factory=self.factory)
         with self.factory() as session:
@@ -412,7 +412,7 @@ class CartelTests(_BaseDB):
     def test_el_comando_cartel(self) -> None:
         from sqlalchemy.orm import sessionmaker
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = sessionmaker(self.engine)
         bot.atender_texto("/cartel Promoción de mochilas", session_factory=factory)
@@ -531,24 +531,24 @@ class FotoTests(unittest.TestCase):
         return msg
 
     def test_toma_la_version_mas_grande(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         self.assertEqual(telegram_service.foto_mas_grande(self._msg()), "grande")
 
     def test_una_foto_mandada_como_archivo_tambien_cuenta(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         msg = {"document": {"file_id": "doc1", "mime_type": "image/png"}}
         self.assertEqual(telegram_service.foto_mas_grande(msg), "doc1")
 
     def test_un_pdf_no_es_una_foto(self) -> None:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         msg = {"document": {"file_id": "doc1", "mime_type": "application/pdf"}}
         self.assertIsNone(telegram_service.foto_mas_grande(msg))
 
     def test_un_mensaje_sin_foto_devuelve_none(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.assertIsNone(
             bot.atender_foto({"text": "hola"}, session_factory=self.factory)
@@ -557,10 +557,10 @@ class FotoTests(unittest.TestCase):
     def test_la_foto_queda_como_aviso_con_su_pie(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo", return_value=_png()
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo", return_value=_png()
         ):
             respuesta = bot.atender_foto(
                 self._msg(caption="Así va el aparador"), session_factory=self.factory
@@ -576,10 +576,10 @@ class FotoTests(unittest.TestCase):
     def test_una_foto_sin_pie_se_pone_igual(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo", return_value=_png()
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo", return_value=_png()
         ):
             respuesta = bot.atender_foto(self._msg(), session_factory=self.factory)
         with self.factory() as session:
@@ -589,10 +589,10 @@ class FotoTests(unittest.TestCase):
     def test_el_pie_puede_llevar_plazo_y_pantalla(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo", return_value=_png()
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo", return_value=_png()
         ):
             bot.atender_foto(self._msg(caption="3h Mira esto"), session_factory=self.factory)
         with self.factory() as session:
@@ -604,10 +604,10 @@ class FotoTests(unittest.TestCase):
     def test_un_pie_con_cartel_no_interrumpe(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo", return_value=_png()
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo", return_value=_png()
         ):
             bot.atender_foto(
                 self._msg(caption="/cartel Promoción"), session_factory=self.factory
@@ -618,7 +618,7 @@ class FotoTests(unittest.TestCase):
         self.assertEqual(aviso.titulo, "Promoción")
 
     def test_un_pie_con_otro_comando_se_atiende_como_comando(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         respuesta = bot.atender_foto(
             self._msg(caption="/ayuda"), session_factory=self.factory
@@ -630,10 +630,10 @@ class FotoTests(unittest.TestCase):
     def test_si_no_se_puede_bajar_no_se_pone_nada(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo",
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo",
             side_effect=RuntimeError("sin internet"),
         ):
             respuesta = bot.atender_foto(self._msg(), session_factory=self.factory)
@@ -645,10 +645,10 @@ class FotoTests(unittest.TestCase):
     def test_una_imagen_ilegible_no_se_pone(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_service.bajar_archivo", return_value=b"no soy png"
+            "pos_uniformes.services.telegram.telegram_service.bajar_archivo", return_value=b"no soy png"
         ):
             respuesta = bot.atender_foto(self._msg(), session_factory=self.factory)
         self.assertIn("No pude usar esa imagen", respuesta)
@@ -886,7 +886,7 @@ class ComandosConBotonesTests(unittest.TestCase):
         self.factory = sessionmaker(self.engine)
 
     def test_avisos_contesta_con_botones(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         bot.atender_texto("/aviso Junta", session_factory=self.factory)
         texto, botones = bot.responder("/avisos", session_factory=self.factory)
@@ -895,7 +895,7 @@ class ComandosConBotonesTests(unittest.TestCase):
 
     def test_lo_que_promete_el_texto_existe(self) -> None:
         # El texto invita a tocar: tiene que haber algo que tocar.
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         bot.atender_texto("/aviso Junta", session_factory=self.factory)
         texto, botones = bot.responder("/avisos", session_factory=self.factory)
@@ -903,13 +903,13 @@ class ComandosConBotonesTests(unittest.TestCase):
         self.assertTrue(botones)
 
     def test_menu_tambien(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         _texto, botones = bot.responder("/menu", session_factory=self.factory)
         self.assertIn("m:avisos", botones)
 
     def test_un_comando_normal_no_lleva_botones(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         # «/ayuda» sola lleva el tablero debajo desde 2026-11-20; la completa no.
         texto, botones = bot.responder("/ayuda todo", session_factory=self.factory)
@@ -920,10 +920,10 @@ class ComandosConBotonesTests(unittest.TestCase):
         # El adorno no puede dejar sin respuesta.
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch(
-            "pos_uniformes.services.telegram_avisos_service.texto_y_botones",
+            "pos_uniformes.services.telegram.telegram_avisos_service.texto_y_botones",
             side_effect=RuntimeError("sin DB"),
         ):
             texto, botones = bot.responder("/avisos", session_factory=self.factory)
@@ -934,7 +934,7 @@ class ComandosConBotonesTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = (
-            Path(__file__).resolve().parents[1] / "services" / "telegram_bot_service.py"
+            Path(__file__).resolve().parents[1] / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn("botones=botones or None", codigo)
 

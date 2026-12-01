@@ -120,7 +120,7 @@ class ComandoTests(_ConBase):
     def test_el_bot_contesta_camaras(self) -> None:
         from contextlib import contextmanager
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self._cuenta(1, 11, entran=30, salen=28)
         self._ventas(1, 9)

@@ -202,7 +202,7 @@ def crear_tarea(t: Tarea) -> bool:
 
 def hay_telegram() -> bool:
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         return bool(telegram_service.token_configurado() and telegram_service.chat_id_configurado())
     except Exception:  # noqa: BLE001

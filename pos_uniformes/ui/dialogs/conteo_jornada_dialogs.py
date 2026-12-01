@@ -1595,7 +1595,7 @@ class PedidoHojaDialog(QDialog):
         imprimir_hoja_carta(self, self._html, self._titulo)
 
     def _telegram(self) -> None:
-        from pos_uniformes.services.telegram_service import enviar_mensaje, token_configurado
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje, token_configurado
 
         if not token_configurado():
             QMessageBox.information(self, "Telegram", "Esta PC no tiene configurado el bot de Telegram.")

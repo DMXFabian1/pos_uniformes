@@ -33,9 +33,9 @@ from pos_uniformes.services import alertas_service
 from pos_uniformes.services import corte_caja_service
 from pos_uniformes.services import corte_propuesta_service as prop
 from pos_uniformes.services import corte_remoto_service
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_limpieza_service as limpieza
-from pos_uniformes.services import telegram_service
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
+from pos_uniformes.services.telegram import telegram_service
 from pos_uniformes.services.corte_remoto_service import ResultadoCorte
 
 HOY = date(2026, 11, 20)

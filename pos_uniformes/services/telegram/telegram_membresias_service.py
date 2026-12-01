@@ -18,7 +18,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import telegram_formato as fmt
+from pos_uniformes.services.telegram import telegram_formato as fmt
 
 import logging
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ PREFIJO = "mb:"
 
 
 def _teclado(filas):
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado(filas)
 
@@ -335,7 +335,7 @@ def avisar_a_daniel(session: Session, membresia) -> None:
     texto = aviso_de_propuesta(session, membresia)
     botones = botones_de(membresia)
     try:
-        from pos_uniformes.services.telegram_service import enviar_mensaje
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
         enviar_mensaje(texto, botones=botones, conservar=True)
         return

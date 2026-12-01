@@ -92,7 +92,7 @@ class AvisosDelKioskoMixin:
         Se dice de cuándo fue: «lo vieron hace dos horas» y «acaban de verlo»
         no son la misma noticia, y la hora que vale es la del toque.
         """
-        from pos_uniformes.services import telegram_avisos_service as av
+        from pos_uniformes.services.telegram import telegram_avisos_service as av
 
         cuando = av.hace_cuanto(_fecha_iso(subido.get("visto_en")))
         texto = av.aviso_de_acuse(
@@ -105,7 +105,7 @@ class AvisosDelKioskoMixin:
         if cuando and cuando != "ahora":
             texto += f"\n\n(Lo tocaron {cuando}; la PC principal estaba apagada.)"
         try:
-            from pos_uniformes.services.telegram_service import enviar_mensaje
+            from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
             enviar_mensaje(texto)
         except Exception:  # noqa: BLE001 — el acuse ya quedó escrito
@@ -170,8 +170,8 @@ class AvisosDelKioskoMixin:
             if not nuevo:
                 return  # ya se había avisado desde esta pantalla
             try:
-                from pos_uniformes.services import telegram_avisos_service as av
-                from pos_uniformes.services.telegram_service import enviar_mensaje
+                from pos_uniformes.services.telegram import telegram_avisos_service as av
+                from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
                 enviar_mensaje(
                     av.aviso_de_acuse(

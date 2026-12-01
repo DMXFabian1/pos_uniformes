@@ -147,7 +147,7 @@ def retirar_mensaje(hoy: date | None = None, *, salvo: int = 0) -> bool:
 
     def _borrar(mid: int) -> str:
         try:
-            from pos_uniformes.services import telegram_service
+            from pos_uniformes.services.telegram import telegram_service
 
             motivo = telegram_service.borrar_con_motivo(mid)
         except Exception:  # noqa: BLE001 — sin credenciales o sin red: se queda para otra vez
@@ -157,7 +157,7 @@ def retirar_mensaje(hoy: date | None = None, *, salvo: int = 0) -> bool:
             # Fuera de la lista del barrido: si no, se reintentaba cada hora
             # hasta las 48 h (2026-11-20).
             try:
-                from pos_uniformes.services import telegram_limpieza_service as limpieza
+                from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
                 limpieza.olvidar(mid)
             except Exception:  # noqa: BLE001

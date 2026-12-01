@@ -266,7 +266,7 @@ class FranjaTests(_Kiosko):
                 return int(QDialog.DialogCode.Accepted)
 
         with patch("pos_uniformes.ui.dialogs.proponer_programa_dialog.ProponerProgramaDialog", _Dlg), \
-                patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar:
+                patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar:
             w._btn_proponer_programa.click()
         [m] = self._membresias()
         self.assertEqual((m.estado, m.propuesta_por_employee_code), (ms.PENDIENTE, self.lupita.codigo))

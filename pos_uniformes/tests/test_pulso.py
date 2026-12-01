@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import telegram_pulso_service as pul
+from pos_uniformes.services.telegram import telegram_pulso_service as pul
 
 
 class _Base(unittest.TestCase):
@@ -129,7 +129,7 @@ class EnganchadoAlBotTests(_Base):
     def test_el_comando_existe(self) -> None:
         from sqlalchemy.orm import sessionmaker
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = sessionmaker(self.engine)
         with patch.object(pul, "_respaldo", return_value=["✅ Respaldo: hoy"]):
@@ -137,8 +137,8 @@ class EnganchadoAlBotTests(_Base):
         self.assertIn("LA TIENDA AHORA", texto)
 
     def test_esta_en_la_ayuda_y_en_el_menu(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         self.assertIn("/pulso", bot.AYUDA_COMPLETA)
         self.assertIn("m:pulso", {d for fila in menu._RAIZ for _, d in fila})

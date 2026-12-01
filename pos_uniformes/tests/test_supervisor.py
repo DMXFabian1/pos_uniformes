@@ -64,12 +64,12 @@ class BanderaTests(unittest.TestCase):
 
 class ServiciosRealesTests(unittest.TestCase):
     def test_sin_token_solo_pwa(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value=""):
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value=""):
             self.assertEqual([s.nombre for s in sup.servicios_reales()], ["PWA"])
 
     def test_con_token_bot_y_pwa(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value="t"), patch(
-            "pos_uniformes.services.telegram_service.chat_id_configurado", return_value="1"
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value="t"), patch(
+            "pos_uniformes.services.telegram.telegram_service.chat_id_configurado", return_value="1"
         ):
             self.assertEqual([s.nombre for s in sup.servicios_reales()], ["Telegram bot", "PWA"])
 
