@@ -431,7 +431,7 @@ class Vigilante:
 
         Se avisa una vez por atorón (el trabajo más viejo de la cola) y se
         dice cuando la cola se vacía (auditoría 2026-11-07, sección 6)."""
-        from pos_uniformes.services import trabajos_service as tr
+        from pos_uniformes.services.trabajos import trabajos_service as tr
 
         try:
             atorados = tr.esperando_impresion(session, minutos=MINUTOS_IMPRESION_ATORADA, ahora=ahora)

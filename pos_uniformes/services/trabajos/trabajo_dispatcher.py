@@ -26,7 +26,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo, Trabajo
-from pos_uniformes.services import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajos_service as svc
 
 logger = logging.getLogger(__name__)
 

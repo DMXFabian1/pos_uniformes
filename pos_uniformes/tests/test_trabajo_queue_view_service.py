@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo
-from pos_uniformes.services import trabajos_service as svc
-from pos_uniformes.services import trabajo_queue_view_service as view
+from pos_uniformes.services.trabajos import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajo_queue_view_service as view
 
 
 def _make_session() -> Session:

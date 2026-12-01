@@ -3467,7 +3467,7 @@ class QuickSaleWidget(
         if not self._items:
             QMessageBox.information(self, "Sin piezas", "Agrega piezas antes de enviar a preparar.")
             return
-        from pos_uniformes.services import trabajos_service as svc
+        from pos_uniformes.services.trabajos import trabajos_service as svc
         from pos_uniformes.services.negocio.print_routing_cache_service import load_print_routing
 
         items = [

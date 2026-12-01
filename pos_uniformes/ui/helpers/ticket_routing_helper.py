@@ -324,7 +324,7 @@ def otras_impresoras_de_tickets(tipo=None) -> list[dict]:
 def _encolar(session, tickets: list[str], *, origen: str, destino: str | None, tipo) -> list:
     """Cada tipo con su cola: el corte entra como CORTE, lo demás como TICKET."""
     from pos_uniformes.database.models import TipoTrabajo
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     if tipo == TipoTrabajo.CORTE:
         return [svc.enviar_corte(session, t, origen=origen, destino=destino) for t in tickets if t and t.strip()]
@@ -401,7 +401,7 @@ def vigilar_envio(
         return
     from PyQt6.QtCore import QTimer
 
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     espera = svc.SEGUNDOS_PARA_REVISAR if segundos is None else segundos
     timer = QTimer(parent)

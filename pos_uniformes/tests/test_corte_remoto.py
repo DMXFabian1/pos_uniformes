@@ -57,7 +57,7 @@ class TicketConRetiroTests(unittest.TestCase):
         ), patch(
             "pos_uniformes.services.cortes.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"
         ) as ticket, patch(
-            "pos_uniformes.services.trabajos_service.enviar_ticket"
+            "pos_uniformes.services.trabajos.trabajos_service.enviar_ticket"
         ), patch(
             "pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=list(entradas)
         ):
@@ -139,7 +139,7 @@ class ElCorteSeGuardaAntesDelPapelTests(unittest.TestCase):
              patch("pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=[]), \
              patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
              patch("pos_uniformes.services.cortes.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"), \
-             patch("pos_uniformes.services.trabajos_service.enviar_corte", manager.enviar):
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_corte", manager.enviar):
             manager.enviar.side_effect = enviar
             resultado = crs.hacer_corte_y_avisar(session, creado_por="VEND-1", ahora=_HASTA)
         return resultado, manager

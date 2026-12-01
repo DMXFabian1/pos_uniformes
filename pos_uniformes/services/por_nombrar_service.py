@@ -228,7 +228,7 @@ def encolar_etiquetas(
     encolaron; lo que falle no detiene a las demás."""
     from pathlib import Path
 
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     total = 0

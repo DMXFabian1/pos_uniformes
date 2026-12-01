@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo, Trabajo
-from pos_uniformes.services import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajos_service as svc
 
 _TIPO_LABEL = {
     TipoTrabajo.TICKET: "Ticket",

@@ -152,7 +152,7 @@ def _impresion(session, ahora) -> list[str]:
     los tickets y las etiquetas se quedan en la cola y el que vendió cree que
     su ticket salió. Este renglón es lo único que lo delata (2026-10-05).
     """
-    from pos_uniformes.services import trabajos_service as tr
+    from pos_uniformes.services.trabajos import trabajos_service as tr
 
     atorados = tr.esperando_impresion(session, ahora=ahora)
     if not atorados:

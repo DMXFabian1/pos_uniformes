@@ -97,7 +97,7 @@ def correr(app, *, drenar: bool = False, origen: str = "") -> int:
 
     from pos_uniformes.database.connection import get_session
     from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
-    from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
+    from pos_uniformes.services.trabajos.trabajo_dispatcher import TrabajoDispatcher
     from pos_uniformes.ui.helpers.trabajo_print_handlers import build_handlers
 
     app.setQuitOnLastWindowClosed(False)   # no hay ventanas: no se debe salir solo

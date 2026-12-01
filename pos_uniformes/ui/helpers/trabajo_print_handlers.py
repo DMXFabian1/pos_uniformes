@@ -2,7 +2,7 @@
 
 Aquí vive lo que SÍ toca hardware: cada handler recibe un Trabajo reclamado y
 lo imprime en la impresora real, reusando las funciones de impresión existentes.
-El núcleo del despachador (`services/trabajo_dispatcher.py`) es agnóstico de esto:
+El núcleo del despachador (`services/trabajos/trabajo_dispatcher.py`) es agnóstico de esto:
 solo recibe este diccionario de handlers por inyección.
 
 Fase 1: solo TICKET. Etiquetas y conteo se agregan en fases posteriores.
@@ -14,8 +14,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pos_uniformes.database.models import TipoTrabajo, Trabajo
-from pos_uniformes.services import trabajos_service as svc
-from pos_uniformes.services.trabajo_dispatcher import Handler
+from pos_uniformes.services.trabajos import trabajos_service as svc
+from pos_uniformes.services.trabajos.trabajo_dispatcher import Handler
 
 # Misma pausa que TicketPrintQueue usa entre tickets (apartado): le da tiempo al
 # spooler/autocutter de terminar una hoja antes de mandar la siguiente. Sin esto,

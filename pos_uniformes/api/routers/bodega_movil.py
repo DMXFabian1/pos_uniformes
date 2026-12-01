@@ -86,7 +86,7 @@ def _encolar_etiquetas(db: Session, items, code: str) -> int:
     from pathlib import Path
 
     from pos_uniformes.database.models import Variante
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     total = 0
