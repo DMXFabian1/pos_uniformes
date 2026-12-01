@@ -145,7 +145,7 @@ class ComoSeLeeTests(unittest.TestCase):
 class EnganchadoAlBotTests(unittest.TestCase):
     def test_el_bucle_anota_el_fallo_y_el_regreso(self) -> None:
         codigo = (
-            Path(__file__).resolve().parents[1] / "services" / "telegram" / "telegram_bot_service.py"
+            Path(__file__).resolve().parents[2] / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn("conexion.anotar_fallo()", codigo)
         self.assertIn("de_regreso = conexion.anotar_ok()", codigo)

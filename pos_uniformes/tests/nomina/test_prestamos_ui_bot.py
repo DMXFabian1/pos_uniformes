@@ -21,7 +21,7 @@ from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
 from pos_uniformes.services.nomina import prestamos_service as pr
 from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
-_VENTANA = Path(__file__).resolve().parent.parent / "ui" / "kiosko" / "quote_satellite_window.py"
+_VENTANA = Path(__file__).resolve().parents[2] / "ui" / "kiosko" / "quote_satellite_window.py"
 # La Libreta del kiosko vive aparte desde 2026-11-30 (`LibretaDelKioskoMixin`):
 # el código de la ventana es la suma de los dos archivos.
 _LIBRETA = _VENTANA.with_name("quote_satellite_libreta.py")

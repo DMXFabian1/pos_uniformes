@@ -43,7 +43,7 @@ class ArchivoAtomicoTests(unittest.TestCase):
         esc.assert_called_once()
 
     def test_nadie_escribe_estado_del_bot_con_write_text(self):
-        base = Path(__file__).resolve().parent.parent
+        base = Path(__file__).resolve().parents[2]
         for rel in ("services/telegram/telegram_bot_service.py", "services/telegram/telegram_limpieza_service.py",
                     "services/telegram/telegram_corte_botones_service.py", "services/alertas_service.py",
                     "services/bot_conexion_service.py", "scripts/resumen_diario_telegram.py"):

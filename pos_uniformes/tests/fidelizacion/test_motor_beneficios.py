@@ -164,7 +164,7 @@ class OrdenSkuI5Tests(unittest.TestCase):
             "    except locale.Error: continue\n"
             f"    print(loc, [c[0] for c in sorted(clave_orden(s, 'u') for s in {self.LISTA!r})])\n"
         )
-        raiz = Path(__file__).resolve().parents[2]
+        raiz = Path(__file__).resolve().parents[3]
         salida = subprocess.run([sys.executable, "-c", codigo], cwd=raiz, capture_output=True, text=True, check=True)
         renglones = [r for r in salida.stdout.splitlines() if r]
         self.assertTrue(renglones)
@@ -753,7 +753,7 @@ class ValidacionTests(unittest.TestCase):
 
 
 class PurezaTests(unittest.TestCase):
-    CARPETA = Path(__file__).resolve().parents[1] / "services" / "beneficios"
+    CARPETA = Path(__file__).resolve().parents[2] / "services" / "beneficios"
     PROHIBIDOS = ("sqlalchemy", "PyQt6", "requests", "socket", "os", "random", "time", "subprocess",
                   "pos_uniformes.database", "pos_uniformes.ui")
 
@@ -781,7 +781,7 @@ class PurezaTests(unittest.TestCase):
     def test_importar_el_motor_no_carga_base_ni_qt(self) -> None:
         codigo = ("import sys, pos_uniformes.services.beneficios\n"
                   "print(sorted(m for m in sys.modules if m.split('.')[0] in ('sqlalchemy', 'PyQt6')))")
-        raiz = Path(__file__).resolve().parents[2]
+        raiz = Path(__file__).resolve().parents[3]
         salida = subprocess.run([sys.executable, "-c", codigo], cwd=raiz, capture_output=True, text=True, check=True)
         self.assertEqual(salida.stdout.strip(), "[]")
 

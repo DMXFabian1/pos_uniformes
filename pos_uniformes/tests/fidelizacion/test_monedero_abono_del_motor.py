@@ -45,8 +45,8 @@ from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import ClienteCtx, EntradaVenta, LineaEntrada, Rebaja
 from pos_uniformes.services.beneficios.fotografia import fotografia
 from pos_uniformes.services.beneficios.motor import calcular
-from pos_uniformes.tests.test_monedero_service import T0, _Base
-from pos_uniformes.tests.test_motor_beneficios import CATALOGO, _carrito_aleatorio, _contexto_aleatorio
+from pos_uniformes.tests.fidelizacion.test_monedero_service import T0, _Base
+from pos_uniformes.tests.fidelizacion.test_motor_beneficios import CATALOGO, _carrito_aleatorio, _contexto_aleatorio
 
 D = Decimal
 FECHA = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
