@@ -200,7 +200,7 @@ def lineas_pago_dueno(session, momento=None) -> list[str]:
     activa, base sin migrar o cualquier error). Solo se lee: no toca el
     esperado ni ninguna cifra del corte."""
     try:
-        from pos_uniformes.services.pago_dueno_service import lineas_recordatorio_corte
+        from pos_uniformes.services.nomina.pago_dueno_service import lineas_recordatorio_corte
 
         lineas = lineas_recordatorio_corte(session, _hoy_del_corte(momento))
     except Exception:  # noqa: BLE001 — el corte nunca se cae por el recordatorio

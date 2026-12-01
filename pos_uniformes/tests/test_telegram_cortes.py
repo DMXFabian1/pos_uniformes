@@ -160,7 +160,7 @@ class TocarUnCorteTests(unittest.TestCase):
         self.assertIn(f"co:ver:{self.corte.id}", botones)
 
     def test_el_detalle_enseña_el_ajuste_y_su_motivo(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import venta_oficial, venta_real
+        from pos_uniformes.services.cortes.historial_cortes_service import venta_oficial, venta_real
 
         texto, filas = ct.detalle(self.s, self.corte.id)
         # Las cifras que se enseñan son las de VENTA, no los montos crudos del

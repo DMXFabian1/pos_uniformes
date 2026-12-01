@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import CajaParametros, LibretaCorte
-from pos_uniformes.services.historial_cortes_service import (
+from pos_uniformes.services.cortes.historial_cortes_service import (
     FORMATO_DUENO,
     FORMATO_ENCARGADO,
     DatosReimpresion,
@@ -75,7 +75,7 @@ class VentaTests(unittest.TestCase):
     """La tabla habla como el ticket: reactivo · venta · pagos · gastos · se retiró."""
 
     def test_venta_oficial_y_real(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import venta_oficial, venta_real
+        from pos_uniformes.services.cortes.historial_cortes_service import venta_oficial, venta_real
 
         c = _corte()  # final 12,980 · real 13,000 · reactivo 11,160 · pagos 1,390
         self.assertEqual(venta_oficial(c), Decimal("3210.00"))
@@ -83,12 +83,12 @@ class VentaTests(unittest.TestCase):
         self.assertEqual(venta_oficial(c) - venta_real(c), diferencia_corte(c))
 
     def test_con_gastos(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import venta_oficial
+        from pos_uniformes.services.cortes.historial_cortes_service import venta_oficial
 
         self.assertEqual(venta_oficial(_corte(otros_retiros=Decimal("500"))), Decimal("3710.00"))
 
     def test_corte_viejo_su_cifra_era_la_venta(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import venta_oficial, venta_real
+        from pos_uniformes.services.cortes.historial_cortes_service import venta_oficial, venta_real
 
         legacy = _corte(desde=None, reactivo_inicial=Decimal("0"), monto_esperado=Decimal("0"))
         self.assertEqual(venta_oficial(legacy), Decimal("12980.00"))
@@ -184,7 +184,7 @@ class QuitarAjusteTests(unittest.TestCase):
         self.session.commit()
 
     def test_quita_el_ajuste(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import quitar_ajuste
+        from pos_uniformes.services.cortes.historial_cortes_service import quitar_ajuste
 
         r = quitar_ajuste(self.session, self.corte.id, creado_por="VEND-1")
         self.assertTrue(r["cambio"])
@@ -197,14 +197,14 @@ class QuitarAjusteTests(unittest.TestCase):
         self.assertEqual(retirado(self.corte), Decimal("15042.00"))
 
     def test_sin_ajuste_no_hace_nada(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import quitar_ajuste
+        from pos_uniformes.services.cortes.historial_cortes_service import quitar_ajuste
 
         quitar_ajuste(self.session, self.corte.id, creado_por="VEND-1")
         r = quitar_ajuste(self.session, self.corte.id, creado_por="VEND-1")
         self.assertFalse(r["cambio"])
 
     def test_ajustar_la_venta_recalcula_la_cifra(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import ajustar_corte, venta_oficial, venta_real
+        from pos_uniformes.services.cortes.historial_cortes_service import ajustar_corte, venta_oficial, venta_real
 
         # Caso real del 09/09: venta real 16,640 y se entregan 12,042 (3,000 fuera).
         self.corte.monto_final = Decimal("26202")
@@ -224,25 +224,25 @@ class QuitarAjusteTests(unittest.TestCase):
         self.assertEqual(diferencia_corte(self.corte), Decimal("-3000.00"))
 
     def test_ajustar_no_puede_dejar_sin_reactivo(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import ajustar_corte
+        from pos_uniformes.services.cortes.historial_cortes_service import ajustar_corte
 
         with self.assertRaises(ValueError):
             ajustar_corte(self.session, self.corte.id, venta=Decimal("0"), creado_por="VEND-1")
 
     def test_ajustar_solo_el_dueno(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import SinPermiso, ajustar_corte
+        from pos_uniformes.services.cortes.historial_cortes_service import SinPermiso, ajustar_corte
 
         with self.assertRaises(SinPermiso):
             ajustar_corte(self.session, self.corte.id, venta=Decimal("100"), creado_por="ENC-1")
 
     def test_solo_el_dueno(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import SinPermiso, quitar_ajuste
+        from pos_uniformes.services.cortes.historial_cortes_service import SinPermiso, quitar_ajuste
 
         with self.assertRaises(SinPermiso):
             quitar_ajuste(self.session, self.corte.id, creado_por="ENC-1")
 
     def test_corte_viejo_no_tiene_ajuste_que_quitar(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import quitar_ajuste
+        from pos_uniformes.services.cortes.historial_cortes_service import quitar_ajuste
 
         viejo = LibretaCorte(fecha=date(2026, 9, 5), periodo_label="HOY", monto_final=Decimal("22300"),
                              monto_esperado=Decimal("0"), creado_por="VEND-1", created_at=_T0 - timedelta(days=4))
@@ -380,7 +380,7 @@ class DialogTests(unittest.TestCase):
             dlg.tabla.selectRow(0)
         self.assertTrue(dlg.delete_button.isEnabled())
         with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), patch(
-            "pos_uniformes.services.historial_cortes_service.borrar_corte", return_value={"reactivo_restaurado": Decimal("11160.00")}
+            "pos_uniformes.services.cortes.historial_cortes_service.borrar_corte", return_value={"reactivo_restaurado": Decimal("11160.00")}
         ) as borrar, patch("pos_uniformes.database.connection.get_session") as gs, patch.object(dlg, "recargar") as rec:
             gs.return_value.__enter__.return_value = object()
             dlg.borrar()

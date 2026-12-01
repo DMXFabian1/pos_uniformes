@@ -126,7 +126,7 @@ def registrar_retiro_de_compra_a_cuenta(session, prestamo, *, creado_por: str):
     ya = session.scalar(select(CajaRetiro.id).where(CajaRetiro.prestamo_id == prestamo.id).limit(1))
     if ya is not None:
         raise ValueError("Esa compra a cuenta ya tiene su retiro.")
-    from pos_uniformes.services.compra_a_cuenta_service import motivo_retiro
+    from pos_uniformes.services.nomina.compra_a_cuenta_service import motivo_retiro
 
     return _nuevo_retiro(
         session,

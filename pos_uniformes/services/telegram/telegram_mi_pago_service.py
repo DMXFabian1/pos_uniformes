@@ -27,7 +27,7 @@ import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.services.telegram import telegram_formato as fmt
 
 logger = logging.getLogger(__name__)

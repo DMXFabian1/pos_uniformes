@@ -139,7 +139,7 @@ class CompradoraEmpleadaMixin:
 
     def _opciones_a_cuenta(self, total) -> tuple[list, str | None]:
         """Las opciones «de mi pago del…» y, si no se ofrecen, por qué."""
-        from pos_uniformes.services import compra_a_cuenta_service as cac
+        from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
         c = self._compradora
         if c is None:
@@ -243,7 +243,7 @@ class CompradoraEmpleadaMixin:
         Si no cabe o no hay conexión, no se imprime el ticket ni se anota
         nada: se avisa y el carrito se queda para cobrarla al momento, en vez
         de enterarse hasta después de imprimir."""
-        from pos_uniformes.services import compra_a_cuenta_service as cac
+        from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
         c = self._compradora
         try:
@@ -280,7 +280,7 @@ class CompradoraEmpleadaMixin:
         una sola vez y deja el carrito para cobrarla al momento; antes
         devolvía False y la vía normal salía con un segundo aviso («ya
         pagó, no le cobres») que contradecía al primero."""
-        from pos_uniformes.services import compra_a_cuenta_service as cac
+        from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
         c = self._compradora
         try:
@@ -331,7 +331,7 @@ class CompradoraEmpleadaMixin:
         """¿Quedó la compra a cuenta aunque `registrar_venta_a_cuenta` lanzó?
         (revisión 2026-11-12). Con conexión nueva; None si no quedó o si no
         se puede saber (entonces se avisa que se cobre, como antes)."""
-        from pos_uniformes.services import compra_a_cuenta_service as cac
+        from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
         try:
             from pos_uniformes.database.connection import get_session

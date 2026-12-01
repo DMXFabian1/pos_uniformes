@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaCorte
-from pos_uniformes.services.historial_cortes_service import (
+from pos_uniformes.services.cortes.historial_cortes_service import (
     SinPermiso,
     ajustar_corte,
     quitar_ajuste,

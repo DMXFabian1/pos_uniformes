@@ -20,7 +20,7 @@ from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     FALTA,
@@ -28,7 +28,7 @@ from pos_uniformes.services.nomina.calendario_empleadas_service import (
     VACACIONES,
     HorarioEmpleada,
 )
-from pos_uniformes.services.pago_dueno_service import (
+from pos_uniformes.services.nomina.pago_dueno_service import (
     ACUMULAR,
     ATRASADO,
     PAGADO,

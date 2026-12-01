@@ -21,7 +21,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
-from pos_uniformes.services import compra_a_cuenta_service as cac
+from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 from pos_uniformes.services.nomina import prestamos_service as pr
 
