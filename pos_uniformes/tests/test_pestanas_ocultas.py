@@ -521,7 +521,7 @@ class KioskoConservaSusApartadosTests(unittest.TestCase):
 
     Aquí solo se revisan los puntos de entrada; el flujo real lo ejercitan
     test_quick_sale_print_tickets.py (ticket de apartado, anticipo y abono),
-    libreta/test_libreta*.py y test_api_movil.py.
+    libreta/test_libreta*.py y api/test_api_movil.py.
     """
 
     def test_el_kiosko_monta_venta_rapida(self) -> None:
