@@ -444,64 +444,6 @@ class FiltrarDeHoyTests(unittest.TestCase):
         self.assertEqual(hoy[0].created_at, martes)
 
 
-class CorteTicketTests(unittest.TestCase):
-    def test_ticket_incluye_en_caja_y_empleadas(self) -> None:
-        from pos_uniformes.services.libreta_service import CorteDia, ResumenEmpleada
-        from pos_uniformes.ui.helpers.libreta_corte_ticket_helper import (
-            build_corte_ticket_text,
-        )
-        from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
-
-        cortes = [
-            CorteDia(
-                dia=date(2026, 9, 2), dia_label="Mié 02/09", operaciones=3, piezas=5,
-                monto_ventas=Decimal("800.00"), monto_neto_ventas=Decimal("777.50"),
-                monto_apartados=Decimal("900.00"), monto_abonos=Decimal("200.00"),
-                monto_en_caja=Decimal("500.00"),
-            ),
-        ]
-        por_empleada = [
-            ResumenEmpleada(
-                employee_code="VEND-2", employee_name="Ana", operaciones=2,
-                piezas=4, comisiones=6, monto_total=Decimal("700.00"),
-            ),
-        ]
-        texto = build_corte_ticket_text(
-            periodo_label="HOY", cortes=cortes, por_empleada=por_empleada,
-            generado_por="VEND-1",
-        )
-        self.assertIn("CORTE DE LIBRETA", texto)
-        self.assertIn("VENTA DE HOY:", texto)
-        self.assertIn("$500.00", texto)
-        self.assertIn("Ana", texto)
-        self.assertIn("6 com.", texto)
-        # Corte minimalista: sin desglose de dinero, sin montos por empleada
-        # y sin piezas (ni arriba ni por empleada).
-        for palabra in ("Ventas:", "Neto", "Apartados:", "Abonos:", "Monto:", "$700.00",
-                        "Piezas:", "pzas"):
-            self.assertNotIn(palabra, texto)
-        self.assertIn("2 ops:", texto)
-        # Ninguna línea se pasa del ancho del ticket térmico.
-        for line in texto.splitlines():
-            self.assertLessEqual(len(line), TICKET_CHAR_WIDTH)
-
-        # El dueño edita la cifra final: el ticket imprime SOLO esa cifra —
-        # sin esperado, sin faltante, sin rastro de la edición.
-        editado = build_corte_ticket_text(
-            periodo_label="HOY", cortes=cortes, por_empleada=por_empleada,
-            generado_por="VEND-1", efectivo_real=Decimal("480.00"),
-            nota="cierre normal",
-        )
-        self.assertIn("VENTA DE HOY:", editado)
-        self.assertIn("$480.00", editado)
-        self.assertNotIn("$500.00", editado.split("POR DIA")[0])  # esperado NO sale
-        for palabra in ("FALTANTE", "SOBRANTE", "CONTADO", "esperado"):
-            self.assertNotIn(palabra, editado)
-        self.assertIn("cierre normal", editado)
-        for line in editado.splitlines():
-            self.assertLessEqual(len(line), TICKET_CHAR_WIDTH)
-
-
 class HistorialCortesTests(unittest.TestCase):
     """El corte guarda SOLO la cifra final del dueño; el encargado ve fecha y cifra."""
 

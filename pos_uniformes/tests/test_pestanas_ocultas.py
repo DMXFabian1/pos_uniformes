@@ -548,10 +548,9 @@ class KioskoConservaSusApartadosTests(unittest.TestCase):
         from pos_uniformes.database.models import Apartado
         from pos_uniformes.services.apartado_service import ApartadoService
         import pos_uniformes.services.layaway_alerts_service  # noqa: F401
-        import pos_uniformes.services.layaway_closure_service  # noqa: F401
-        import pos_uniformes.services.layaway_creation_service  # noqa: F401
-        import pos_uniformes.services.layaway_payment_service  # noqa: F401
         import pos_uniformes.services.layaway_pricing_service  # noqa: F401
+        # 2026-12-01: layaway_closure/creation/payment se borraron con permiso
+        # de Daniel: nada del programa los usaba (solo sus pruebas).
 
         self.assertEqual(Apartado.__tablename__, "apartado")
         self.assertTrue(callable(getattr(ApartadoService, "obtener_apartado", None)))
