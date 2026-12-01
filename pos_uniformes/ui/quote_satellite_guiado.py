@@ -85,6 +85,33 @@ class GuidedFlowState:
         self.product_key = ""
         self.sku = ""
 
+    def elegir(self, paso: str, valor: str) -> None:
+        """Guarda lo que se tocó en un paso y borra lo que dependía de él.
+
+        Qué se borra con cada paso vive en `_AL_ELEGIR`, en un solo lugar
+        (antes estaba repetido en cada botón). No es una cadena lineal: el
+        nivel no borra el género, y el género no borra la escuela.
+        """
+        borra = _AL_ELEGIR[paso]
+        setattr(self, paso, valor)
+        for campo in borra:
+            setattr(self, campo, _VACIO.get(campo, ""))
+
+
+# Al elegir un paso del flujo guiado, qué otros pasos se borran (2026-12-01;
+# es exactamente lo que hacía cada botón por su cuenta).
+_AL_ELEGIR: dict[str, tuple[str, ...]] = {
+    "level": ("school", "profile", "product_key", "sku"),
+    "school": ("profile", "product_key", "sku"),
+    "gender": ("profile", "piece", "product_key", "sku"),
+    "profile": ("product_key", "sku"),
+    "bucket": ("piece", "product_key", "sku"),
+    "piece": ("product_key", "sku"),
+    "product_key": ("sku",),
+}
+# Valor de «sin elegir» de cada campo que no es la cadena vacía.
+_VACIO = {"profile": "TODOS"}
+
 
 # Escuelas por página en el paso guiado "Elige escuela".
 _GUIDED_SCHOOLS_PER_PAGE = 9
@@ -513,50 +540,31 @@ class FlujoGuiadoMixin:
         self._reset_guided_route(mode_key="basics")
 
     def _handle_guided_level_selected(self, level_name: str) -> None:
-        self._gfs.level = level_name
-        self._gfs.school = ""
-        self._gfs.profile = "TODOS"
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("level", level_name)
         self._refresh_guided_browser()
 
     def _handle_guided_school_selected(self, school_name: str) -> None:
-        self._gfs.school = school_name
-        self._gfs.profile = "TODOS"
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("school", school_name)
         self._refresh_guided_browser()
 
     def _handle_guided_gender_selected(self, gender_key: str) -> None:
-        self._gfs.gender = gender_key
-        self._gfs.profile = "TODOS"
-        self._gfs.piece = ""
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("gender", gender_key)
         self._refresh_guided_browser()
 
     def _handle_guided_profile_selected(self, profile_key: str) -> None:
-        self._gfs.profile = profile_key
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("profile", profile_key)
         self._refresh_guided_browser()
 
     def _handle_guided_bucket_selected(self, bucket_key: str) -> None:
-        self._gfs.bucket = bucket_key
-        self._gfs.piece = ""
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("bucket", bucket_key)
         self._refresh_guided_browser()
 
     def _handle_guided_piece_selected(self, piece_key: str) -> None:
-        self._gfs.piece = piece_key
-        self._gfs.product_key = ""
-        self._gfs.sku = ""
+        self._gfs.elegir("piece", piece_key)
         self._refresh_guided_browser()
 
     def _handle_guided_product_selected(self, product_key: str) -> None:
-        self._gfs.product_key = product_key
-        self._gfs.sku = ""
+        self._gfs.elegir("product_key", product_key)
         self._refresh_guided_browser()
 
     def _handle_guided_variant_selected(self, sku: str) -> None:
