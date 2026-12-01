@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta, MovimientoInventario, Variante
 from pos_uniformes.services.libreta import libreta_service as lib
-from pos_uniformes.tests.test_conteo_jornada_service import _seed
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
 
 class DescuentaStockTests(unittest.TestCase):
