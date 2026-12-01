@@ -28,7 +28,7 @@ def _leidos(session) -> dict[str, int]:
 
 
 def chats(session) -> list[str]:
-    from pos_uniformes.services import buzon_service as bz
+    from pos_uniformes.services.buzon import buzon_service as bz
 
     renglones = []
     for c in bz.chats(session, yo=YO, leidos=_leidos(session)):
@@ -39,7 +39,7 @@ def chats(session) -> list[str]:
 
 def leer(session, con: str, cuantos: int = 20) -> list[str]:
     """La conversación con `con` (o «*» para todas) y la deja leída."""
-    from pos_uniformes.services import buzon_service as bz
+    from pos_uniformes.services.buzon import buzon_service as bz
 
     mensajes = bz.conversacion(session, yo=YO, con=con, limite=cuantos)
     renglones = []
@@ -56,7 +56,7 @@ def leer(session, con: str, cuantos: int = 20) -> list[str]:
 
 
 def mandar(session, para: str, texto: str) -> int:
-    from pos_uniformes.services import buzon_service as bz
+    from pos_uniformes.services.buzon import buzon_service as bz
 
     m = bz.enviar(session, texto, de=YO, para=None if para == bz.GRUPO else para)
     session.commit()

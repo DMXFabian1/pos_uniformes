@@ -630,7 +630,7 @@ def _desviar_identidad_y_buzon() -> None:
     import tempfile
     from pathlib import Path
 
-    from pos_uniformes.services import buzon_service as bz
+    from pos_uniformes.services.buzon import buzon_service as bz
     from pos_uniformes.services.kiosko import satellite_identity_service as ident
 
     from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza

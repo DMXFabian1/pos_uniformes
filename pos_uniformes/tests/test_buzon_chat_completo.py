@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton
 from sqlalchemy import select
 
 from pos_uniformes.database.models import BuzonAdjunto, BuzonMensaje
-from pos_uniformes.services import buzon_service as bz
+from pos_uniformes.services.buzon import buzon_service as bz
 from pos_uniformes.tests.test_buzon_dialog import _ConBase
 
 
@@ -213,7 +213,7 @@ class LeidoEsLoQueSeVioTests(_ConBase):
 
 class ResultadoPegadoAlComandoTests(_ConBase):
     def _corrido(self, ok: bool = True):
-        from pos_uniformes.services.buzon_ejecutar_service import Resultado
+        from pos_uniformes.services.buzon.buzon_ejecutar_service import Resultado
 
         self._mandar("Get-Date | Out-String", de="Claude", para="Entrada")
         d = self._ventana(

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Satelite
-from pos_uniformes.services import buzon_service as bz
+from pos_uniformes.services.buzon import buzon_service as bz
 
 
 class _Base(unittest.TestCase):
