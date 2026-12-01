@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.historial_cortes_service import (
+from pos_uniformes.services.cortes.historial_cortes_service import (
     FORMATO_ENCARGADO,
     diferencia_corte,
     es_del_dueno,
@@ -345,7 +345,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
         return rango_mes(y, m)
 
     def recargar(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import listar_cortes_mes
+        from pos_uniformes.services.cortes.historial_cortes_service import listar_cortes_mes
 
         desde, hasta = self._rango()
         self._datos_cache.clear()
@@ -355,7 +355,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
             with get_session() as session:
                 nombres_por_codigo(session)
                 cortes = listar_cortes_mes(session, desde, hasta)
-                from pos_uniformes.services.historial_cortes_service import tarjeta_del_mes
+                from pos_uniformes.services.cortes.historial_cortes_service import tarjeta_del_mes
 
                 self._tarjeta_mes = tarjeta_del_mes(session, desde, hasta)
                 for c in cortes:
@@ -435,7 +435,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
         if clave in self._datos_cache:
             return self._datos_cache[clave]
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.historial_cortes_service import datos_para_reimprimir
+        from pos_uniformes.services.cortes.historial_cortes_service import datos_para_reimprimir
 
         with get_session() as session:
             datos = datos_para_reimprimir(session, corte, para_encargado=para_encargado)
@@ -558,7 +558,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
             break
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.historial_cortes_service import ajustar_corte
+            from pos_uniformes.services.cortes.historial_cortes_service import ajustar_corte
 
             with get_session() as session:
                 r = ajustar_corte(
@@ -592,7 +592,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.historial_cortes_service import quitar_ajuste
+            from pos_uniformes.services.cortes.historial_cortes_service import quitar_ajuste
 
             with get_session() as session:
                 r = quitar_ajuste(session, corte.id, creado_por=self._creado_por)
@@ -622,7 +622,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.historial_cortes_service import borrar_corte
+            from pos_uniformes.services.cortes.historial_cortes_service import borrar_corte
 
             with get_session() as session:
                 resumen = borrar_corte(session, corte.id, creado_por=self._creado_por)

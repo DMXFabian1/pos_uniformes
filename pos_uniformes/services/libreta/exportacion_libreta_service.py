@@ -124,7 +124,7 @@ def cargar(session, desde, hasta, *, cliente_id=None) -> tuple[list[dict[str, ob
     from sqlalchemy import select
 
     from pos_uniformes.database.models import LibretaVenta
-    from pos_uniformes.services.compra_a_cuenta_service import estados_en_libreta
+    from pos_uniformes.services.nomina.compra_a_cuenta_service import estados_en_libreta
 
     stmt = (
         select(LibretaVenta)

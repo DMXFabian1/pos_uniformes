@@ -18,7 +18,7 @@ Libreta del dueño → menú «💼 Caja ▾» → «💼 Mi pago». Solo VEND-1
   casi no se usa. Se abre sola si la cuenta no está configurada.
 
 Es solo la cuenta: nada de esto sale del cajón ni toca el corte. La lógica
-vive en `services/pago_dueno_service.py`; aquí solo se pinta y se pregunta.
+vive en `services/nomina/pago_dueno_service.py`; aquí solo se pinta y se pregunta.
 
 También vive aquí `despues_de_marcar_dueno`, lo que el calendario del dueño
 llama tras marcar un día suyo: si quedó un día de más, pregunta «¿Te lo
@@ -58,7 +58,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 
 logger = logging.getLogger(__name__)
 

@@ -235,7 +235,7 @@ def sin_compras_a_cuenta(session, rows: list) -> list:
 
     Si la consulta falla, falla el corte: quitar el retiro sin quitar su venta
     daría un esperado falso."""
-    from pos_uniformes.services.compra_a_cuenta_service import estados_en_libreta
+    from pos_uniformes.services.nomina.compra_a_cuenta_service import estados_en_libreta
 
     a_cuenta = estados_en_libreta(session, rows)
     return [r for r in rows if getattr(r, "id", None) not in a_cuenta] if a_cuenta else rows

@@ -297,7 +297,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
         """El historial de cortes que importa vive en el kiosko (LibretaCorte)."""
         from pathlib import Path
 
-        from pos_uniformes.services import historial_cortes_service
+        from pos_uniformes.services.cortes import historial_cortes_service
         from pos_uniformes.ui.dialogs.historial_cortes_dialog import HistorialCortesDialog
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 

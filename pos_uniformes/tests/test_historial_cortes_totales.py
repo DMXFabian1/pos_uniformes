@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from decimal import Decimal
 
-from pos_uniformes.services.historial_cortes_service import totales_cortes
+from pos_uniformes.services.cortes.historial_cortes_service import totales_cortes
 
 
 class _Corte:

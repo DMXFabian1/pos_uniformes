@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import CajaEntrada, LibretaCorte
-from pos_uniformes.services import historial_cortes_service as hist
+from pos_uniformes.services.cortes import historial_cortes_service as hist
 
 
 def _sesion():
