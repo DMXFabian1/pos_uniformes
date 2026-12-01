@@ -5,7 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.sale_ticket_text_service import build_sale_ticket_text
+from pos_uniformes.services.ventas.sale_ticket_text_service import build_sale_ticket_text
 
 
 def _build_sale(

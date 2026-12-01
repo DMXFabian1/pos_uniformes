@@ -270,7 +270,7 @@ def _cliente_id_de(session, entry: dict) -> int | None:
     codigo = str(entry.get("cliente_codigo") or "").strip()
     if not codigo:
         return None
-    from pos_uniformes.services.sale_selected_client_service import find_active_sale_client_by_code
+    from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 
     cliente = find_active_sale_client_by_code(session, codigo)
     return cliente.id if cliente is not None else None

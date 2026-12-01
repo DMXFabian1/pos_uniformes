@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
 
 class SaleRoundingServiceTests(unittest.TestCase):

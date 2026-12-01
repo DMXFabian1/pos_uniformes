@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 def _encabezado_del_negocio() -> list[str]:
     """Las primeras líneas del ticket, iguales a las del POS y el kiosko."""
     from pos_uniformes.services.business_info_cache_service import datos_del_negocio
-    from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+    from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 
     nombre, telefono, direccion = datos_del_negocio()
     return encabezado_de_ticket(nombre, direccion, telefono)
@@ -181,7 +181,7 @@ def _build_cart_ticket_text(
     lines.append(tk_row("PRESUPUESTO ESTIMADO:", f"${tk_fmt(total)}"))
     # Mínimo para apartar (25% con la regla de redondeo de caja) — mismo dato
     # que muestra el ticket de apartado de Venta Rápida.
-    from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+    from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
     _LAYAWAY_MIN_PCT = Decimal("25")
     minimo_apartado = resolve_sale_rounding(
         (Decimal(str(total)) * _LAYAWAY_MIN_PCT / Decimal("100")).quantize(Decimal("0.01"))

@@ -13,7 +13,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from pos_uniformes.services import descuento_qr_service as dqr
+from pos_uniformes.services.ventas import descuento_qr_service as dqr
 
 D = Decimal
 QR = "DSCT-Codigo-De-Prueba-9"   # inventado para la prueba

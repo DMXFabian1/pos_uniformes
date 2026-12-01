@@ -39,7 +39,7 @@ def _d(valor) -> Decimal:
 
 def datos_de_venta(v) -> dict:
     """Lo que la ventana enseña, ya resuelto (se prueba sin pantalla)."""
-    from pos_uniformes.services.folio_venta_service import folio_corto
+    from pos_uniformes.services.ventas.folio_venta_service import folio_corto
 
     try:
         local = v.created_at.astimezone() if v.created_at.tzinfo else v.created_at

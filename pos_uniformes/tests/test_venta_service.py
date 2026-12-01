@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from pos_uniformes.database.models import ModoOrigenVenta
-from pos_uniformes.services.venta_service import VentaItemInput, VentaService
+from pos_uniformes.services.ventas.venta_service import VentaItemInput, VentaService
 
 
 class _SessionStub:
@@ -38,13 +38,13 @@ class VentaServiceLayawayTests(unittest.TestCase):
     def test_validar_stock_disponible_allows_sale_when_guard_is_disabled(self) -> None:
         variante = SimpleNamespace(stock_actual=0)
 
-        with patch("pos_uniformes.services.venta_service.sale_stock_guard_enabled", return_value=False):
+        with patch("pos_uniformes.services.ventas.venta_service.sale_stock_guard_enabled", return_value=False):
             VentaService.validar_stock_disponible(variante, 3)
 
     def test_validar_stock_disponible_blocks_when_guard_is_enabled(self) -> None:
         variante = SimpleNamespace(stock_actual=0)
 
-        with patch("pos_uniformes.services.venta_service.sale_stock_guard_enabled", return_value=True):
+        with patch("pos_uniformes.services.ventas.venta_service.sale_stock_guard_enabled", return_value=True):
             with self.assertRaisesRegex(ValueError, "Stock insuficiente"):
                 VentaService.validar_stock_disponible(variante, 3)
 
@@ -64,8 +64,8 @@ class VentaServiceLayawayTests(unittest.TestCase):
             total=Decimal("439.50"),
         )
 
-        with patch("pos_uniformes.services.venta_service.Venta", _FakeVenta), patch(
-            "pos_uniformes.services.venta_service.VentaDetalle", _FakeVentaDetalle
+        with patch("pos_uniformes.services.ventas.venta_service.Venta", _FakeVenta), patch(
+            "pos_uniformes.services.ventas.venta_service.VentaDetalle", _FakeVentaDetalle
         ):
             venta = VentaService.crear_confirmada_desde_apartado(
                 session=session,
@@ -97,8 +97,8 @@ class VentaServiceLayawayTests(unittest.TestCase):
             total=Decimal("439.50"),
         )
 
-        with patch("pos_uniformes.services.venta_service.Venta", _FakeVenta), patch(
-            "pos_uniformes.services.venta_service.VentaDetalle", _FakeVentaDetalle
+        with patch("pos_uniformes.services.ventas.venta_service.Venta", _FakeVenta), patch(
+            "pos_uniformes.services.ventas.venta_service.VentaDetalle", _FakeVentaDetalle
         ):
             venta = VentaService.crear_confirmada_desde_apartado(
                 session=session,
@@ -117,8 +117,8 @@ class VentaServiceLayawayTests(unittest.TestCase):
         usuario = SimpleNamespace(activo=True, rol="CAJERO")
         variant = SimpleNamespace(sku="PLY-001", precio_venta=Decimal("189.00"), producto=SimpleNamespace(nombre="Playera"))
 
-        with patch("pos_uniformes.services.venta_service.Venta", _FakeVenta), patch(
-            "pos_uniformes.services.venta_service.VentaDetalle", _FakeVentaDetalle
+        with patch("pos_uniformes.services.ventas.venta_service.Venta", _FakeVenta), patch(
+            "pos_uniformes.services.ventas.venta_service.VentaDetalle", _FakeVentaDetalle
         ), patch.object(
             VentaService,
             "obtener_variante_por_sku",
@@ -149,8 +149,8 @@ class VentaServiceLayawayTests(unittest.TestCase):
         usuario = SimpleNamespace(activo=True, rol="CAJERO")
         variant = SimpleNamespace(sku="SKU-001", precio_venta=Decimal("65.00"), producto=SimpleNamespace(nombre="Camisa"))
 
-        with patch("pos_uniformes.services.venta_service.Venta", _FakeVenta), patch(
-            "pos_uniformes.services.venta_service.VentaDetalle", _FakeVentaDetalle
+        with patch("pos_uniformes.services.ventas.venta_service.Venta", _FakeVenta), patch(
+            "pos_uniformes.services.ventas.venta_service.VentaDetalle", _FakeVentaDetalle
         ), patch.object(
             VentaService,
             "obtener_variante_por_sku",
@@ -199,7 +199,7 @@ class VentaServiceNivelViejoRetiradoTests(unittest.TestCase):
         self.assertIsNone(cliente.nivel_asignacion_motivo)
 
     def test_venta_service_ya_no_importa_loyalty_service(self) -> None:
-        from pos_uniformes.services import venta_service
+        from pos_uniformes.services.ventas import venta_service
 
         self.assertFalse(hasattr(venta_service, "LoyaltyService"))
 
@@ -238,8 +238,8 @@ class VentaServiceNivelViejoRetiradoTests(unittest.TestCase):
         )
         usuario = SimpleNamespace(activo=True, rol="CAJERO", username="caja")
 
-        with patch("pos_uniformes.services.venta_service.Venta", _FakeVenta), patch(
-            "pos_uniformes.services.venta_service.VentaDetalle", _FakeVentaDetalle
+        with patch("pos_uniformes.services.ventas.venta_service.Venta", _FakeVenta), patch(
+            "pos_uniformes.services.ventas.venta_service.VentaDetalle", _FakeVentaDetalle
         ):
             VentaService.crear_confirmada_desde_apartado(
                 session=_SessionStub(), usuario=usuario, apartado=apartado, folio="ENT-NIV-001"

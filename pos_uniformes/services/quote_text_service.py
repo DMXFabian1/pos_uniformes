@@ -5,7 +5,7 @@ from __future__ import annotations
 import textwrap
 from decimal import Decimal
 
-from pos_uniformes.services.ticket_texto import (
+from pos_uniformes.services.ventas.ticket_texto import (
     TICKET_CHAR_WIDTH as _W,
     tk_bot,
     tk_center,
@@ -47,7 +47,7 @@ def build_quote_text(
     lines: list[str] = []
 
     # — Encabezado —
-    from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+    from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 
     lines += encabezado_de_ticket(
         business_name or "POS Uniformes", business_address, business_phone

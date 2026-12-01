@@ -40,7 +40,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services.satellite_startup_service import probe_database_host
-from pos_uniformes.services.ticket_print_settings_cache_service import (
+from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
     load_ticket_print_settings,
     save_ticket_print_settings,
 )

@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
-from pos_uniformes.services.sale_discount_service import normalize_discount_value
-from pos_uniformes.services.sale_selected_client_service import load_sale_selected_client_discount_percent
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_discount_service import normalize_discount_value
+from pos_uniformes.services.ventas.sale_selected_client_service import load_sale_selected_client_discount_percent
 
 LAYAWAY_MIN_DEPOSIT_PERCENT = Decimal("20.00")
 

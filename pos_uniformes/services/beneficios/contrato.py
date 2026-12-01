@@ -15,7 +15,7 @@ CERO = Decimal("0.00")
 CIEN = Decimal("100")
 
 # QR de descuento de temporada (Daniel, 2026-11-16: «Sí, con candados»). Aquí
-# viven las reglas que usa el motor; `services/descuento_qr_service.py` las
+# viven las reglas que usa el motor; `services/ventas/descuento_qr_service.py` las
 # reexporta junto con lo del escaneo (prefijo, código, intentos).
 QR_PORCENTAJES = (Decimal("5"), Decimal("10"), Decimal("15"))
 #: El 15 % pide al menos esto de ropa normal (a precio de lista).

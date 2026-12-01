@@ -115,7 +115,7 @@ TERMINAL_COMMISSION_PERCENT = Decimal("4.5")
 def aplicar_comision_terminal(monto: Decimal) -> Decimal:
     """Monto tras descontar la comisión de terminal, con la regla de
     redondeo de la tienda (sale_rounding_service)."""
-    from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+    from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
     factor = (Decimal("100") - TERMINAL_COMMISSION_PERCENT) / Decimal("100")
     con_comision = (Decimal(str(monto)) * factor).quantize(Decimal("0.01"))
@@ -432,7 +432,7 @@ def registrar_operacion(
     if calculo:
         # QR de temporada (2026-11-16): aviso a Daniel en la cola de Telegram,
         # en la misma transacción; si falla, la venta sigue.
-        from pos_uniformes.services.descuento_qr_aviso_service import avisar_venta_con_qr
+        from pos_uniformes.services.ventas.descuento_qr_aviso_service import avisar_venta_con_qr
 
         avisar_venta_con_qr(session, entry)
     return entry

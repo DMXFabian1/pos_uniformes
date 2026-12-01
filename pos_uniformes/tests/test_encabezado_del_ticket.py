@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 from pos_uniformes.services.temporada_service import marcador_de
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
 
@@ -60,7 +60,7 @@ class TodoSLosTicketsUsanElMismoTests(unittest.TestCase):
         self.assertEqual(codigo.count("encabezado_de_ticket"), 4)   # 2 import + 2 uso
 
     def test_el_pos_tampoco(self) -> None:
-        codigo = self._codigo("services/sale_ticket_text_service.py")
+        codigo = self._codigo("services/ventas/sale_ticket_text_service.py")
         self.assertNotIn("business_name.center(", codigo)
 
     def test_no_queda_ninguna_direccion_sin_partir(self) -> None:
@@ -72,7 +72,7 @@ class TodoSLosTicketsUsanElMismoTests(unittest.TestCase):
         eso sí se puede ver aquí.
         """
         for ruta in ("ui/views/quick_sale_view.py",
-                     "services/sale_ticket_text_service.py"):
+                     "services/ventas/sale_ticket_text_service.py"):
             with self.subTest(archivo=ruta):
                 codigo = self._codigo(ruta)
                 self.assertNotIn("biz_addr.center(", codigo)
@@ -104,7 +104,7 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
 
     #: Todo lo que arma un ticket para el CLIENTE.
     ARCHIVOS = (
-        "services/sale_ticket_text_service.py",
+        "services/ventas/sale_ticket_text_service.py",
         "services/quote_text_service.py",
         "services/school_tariff_text_service.py",
         "services/layaway_receipt_text_service.py",

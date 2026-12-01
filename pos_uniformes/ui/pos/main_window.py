@@ -150,7 +150,7 @@ from pos_uniformes.services.inventario_busqueda_service import combinar_hits_mei
 from pos_uniformes.services.inventory_overview_service import load_inventory_overview_snapshot
 from pos_uniformes.services.inventory_snapshot_service import load_inventory_snapshot_rows
 from pos_uniformes.services.layaway_alerts_service import load_layaway_alerts_snapshot
-from pos_uniformes.services.sale_discount_service import format_discount_label
+from pos_uniformes.services.ventas.sale_discount_service import format_discount_label
 from pos_uniformes.services.search_filter_service import (
     CATALOG_SEARCH_ALIAS_MAP,
     CATALOG_SEARCH_GENERAL_FIELDS,

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import unittest
 
 from pos_uniformes.database.models import NivelLealtad
-from pos_uniformes.services.sale_discount_service import normalize_discount_value
-from pos_uniformes.services.sale_selected_client_service import (
+from pos_uniformes.services.ventas.sale_discount_service import normalize_discount_value
+from pos_uniformes.services.ventas.sale_selected_client_service import (
     find_active_sale_client_by_code,
     load_sale_selected_client_benefit,
     load_sale_selected_client_discount_percent,

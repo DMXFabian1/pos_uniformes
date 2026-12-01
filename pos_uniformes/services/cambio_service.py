@@ -507,7 +507,7 @@ def registrar_cambio(
     carrito (sku, nombre, talla, cantidad, precio y, si aplica, rebaja)."""
     from pos_uniformes.database.models import Cliente
     from pos_uniformes.services import monedero_service as mon
-    from pos_uniformes.services.folio_venta_service import folio_corto
+    from pos_uniformes.services.ventas.folio_venta_service import folio_corto
     from pos_uniformes.services.libreta_service import neto_de_cobro
 
     momento = momento or datetime.now(timezone.utc)

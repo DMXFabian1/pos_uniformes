@@ -66,7 +66,7 @@ class LaPreviaSeParaceAlPapelTests(unittest.TestCase):
         return editor
 
     def _con_logo(self):
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             encabezado_de_ticket,
         )
 

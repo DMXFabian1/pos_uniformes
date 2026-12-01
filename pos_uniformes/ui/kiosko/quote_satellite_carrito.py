@@ -35,7 +35,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.services.presupuesto_service import PresupuestoService
-from pos_uniformes.services.sale_cart_update_service import update_sale_cart_item_quantity
+from pos_uniformes.services.ventas.sale_cart_update_service import update_sale_cart_item_quantity
 from pos_uniformes.ui.dialogs.printable_text_dialog import open_printable_text_dialog
 from pos_uniformes.ui.helpers.quote_cart_view_helper import build_quote_cart_view, normalize_cart_row_index
 from pos_uniformes.ui.helpers.quote_feedback_helper import build_quote_guard_feedback

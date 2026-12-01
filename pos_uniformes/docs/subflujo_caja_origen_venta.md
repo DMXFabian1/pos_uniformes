@@ -322,7 +322,7 @@ La informacion necesaria para distinguir una venta libre de una venta directa de
 ## Archivos candidatos para la futura implementacion
 
 - `database/models.py`
-- `services/venta_service.py`
+- `services/ventas/venta_service.py`
 - `ui/views/cashier_view.py`
 - `ui/pos/main_window.py`
 

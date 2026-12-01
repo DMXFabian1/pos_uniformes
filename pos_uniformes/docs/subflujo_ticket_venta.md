@@ -28,7 +28,7 @@ Flujo visible:
 
 ### Servicios puros
 
-- `services/sale_ticket_totals_service.py`
+- `services/ventas/sale_ticket_totals_service.py`
   - normaliza subtotal, descuento y total
   - reconstruye descuento faltante en ventas antiguas si `subtotal > total`
 
@@ -149,7 +149,7 @@ Ticket muestra descuento `0.00` pero el total es menor al subtotal.
 
 ### Zona probable
 
-- `services/sale_ticket_totals_service.py`
+- `services/ventas/sale_ticket_totals_service.py`
 - `ui/pos/main_window.py`
 
 ### Anomalia

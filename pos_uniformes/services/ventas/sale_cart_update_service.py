@@ -71,7 +71,7 @@ def add_sale_cart_variants(
         raise ValueError("No hay variantes para agregar al carrito.")
 
     if stock_validator is None:
-        from pos_uniformes.services.venta_service import VentaService
+        from pos_uniformes.services.ventas.venta_service import VentaService
 
         validator = VentaService.validar_stock_disponible
     else:
@@ -131,7 +131,7 @@ def update_sale_cart_item_quantity(
         raise ValueError("La linea seleccionada no tiene un SKU valido.")
 
     if variant_loader is None or stock_validator is None:
-        from pos_uniformes.services.venta_service import VentaService
+        from pos_uniformes.services.ventas.venta_service import VentaService
 
         loader = variant_loader or VentaService.obtener_variante_por_sku
         validator = stock_validator or VentaService.validar_stock_disponible

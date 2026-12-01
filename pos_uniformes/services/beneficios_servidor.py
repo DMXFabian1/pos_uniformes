@@ -179,7 +179,7 @@ def refrescar(session, entrada: EntradaVenta, *, cliente_id: int | None = None) 
     if not sin_conexion and entrada.descuento_qr_pct:
         # El vencimiento del QR con la fecha de la base, no con la del kiosko
         # (revisión 2026-11-16): un reloj atrasado no alarga la temporada.
-        from pos_uniformes.services.descuento_qr_service import vencido_segun_la_base
+        from pos_uniformes.services.ventas.descuento_qr_service import vencido_segun_la_base
 
         if vencido_segun_la_base(session, vence=date.fromisoformat(str(entrada.reglas.qr_vence))):
             cambios["descuento_qr_pct"] = None

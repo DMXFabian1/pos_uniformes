@@ -62,7 +62,7 @@ def folio_de_operacion(operacion) -> str:
     """El folio impreso en el ticket del kiosko (`3F9A-12BC`, de su
     `operacion_uuid`); las operaciones de antes sin uuid salen como `#id`.
     Un apartado lo dice, para no confundirlo con una venta."""
-    from pos_uniformes.services.folio_venta_service import folio_corto
+    from pos_uniformes.services.ventas.folio_venta_service import folio_corto
 
     uuid_ = getattr(operacion, "operacion_uuid", None)
     try:
