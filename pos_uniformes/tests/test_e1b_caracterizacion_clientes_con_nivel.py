@@ -24,8 +24,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from pos_uniformes.database.models import Cliente, NivelLealtad, RolUsuario, TipoCliente
-from pos_uniformes.services.client_service import ClientService
-from pos_uniformes.services.customer_card_service import CustomerCardService
+from pos_uniformes.services.clientes.client_service import ClientService
+from pos_uniformes.services.clientes.customer_card_service import CustomerCardService
 from pos_uniformes.services.apartados.layaway_pricing_service import (
     resolve_layaway_client_discount_percent,
     resolve_layaway_unit_price,
@@ -139,7 +139,7 @@ class CaracterizacionClientesConNivelTests(unittest.TestCase):
             with self.subTest(nivel=nivel.value, tipo=tipo.value):
                 cc = _cliente(5, nivel, tipo, Decimal("7.50"))
                 with patch(
-                    "pos_uniformes.services.customer_card_service.QrGenerator.path_for_client", return_value=Path(__file__)
+                    "pos_uniformes.services.clientes.customer_card_service.QrGenerator.path_for_client", return_value=Path(__file__)
                 ), patch.object(CustomerCardService, "_business_name", return_value="Maximoda"):
                     entrada = CustomerCardService.build_render_input(cc)
                 self.assertEqual(

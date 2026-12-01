@@ -96,7 +96,7 @@ from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalo
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 from pos_uniformes.services.acceso.pin_dueno_service import refrescar_copia_local as refrescar_copia_pin_dueno
-from pos_uniformes.services.client_service import ClientService
+from pos_uniformes.services.clientes.client_service import ClientService
 from pos_uniformes.services.offline_quote_storage_service import save_offline_quote
 from pos_uniformes.services.kiosko.quote_client_creation_feedback_service import build_quote_client_created_feedback
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget

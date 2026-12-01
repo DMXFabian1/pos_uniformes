@@ -25,7 +25,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Cliente, ClienteEvento, NivelLealtad, RolUsuario, TipoCliente
-from pos_uniformes.services.client_service import ClientService
+from pos_uniformes.services.clientes.client_service import ClientService
 from pos_uniformes.services.clientes import identidad_service as ids
 from pos_uniformes.utils.config import settings
 from tests.base_por_trabajador import es_base_de_prueba_local

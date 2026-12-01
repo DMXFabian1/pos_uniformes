@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pos_uniformes.services.scanned_client_flow_service import (
+from pos_uniformes.services.clientes.scanned_client_flow_service import (
     build_client_already_linked_feedback,
     decide_scanned_client_action,
 )

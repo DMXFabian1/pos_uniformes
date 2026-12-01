@@ -69,7 +69,7 @@ from pos_uniformes.services.empleadas.employee_sales_history_service import (
 from pos_uniformes.services.empleadas.employee_ranking_service import build_ranking_period_dates
 from pos_uniformes.ui.helpers.settings_employee_ranking_helper import build_libreta_ranking_view
 from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
-from pos_uniformes.services.customer_card_service import (
+from pos_uniformes.services.clientes.customer_card_service import (
     COLOR_ESTANDAR_PRIMARIO,
     COLOR_ESTANDAR_SECUNDARIO,
     CustomerCardRenderInput,

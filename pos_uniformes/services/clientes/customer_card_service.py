@@ -22,8 +22,8 @@ from pos_uniformes.utils.qr_generator import QrGenerator
 
 logger = logging.getLogger(__name__)
 
-CARD_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "client_cards"
-TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "customer_card_template"
+CARD_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "generated" / "client_cards"
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "assets" / "customer_card_template"
 TEMPLATE_HTML_PATH = TEMPLATE_DIR / "customer-card.html"
 TEMPLATE_CSS_PATH = TEMPLATE_DIR / "customer-card.css"
 BRAND_DIR = TEMPLATE_DIR / "brand"
@@ -79,9 +79,9 @@ class CustomerCardService:
         if configured_logo is not None:
             return configured_logo
         candidates = [
-            Path(__file__).resolve().parents[1] / "assets" / "logo.png",
-            Path(__file__).resolve().parents[1] / "assets" / "logo.jpg",
-            Path(__file__).resolve().parents[1] / "assets" / "logo.jpeg",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.png",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.jpg",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.jpeg",
             TEMPLATE_DIR / "brand" / "store-logo.PNG",
             TEMPLATE_DIR / "brand" / "store-logo.png",
         ]

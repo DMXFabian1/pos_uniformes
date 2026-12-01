@@ -28,7 +28,7 @@ from sqlalchemy.pool import StaticPool
 from pos_uniformes.api.dependencies import get_current_employee, get_db
 from pos_uniformes.api.main import app
 from pos_uniformes.database.models import Cliente, NivelLealtad, TipoCliente, Usuario
-from pos_uniformes.services.client_service import ClientService
+from pos_uniformes.services.clientes.client_service import ClientService
 from pos_uniformes.ui.helpers.settings_marketing_helper import build_settings_marketing_summary_label
 from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.config import settings

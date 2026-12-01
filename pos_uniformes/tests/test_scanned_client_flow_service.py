@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.scanned_client_flow_service import (
+from pos_uniformes.services.clientes.scanned_client_flow_service import (
     build_client_already_linked_feedback,
     build_scanned_client_applied_feedback,
     build_client_linked_feedback,
