@@ -117,13 +117,15 @@ class DiaDeMuertosTests(unittest.TestCase):
         self.assertIn("ACCESO CONCEDIDO", letrero)
         self.assertIn("01/11/2026", letrero)
 
-    def test_la_flor_se_abre_y_es_de_cempasuchil(self) -> None:
-        def naranjas(t: float) -> int:
+    def test_el_campo_florece_de_enfrente_hacia_atras(self) -> None:
+        def naranjas(t: float, filas: slice) -> int:
             c = pa.cuadro_cempasuchil(t, 100, 40, self.hoy)
-            return sum(1 for fila in c[8:30] for ch, col in fila[30:70]
-                       if ch in "&%#*()@" and col[0] > 150 and col[1] > 40 and col[2] < 60)
-        self.assertLess(naranjas(0.2), naranjas(3.0) / 2)          # al principio, apenas un botón
-        self.assertGreater(naranjas(3.0), 300)
+            return sum(1 for fila in c[filas] for ch, col in fila
+                       if ch == "█" and col[0] > 150 and col[1] > 40 and col[2] < 60)
+        enfrente, atras = slice(28, 40), slice(17, 24)
+        self.assertLess(naranjas(0.1, enfrente), naranjas(2.0, enfrente) / 2)   # al principio, botones
+        self.assertGreater(naranjas(2.0, enfrente), 300)                       # un campo, no un par de flores
+        self.assertLess(naranjas(1.0, atras), naranjas(4.0, atras))             # lo de atrás florece después
 
     def test_llueven_petalos_y_se_amontonan(self) -> None:
         def abajo(t: float) -> int:
@@ -131,7 +133,7 @@ class DiaDeMuertosTests(unittest.TestCase):
             return sum(1 for fila in c[-6:] for ch, _ in fila if ch in "o@*%&")
         self.assertLess(abajo(0.1), abajo(4.5))
         c = pa.cuadro_cempasuchil(3.0, 100, 40, self.hoy)
-        self.assertGreater(sum(1 for fila in c[8:30] for ch, _ in fila if ch in pa.PETALOS), 100)
+        self.assertGreater(sum(1 for fila in c[8:16] for ch, _ in fila if ch in pa.PETALOS), 40)
 
     def test_cabe_en_cualquier_ventana(self) -> None:
         for ancho, alto in ((60, 20), (80, 25), (150, 42)):

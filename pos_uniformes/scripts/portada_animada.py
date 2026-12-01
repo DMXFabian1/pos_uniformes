@@ -21,9 +21,9 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   y se incendia, frente a la luna llena y un cerro en espiral, con murciélagos
   y tumbas. Luego, MAXIMODA que se enciende a tirones y escurre, con rayo,
   araña y calabazas. Dibujos propios, sin personajes de la película.
-- En Día de Muertos (1 y 2 de noviembre), una flor de cempasúchil en 3D que se
-  abre y gira entre flores más chicas, lluvia de pétalos que se amontonan,
-  papel picado y velas; luego MAXIMODA que se llena de flor, calaveritas y la
+- En Día de Muertos (1 y 2 de noviembre), un campo de cempasúchil hasta el
+  horizonte que florece de enfrente hacia atrás mientras la cámara avanza por un
+  camino de velas, con lluvia de pétalos y papel picado; luego MAXIMODA que se llena de flor, calaveritas y la
   cinta de DÍA DE MUERTOS. (Dany: «muchos pétalos y flores de cempasúchil».)
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
@@ -1307,6 +1307,9 @@ def _flor(c: Cuadro, cx: float, cy: float, radio: float, t: float, giro: float, 
             borde = 0.9 + 0.1 * abs(math.sin(ang * 11 + giro))   # la orilla rizada
             if d0 > borde:
                 continue
+            if d0 > borde - max(0.08, 0.6 / r) and abre >= 1:   # contorno oscuro: separa una flor de otra
+                c[y][x] = ("█", (70, 24, 0))
+                continue
             w = math.sqrt(max(0.0, 1 - min(1.0, d0) ** 2))
             # El centro se corre hacia donde se mece: así se ve redonda, no plana.
             d = math.hypot(u - mx * w, v - my * w)
@@ -1319,14 +1322,14 @@ def _flor(c: Cuadro, cx: float, cy: float, radio: float, t: float, giro: float, 
             punta = math.sin(math.pi * fase)                  # 1 a media hoja
             luz = 0.72 + 0.4 * max(0.0, -u * 0.45 + v * 0.55 + w * 0.7)
             if d < 0.12:                                      # el botón del centro
-                c[y][x] = ("@", _escala(CEMPA_CENTRO, 0.75 * luz))
+                c[y][x] = ("█", _escala((170, 60, 0), luz))
                 continue
             if dentro > 0.45 + 0.5 * punta:                   # entre pétalo y pétalo: sombra
-                c[y][x] = (":", _escala(CEMPA_CENTRO, 0.55 * luz))
+                c[y][x] = ("█", _escala((150, 50, 0), luz))
                 continue
             tono = _mezcla(CEMPA_CENTRO, CEMPA_ORILLA, 0.3 + 0.5 * d + 0.35 * punta)
-            brillo = luz * (0.8 + 0.3 * punta) * (0.9 + 0.2 * dentro)
-            letra = "(" if fase < 0.22 else ")" if fase > 0.78 else "&%#*"[min(3, int(punta * 3.99))]
+            brillo = luz * (0.62 + 0.5 * punta) * (0.85 + 0.25 * dentro)
+            letra = "█"
             c[y][x] = (letra, _escala(tono, brillo))
 
 
@@ -1420,57 +1423,110 @@ def _calaverita(c: Cuadro, x: int, y: int, t: float) -> None:
 
 
 def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """La escena: la flor grande se abre y gira, salen más flores y llueven pétalos."""
+    """La escena: un campo de cempasúchil hasta el horizonte, que florece de
+    enfrente hacia atrás mientras la cámara avanza despacio por un camino de
+    velas; llueven pétalos y arriba ondea el papel picado. (Dany: «que fuera
+    un campo completo, no solo un par de flores».)"""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    for y in range(alto):                                    # noche morada, más cálida abajo
-        color = _mezcla((18, 6, 28), (62, 18, 52), (y / max(1, alto - 1)) ** 1.6)
+    horizonte = int(alto * 0.4)
+    for y in range(alto):
+        if y < horizonte:                                    # cielo de noche, cálido en el horizonte
+            color = _mezcla((16, 6, 28), (95, 35, 60), (y / max(1, horizonte)) ** 2.2)
+        else:                                                # el campo, oscuro hacia el frente
+            color = _mezcla((60, 30, 20), (16, 14, 8), ((y - horizonte) / max(1, alto - horizonte)) ** 0.6)
         for x in range(ancho):
             c.fondo[(x, y)] = color
     _cielo_noche(c, t)
+    for x in range(ancho):                                   # lo más lejano: una franja de puntitos naranjas
+        for y in range(horizonte, horizonte + 2):
+            h = _hash(x, y, 5)
+            if h % 3:
+                _poner(c, x, y, (".,o'"[h % 4], _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 50) / 50), 0.45 + 0.1 * (y - horizonte))))
+
+    cx = ancho / 2
+    cerca, lejos, paso = 1.25, 14.0, 0.55                    # profundidades (z) del campo
+    avance = t * 0.55                                        # la cámara camina hacia adentro
+    fondo_y = alto - horizonte + 3
+
+    def a_pantalla(X: float, z: float) -> tuple[float, float, float]:
+        y = horizonte + fondo_y * cerca / z
+        return cx + X * 27 / z, y, 7.2 / z                   # x, y (base de la flor), radio en filas
+
+    # Hojas entre flor y flor: el campo no es una alfombra lisa.
+    for y in range(horizonte + 2, alto):
+        for x in range(ancho):
+            h = _hash(x, y + int(avance * 4), 23)
+            if h % 5 == 0:
+                _poner(c, x, y, ("v^w"[h % 3], _escala((50, 120, 40), 0.4 + 0.5 * (y - horizonte) / (alto - horizonte))))
+
+    # Filas cada vez más separadas hacia enfrente (perspectiva), recorridas al avanzar.
+    razon = 1.24
+    filas = int(math.log(lejos / cerca) / math.log(razon)) + 1
+    corrido = (avance / 0.6) % 1                             # cuánto avanzó entre una fila y la siguiente
+    vuelta = int(avance / 0.6)
+    flores = 0
+    for n in range(filas, -1, -1):                           # de atrás para adelante
+        k = n + vuelta
+        z = cerca * razon ** (n - corrido)
+        if z <= cerca * 0.8:
+            continue
+        lejania = min(1.0, (z - cerca) / (lejos - cerca))
+        hx = _hash(k, 41)
+        separacion = 1.35
+        mitad = z * ancho / 2 / 27 + 1
+        X = -mitad + (hx % 100) / 100 * separacion
+        while X < mitad:
+            j = int(round(X * 10))
+            h = _hash(k, j, 17)
+            Xj = X + ((h >> 5) % 40 - 20) / 100
+            X += separacion
+            if abs(Xj) < 0.75:                               # el camino de en medio
+                continue
+            x, y, r = a_pantalla(Xj, z)
+            abre = min(1.0, max(0.0, (t * 1.6 - lejania * 5 - (h % 100) / 140) / 1.0))
+            if abre <= 0 or y - r > alto:
+                continue
+            y -= r * 0.9                                     # el centro de la flor, arriba de su tallo
+            flores += 1
+            tono = _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 60) / 60), (0.55 + 0.45 * abre) * (1 - 0.35 * lejania))
+            if r < 1.0:                                      # de lejos, una flor es un puntito
+                _poner(c, int(x), int(y), ("@" if r > 0.65 else "o", tono))
+                continue
+            if r > 2.2:
+                for d in range(1, int(r * 1.2)):             # el tallo, solo en las de enfrente
+                    _poner(c, int(x), int(y + r + d - 1), ("|", (60, 130, 45)))
+            _flor(c, x, y, r, t + h % 7, t * (0.6 if h % 2 else -0.6) + h % 13, abre)
+
+    # El camino: pétalos regados y velas a los dos lados, hasta el horizonte.
+    for n in range(filas * 2, -1, -1):
+        z = cerca + n * paso / 2 - (avance % (paso / 2))
+        if z <= cerca * 0.9:
+            continue
+        lejania = min(1.0, (z - cerca) / (lejos - cerca))
+        k = n + int(avance / (paso / 2))
+        _, y, r = a_pantalla(0, z)
+        if int(y) >= alto:
+            continue
+        mitad_camino = int(0.75 * 27 / z)
+        for x in range(int(cx) - mitad_camino, int(cx) + mitad_camino + 1):
+            h = _hash(x, k, 9)
+            if h % 3 == 0:
+                _poner(c, x, int(y), (PETALOS[h % len(PETALOS)], _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 40) / 40), 1 - 0.5 * lejania)))
+        if k % 2 == 0:
+            for lado in (-1, 1):
+                vx = int(cx + lado * 0.85 * 27 / z)
+                if r > 2.6:
+                    _vela(c, vx, int(y) - 1, t + k + lado)
+                else:
+                    flama = 0.7 + 0.3 * math.sin(t * 11 + k * 3 + lado)
+                    _poner(c, vx, int(y) - 1, ("*" if r > 1 else "'", _mezcla((255, 140, 20), (255, 240, 180), flama)))
+
+    _lluvia_petalos(c, t, int(ancho * alto / 16))
     _papel_picado(c, t, 0)
 
-    # Flores chicas a los lados, que salen una tras otra.
-    radio = max(4.0, (alto - 12) * 0.36)
-    cx, cy = ancho / 2, 6 + radio * 1.05
-    lados = [(-0.36, 0.55, 0.5), (0.36, 0.55, 0.8), (-0.2, 0.85, 1.1), (0.2, 0.85, 1.4), (-0.44, 0.92, 1.7), (0.44, 0.92, 2.0)]
-    for dx, dyf, sale in lados:
-        fx, fy = cx + dx * ancho, 6 + (alto - 8) * dyf
-        rr = radio * (0.42 if dyf < 0.8 else 0.32)
-        if t > sale:
-            _tallo(c, int(fx), int(fy + rr), max(0, alto - int(fy + rr) - 1))
-        _flor(c, fx, fy, rr, t, t * (0.9 if dx > 0 else -0.9), min(1.0, (t - sale) / 0.9))
-
-    # La grande, en el centro, con su tallo.
-    abre = min(1.0, t / T_FLOR) ** 0.7
-    _tallo(c, int(cx), int(cy + radio), max(0, alto - int(cy + radio) - 1))
-    _flor(c, cx, cy, radio, t, t * 0.8, abre)
-
-    # Pétalos que se sueltan de la flor grande y vuelan.
-    if t > 1.0:
-        for k in range(60):
-            h = _hash(k, 2211)
-            vida = ((t - 1.0) * 0.8 + (h % 100) / 100) % 1
-            a = (h >> 7) % 628 / 100
-            d = radio * (0.9 + vida * 3)
-            x = cx + math.cos(a + vida * 2) * d * 2
-            y = cy + math.sin(a + vida * 2) * d * 0.8 + vida * vida * 8
-            _poner(c, int(x), int(y), (PETALOS[(k + int(t * 5)) % len(PETALOS)], _mezcla(CEMPA_ORILLA, CEMPA_CENTRO, vida)))
-
-    _lluvia_petalos(c, t, int(ancho * alto / 14))
-    _montones(c, t, min(3.0, t * 0.5))
-    for k, fx in enumerate((0.08, 0.92, 0.28, 0.72)):         # velas
-        _vela(c, int(ancho * fx), alto - 5, t + k)
-
-    for n, texto in enumerate(("cempasuchil", "ofrenda", "pan de muerto", "papel picado", "copal", "calaverita")):
-        h = _hash(n, 211)
-        y = int(alto - 6 - ((t * 1.2 + h % 13) % (alto - 12)))
-        x = (h >> 5) % max(1, ancho - len(texto))
-        if all(c[y][x + i][0] in " .+" for i in range(len(texto)) if x + i < ancho):
-            _texto(c, x, y, texto, (250, 190, 225))
-
     _texto(c, 1, 6, "// MAXIMODA_DIA_DE_MUERTOS", CEMPA_ORILLA)
-    _texto(c, 1, 7, f"flores {sum(1 for _, _, s in lados if t > s) + 1}   petalos {int(ancho * alto / 14) + 60}", TEXTO_HUD)
+    _texto(c, 1, 7, f"flores {flores}   petalos {int(ancho * alto / 16)}", TEXTO_HUD)
     _texto(c, 1, alto - 1, "py cempasuchil.py", TEXTO_HUD)
     fps = f"corriendo  -  {FPS} fps"
     _texto(c, ancho - len(fps) - 1, alto - 1, fps, TEXTO_HUD)
