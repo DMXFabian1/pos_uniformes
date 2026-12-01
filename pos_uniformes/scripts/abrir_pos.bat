@@ -85,9 +85,21 @@ rem lo que corren los kioskos y el POS abre con eso. Avisa por Telegram.
 :build
 echo.
 echo   root@maximoda:~# [2/2] build, respaldo, migraciones y publicacion
-echo   [i] unos minutos; puede pasar mucho texto rapido, es normal
+echo   [i] unos minutos; el detalle queda en reportes\ultimo_update.log
 echo.
-call scripts\actualizar_seguro.bat --al-abrir
+rem Solo estetica: mientras trabaja se ve la portada (en bucle, con el paso
+rem actual abajo) y el texto va al log; si falla se ensena el final del log y
+rem una tecla muestra el texto en vivo. Los pasos y el codigo de salida son
+rem los mismos. (Dany, 01/12: "es donde queria que se viera el arte ascii".)
+rem OJO: este bloque va DESPUES del git pull a proposito. Mientras corre, cmd
+rem lee este .bat por posicion, y el pull lo puede cambiar: lo de antes del
+rem pull no debe crecer ni encogerse, o al volver se leeria desde otro lado.
+if not exist reportes mkdir reportes
+if exist scripts\portada_animada.py (
+    .venv\Scripts\python.exe scripts\portada_animada.py --mientras reportes\ultimo_update.log -- cmd /c scripts\actualizar_seguro.bat --al-abrir
+) else (
+    call scripts\actualizar_seguro.bat --al-abrir
+)
 if errorlevel 1 (
     echo *** La actualizacion no quedo - el POS abre con lo de antes. Arriba dice por que. ***
     timeout /t 8 >nul

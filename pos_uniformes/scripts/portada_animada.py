@@ -33,6 +33,12 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
   portada. `POS_PORTADA=navidad|halloween|muertos|clases|normal` la fuerza para verla.
+- Con `--mientras LOG -- comando...` (lo usa `abrir_pos.bat` en el paso de
+  build) corre el comando con su texto a LOG y, mientras trabaja, la portada
+  da vueltas con el paso actual abajo. Si sale mal, enseña el final del LOG.
+  Una tecla cambia al texto en vivo. El comando corre igual con o sin portada
+  y su código de salida es el que se devuelve. (Dany: «es donde quería que se
+  viera el arte ascii».)
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -46,6 +52,8 @@ import argparse
 import math
 import os
 import random
+import re
+import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -2113,7 +2121,196 @@ def animar(segundos: float, hoy: date | None = None) -> None:
         out.flush()
 
 
+# ──────────────────────────────────────────── acompañar un comando largo
+
+#: Lo que escribe PyInstaller ("1066 INFO: ...") y otros ruidos que no son un paso.
+_RUIDO = re.compile(r"^\s*(\d+ (INFO|DEBUG|WARNING|ERROR)\b|\[|\'|\]|C:\\|\s*$)")
+SEGUNDOS_POR_VUELTA = T_ARBOL + 4.8
+FPS_ACOMPANANDO = 12      # más lento que la portada sola: el build necesita el procesador
+COLA_SI_FALLA = 40        # renglones del log que se enseñan si algo sale mal
+
+
+def paso_de_log(texto: str) -> tuple[str, str]:
+    """(el último paso que anunció el actualizador, el último renglón cualquiera).
+
+    Los pasos son lo que escribe `scripts/actualizar.py` ("Build del kiosko...",
+    "Aplicando migraciones..."); el ruido de PyInstaller no cuenta como paso."""
+    paso = ultima = ""
+    for renglon in texto.splitlines():
+        r = renglon.strip()
+        if not r:
+            continue
+        ultima = r
+        if not _RUIDO.match(renglon):
+            paso = r
+    return paso, ultima
+
+
+def barra_de_estado(paso: str, ultima: str, segundos: float, ancho: int, t: float) -> tuple[str, str]:
+    """Los dos renglones de abajo mientras la portada acompaña al comando."""
+    giro = "|/-\\"[int(t * 6) % 4]
+    reloj = f"{int(segundos) // 60:02d}:{int(segundos) % 60:02d}"
+    arriba = f" {giro} {paso or 'Trabajando...'}"
+    cola = f"{reloj}  (una tecla: ver el texto) "
+    arriba = arriba[: max(0, ancho - len(cola) - 1)].ljust(max(0, ancho - len(cola))) + cola
+    abajo = ("   > " + ultima)[:ancho].ljust(ancho)
+    return arriba[:ancho], abajo
+
+
+def _tamano(ruta: Path) -> int:
+    try:
+        return ruta.stat().st_size
+    except OSError:
+        return 0
+
+
+def _cola(texto: str, n: int) -> str:
+    return "\n".join(texto.splitlines()[-n:])
+
+
+def acompanar(cmd: list[str], log: Path, hoy: date | None = None) -> int:
+    """Corre `cmd` con su texto a `log` y la portada encima; devuelve su código.
+
+    Lo primero es arrancar el comando: la portada va después y cualquier falla
+    suya solo cambia a enseñar el texto, nunca detiene ni cambia el comando."""
+    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    try:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        salida = open(log, "w", encoding="utf-8", errors="replace")
+    except OSError:
+        salida = None
+    try:
+        proc = subprocess.Popen(cmd, stdout=salida, stderr=subprocess.STDOUT if salida else None,
+                                stdin=subprocess.DEVNULL, env=env)
+    except Exception as exc:  # noqa: BLE001
+        print(f"*** No se pudo correr {cmd[0] if cmd else '(nada)'}: {exc}")
+        if salida:
+            salida.close()
+        return 1
+    # Desde aquí el comando ya corre: pase lo que pase con la portada (una
+    # excepción, Ctrl+C), no se sale sin esperarlo, y sale su código. Si no,
+    # abrir_pos.bat abriría el POS con el build a medias.
+    try:
+        if salida is not None:                          # sin log: el texto ya va a la pantalla
+            _mirar(proc, log, salida, hoy)
+    except BaseException:  # noqa: BLE001
+        pass
+    finally:
+        if salida is not None:
+            try:
+                salida.close()
+            except Exception:  # noqa: BLE001
+                pass
+    while True:
+        try:
+            return proc.wait()
+        except KeyboardInterrupt:                       # el comando también lo recibió; que él decida
+            continue
+
+
+def _mirar(proc: subprocess.Popen, log: Path, salida, hoy: date | None) -> None:
+    """La portada (o el texto en vivo) mientras corre `proc`; al final, el resumen."""
+    out = sys.stdout
+    leido = 0
+    texto = ""
+    import codecs
+
+    decodificar = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+    def leer() -> str:
+        nonlocal leido, texto
+        try:
+            with open(log, "rb") as f:
+                f.seek(leido)
+                crudo = f.read()
+        except OSError:
+            return ""
+        leido += len(crudo)
+        nuevo = decodificar.decode(crudo)
+        texto += nuevo
+        return nuevo
+
+    con_arte = not os.environ.get("POS_SIN_ANIMACION") and out.isatty() and _activar_colores()
+    inicio = time.monotonic()
+    if con_arte:
+        try:
+            hoy = hoy or date.today()
+            portada = portada_de(hoy)
+            figura = armar_arbol() if portada == NAVIDAD else armar_espantapajaros() if portada == HALLOWEEN else []
+            out.write("\x1b[?25l\x1b[2J")
+            while proc.poll() is None:
+                t = time.monotonic() - inicio
+                tam = os.get_terminal_size()
+                if tam.columns < 60 or tam.lines < 22:
+                    break
+                ancho = max(40, min(tam.columns - 1, 160 if portada in (HALLOWEEN, MUERTOS) else 110))
+                alto = max(20, min(tam.lines - 3, 42))
+                leer()
+                paso, ultima = paso_de_log(texto[-4000:])
+                arriba, abajo = barra_de_estado(paso, ultima, t, ancho, t)
+                cuadro_ = cuadro(t % SEGUNDOS_POR_VUELTA, ancho, alto, portada, figura, hoy)
+                out.write("\x1b[H" + a_ansi(cuadro_) + "\x1b[0m\n\x1b[1;96m" + arriba
+                          + "\x1b[0m\n\x1b[90m" + abajo + "\x1b[0m")
+                out.flush()
+                if _tecla():
+                    break
+                time.sleep(max(0.0, 1 / FPS_ACOMPANANDO - (time.monotonic() - inicio - t)))
+        except KeyboardInterrupt:
+            pass
+        except Exception:  # noqa: BLE001 — si la portada truena, se ve el texto y ya
+            pass
+        finally:
+            try:
+                out.write("\x1b[0m\x1b[2J\x1b[H\x1b[?25h")
+                out.flush()
+            except Exception:  # noqa: BLE001
+                pass
+        if proc.poll() is None:                         # se pidió el texto: lo que va y lo que siga
+            out.write(_cola(texto, COLA_SI_FALLA) + "\n")
+        else:                                           # terminó con la portada: abajo va el resumen
+            proc.wait()
+            leer()
+
+    # Sin portada (o ya sin ella): el texto en vivo, como antes.
+    while proc.returncode is None or leido < _tamano(log):
+        try:
+            nuevo = leer()
+            if nuevo:
+                out.write(nuevo)
+                out.flush()
+            elif proc.poll() is not None:
+                break
+            else:
+                time.sleep(0.2)
+        except KeyboardInterrupt:
+            continue
+    codigo = proc.wait()
+    if con_arte and texto:
+        paso, _ = paso_de_log(texto)
+        if codigo != 0:
+            out.write(f"\n*** Algo salió mal. Lo último que dijo (todo está en {log}):\n\n")
+            out.write(_cola(texto, COLA_SI_FALLA) + "\n\n")
+        else:
+            finales = [r for r in texto.splitlines()[-200:] if r.strip() and not _RUIDO.match(r)]
+            out.write("\n" + "\n".join("   " + r for r in finales[-6:]) + "\n")
+            out.write(f"   (el detalle quedó en {log})\n\n")
+        out.flush()
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--mientras" in argv:
+        # --mientras LOG -- comando ...   (el código que sale es el del comando)
+        i = argv.index("--mientras")
+        resto = argv[i + 1:]
+        if not resto:
+            return 2
+        log, cmd = Path(resto[0]), resto[1:]
+        if cmd[:1] == ["--"]:
+            cmd = cmd[1:]
+        if not cmd:
+            return 2
+        return acompanar(cmd, log)
     p = argparse.ArgumentParser(description="Portada animada del actualizador (solo estética).")
     p.add_argument("--segundos", type=float, default=6.0)
     args = p.parse_args(argv)
