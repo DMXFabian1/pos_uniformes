@@ -51,7 +51,7 @@ def route_tickets(
         return
 
     from pos_uniformes.database.models import TipoTrabajo
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         imprimir_aqui_de_respaldo,
         load_print_routing,
         puede_imprimir,
@@ -225,7 +225,7 @@ def destinos_para_cobro() -> list[dict]:
     se encolan solos, como siempre) o si no hay conexión."""
     try:
         from pos_uniformes.database.models import TipoTrabajo
-        from pos_uniformes.services.print_routing_cache_service import puede_imprimir
+        from pos_uniformes.services.negocio.print_routing_cache_service import puede_imprimir
 
         if not puede_imprimir(TipoTrabajo.TICKET):
             return []
@@ -365,7 +365,7 @@ def _imprimir_aqui_si_se_puede(parent: QWidget | None):
     """Cómo imprimir aquí lo que no salió allá, o None si esta PC no tiene
     ninguna impresora (entonces el aviso no lo ofrece)."""
     try:
-        from pos_uniformes.services.print_routing_cache_service import impresoras_de_esta_pc
+        from pos_uniformes.services.negocio.print_routing_cache_service import impresoras_de_esta_pc
 
         if not impresoras_de_esta_pc():
             return None

@@ -126,7 +126,7 @@ def version_legible(sello: str | None) -> str:
 
 def _lo_que_imprime_esta_pc() -> str:
     try:
-        from pos_uniformes.services.print_routing_cache_service import impresoras_de_esta_pc
+        from pos_uniformes.services.negocio.print_routing_cache_service import impresoras_de_esta_pc
 
         return ",".join(impresoras_de_esta_pc())[:120]
     except Exception:  # noqa: BLE001

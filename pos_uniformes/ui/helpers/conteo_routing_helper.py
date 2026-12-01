@@ -19,7 +19,7 @@ def maybe_route_conteo_to_satellite(
     parent: QWidget | None = None,
 ) -> bool:
     """True si las hojas se encolaron para el satélite (no imprimir local)."""
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         load_print_routing,
         puede_imprimir,
     )

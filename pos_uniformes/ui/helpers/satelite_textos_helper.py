@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 def _encabezado_del_negocio() -> list[str]:
     """Las primeras líneas del ticket, iguales a las del POS y el kiosko."""
-    from pos_uniformes.services.business_info_cache_service import datos_del_negocio
+    from pos_uniformes.services.negocio.business_info_cache_service import datos_del_negocio
     from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 
     nombre, telefono, direccion = datos_del_negocio()

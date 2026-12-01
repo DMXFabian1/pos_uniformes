@@ -1351,7 +1351,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     printer_box.setLayout(printer_layout)
 
     # — Impresoras de etiquetas (una por tipo de rollo) —
-    from pos_uniformes.services.label_printer_settings_cache_service import (
+    from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
         load_label_printer_settings,
         save_label_printer_settings,
     )
@@ -1407,7 +1407,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     label_box.setLayout(label_layout)
 
     # — Impresión ESC/POS (crudo) de tickets —
-    from pos_uniformes.services.escpos_settings_cache_service import (
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import (
         EscPosSettings,
         load_escpos_settings,
         save_escpos_settings,

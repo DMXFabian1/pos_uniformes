@@ -14,8 +14,8 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services import label_printer_settings_cache_service as svc
-from pos_uniformes.services.label_printer_settings_cache_service import (
+from pos_uniformes.services.negocio import label_printer_settings_cache_service as svc
+from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
     resolve_label_printer_for_mode,
 )
 

@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from pos_uniformes.ui.helpers import ticket_routing_helper as trh
 
-_CACHE = "pos_uniformes.services.print_routing_cache_service"
+_CACHE = "pos_uniformes.services.negocio.print_routing_cache_service"
 _DLG = "pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog"
 
 

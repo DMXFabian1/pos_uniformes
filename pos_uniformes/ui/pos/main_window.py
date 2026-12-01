@@ -100,8 +100,8 @@ from pos_uniformes.services.backup_service import (
     format_size,
     list_backups,
 )
-from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
-from pos_uniformes.services.business_settings_service import BusinessSettingsInput, BusinessSettingsService
+from pos_uniformes.services.negocio.business_print_settings_service import load_business_print_settings_snapshot
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsInput, BusinessSettingsService
 from pos_uniformes.services.configuracion.settings_business_action_service import (
     load_settings_business_form_snapshot,
     save_settings_business_payload,
@@ -2543,7 +2543,7 @@ class MainWindow(
             raise ValueError(f"No se pudo abrir la imagen de etiqueta:\n{image_path}")
         # Impresora según el TIPO de etiqueta (config local por máquina), igual
         # que el satélite: Normal/Split/Continua → una; Label (dk1221) → otra.
-        from pos_uniformes.services.label_printer_settings_cache_service import (
+        from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
             load_label_printer_settings,
             resolve_label_printer_for_mode,
         )

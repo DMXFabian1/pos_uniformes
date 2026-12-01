@@ -99,8 +99,8 @@ class LaTemporadaSobreviveAlCerrarElProgramaTests(unittest.TestCase):
     def test_vive_donde_los_demas_ajustes_de_maquina(self) -> None:
         """El conftest aísla `ruta_ajuste` por test, así que no se llama:
         se comprueba la carpeta que el módulo dice usar."""
-        from pos_uniformes.services import escpos_settings_cache_service as esc
-        from pos_uniformes.services import print_routing_cache_service as rut
+        from pos_uniformes.services.negocio import escpos_settings_cache_service as esc
+        from pos_uniformes.services.negocio import print_routing_cache_service as rut
         from pos_uniformes.utils.config import satellite_data_dir
 
         vecinos = {esc._cache_path().parent, rut._cache_path().parent}
@@ -196,7 +196,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         from pos_uniformes.services import temporada_service as t
 
         with patch.object(t, "_ajuste_de_la_tienda", _LECTURA_DE_VERDAD), \
-             patch("pos_uniformes.services.business_settings_service"
+             patch("pos_uniformes.services.negocio.business_settings_service"
                    ".BusinessSettingsService.get_or_create") as leer:
             leer.return_value = type("C", (), {"temporada_modo": t.APAGADA,
                                                "temporada_archivo": ""})()
@@ -219,7 +219,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         """Una columna con basura no puede apagar los adornos de la tienda."""
         from unittest.mock import patch
 
-        with patch("pos_uniformes.services.business_settings_service"
+        with patch("pos_uniformes.services.negocio.business_settings_service"
                    ".BusinessSettingsService.get_or_create") as leer:
             leer.return_value = type("C", (), {"temporada_modo": "vete a saber",
                                                "temporada_archivo": ""})()

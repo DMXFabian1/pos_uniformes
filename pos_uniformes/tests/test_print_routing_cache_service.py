@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services.print_routing_cache_service import (
+from pos_uniformes.services.negocio.print_routing_cache_service import (
     MODO_LOCAL,
     MODO_SATELITE,
     enviar_al_satelite_activo,
@@ -15,7 +15,7 @@ from pos_uniformes.services.print_routing_cache_service import (
     save_print_routing,
 )
 
-_MOD = "pos_uniformes.services.print_routing_cache_service.satellite_data_dir"
+_MOD = "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir"
 
 
 class PrintRoutingCacheTests(unittest.TestCase):

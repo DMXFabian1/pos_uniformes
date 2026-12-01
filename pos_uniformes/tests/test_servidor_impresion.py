@@ -15,14 +15,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pos_uniformes.scripts import servidor_impresion as srv
-from pos_uniformes.services.print_routing_cache_service import MODO_LOCAL, MODO_SATELITE
+from pos_uniformes.services.negocio.print_routing_cache_service import MODO_LOCAL, MODO_SATELITE
 from pos_uniformes.ui.helpers import servidor_impresion_runner as runner
 
 
 class NoArrancarEnUnaEstacionTests(unittest.TestCase):
     def test_la_estacion_no_despacha_y_lo_dice(self) -> None:
         with patch.object(srv, "_configurar_log"), \
-             patch("pos_uniformes.services.print_routing_cache_service.load_print_routing",
+             patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing",
                    return_value=(MODO_SATELITE, "caja 2")), \
              patch.object(runner, "tomar_candado") as candado:
             self.assertEqual(srv.main([]), 2)
@@ -31,7 +31,7 @@ class NoArrancarEnUnaEstacionTests(unittest.TestCase):
     def test_con_forzar_arranca_aunque_sea_estacion(self) -> None:
         """Escotilla para una PC a la que se le acaban de poner las impresoras."""
         with patch.object(srv, "_configurar_log"), \
-             patch("pos_uniformes.services.print_routing_cache_service.load_print_routing",
+             patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing",
                    return_value=(MODO_SATELITE, "caja 2")), \
              patch.object(runner, "tomar_candado", return_value=True), \
              patch.object(srv, "_correr", return_value=0) as correr:
@@ -43,7 +43,7 @@ class UnoSoloALaVezTests(unittest.TestCase):
     def test_si_ya_hay_uno_el_segundo_se_va_en_paz(self) -> None:
         """La tarea vigía lo relanza cada 5 min: los de más no deben hacer nada."""
         with patch.object(srv, "_configurar_log"), \
-             patch("pos_uniformes.services.print_routing_cache_service.load_print_routing",
+             patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing",
                    return_value=(MODO_LOCAL, "principal")), \
              patch.object(runner, "tomar_candado", return_value=False), \
              patch.object(srv, "_correr") as correr:
@@ -53,7 +53,7 @@ class UnoSoloALaVezTests(unittest.TestCase):
     def test_drenar_a_mano_no_pide_el_candado(self) -> None:
         """Sacar la cola a mano tiene que poder hacerse con el servicio arriba."""
         with patch.object(srv, "_configurar_log"), \
-             patch("pos_uniformes.services.print_routing_cache_service.load_print_routing",
+             patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing",
                    return_value=(MODO_LOCAL, "principal")), \
              patch.object(runner, "tomar_candado") as candado, \
              patch.object(srv, "_correr", return_value=0):
@@ -96,7 +96,7 @@ class DesdeElExeDelSateliteTests(unittest.TestCase):
                        return_value=0) as correr, \
                  patch("pos_uniformes.ui.helpers.servidor_impresion_runner.tomar_candado",
                        return_value=kw.get("candado", True)), \
-                 patch("pos_uniformes.services.print_routing_cache_service.load_print_routing",
+                 patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing",
                        return_value=(kw.get("modo", MODO_LOCAL), "kiosko")):
                 return sat.main(), correr
         finally:

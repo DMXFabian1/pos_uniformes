@@ -113,7 +113,7 @@ def _load_print_settings_snapshot(
 
 
 def _resolve_sale_document_view_dependencies():
-    from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
+    from pos_uniformes.services.negocio.business_print_settings_service import load_business_print_settings_snapshot
     from pos_uniformes.services.ventas.sale_document_service import (
         load_layaway_for_receipt,
         load_sale_for_layaway_ticket,

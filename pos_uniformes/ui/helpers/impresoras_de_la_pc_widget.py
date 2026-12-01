@@ -57,7 +57,7 @@ def construir_caja_impresoras(
     casilla y una vez al construirla, para que quien la use pueda esconder sus
     propias cajas de configuración de impresora.
     """
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         guardar_impresoras,
         impresoras_de_esta_pc,
         load_print_routing,

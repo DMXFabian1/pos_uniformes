@@ -238,7 +238,7 @@ def _ajuste_de_la_tienda():
     leido = None
     try:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.business_settings_service import (
+        from pos_uniformes.services.negocio.business_settings_service import (
             BusinessSettingsService,
         )
 
@@ -303,7 +303,7 @@ def guardar_ajuste(modo: str, archivo: str = "") -> bool:
 
     try:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.business_settings_service import (
+        from pos_uniformes.services.negocio.business_settings_service import (
             BusinessSettingsService,
         )
 
@@ -784,7 +784,7 @@ def _fechas_de_la_tienda():
     leido = None
     try:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.business_settings_service import (
+        from pos_uniformes.services.negocio.business_settings_service import (
             BusinessSettingsService,
         )
 
@@ -948,7 +948,7 @@ def guardar_fechas(datos: dict) -> bool:
     anotar("fechas", configuradas=limpio)
     try:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.business_settings_service import (
+        from pos_uniformes.services.negocio.business_settings_service import (
             BusinessSettingsService,
         )
 

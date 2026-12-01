@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pos_uniformes.database.models import TipoTrabajo
-from pos_uniformes.services import print_routing_cache_service as rt
+from pos_uniformes.services.negocio import print_routing_cache_service as rt
 
 
 class _ConCache(unittest.TestCase):

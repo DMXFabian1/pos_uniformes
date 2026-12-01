@@ -174,7 +174,7 @@ class LosDatosNoCambianTests(_ConApp):
     def test_el_ajuste_de_la_maquina_los_apaga(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import escpos_settings_cache_service as esc
+        from pos_uniformes.services.negocio import escpos_settings_cache_service as esc
 
         texto = _ticket(VARIOS)
         apagado = esc.EscPosSettings(adornos_de_temporada=False)

@@ -78,7 +78,7 @@ def latir(session_factory=None) -> bool:
 
 def es_servidor_de_impresion() -> tuple[bool, str]:
     """(es_servidor, cómo se llama esta PC) según el menú admin del kiosko."""
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         impresoras_de_esta_pc,
         load_print_routing,
     )
@@ -96,7 +96,7 @@ def correr(app, *, drenar: bool = False, origen: str = "") -> int:
     from PyQt6.QtCore import QTimer
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.print_routing_cache_service import tipos_que_atiende
+    from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
     from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
     from pos_uniformes.ui.helpers.trabajo_print_handlers import build_handlers
 

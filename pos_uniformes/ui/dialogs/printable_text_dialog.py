@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
     TICKET_FONT_POINT_SIZE,
     TICKET_PAPER_WIDTH_MM,
@@ -153,7 +153,7 @@ def _try_print_escpos(printer_name: str, content: str, copies: int) -> bool:
     if not printer_name:
         return False
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 
@@ -292,7 +292,7 @@ def _dibujar_imagen(painter: QPainter, rect, y: int, ruta: str) -> int:
 def _ticket_como_imagen_activo() -> bool:
     """¿Esta máquina imprime el ticket dibujado? Ante la duda, no."""
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 
@@ -446,7 +446,7 @@ def pintar_previa(editor: QTextEdit, content: str) -> None:
 def _escpos_activo() -> bool:
     """¿Esta PC manda los tickets por ESC/POS? Entonces imprime los dibujos."""
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 

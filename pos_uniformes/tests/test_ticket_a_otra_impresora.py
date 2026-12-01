@@ -244,8 +244,8 @@ class ElCorteEligeSuImpresoraTests(unittest.TestCase):
             visto["enviar_a"] = kw.get("enviar_a")
 
         pedidos = []
-        with patch("pos_uniformes.services.print_routing_cache_service.load_print_routing", lambda: ("local", "kiosko-1")), \
-                patch("pos_uniformes.services.print_routing_cache_service.puede_imprimir", lambda t: puede), \
+        with patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing", lambda: ("local", "kiosko-1")), \
+                patch("pos_uniformes.services.negocio.print_routing_cache_service.puede_imprimir", lambda t: puede), \
                 patch.object(rt, "otras_impresoras_de_tickets", lambda t=None: pedidos.append(str(getattr(t, "value", t))) or []), \
                 patch("pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog", _dialogo), \
                 patch.object(rt, "_enviar_al_satelite", lambda p, t, o, tipo=None: pedidos.append(f"cola:{tipo.value}") or True):
@@ -362,8 +362,8 @@ class SinImpresoraAquiSeEligeADondeTests(unittest.TestCase):
         from pos_uniformes.ui.helpers import ticket_routing_helper as rt
 
         visto = {}
-        with patch("pos_uniformes.services.print_routing_cache_service.load_print_routing", lambda: ("satelite", "kiosko-1")), \
-                patch("pos_uniformes.services.print_routing_cache_service.puede_imprimir", lambda t: False), \
+        with patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing", lambda: ("satelite", "kiosko-1")), \
+                patch("pos_uniformes.services.negocio.print_routing_cache_service.puede_imprimir", lambda t: False), \
                 patch.object(rt, "otras_impresoras_de_tickets", lambda t=None: self.DESTINOS), \
                 patch("pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog",
                       lambda p, title, tickets, **kw: visto.update(kw)), \
@@ -376,8 +376,8 @@ class SinImpresoraAquiSeEligeADondeTests(unittest.TestCase):
         from pos_uniformes.ui.helpers import ticket_routing_helper as rt
 
         cola = []
-        with patch("pos_uniformes.services.print_routing_cache_service.load_print_routing", lambda: ("satelite", "kiosko-1")), \
-                patch("pos_uniformes.services.print_routing_cache_service.puede_imprimir", lambda t: False), \
+        with patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing", lambda: ("satelite", "kiosko-1")), \
+                patch("pos_uniformes.services.negocio.print_routing_cache_service.puede_imprimir", lambda t: False), \
                 patch.object(rt, "otras_impresoras_de_tickets", lambda t=None: self.fail("no debe preguntar")), \
                 patch.object(rt, "_enviar_al_satelite", lambda p, t, o, tipo=None: cola.append(tipo.value) or True):
             rt.route_tickets(None, "Venta", ["TICKET"])

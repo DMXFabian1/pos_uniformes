@@ -74,7 +74,7 @@ def save_settings_business_payload(session, *, admin_user_id: int, payload) -> N
 
 
 def _resolve_settings_business_form_dependencies():
-    from pos_uniformes.services.business_settings_service import BusinessSettingsService
+    from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
     from pos_uniformes.services.configuracion import settings_whatsapp_template_service
 
     return BusinessSettingsService, settings_whatsapp_template_service
@@ -82,6 +82,6 @@ def _resolve_settings_business_form_dependencies():
 
 def _resolve_settings_business_action_dependencies():
     from pos_uniformes.database.models import Usuario
-    from pos_uniformes.services.business_settings_service import BusinessSettingsService
+    from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 
     return BusinessSettingsService, Usuario

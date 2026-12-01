@@ -379,7 +379,7 @@ class QuoteSatelliteWindow(
         En modo SATÉLITE (envía a otra PC) no despacha nada.
         """
         try:
-            from pos_uniformes.services.print_routing_cache_service import (
+            from pos_uniformes.services.negocio.print_routing_cache_service import (
                 impresoras_de_esta_pc,
             )
 
@@ -393,7 +393,7 @@ class QuoteSatelliteWindow(
             from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
             from pos_uniformes.ui.helpers.trabajo_print_handlers import build_handlers
 
-            from pos_uniformes.services.print_routing_cache_service import tipos_que_atiende
+            from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
             from pos_uniformes.ui.helpers.servidor_impresion_runner import mi_identificador
 
             self._trabajo_dispatcher = TrabajoDispatcher(

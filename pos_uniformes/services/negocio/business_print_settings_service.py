@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
+from pos_uniformes.services.negocio.business_print_settings_service import load_business_print_settings_snapshot
 
 
 class BusinessPrintSettingsServiceTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class BusinessPrintSettingsServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.business_print_settings_service.BusinessSettingsService.get_or_create",
+            "pos_uniformes.services.negocio.business_print_settings_service.BusinessSettingsService.get_or_create",
             return_value=config,
         ):
             snapshot = load_business_print_settings_snapshot(SimpleNamespace())
@@ -46,7 +46,7 @@ class BusinessPrintSettingsServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.business_print_settings_service.BusinessSettingsService.get_or_create",
+            "pos_uniformes.services.negocio.business_print_settings_service.BusinessSettingsService.get_or_create",
             return_value=config,
         ):
             snapshot = load_business_print_settings_snapshot(

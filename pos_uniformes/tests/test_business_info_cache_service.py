@@ -7,12 +7,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services.business_info_cache_service import (
+from pos_uniformes.services.negocio.business_info_cache_service import (
     load_business_info,
     save_business_info,
 )
 
-_MOD = "pos_uniformes.services.business_info_cache_service.satellite_data_dir"
+_MOD = "pos_uniformes.services.negocio.business_info_cache_service.satellite_data_dir"
 
 
 class BusinessInfoCacheTests(unittest.TestCase):

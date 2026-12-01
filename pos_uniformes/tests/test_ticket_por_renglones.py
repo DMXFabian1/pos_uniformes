@@ -21,8 +21,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image, ImageDraw
 
-from pos_uniformes.services import escpos_settings_cache_service as cache
-from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+from pos_uniformes.services.negocio import escpos_settings_cache_service as cache
+from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 from pos_uniformes.ui.helpers import escpos_ticket_print_helper as esc
 
 

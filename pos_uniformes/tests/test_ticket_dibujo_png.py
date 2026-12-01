@@ -176,7 +176,7 @@ class ElRasterTests(unittest.TestCase):
 
     def test_el_ticket_dibujado_usa_los_ajustes_de_esta_impresora(self) -> None:
         # Antes salía siempre con los de fábrica, sin importar lo guardado.
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         guardados = EscPosSettings(filas_por_franja=512)
         with patch.object(esc, "load_escpos_settings", return_value=guardados), \

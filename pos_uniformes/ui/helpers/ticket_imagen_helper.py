@@ -146,7 +146,7 @@ def _escribir_en_rejilla(painter, texto: str, x0: int, base: int, avance: float)
 
 def _adornos_encendidos() -> bool:
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import load_escpos_settings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import load_escpos_settings
 
         return bool(load_escpos_settings().adornos_de_temporada)
     except Exception:  # noqa: BLE001 — ante la duda, el ticket de siempre

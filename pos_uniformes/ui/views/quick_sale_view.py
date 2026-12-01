@@ -44,8 +44,8 @@ from sqlalchemy import select
 
 _logger = logging.getLogger(__name__)
 
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
-from pos_uniformes.services.business_info_cache_service import (
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_info_cache_service import (
     load_business_info as load_business_info_cache,
     save_business_info as save_business_info_cache,
 )
@@ -3468,7 +3468,7 @@ class QuickSaleWidget(
             QMessageBox.information(self, "Sin piezas", "Agrega piezas antes de enviar a preparar.")
             return
         from pos_uniformes.services import trabajos_service as svc
-        from pos_uniformes.services.print_routing_cache_service import load_print_routing
+        from pos_uniformes.services.negocio.print_routing_cache_service import load_print_routing
 
         items = [
             {

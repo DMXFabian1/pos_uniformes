@@ -44,7 +44,7 @@ Flujo visible:
 
 ### Configuracion
 
-- `services/business_settings_service.py`
+- `services/negocio/business_settings_service.py`
   - nombre del negocio
   - telefono
   - direccion
@@ -187,7 +187,7 @@ Faltan nombre del negocio, pie o impresora aunque la venta abre.
 
 ### Zona probable
 
-- `services/business_settings_service.py`
+- `services/negocio/business_settings_service.py`
 - fallback de `ui/pos/main_window.py`
 
 ## Cobertura actual

@@ -195,11 +195,11 @@ class ElLogoNoDependeDeLaMaquinaQueArmaTests(unittest.TestCase):
         """El caso de la Mac: no dibuja, y aun así el ticket pide el logo."""
         from unittest.mock import patch
 
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         apagado = EscPosSettings(enabled=False, ticket_como_imagen=False)
         with patch(
-            "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
+            "pos_uniformes.services.negocio.escpos_settings_cache_service.load_escpos_settings",
             return_value=apagado,
         ):
             texto = self._ticket()
@@ -265,7 +265,7 @@ class ElCorteNoParteElUltimoRenglonTests(unittest.TestCase):
     """
 
     def _s(self, **kw):
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         return EscPosSettings(**kw)
 
