@@ -23,7 +23,8 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   araña y calabazas. Dibujos propios, sin personajes de la película.
 - En Día de Muertos (1 y 2 de noviembre), un campo de cempasúchil hasta el
   horizonte que florece de enfrente hacia atrás mientras la cámara avanza por un
-  camino de velas, con lluvia de pétalos y papel picado; luego MAXIMODA que se llena de flor, calaveritas y la
+  camino de velas que lleva a la puerta del Mictlán, con lluvia de pétalos y
+  papel picado; luego MAXIMODA que se llena de flor, calaveritas y la
   cinta de DÍA DE MUERTOS. (Dany: «muchos pétalos y flores de cempasúchil».)
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
@@ -1485,6 +1486,85 @@ def _a_celdas(c: Cuadro, px: Pixeles, fila0: int) -> None:
             c[y][x] = (" ", b) if a == b else ("▀", a)
 
 
+# La greca escalonada (xicalcoliuhqui) del dintel, en un mosaico de 8 x 6.
+_GRECA = ("########", "#......#", "#.####.#", "#.#..#.#", "#.#.##.#", "#.#....#")
+
+
+def _puerta_mictlan(px: Pixeles, cx: float, base: float, alto_p: float, t: float) -> None:
+    """La puerta al Mictlán: un portal de piedra escalonado, con greca en el
+    dintel, y adentro un remolino de luz dorada y rosa que se enciende y echa
+    rayos al cielo. Los pétalos del camino se van hacia ella."""
+    alto_px, ancho = len(px), len(px[0])
+    w = alto_p * 1.15
+    enciende = min(1.0, max(0.0, (t - 0.8) / 1.2))
+    # El resplandor detrás, sobre el cielo y el horizonte.
+    radio = w * 1.25
+    for y in range(max(0, int(base - alto_p - radio * 0.6)), min(alto_px, int(base + 4))):
+        for x in range(max(0, int(cx - radio)), min(ancho, int(cx + radio) + 1)):
+            d = math.hypot((x - cx) / radio, (y - (base - alto_p * 0.4)) / (radio * 0.75))
+            if d < 1:
+                f = (1 - d) ** 2 * 0.65 * enciende
+                px[y][x] = _mezcla(px[y][x], (200, 70, 120), f)
+    # Rayos que giran despacio, saliendo de la puerta.
+    if enciende > 0:
+        for k in range(9):
+            a = -math.pi / 2 + (k - 4) * 0.28 + math.sin(t * 0.7 + k) * 0.05
+            for paso in range(int(alto_p * 0.6), int(alto_p * 2.4)):
+                x = int(cx + math.cos(a) * paso * 1.3)
+                y = int(base - alto_p * 0.35 + math.sin(a) * paso)
+                if 0 <= y < alto_px and 0 <= x < ancho and y < base - 1:
+                    f = 0.22 * enciende * (1 - paso / (alto_p * 2.4)) * (0.6 + 0.4 * math.sin(t * 2 + k * 1.7))
+                    px[y][x] = _mezcla(px[y][x], (255, 205, 120), f)
+
+    piedra, sombra, clara = (78, 62, 88), (45, 34, 55), (120, 100, 128)
+    mitad = w / 2
+    cuerpo = base - alto_p * 0.78                          # donde empieza el cuerpo, abajo de los escalones
+    for y in range(max(0, int(base - alto_p)), min(alto_px, int(base) + 1)):
+        for x in range(max(0, int(cx - mitad)), min(ancho, int(cx + mitad) + 1)):
+            dx = abs(x - cx)
+            if y < cuerpo:                                 # tres escalones arriba, cada vez más angostos
+                escalon = int((cuerpo - y) / (alto_p * 0.074)) + 1
+                if escalon > 3 or dx > mitad * (1 - 0.16 * escalon):
+                    continue
+                px[y][x] = clara if y == int(cuerpo - (escalon - 1) * alto_p * 0.074) - 1 else piedra
+                continue
+            # El vano de la puerta: un trapecio, más angosto arriba.
+            alto_vano = alto_p * 0.6
+            arriba_vano = base - alto_vano
+            if y >= arriba_vano:
+                abre_vano = mitad * (0.36 + 0.08 * (y - arriba_vano) / alto_vano)
+                if dx < abre_vano:
+                    u = (x - cx) / abre_vano
+                    v = (y - (arriba_vano + alto_vano * 0.55)) / (alto_vano * 0.6)
+                    r = min(1.0, math.hypot(u, v))
+                    giro = math.sin(math.atan2(v, u) * 3 + r * 7 - t * 4)
+                    luz = (0.55 + 0.45 * giro) * enciende
+                    color = _mezcla((255, 235, 160), (230, 40, 150), r ** 0.8)
+                    px[y][x] = _mezcla((20, 8, 30), color, 0.25 + 0.75 * luz)
+                    continue
+                if dx < abre_vano + 1.5:
+                    px[y][x] = sombra                      # el marco del vano
+                    continue
+            # El dintel con la greca, y el resto de piedra con su luz de la puerta.
+            if cuerpo + 2 <= y < cuerpo + 8 and dx < mitad - 1:
+                fila = _GRECA[int(y - cuerpo - 2)]
+                px[y][x] = clara if fila[int(x - cx + 400) % 8] == "#" else sombra
+                continue
+            borde = dx > mitad - 1.5
+            px[y][x] = sombra if borde else _mezcla(piedra, (150, 70, 110), 0.3 * enciende * (1 - dx / mitad))
+
+    # Pétalos que vuelan en remolino hacia la puerta.
+    for k in range(40):
+        h = _hash(k, 777)
+        vida = (t * 0.35 + (h % 100) / 100) % 1
+        a = (h >> 8) % 628 / 100 + vida * 5
+        d = (1 - vida) * w * 1.1
+        x = int(cx + math.cos(a) * d * 1.4)
+        y = int(base - alto_p * 0.3 + math.sin(a) * d * 0.5)
+        if 0 <= y < alto_px and 0 <= x < ancho:
+            px[y][x] = VARIEDADES_CEMPA[h % 2][0]
+
+
 def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
     """La escena: un campo de cempasúchil hasta el horizonte, con sus tallos y
     hojas, que florece de enfrente hacia atrás mientras la cámara avanza despacio
@@ -1493,18 +1573,16 @@ def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None)
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
     horizonte = int(alto * 0.42)
-    for y in range(horizonte):                            # cielo de noche, cálido en el horizonte
-        color = _mezcla((16, 6, 28), (95, 35, 60), (y / max(1, horizonte)) ** 2.2)
-        for x in range(ancho):
-            c.fondo[(x, y)] = color
-    _cielo_noche(c, t)
 
-    # El campo, en pixeles de media celda.
+    # Todo va en pixeles de media celda: el cielo, la puerta y el campo.
     alto_px = 2 * alto
     h0 = 2 * horizonte
     avance = t * 0.4
     px: Pixeles = []
     for y in range(alto_px):
+        if y < h0:                                        # cielo de noche, cálido en el horizonte
+            px.append([_mezcla((16, 6, 28), (95, 35, 60), (y / max(1, h0)) ** 2.2)] * ancho)
+            continue
         f = max(0.0, (y - h0) / max(1, alto_px - h0))
         px.append([_mezcla((55, 32, 24), (12, 26, 10), f ** 0.7)] * ancho)
     for y in range(h0, alto_px):                          # yerba y follaje, más grandes enfrente
@@ -1518,6 +1596,10 @@ def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None)
         px[y] = fila
 
     cx = ancho / 2
+    # Al final del camino, la puerta al Mictlán (Dany: «que el camino lleve a algo
+    # como la puerta al Mictlán»). Crece un poco: la cámara se le acerca.
+    _puerta_mictlan(px, cx, h0 + 1, max(10.0, h0 * 0.58) * (1 + 0.035 * t), t)
+
     cerca, lejos, razon = 1.3, 16.0, 1.2
     filas = int(math.log(lejos / cerca) / math.log(razon)) + 1
     corrido = (avance / 0.5) % 1
@@ -1566,7 +1648,13 @@ def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None)
             _planta(px, x, base, r, h % 2, abre, h >> 9, meneo)
             flores += 1
 
-    _a_celdas(c, px, horizonte)
+    _a_celdas(c, px, 0)
+    for k in range(ancho * horizonte // 30):              # estrellas, solo en el cielo oscuro
+        h = _hash(k, 1031)
+        x, y = h % ancho, (h >> 8) % max(1, horizonte - 1)
+        if sum(c.fondo.get((x, y), (0, 0, 0))) < 200:
+            b = 0.3 + 0.3 * math.sin(t * (1 + h % 3) + (h >> 16) % 7)
+            c[y][x] = ("." if b < 0.5 else "+", _mezcla((120, 90, 160), (230, 220, 255), b))
 
     for vx, base_px, r in velas:                          # las velas del camino, encima de todo
         vy = base_px // 2
@@ -1581,6 +1669,7 @@ def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None)
 
     _texto(c, 1, 6, "// MAXIMODA_DIA_DE_MUERTOS", CEMPA_ORILLA)
     _texto(c, 1, 7, f"flores {flores}   petalos {int(ancho * horizonte / 12)}", TEXTO_HUD)
+    _texto(c, 1, 8, "destino: puerta al mictlan", TEXTO_HUD)
     _texto(c, 1, alto - 1, "py cempasuchil.py", TEXTO_HUD)
     fps = f"corriendo  -  {FPS} fps"
     _texto(c, ancho - len(fps) - 1, alto - 1, fps, TEXTO_HUD)

@@ -129,6 +129,16 @@ class DiaDeMuertosTests(unittest.TestCase):
         self.assertGreater(naranjas(2.5, enfrente), 250)                       # un campo, no un par de flores
         self.assertLess(naranjas(1.0, atras), naranjas(4.0, atras))             # lo de atrás florece después
 
+    def test_el_camino_lleva_a_la_puerta_del_mictlan_que_se_enciende(self) -> None:
+        def portal(t: float) -> int:
+            c = pa.cuadro_cempasuchil(t, 100, 40, self.hoy)
+            rosas = lambda col: col[0] > 180 and col[2] > 90 and col[1] < 150
+            return sum(rosas(col) * (ch == "▀") + rosas(c.fondo.get((x, y), (0, 0, 0)))
+                       for y in range(5, 17) for x, (ch, col) in enumerate(c[y]) if 35 <= x <= 65)
+        self.assertLess(portal(0.3), portal(3.0) / 3)                 # al principio, apagada
+        self.assertGreater(portal(3.0), 40)
+        self.assertIn("puerta al mictlan", self.texto(pa.cuadro_cempasuchil(3.0, 100, 40, self.hoy)))
+
     def test_las_flores_tienen_tallo_y_hojas_verdes(self) -> None:
         c = pa.cuadro_cempasuchil(4.0, 100, 40, self.hoy)
         verdes = sum(1 for (x, y), col in c.fondo.items() if y > 20 and col[1] > 90 and col[1] > 1.4 * col[0])
