@@ -8,8 +8,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import corte_remoto_service as crs
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
+from pos_uniformes.services.cortes import corte_remoto_service as crs
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
 
 _HASTA = datetime(2026, 9, 9, 23, 30, tzinfo=timezone.utc)
 
@@ -41,25 +41,25 @@ class TicketConRetiroTests(unittest.TestCase):
         auto = SimpleNamespace(corte=corte, estado=estado, pagos=list(pagos_del_corte))
         datos = SimpleNamespace(por_empleada=[], tarjeta=Decimal("0.00"), tarjeta_ops=0, retiros=[])
         with patch.object(crs, "ResultadoCorte", crs.ResultadoCorte), patch(
-            "pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado
+            "pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado
         ), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ), patch(
-            "pos_uniformes.services.corte_caja_service.cerrar_corte_automatico", return_value=auto
+            "pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", return_value=auto
         ) as cerrar, patch(
-            "pos_uniformes.services.corte_caja_service.operaciones_del_periodo", return_value=[]
+            "pos_uniformes.services.cortes.corte_caja_service.operaciones_del_periodo", return_value=[]
         ), patch(
-            "pos_uniformes.services.corte_caja_service.datos_ticket_encargado", return_value=datos
+            "pos_uniformes.services.cortes.corte_caja_service.datos_ticket_encargado", return_value=datos
         ), patch(
-            "pos_uniformes.services.libreta_service.marcar_privadas_del_periodo", return_value=2
+            "pos_uniformes.services.libreta.libreta_service.marcar_privadas_del_periodo", return_value=2
         ) as ocultar, patch(
-            "pos_uniformes.services.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]
+            "pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]
         ), patch(
-            "pos_uniformes.services.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"
+            "pos_uniformes.services.cortes.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"
         ) as ticket, patch(
-            "pos_uniformes.services.trabajos_service.enviar_ticket"
+            "pos_uniformes.services.trabajos.trabajos_service.enviar_ticket"
         ), patch(
-            "pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=list(entradas)
+            "pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=list(entradas)
         ):
             resultado = crs.hacer_corte_y_avisar(
                 MagicMock(), creado_por="VEND-1", ahora=_HASTA,
@@ -129,17 +129,17 @@ class ElCorteSeGuardaAntesDelPapelTests(unittest.TestCase):
         datos = SimpleNamespace(por_empleada=[], tarjeta=Decimal("0.00"), tarjeta_ops=0, retiros=[])
         manager = MagicMock()
         session = manager.session
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
-             patch("pos_uniformes.services.corte_caja_service.cerrar_corte_automatico", return_value=auto), \
-             patch("pos_uniformes.services.corte_caja_service.operaciones_del_periodo", return_value=[]), \
-             patch("pos_uniformes.services.corte_caja_service.datos_ticket_encargado", return_value=datos), \
-             patch("pos_uniformes.services.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)), \
-             patch("pos_uniformes.services.retiros_service.retiros_del_periodo", return_value=[], side_effect=retiros_error), \
-             patch("pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=[]), \
-             patch("pos_uniformes.services.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
-             patch("pos_uniformes.services.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"), \
-             patch("pos_uniformes.services.trabajos_service.enviar_corte", manager.enviar):
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", return_value=auto), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.operaciones_del_periodo", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.datos_ticket_encargado", return_value=datos), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)), \
+             patch("pos_uniformes.services.cajon.retiros_service.retiros_del_periodo", return_value=[], side_effect=retiros_error), \
+             patch("pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_ticket_texto_service.texto_ticket_corte_encargado", return_value="TICKET"), \
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_corte", manager.enviar):
             manager.enviar.side_effect = enviar
             resultado = crs.hacer_corte_y_avisar(session, creado_por="VEND-1", ahora=_HASTA)
         return resultado, manager
@@ -175,10 +175,10 @@ class NoSeRetiraMasDeLoQueHayTests(unittest.TestCase):
         """«/corte 50000» cerraba un corte con más dinero del que había y el
         ticket declaraba venta inflada (2026-10-10)."""
         estado = _estado()
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
-             patch("pos_uniformes.services.corte_caja_service.cerrar_corte_automatico") as cerrar, \
-             patch("pos_uniformes.services.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico") as cerrar, \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
             r = crs.hacer_corte_y_avisar(MagicMock(), creado_por="VEND-1", ahora=_HASTA, retirar=Decimal("50000"))
         cerrar.assert_not_called()
         self.assertFalse(r.hecho)
@@ -192,11 +192,11 @@ class NoSeRetiraMasDeLoQueHayTests(unittest.TestCase):
             resumen=ResumenPeriodo(5, 9, Decimal(efectivo), Decimal("0"), Decimal("0"), Decimal("0"), Decimal(efectivo)),
             pagos=Decimal("0"),
         )
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=list(avisos)), \
-             patch("pos_uniformes.services.corte_caja_service.ultimo_corte", return_value=None), \
-             patch("pos_uniformes.services.corte_caja_service.cerrar_corte_automatico") as cerrar, \
-             patch("pos_uniformes.services.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=list(avisos)), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.ultimo_corte", return_value=None), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico") as cerrar, \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
             cerrar.side_effect = RuntimeError("lo dejó pasar")
             try:
                 r = crs.hacer_corte_y_avisar(MagicMock(), creado_por="VEND-1", ahora=_HASTA,
@@ -226,11 +226,11 @@ class DosCortesElMismoDiaTests(unittest.TestCase):
     def _correr(self, nota=None, hace=timedelta(minutes=5)):
         estado = _estado()
         previo = SimpleNamespace(fecha=_HASTA.date(), created_at=_HASTA - hace, hasta=_HASTA - hace)
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
-             patch("pos_uniformes.services.corte_caja_service.ultimo_corte", return_value=previo), \
-             patch("pos_uniformes.services.corte_caja_service.cerrar_corte_automatico") as cerrar, \
-             patch("pos_uniformes.services.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.ultimo_corte", return_value=previo), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico") as cerrar, \
+             patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros", return_value=SimpleNamespace(ocultar_tarjeta=False)):
             cerrar.side_effect = RuntimeError("hasta aquí")   # si llega, es que lo dejó pasar
             try:
                 r = crs.hacer_corte_y_avisar(MagicMock(), creado_por="VEND-1", ahora=_HASTA, nota=nota)

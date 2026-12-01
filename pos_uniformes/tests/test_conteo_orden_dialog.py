@@ -73,7 +73,7 @@ class ConteoOrdenDialogTests(unittest.TestCase):
 
     def setUp(self) -> None:
         reloj = patch(
-            "pos_uniformes.services.conteo_calendario_service._ahora_utc",
+            "pos_uniformes.services.inventario.conteo_calendario_service._ahora_utc",
             return_value=_AHORA,
         )
         reloj.start()

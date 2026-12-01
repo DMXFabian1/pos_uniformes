@@ -15,12 +15,12 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_descansos_service as dsc
-from pos_uniformes.services import telegram_membresias_service as tm
-from pos_uniformes.services import telegram_pagos_service as pg
-from pos_uniformes.services import telegram_prestamos_service as prs
-from pos_uniformes.services import telegram_vacaciones_service as tv
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram import telegram_descansos_service as dsc
+from pos_uniformes.services.telegram import telegram_membresias_service as tm
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_prestamos_service as prs
+from pos_uniformes.services.telegram import telegram_vacaciones_service as tv
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 from tests.test_telegram_mi_pago import JUE_19, _ConBase
 
 HOY = date(2026, 11, 20)
@@ -43,7 +43,7 @@ class _Det:
 
 class PagosTests(unittest.TestCase):
     def test_pagos_pendientes_lleva_encabezado_y_el_total_debajo(self) -> None:
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         aviso = SimpleNamespace(employee_code="VEND-5")
         with patch.object(nom, "avisos_de_pago", return_value=[aviso, aviso]), \
@@ -56,7 +56,7 @@ class PagosTests(unittest.TestCase):
         self.assertEqual(texto.splitlines()[1], "💰 $2,824.00 en total")
 
     def test_el_desglose_lleva_el_nombre_arriba_y_su_total(self) -> None:
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "existe_y_trabaja", return_value=True), \
              patch.object(nom, "pago_pendiente", return_value=_Det()), \
@@ -67,7 +67,7 @@ class PagosTests(unittest.TestCase):
         self.assertIn("TOTAL: $1,412.00", texto)
 
     def test_el_retiro_hecho_lleva_encabezado_con_hora(self) -> None:
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         with patch.object(retiros_service, "registrar_retiro"), \
              patch.object(pg, "_en_cajon", return_value=None):

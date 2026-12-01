@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import AfluenciaHora, LibretaVenta
-from pos_uniformes.services import camaras_revision_service as rev
+from pos_uniformes.services.camaras import camaras_revision_service as rev
 
 HOY = date(2026, 11, 6)          # viernes
 AHORA = datetime(2026, 11, 6, 12, 0)
@@ -120,7 +120,7 @@ class ComandoTests(_ConBase):
     def test_el_bot_contesta_camaras(self) -> None:
         from contextlib import contextmanager
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self._cuenta(1, 11, entran=30, salen=28)
         self._ventas(1, 9)

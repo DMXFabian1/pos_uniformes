@@ -16,7 +16,7 @@ from pos_uniformes.services.horario_tienda_service import (
     horas_de_resumen_posibles,
     texto_horario_corte,
 )
-from pos_uniformes.services.nomina_service import puede_pagar
+from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
 LUNES, JUEVES, SABADO, DOMINGO = date(2026, 9, 7), date(2026, 9, 10), date(2026, 9, 12), date(2026, 9, 13)
 

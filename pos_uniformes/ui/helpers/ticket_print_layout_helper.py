@@ -9,9 +9,9 @@ TICKET_HORIZONTAL_MARGIN_MM = 2.0
 TICKET_TEXT_WIDTH_MM = TICKET_PAPER_WIDTH_MM - (TICKET_HORIZONTAL_MARGIN_MM * 2)
 TICKET_FONT_POINT_SIZE = 8
 
-# Los renglones de texto viven en `services/ticket_texto.py` (sin Qt). Se
+# Los renglones de texto viven en `services/ventas/ticket_texto.py` (sin Qt). Se
 # reexportan aquí para quien ya los importaba de este módulo.
-from pos_uniformes.services.ticket_texto import (  # noqa: F401
+from pos_uniformes.services.ventas.ticket_texto import (  # noqa: F401
     TICKET_CHAR_WIDTH,
     _IW,
     tk_top,

@@ -44,7 +44,7 @@ def texto_si_el_motor_no_responde(calcular, *, pct_qr=None) -> str | None:
         "revisa que el total sea correcto y avísale a Daniel." + motivo
     )
     if pct_qr:
-        from pos_uniformes.services.descuento_qr_service import texto_aviso_sin_motor
+        from pos_uniformes.services.ventas.descuento_qr_service import texto_aviso_sin_motor
 
         texto += "\n\n" + texto_aviso_sin_motor(pct_qr, rechazado=rechazado)
     return texto
@@ -133,8 +133,8 @@ class MotorVentaMixin:
             return True
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import incentivo_empleada_service as inc
-            from pos_uniformes.services import monedero_service as mon
+            from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+            from pos_uniformes.services.fidelizacion import monedero_service as mon
 
             with get_session() as session:
                 if c and c.get("id"):

@@ -22,7 +22,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from pos_uniformes.services.telegram_formato import cifra, dinero, encabezado, es_encabezado, mensaje
+from pos_uniformes.services.telegram.telegram_formato import cifra, dinero, encabezado, es_encabezado, mensaje
 
 logger = logging.getLogger("alertas")
 
@@ -188,7 +188,7 @@ def _retirar_propuesta_si_es_corte(alerta) -> None:
     if not str(alerta.texto or "").startswith(_ENCABEZADOS_DE_CORTE):
         return
     try:
-        from pos_uniformes.services import corte_propuesta_service as cps
+        from pos_uniformes.services.cortes import corte_propuesta_service as cps
 
         cps.retirar_si_corte_despues(alerta.created_at or datetime.now().astimezone())
     except Exception as exc:  # noqa: BLE001 — nunca detiene la cola
@@ -250,8 +250,8 @@ def botones_ver_corte() -> str:
     Reemplaza el «Manda /corte»: `cc:volver` ya existe y enseña la propuesta
     con las cifras de ese momento y sus botones para hacerlo (o «Hoy no»).
     Un toque de más que /corte, pero nada se hace sin ver la cifra."""
-    from pos_uniformes.services import telegram_corte_botones_service as cb
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
+    from pos_uniformes.services.telegram import telegram_service
 
     return telegram_service.teclado([[("🧾 Ver el corte para hacerlo", f"{cb.PREFIJO}volver")]])
 
@@ -431,7 +431,7 @@ class Vigilante:
 
         Se avisa una vez por atorón (el trabajo más viejo de la cola) y se
         dice cuando la cola se vacía (auditoría 2026-11-07, sección 6)."""
-        from pos_uniformes.services import trabajos_service as tr
+        from pos_uniformes.services.trabajos import trabajos_service as tr
 
         try:
             atorados = tr.esperando_impresion(session, minutos=MINUTOS_IMPRESION_ATORADA, ahora=ahora)
@@ -484,7 +484,7 @@ class Vigilante:
         if resumen_ya_enviado(hoy):
             return []
         from pos_uniformes.services.resumen_diario_service import formatear, recolectar
-        from pos_uniformes.services.telegram_pulso_service import texto_salud
+        from pos_uniformes.services.telegram.telegram_pulso_service import texto_salud
 
         texto = formatear(recolectar(session, hoy, todo_el_dia=True))
         salud = texto_salud(session, ahora=ahora)
@@ -579,7 +579,7 @@ class Vigilante:
         # demasiado (2026-10-10). Este aviso queda para cuando la tarea de la
         # propuesta no corrió.
         try:
-            from pos_uniformes.services import corte_propuesta_service as prop
+            from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
             p = prop.leer()
             if p.hay and p.fecha == hoy:
@@ -611,7 +611,7 @@ class Vigilante:
             return []
         if ahora < datetime.combine(hoy, hora_cierre(hoy)) + timedelta(minutes=MINUTOS_CORTE_FALLIDO):
             return []
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         p = prop.leer()
         self.dia_corte_fallido_avisado = hoy
@@ -647,7 +647,7 @@ class Vigilante:
         if ahora.hour < HORA_AVISO_RESPALDO:
             return []
         try:
-            from pos_uniformes.services import respaldo_estado_service as est
+            from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
             estado = est.leer_estado()
         except Exception as exc:  # noqa: BLE001 — el vigilante nunca puede tumbar al bot
@@ -662,7 +662,7 @@ class Vigilante:
         if estado.al_dia:
             return []
         try:
-            from pos_uniformes.services import telegram_respaldo_service as rs
+            from pos_uniformes.services.telegram import telegram_respaldo_service as rs
 
             return [(est.texto_sin_respaldo(estado), rs.botones_del_aviso())]
         except Exception:  # noqa: BLE001 — sin botón, el aviso sale igual
@@ -868,7 +868,7 @@ def _descansos(session, enviar) -> int:
     siguen esperando. El cambio de estado y el aviso se confirman juntos (lo
     hace `encolar`): si el aviso no entra a la cola, todo vuelve a intentarse
     en la siguiente vuelta en vez de perderse."""
-    from pos_uniformes.services import descansos_service, vacaciones_service
+    from pos_uniformes.services.nomina import descansos_service, vacaciones_service
 
     try:
         avisos = descansos_service.tarea_periodica(session)
@@ -926,7 +926,7 @@ def _abonos_faltantes(session, enviar, ahora: datetime | None = None) -> int:
     ):
         return 0
     _ultima_revision_abonos = ahora
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     try:
         repuestos = monedero_service.acreditar_faltantes(session)

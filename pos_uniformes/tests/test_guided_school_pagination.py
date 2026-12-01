@@ -7,7 +7,7 @@ import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.ui.quote_satellite_window import _GUIDED_SCHOOLS_PER_PAGE, _paginate
+from pos_uniformes.ui.kiosko.quote_satellite_window import _GUIDED_SCHOOLS_PER_PAGE, _paginate
 
 
 class PaginateTests(unittest.TestCase):

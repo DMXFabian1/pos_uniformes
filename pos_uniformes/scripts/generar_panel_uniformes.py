@@ -172,9 +172,9 @@ def _cerrar_session():
 
 
 def fetch_all_data():
-    from pos_uniformes.services import escuela_estado_service  # noqa: PLC0415
-    from pos_uniformes.services import escuela_piezas_service  # noqa: PLC0415
-    from pos_uniformes.services import inventario_totales_service  # noqa: PLC0415
+    from pos_uniformes.services.escuelas import escuela_estado_service  # noqa: PLC0415
+    from pos_uniformes.services.escuelas import escuela_piezas_service  # noqa: PLC0415
+    from pos_uniformes.services.inventario import inventario_totales_service  # noqa: PLC0415
 
 
     stats = inventario_totales_service.conteos_de_catalogo(_session())
@@ -2899,7 +2899,7 @@ def main():
     # El estado de cada escuela, también para el mapa (2026-11-07): sin esto
     # los anillos del mapa se quedaban con el día en que se generó el mapa.
     try:
-        from pos_uniformes.services.escuela_estado_service import escribir_estados_para_mapa  # noqa: PLC0415
+        from pos_uniformes.services.escuelas.escuela_estado_service import escribir_estados_para_mapa  # noqa: PLC0415
 
         carpeta_mapa = Path(__file__).resolve().parents[2] / "mapas_escuelas"
         if carpeta_mapa.is_dir() and estados:

@@ -39,8 +39,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.satellite_startup_service import probe_database_host
-from pos_uniformes.services.ticket_print_settings_cache_service import (
+from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
+from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
     load_ticket_print_settings,
     save_ticket_print_settings,
 )
@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 
 #: Ya no hay un PIN fijo en el código: Administración, «Ver todas»
 #: las cámaras, ejecutar desde el buzón y ligar productos piden el PIN del
-#: dueño (`services/pin_dueno_service.py`). Daniel, 2026-11-19: «un solo PIN».
+#: dueño (`services/acceso/pin_dueno_service.py`). Daniel, 2026-11-19: «un solo PIN».
 
 #: Lo propio de la ventana de Administración: cabecera, menú lateral y estado.
 _ESTILO_ADMIN = """
@@ -149,7 +149,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
     # — Este satélite (identidad) —
     este_box = QGroupBox("Este satélite")
     try:
-        from pos_uniformes.services.satellite_identity_service import (
+        from pos_uniformes.services.kiosko.satellite_identity_service import (
             get_satellite_id,
             get_satellite_name,
         )
@@ -237,7 +237,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             # Cada PC dice con su latido qué versión trae: se ve quién ya tomó
             # la actualización y quién se quedó atrás (2026-11-06).
             try:
-                from pos_uniformes.services.satellite_update_service import version_remota
+                from pos_uniformes.services.kiosko.satellite_update_service import version_remota
 
                 publicada = version_remota()
             except Exception:  # noqa: BLE001
@@ -266,8 +266,8 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
     def _guardar_nombre() -> None:
         """Mismas reglas que el ✏️ Cambiar del buzón: un solo camino (2026-10-15)."""
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services import buzon_service as bz
-        from pos_uniformes.services.satellite_identity_service import (
+        from pos_uniformes.services.buzon import buzon_service as bz
+        from pos_uniformes.services.kiosko.satellite_identity_service import (
             get_satellite_id,
             get_satellite_name,
             set_satellite_name,
@@ -324,7 +324,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         if not path:
             return
         try:
-            from pos_uniformes.services.anuncio_image_service import preparar_imagen
+            from pos_uniformes.services.avisos.anuncio_image_service import preparar_imagen
 
             data, mime = preparar_imagen(path)
         except Exception as exc:  # noqa: BLE001
@@ -338,8 +338,8 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         lista.clear()
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
-            from pos_uniformes.services import telegram_avisos_service as avsvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
+            from pos_uniformes.services.telegram import telegram_avisos_service as avsvc
 
             with get_session() as session:
                 activos = asvc.listar_activos(session)
@@ -381,7 +381,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 anuncio = asvc.crear_anuncio(
@@ -425,7 +425,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 asvc.desactivar(session, int(anuncio_id))
@@ -445,7 +445,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 asvc.desactivar_todos(session)
@@ -574,7 +574,7 @@ def _build_temporada_box(dialog: QWidget) -> QGroupBox:
     .bat que vencía en dos horas, y apagarlos no se podía. Daniel los quiso
     desde el menú (2026-10-07).
     """
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     box = QGroupBox("Adornos de temporada")
     box.setObjectName("infoCard")
@@ -708,7 +708,7 @@ def _build_fechas_box(dialog: QWidget) -> QGroupBox:
     tienda. Vacío = de fábrica. Se guarda en la base (todas las pantallas) y
     en esta máquina (para sin red), igual que el modo. Daniel, 2026-10-10.
     """
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     box = QGroupBox("Temporadas: fechas, estado y mensajes")
     box.setObjectName("infoCard")
@@ -1025,7 +1025,7 @@ def _build_camaras_box(dialog: QWidget) -> QGroupBox:
     Marcar un canal = las empleadas lo ven sin PIN (cámaras de entrada). Los
     demás solo se ven en modo administrador dentro del visor.
     """
-    from pos_uniformes.services.dvr_settings_cache_service import (
+    from pos_uniformes.services.camaras.dvr_settings_cache_service import (
         CanalDVR,
         DVRSettings,
         detectar_canales,
@@ -1261,7 +1261,7 @@ def _sin_red_ni_copia_del_pin(parent: QWidget) -> bool:
 
     Entonces ningún PIN se puede validar, y la conexión (lo único que lo
     arreglaría) vive en Administración: sin esta salida quedaría encerrado."""
-    from pos_uniformes.services import pin_dueno_service
+    from pos_uniformes.services.acceso import pin_dueno_service
     from pos_uniformes.ui.helpers import pin_dueno_dialog
 
     if pin_dueno_dialog.en_linea_de(parent):
@@ -1351,7 +1351,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     printer_box.setLayout(printer_layout)
 
     # — Impresoras de etiquetas (una por tipo de rollo) —
-    from pos_uniformes.services.label_printer_settings_cache_service import (
+    from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
         load_label_printer_settings,
         save_label_printer_settings,
     )
@@ -1407,7 +1407,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     label_box.setLayout(label_layout)
 
     # — Impresión ESC/POS (crudo) de tickets —
-    from pos_uniformes.services.escpos_settings_cache_service import (
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import (
         EscPosSettings,
         load_escpos_settings,
         save_escpos_settings,
@@ -1909,7 +1909,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     # Precios —que no se usan desde aquí— bajaron a «Mantenimiento», y el buzón
     # dejó de ser una página con un solo botón: va en la cabecera.
     try:
-        from pos_uniformes.services.satellite_identity_service import get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
 
         nombre_pc = (get_satellite_name() or "").strip() or "Esta PC"
     except Exception:  # noqa: BLE001

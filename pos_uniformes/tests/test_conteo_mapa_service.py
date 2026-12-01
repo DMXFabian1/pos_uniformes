@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Variante
-from pos_uniformes.services import conteo_mapa_service as m
+from pos_uniformes.services.inventario import conteo_mapa_service as m
 from pos_uniformes.tests.test_conteo_jornada_service import _seed, _seed_basicos
 
 
@@ -157,7 +157,7 @@ class SeccionConteosTests(unittest.TestCase):
 
     def test_la_seccion_tiene_mapa_y_boton_ver_tabla(self) -> None:
         import inspect
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._conteos_alternar_tabla)
         self.assertIn("conteos_historial_table.setVisible(tabla)", fuente)
@@ -168,7 +168,7 @@ class SeccionConteosTests(unittest.TestCase):
         self.assertIn("mapa.recargar()", pintado)
 
     def test_los_mosaicos_dicen_quien_la_esta_contando(self) -> None:
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         engine = create_engine("sqlite:///:memory:"); Base.metadata.create_all(engine)
         s = Session(engine)

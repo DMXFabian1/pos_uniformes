@@ -29,7 +29,7 @@ def print_label_image_headless(
             "La impresión de etiquetas del satélite solo está disponible en Windows."
         )
 
-    from pos_uniformes.services.label_printer_settings_cache_service import (
+    from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
         load_label_printer_settings,
         resolve_label_printer_for_mode,
     )

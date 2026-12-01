@@ -26,9 +26,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import ConfiguracionNegocio, Empleada, LibretaVenta, NivelDescuentoEmpleada
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_service as lib
 
 D = Decimal
 N = inc.Nivel

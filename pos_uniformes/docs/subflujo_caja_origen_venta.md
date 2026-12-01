@@ -322,13 +322,13 @@ La informacion necesaria para distinguir una venta libre de una venta directa de
 ## Archivos candidatos para la futura implementacion
 
 - `database/models.py`
-- `services/venta_service.py`
+- `services/ventas/venta_service.py`
 - `ui/views/cashier_view.py`
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 
 Servicios candidatos nuevos:
 
-- `services/employee_identity_service.py`
+- `services/empleadas/employee_identity_service.py`
 - `services/sale_origin_assignment_service.py`
 
 ## Riesgos a vigilar

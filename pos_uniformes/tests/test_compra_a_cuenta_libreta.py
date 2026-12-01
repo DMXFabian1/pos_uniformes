@@ -12,12 +12,12 @@ import unittest
 from decimal import Decimal as D
 
 from tests.test_compra_a_cuenta_columnas import _Base
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 
 class BorrarVentaACuentaTests(_Base):
     def test_no_se_borra_la_venta_de_una_compra_viva(self):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         venta = self._venta()
         p = self._compra(venta=venta)
@@ -34,7 +34,7 @@ class BorrarVentaACuentaTests(_Base):
         self.assertEqual(self._corte(), ([], [], D("0.00")))
 
     def test_autorizada_tampoco_se_borra(self):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         venta = self._venta()
         p = self._compra(venta=venta)

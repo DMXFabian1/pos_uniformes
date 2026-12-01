@@ -1,6 +1,6 @@
 """Imprime la etiqueta de una caja de bodega: HTML a PDF con Qt y abre el visor.
 
-El HTML lo arma `services/bodega_label_service.py` (sin Qt). Esta parte vivía
+El HTML lo arma `services/inventario/bodega_label_service.py` (sin Qt). Esta parte vivía
 allí hasta 2026-11-30.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import BodegaCaja
-from pos_uniformes.services.bodega_label_service import _qr_png_to_data_uri, generate_caja_label_html
+from pos_uniformes.services.inventario.bodega_label_service import _qr_png_to_data_uri, generate_caja_label_html
 from pos_uniformes.utils.qr_generator import QrGenerator
 
 

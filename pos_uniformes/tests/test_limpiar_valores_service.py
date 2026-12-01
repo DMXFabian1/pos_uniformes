@@ -17,7 +17,7 @@ from pos_uniformes.database.models import (
     Variante,
 )
 from pos_uniformes.services import limpiar_valores_service as lv
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import MiniCaja
 
 D = Decimal

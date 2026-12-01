@@ -132,9 +132,9 @@ def main() -> int:
     from sqlalchemy.orm import Session
 
     from pos_uniformes.database.models import Escuela, Producto, Variante
-    from pos_uniformes.services import analitica_tablero_service as tablero
-    from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
-    from pos_uniformes.services.libreta_service import listar_operaciones
+    from pos_uniformes.services.analitica import analitica_tablero_service as tablero
+    from pos_uniformes.services.analitica.analitica_libreta_service import filas_de_periodo
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     def filtro_escuela(filas):
         if not args.escuela:
@@ -148,7 +148,7 @@ def main() -> int:
             return filtro_escuela(filas_de_periodo(session, ini, fin))
 
         def cifras_oficiales(d0: date, d1: date):
-            from pos_uniformes.services.corte_caja_service import ajustes_en_rango
+            from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango
 
             ini, fin = tablero.limites(d0, d1)
             rows = listar_operaciones(session, desde=ini, hasta=fin, employee_code=None)

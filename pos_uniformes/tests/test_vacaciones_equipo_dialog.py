@@ -21,7 +21,7 @@ from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import (
     CajaParametros, Empleada, EmpleadaEvento, EmpleadaHorario, ExpedienteVacacional, SolicitudVacaciones,
 )
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 
 class _Base(unittest.TestCase):
@@ -93,7 +93,7 @@ class LibretaVisibleTests(_Base):
     def _ventana(self, code):
         from PyQt6.QtWidgets import QLabel, QPushButton
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         w = SimpleNamespace(
             _libreta_code=code, libreta_descanso_button=QPushButton(), libreta_descanso_aviso=QLabel(),
@@ -108,7 +108,7 @@ class LibretaVisibleTests(_Base):
             with F() as s:
                 yield s
 
-        with mock.patch("pos_uniformes.ui.quote_satellite_libreta.get_session", _sesion):
+        with mock.patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", _sesion):
             QuoteSatelliteWindow._libreta_descanso_refrescar(w)
         return w
 

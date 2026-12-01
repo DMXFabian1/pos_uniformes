@@ -23,8 +23,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.ui.main_window import MainWindow
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 
 class SingleStartupRefreshTests(unittest.TestCase):
@@ -101,7 +101,7 @@ class SatelliteCatalogRefreshIndexingTests(unittest.TestCase):
         )
 
     def _run_refresh(self, fake) -> MagicMock:
-        mod = "pos_uniformes.ui.quote_satellite_window"
+        mod = "pos_uniformes.ui.kiosko.quote_satellite_window"
         with patch(f"{mod}.load_catalog_snapshot_rows", return_value=[]), \
                 patch(f"{mod}.save_catalog_cache"), \
                 patch(f"{mod}.list_all_active_links", return_value=[]), \

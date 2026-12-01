@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import telegram_pulso_service as pul
+from pos_uniformes.services.telegram import telegram_pulso_service as pul
 
 
 class _Base(unittest.TestCase):
@@ -29,7 +29,7 @@ class _Base(unittest.TestCase):
         self.hoy = date(2026, 10, 2)
         self.medio_dia = datetime.combine(self.hoy, datetime.min.time()).replace(hour=12).astimezone()
         # El respaldo mira el disco de la máquina; se fija para no depender de él.
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         parche = patch.object(
             est, "leer_estado",
@@ -129,7 +129,7 @@ class EnganchadoAlBotTests(_Base):
     def test_el_comando_existe(self) -> None:
         from sqlalchemy.orm import sessionmaker
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = sessionmaker(self.engine)
         with patch.object(pul, "_respaldo", return_value=["✅ Respaldo: hoy"]):
@@ -137,8 +137,8 @@ class EnganchadoAlBotTests(_Base):
         self.assertIn("LA TIENDA AHORA", texto)
 
     def test_esta_en_la_ayuda_y_en_el_menu(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         self.assertIn("/pulso", bot.AYUDA_COMPLETA)
         self.assertIn("m:pulso", {d for fila in menu._RAIZ for _, d in fila})
@@ -157,7 +157,7 @@ class ImpresionEnElPulsoTests(unittest.TestCase):
     _AHORA = datetime(2026, 10, 5, 18, 0).astimezone()
 
     def _lineas(self, atorados):
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    return_value=atorados):
             return pul._impresion(object(), self._AHORA)
 
@@ -191,7 +191,7 @@ class ImpresionEnElPulsoTests(unittest.TestCase):
     def test_si_la_cola_no_se_puede_leer_el_pulso_sigue(self) -> None:
         """Un bloque caído no se lleva la vista entera."""
         lineas = [""]
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    side_effect=RuntimeError("sin base")):
             pul._bloque(object(), lineas, lambda: pul._impresion(object(), self._AHORA))
         self.assertIn("no se pudo leer", "\n".join(lineas))

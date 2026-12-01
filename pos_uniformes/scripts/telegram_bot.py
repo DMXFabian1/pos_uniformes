@@ -106,8 +106,8 @@ def main() -> int:
         log.info("Ya hay un bot corriendo en esta PC; este sale.")
         return 0
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import telegram_service
-    from pos_uniformes.services.telegram_bot_service import escuchar
+    from pos_uniformes.services.telegram import telegram_service
+    from pos_uniformes.services.telegram.telegram_bot_service import escuchar
 
     token = telegram_service.token_configurado()
     chat_id = telegram_service.chat_id_configurado()

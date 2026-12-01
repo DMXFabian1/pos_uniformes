@@ -340,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     from sqlalchemy.orm import Session
 
     from pos_uniformes.database.models import RolUsuario, Usuario
-    from pos_uniformes.services.catalog_service import CatalogService
+    from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
     # 1) Vista previa: siempre, en solo lectura.
     lector = _comun.motor(args, solo_lectura=True)

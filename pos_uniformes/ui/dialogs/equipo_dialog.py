@@ -157,7 +157,7 @@ class HorarioDialog(QDialog):
         from PyQt6.QtCore import QDate
         from PyQt6.QtWidgets import QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox
 
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             MODO_POR_DIA,
             MODO_SEMANA,
             WEEKDAY_NAMES,
@@ -249,7 +249,7 @@ class HorarioDialog(QDialog):
         self.ultimo_pago.setEnabled(not self.sin_pago.isChecked())
 
     def _refrescar_modo(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import MODO_POR_DIA
+        from pos_uniformes.services.nomina.calendario_empleadas_service import MODO_POR_DIA
 
         por_dia = self.modo.currentData() == MODO_POR_DIA
         self.dias_box.setVisible(por_dia)
@@ -261,7 +261,7 @@ class HorarioDialog(QDialog):
     def _guardar(self) -> None:
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import MODO_POR_DIA, guardar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import MODO_POR_DIA, guardar_horario
 
         modo = self.modo.currentData()
         dias = self.dias_marcados()

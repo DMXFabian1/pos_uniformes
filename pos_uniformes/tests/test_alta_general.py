@@ -17,9 +17,9 @@ from pos_uniformes.database.models import (
     UniformePieza,
     Variante,
 )
-from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.prenda import alta_prenda_service as alta
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import MiniCaja
 
 D = Decimal
@@ -141,7 +141,7 @@ class GeneralTests(unittest.TestCase):
         self.assertEqual(alta.origen_bitacora(plan), f"{alta.ORIGEN_GENERAL} · modelo: Chaleco Mujer KY17002")
 
     def test_opciones_traen_tipos_y_categorias(self) -> None:
-        from pos_uniformes.services import nueva_prenda_service as nps
+        from pos_uniformes.services.prenda import nueva_prenda_service as nps
 
         ops = nps.opciones(self.s)
         self.assertIn("Temporada", ops.tipos_prenda)

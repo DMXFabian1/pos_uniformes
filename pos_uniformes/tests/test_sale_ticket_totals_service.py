@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.sale_ticket_totals_service import resolve_sale_ticket_totals
+from pos_uniformes.services.ventas.sale_ticket_totals_service import resolve_sale_ticket_totals
 
 
 class SaleTicketTotalsServiceTests(unittest.TestCase):

@@ -23,7 +23,7 @@ class LaTareaPuedeArrancarElScriptTests(unittest.TestCase):
                      if t.nombre == "POS Respaldo")
         self.assertEqual(tarea.script, "respaldo_diario.bat")
         with patch.object(rd.est, "leer_estado") as leer, \
-             patch("pos_uniformes.services.backup_service.run_automatic_backup",
+             patch("pos_uniformes.services.respaldos.backup_service.run_automatic_backup",
                    return_value=(Path("x.dump"), [], None)):
             leer.return_value = type("E", (), {
                 "error": None, "al_dia": True, "sospechoso": False, "error_externa": None,

@@ -58,7 +58,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from pos_uniformes.database.connection import init_db
 from pos_uniformes.database.preflight import DatabasePreflightError, assert_database_ready
 from pos_uniformes.ui.login_dialog import LoginDialog
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.app_metadata import (
     APP_DISPLAY_NAME,
     APP_ORGANIZATION_NAME,
@@ -127,7 +127,7 @@ def main() -> int:
     try:
         import platform
         if platform.system() == "Darwin" and _DB_MODE == "local":
-            from pos_uniformes.services.db_sync_service import can_sync, sync_remote_to_local
+            from pos_uniformes.services.respaldos.db_sync_service import can_sync, sync_remote_to_local
             ok, _reason = can_sync()
             if ok:
                 success, msg = sync_remote_to_local()

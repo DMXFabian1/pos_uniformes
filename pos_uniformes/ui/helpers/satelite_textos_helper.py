@@ -1,7 +1,7 @@
 """Textos del kiosko: tickets de presupuesto y venta, mensaje de WhatsApp y
 etiquetas del flujo guiado.
 
-Código puro (sin Qt) sacado tal cual de `ui/quote_satellite_window.py` el
+Código puro (sin Qt) sacado tal cual de `ui/kiosko/quote_satellite_window.py` el
 2026-11-30 (fase 4 del plan de arquitectura). La ventana los sigue importando
 con los mismos nombres.
 """
@@ -14,22 +14,22 @@ import textwrap
 import unicodedata
 from decimal import Decimal
 
-from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
+from pos_uniformes.services.kiosko.quote_detail_service import QuoteDetailSnapshot
 
 logger = logging.getLogger(__name__)
 
 
 def _encabezado_del_negocio() -> list[str]:
     """Las primeras líneas del ticket, iguales a las del POS y el kiosko."""
-    from pos_uniformes.services.business_info_cache_service import datos_del_negocio
-    from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+    from pos_uniformes.services.negocio.business_info_cache_service import datos_del_negocio
+    from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 
     nombre, telefono, direccion = datos_del_negocio()
     return encabezado_de_ticket(nombre, direccion, telefono)
 
 
 def _build_snapshot_ticket_text(snapshot: QuoteDetailSnapshot) -> str:
-    from pos_uniformes.services.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
+    from pos_uniformes.services.kiosko.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as _W,
         tk_bot, tk_center, tk_dbl, tk_field, tk_fmt,
@@ -64,7 +64,7 @@ def _build_snapshot_ticket_text(snapshot: QuoteDetailSnapshot) -> str:
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_details = sorted(
         snapshot.detail_rows,
         key=lambda d: _tariff_product_sort_key(getattr(d, "tipo_pieza", "") or ""),
@@ -120,7 +120,7 @@ def _build_cart_ticket_text(
     validity_date: object,
     notes: str,
 ) -> str:
-    from pos_uniformes.services.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
+    from pos_uniformes.services.kiosko.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as _W,
         tk_bot, tk_center, tk_dbl, tk_field, tk_fmt,
@@ -153,7 +153,7 @@ def _build_cart_ticket_text(
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_cart = sorted(
         cart,
         key=lambda item: _tariff_product_sort_key(
@@ -181,7 +181,7 @@ def _build_cart_ticket_text(
     lines.append(tk_row("PRESUPUESTO ESTIMADO:", f"${tk_fmt(total)}"))
     # Mínimo para apartar (25% con la regla de redondeo de caja) — mismo dato
     # que muestra el ticket de apartado de Venta Rápida.
-    from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+    from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
     _LAYAWAY_MIN_PCT = Decimal("25")
     minimo_apartado = resolve_sale_rounding(
         (Decimal(str(total)) * _LAYAWAY_MIN_PCT / Decimal("100")).quantize(Decimal("0.01"))
@@ -242,7 +242,7 @@ def _build_sale_ticket_text(
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_cart = sorted(
         cart,
         key=lambda item: _tariff_product_sort_key(

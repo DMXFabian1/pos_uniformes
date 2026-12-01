@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from pos_uniformes.services.catalog_mutation_service import (
+from pos_uniformes.services.catalogo.catalog_mutation_service import (
     delete_catalog_product,
     delete_catalog_variant,
     toggle_catalog_product_state,
@@ -29,7 +29,7 @@ class CatalogMutationServiceTests(unittest.TestCase):
         catalog_service = SimpleNamespace(cambiar_estado_producto=Mock())
 
         with patch(
-            "pos_uniformes.services.catalog_mutation_service._resolve_catalog_mutation_dependencies",
+            "pos_uniformes.services.catalogo.catalog_mutation_service._resolve_catalog_mutation_dependencies",
             return_value=(object, object, object, catalog_service),
         ):
             toggle_catalog_product_state(
@@ -46,7 +46,7 @@ class CatalogMutationServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda _model, entity_id: usuario if entity_id == 4 else None)
 
         with patch(
-            "pos_uniformes.services.catalog_mutation_service._resolve_catalog_mutation_dependencies",
+            "pos_uniformes.services.catalogo.catalog_mutation_service._resolve_catalog_mutation_dependencies",
             return_value=(object, object, object, SimpleNamespace(cambiar_estado_variante=Mock())),
         ):
             with self.assertRaisesRegex(ValueError, "No se pudo cargar la presentacion"):
@@ -73,7 +73,7 @@ class CatalogMutationServiceTests(unittest.TestCase):
         catalog_service = SimpleNamespace(eliminar_producto=Mock())
 
         with patch(
-            "pos_uniformes.services.catalog_mutation_service._resolve_catalog_mutation_dependencies",
+            "pos_uniformes.services.catalogo.catalog_mutation_service._resolve_catalog_mutation_dependencies",
             return_value=(object, object, object, catalog_service),
         ):
             delete_catalog_product(
@@ -100,7 +100,7 @@ class CatalogMutationServiceTests(unittest.TestCase):
         catalog_service = SimpleNamespace(eliminar_variante=Mock())
 
         with patch(
-            "pos_uniformes.services.catalog_mutation_service._resolve_catalog_mutation_dependencies",
+            "pos_uniformes.services.catalogo.catalog_mutation_service._resolve_catalog_mutation_dependencies",
             return_value=(object, object, object, catalog_service),
         ):
             delete_catalog_variant(

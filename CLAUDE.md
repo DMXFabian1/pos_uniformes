@@ -14,10 +14,10 @@ Sistema de punto de venta de una tienda de uniformes escolares. Todo en español
 |---|---|
 | `pos_uniformes/` | POS principal: PyQt6 + SQLAlchemy 2 + PostgreSQL + Alembic. Incluye la API FastAPI (`api/`), el kiosko o satélite (`presupuestos_satelite_main.py`), la Libreta móvil estática servida en `/app` (`pwa/`), el conteo de afluencia por cámaras (`afluencia/`) y `reportes/`. |
 | `pwa/` | App móvil React 18 + Vite + Tailwind (en pausa). |
-| `Gestor_de_Inventarios/` | App vieja (customtkinter + SQLite `data/productos.db`). Viven aquí las reglas de precios, las guías y los generadores de tarifarios. |
+| `Gestor_de_Inventarios/` | App vieja (customtkinter + SQLite `data/productos.db`). Viven aquí las reglas de precios, las guías y los generadores de tarifarios (`generadores/`, escriben en `tarifarios/` y `tarifarios_html/`). |
 | `mapa_tienda/`, `mapas_escuelas/` | Mapas HTML y JS de la tienda y de las escuelas. |
 | `_archivo/` | Lo que salió de la raíz en agosto de 2026. No se usa (ver su README). |
-| `cien_mexicanos/`, `libro_mayor/` | Otros proyectos. Ignorar salvo que se pida. |
+| `otros_proyectos/` | Proyectos ajenos al POS (`cien_mexicanos/`, `libro_mayor/`). Ignorar salvo que se pida. |
 
 ## Comandos
 
@@ -51,7 +51,7 @@ Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `pyt
 
 ## Reglas de arquitectura (de `pos_uniformes/docs/protocolo_cambios.md`)
 
-- `ui/main_window.py` es el coordinador y el archivo más delicado. **No agregarle lógica nueva**: va en `services/` (servicio puro y probado) o en un dialog, vista o helper propio, y `main_window.py` solo conecta. No leerlo completo: buscar el método y leer solo ese rango.
+- `ui/pos/main_window.py` es el coordinador y el archivo más delicado. **No agregarle lógica nueva**: va en `services/` (servicio puro y probado) o en un dialog, vista o helper propio, y `main_window.py` solo conecta. No leerlo completo: buscar el método y leer solo ese rango.
 - Una regla de negocio nueva lleva su prueba en `pos_uniformes/tests/test_<servicio>.py`.
 - No mezclar refactor con comportamiento nuevo ni tocar dos dominios a la vez.
 

@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QFrame, QGridLayout, QGroupBox, QLabel, QVBoxLayout,
 from PyQt6.QtWidgets import QStyle
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_settings_tab(window: "MainWindow") -> QWidget:

@@ -28,8 +28,8 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Producto
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.catalogo_valores_service import (
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalogo_valores_service import (
     CAMPO_COLOR,
     CAMPO_TALLA,
     COLORES_SUGERIDOS,
@@ -49,7 +49,7 @@ from pos_uniformes.ui.helpers.catalog_form_payload_helper import (
 )
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_catalog_variant_dialog(

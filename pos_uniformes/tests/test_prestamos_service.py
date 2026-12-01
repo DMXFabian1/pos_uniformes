@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 
 class _Base(unittest.TestCase):
@@ -323,7 +323,7 @@ class DeshacerElPagoRegresaLaDeuda(_Base):
     def test_nomina_lo_llama_al_deshacer(self):
         import inspect
 
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         fuente = inspect.getsource(nom.deshacer_pago)
         self.assertIn("regresar_cobrados(session, int(pago.id))", fuente)

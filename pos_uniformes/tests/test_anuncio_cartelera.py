@@ -536,12 +536,12 @@ class SinPcPrincipalAlAcusarTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         parche = patch(
-            "pos_uniformes.services.acuse_local_queue_service.satellite_data_dir",
+            "pos_uniformes.services.avisos.acuse_local_queue_service.satellite_data_dir",
             return_value=Path(self._tmp.name),
         )
         parche.start()
         self.addCleanup(parche.stop)
-        from pos_uniformes.services import acuse_local_queue_service as cola
+        from pos_uniformes.services.avisos import acuse_local_queue_service as cola
 
         self.cola = cola
         self.parent = QWidget()

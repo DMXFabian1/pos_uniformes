@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QPushButton
 
 from pos_uniformes.services.active_filter_service import ActiveFilterToken
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
-from pos_uniformes.ui.quote_satellite_window import SATELLITE_SEARCH_DEBOUNCE_MS, QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import SATELLITE_SEARCH_DEBOUNCE_MS, QuoteSatelliteWindow
 
 
 def _esperar_a(condicion, limite_ms: int = 10_000) -> bool:
@@ -125,7 +125,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
         summary = SimpleNamespace(status_label="60 producto(s) visibles")
 
         with patch(
-            "pos_uniformes.ui.quote_satellite_catalogo.build_quote_catalog_browser",
+            "pos_uniformes.ui.kiosko.quote_satellite_catalogo.build_quote_catalog_browser",
             return_value=(row_views, summary),
         ):
             window._refresh_catalog_browser()
@@ -571,7 +571,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
 
         with (
             # Los presupuestos guardados viven en quote_satellite_presupuestos desde 2026-11-30.
-            patch("pos_uniformes.ui.quote_satellite_presupuestos.get_session", return_value=session_cm),
+            patch("pos_uniformes.ui.kiosko.quote_satellite_presupuestos.get_session", return_value=session_cm),
             patch.object(window, "_refresh_quotes") as refresh_quotes,
         ):
             window._reveal_saved_quote(quote_id=77, state_filter="EMITIDO")

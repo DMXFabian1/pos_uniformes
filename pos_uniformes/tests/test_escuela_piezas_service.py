@@ -26,7 +26,7 @@ from pos_uniformes.database.models import (
     Uniforme,
     UniformePieza,
 )
-from pos_uniformes.services import escuela_piezas_service as eps
+from pos_uniformes.services.escuelas import escuela_piezas_service as eps
 
 
 class _Base(unittest.TestCase):

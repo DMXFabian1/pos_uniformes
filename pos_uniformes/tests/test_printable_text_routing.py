@@ -16,14 +16,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QDialog
 
-from pos_uniformes.services.print_routing_cache_service import (
+from pos_uniformes.services.negocio.print_routing_cache_service import (
     MODO_LOCAL,
     MODO_SATELITE,
     save_print_routing,
 )
 from pos_uniformes.ui.dialogs.printable_text_dialog import open_printable_text_dialog
 
-_SDD = "pos_uniformes.services.print_routing_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir"
 
 
 class PrintableTextRoutingTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class PrintableTextRoutingTests(unittest.TestCase):
                 with patch(
                     "pos_uniformes.database.connection.get_session"
                 ) as gs, patch(
-                    "pos_uniformes.services.trabajos_service.enviar_tickets"
+                    "pos_uniformes.services.trabajos.trabajos_service.enviar_tickets"
                 ) as enviar, patch(
                     "pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog"
                 ) as otd, patch(

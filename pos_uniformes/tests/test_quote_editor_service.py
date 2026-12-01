@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.quote_editor_service import QuoteSavePayload, load_quote_editor_snapshot, save_quote_from_editor
+from pos_uniformes.services.kiosko.quote_editor_service import QuoteSavePayload, load_quote_editor_snapshot, save_quote_from_editor
 
 
 class QuoteEditorServiceTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class QuoteEditorServiceTests(unittest.TestCase):
         fake_service = SimpleNamespace(obtener_presupuesto=lambda session, quote_id: quote)
 
         with patch(
-            "pos_uniformes.services.quote_editor_service._resolve_quote_editor_dependencies",
+            "pos_uniformes.services.kiosko.quote_editor_service._resolve_quote_editor_dependencies",
             return_value=(object(), object(), fake_service),
         ):
             snapshot = load_quote_editor_snapshot(SimpleNamespace(), quote_id=5)
@@ -75,7 +75,7 @@ class QuoteEditorServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.quote_editor_service._resolve_quote_editor_dependencies",
+            "pos_uniformes.services.kiosko.quote_editor_service._resolve_quote_editor_dependencies",
             return_value=(object(), object(), fake_service),
         ):
             result = save_quote_from_editor(session, user_id=7, payload=payload)

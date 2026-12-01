@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.dia_calendario_service import DIAS_ES, MESES_ES, fecha_en_palabras, recibo_pago
+from pos_uniformes.services.calendario.dia_calendario_service import DIAS_ES, MESES_ES, fecha_en_palabras, recibo_pago
 
 logger = logging.getLogger(__name__)
 
@@ -253,7 +253,7 @@ class DiaCalendarioDialog(QDialog):
         return get_session()
 
     def _cargar_resumen(self):
-        from pos_uniformes.services.dia_calendario_service import ResumenDia, resumen_dia
+        from pos_uniformes.services.calendario.dia_calendario_service import ResumenDia, resumen_dia
 
         try:
             session = self._sesion()
@@ -266,7 +266,7 @@ class DiaCalendarioDialog(QDialog):
             return ResumenDia(fecha=self._fecha)
 
     def _consultar_pagos(self, raw: str):
-        from pos_uniformes.services.dia_calendario_service import lineas_de_ese_dia, vista_de_pagos
+        from pos_uniformes.services.calendario.dia_calendario_service import lineas_de_ese_dia, vista_de_pagos
 
         session = self._sesion()
         try:
@@ -305,8 +305,8 @@ class DiaCalendarioDialog(QDialog):
 
     @staticmethod
     def _es_gafete_del_dueno(raw: str) -> bool:
-        from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
-        from pos_uniformes.services.nomina_service import OWNER_CODE
+        from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
+        from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
         try:
             return EmployeeIdentityService.normalize_employee_code(raw) == OWNER_CODE

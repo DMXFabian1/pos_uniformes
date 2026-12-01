@@ -1,7 +1,7 @@
 """Conecta «＋ Nueva prenda» de Inventario con su ventana (tanda 3 del alta).
 
 Aquí solo se cablea: la ventana es `ui/dialogs/nueva_prenda_dialog.py` y el
-alta, `services/alta_prenda_service.py`. Lo que la ventana pide a la
+alta, `services/prenda/alta_prenda_service.py`. Lo que la ventana pide a la
 principal (imprimir etiquetas, ver en Inventario, refrescar) son manejadores que ya existían.
 """
 
@@ -16,9 +16,9 @@ from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import RolUsuario
 
 if TYPE_CHECKING:  # pragma: no cover
-    from pos_uniformes.services.alta_prenda_service import ResultadoAlta
+    from pos_uniformes.services.prenda.alta_prenda_service import ResultadoAlta
     from pos_uniformes.services.copiar_escuela_service import ResultadoCopia
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def imprimir_etiquetas(window: "MainWindow", variante_ids: list[int]) -> None:

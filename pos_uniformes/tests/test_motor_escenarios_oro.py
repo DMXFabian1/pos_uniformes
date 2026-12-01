@@ -33,14 +33,14 @@ from unittest.mock import patch
 from sqlalchemy import select
 
 from pos_uniformes.database.models import LibretaVenta, MonederoConfig, MonederoMovimiento
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_service as lib
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
 from pos_uniformes.services.fidelizacion import subida_leal_service as leal
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 from pos_uniformes.tests.test_e5a_monedero_por_programa import _Monedero
 
 D = Decimal

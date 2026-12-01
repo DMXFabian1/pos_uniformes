@@ -31,8 +31,8 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.catalog_school_link_service import list_all_schools
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools
+from pos_uniformes.services.inventario.conteo_service import (
     ESCUELA_ID_BASICOS,
     NOMBRE_BASICOS,
     ConteoInput,
@@ -207,7 +207,7 @@ class ConteoSubirDialog(QDialog):
     def _modo_jornada(self) -> None:
         """Amarra el diálogo a la jornada: sin elegir escuela, y con lo que ya
         se capturó puesto y bloqueado (para no contar dos veces)."""
-        from pos_uniformes.services.conteo_jornada_service import capturado_en_jornada, quien_capturo
+        from pos_uniformes.services.inventario.conteo_jornada_service import capturado_en_jornada, quien_capturo
 
         for w in (self._escuela_combo, self._tipo_combo, self._cargar_btn):
             w.setVisible(False)
@@ -268,7 +268,7 @@ class ConteoSubirDialog(QDialog):
                 # UNA sola prenda), el mismo que la hoja impresa y el celular.
                 # Antes cargaba por tipo y una jornada de "Pantalón Gris" traía
                 # todos los pantalones (Daniel, 2026-09-20).
-                from pos_uniformes.services.conteo_jornada_service import alcance
+                from pos_uniformes.services.inventario.conteo_jornada_service import alcance
 
                 grupos_raw = alcance(
                     session, self._jornada.escuela_id, self._jornada.tipo_pieza or "",
@@ -411,7 +411,7 @@ class ConteoSubirDialog(QDialog):
         if self._jornada is None:
             return self._guardar_suelto(conteos)
         from pos_uniformes.database.models import ConteoJornada
-        from pos_uniformes.services.conteo_jornada_service import guardar_tallas
+        from pos_uniformes.services.inventario.conteo_jornada_service import guardar_tallas
 
         items = [{"variante_id": c.variante_id, "fisico": c.stock_fisico, "pedido": None} for c in conteos]
         reemplazar = False
@@ -451,7 +451,7 @@ class ConteoSubirDialog(QDialog):
 
     def _preguntar_conflictos(self, conflictos) -> bool:
         """True = reemplazar con lo mío; False = dejar lo que capturó la otra."""
-        from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
         lineas = []
         for c in conflictos[:12]:
@@ -525,7 +525,7 @@ class ConteoSubirDialog(QDialog):
         if not self._guardar(conteos):
             return
         if self._jornada is not None:
-            from pos_uniformes.services.conteo_jornada_service import terminar_jornada
+            from pos_uniformes.services.inventario.conteo_jornada_service import terminar_jornada
 
             from pos_uniformes.database.models import ConteoJornada
 

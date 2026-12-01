@@ -93,7 +93,7 @@ def _es_total(linea: str) -> bool:
 
 
 def _marcador_de_imagen(linea: str) -> str | None:
-    from pos_uniformes.services.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
+    from pos_uniformes.services.calendario.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
 
     limpia = linea.strip()
     if limpia.startswith(MARCADOR_INICIO) and limpia.endswith(MARCADOR_FIN):
@@ -146,7 +146,7 @@ def _escribir_en_rejilla(painter, texto: str, x0: int, base: int, avance: float)
 
 def _adornos_encendidos() -> bool:
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import load_escpos_settings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import load_escpos_settings
 
         return bool(load_escpos_settings().adornos_de_temporada)
     except Exception:  # noqa: BLE001 — ante la duda, el ticket de siempre
@@ -216,14 +216,14 @@ def render_ticket(texto: str, *, ancho: int = ANCHO_PAPEL, adornos: bool | None 
     metrica_grande = QFontMetrics(grande)
 
     # Primera pasada: cuánto mide todo, para crear la imagen del alto justo.
-    from pos_uniformes.services.temporada_service import imagen_para_marcador
+    from pos_uniformes.services.calendario.temporada_service import imagen_para_marcador
 
     alto = MARGEN
     plan: list[tuple[str, object]] = []
     for linea in lineas:
         cuerpo = _marcador_de_imagen(linea)
         if cuerpo is not None:
-            from pos_uniformes.services.temporada_service import partir_marcador
+            from pos_uniformes.services.calendario.temporada_service import partir_marcador
 
             nombre, respaldo = partir_marcador(cuerpo)
             ruta = imagen_para_marcador(nombre)

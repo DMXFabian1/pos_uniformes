@@ -28,7 +28,7 @@ from pos_uniformes.database.models import (
     TipoPrenda,
     Variante,
 )
-from pos_uniformes.services import inventario_totales_service as its
+from pos_uniformes.services.inventario import inventario_totales_service as its
 
 
 class _Base(unittest.TestCase):

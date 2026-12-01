@@ -40,7 +40,7 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pos_uniformes.services import beneficios_servidor as srv
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import ClienteCtx, EntradaVenta, LineaEntrada, Rebaja
 from pos_uniformes.services.beneficios.fotografia import fotografia
@@ -560,7 +560,7 @@ class MayoristaSinLineasAbonoRealTests(_Base):
         """2026-11-12: el dueño corrige «pagó con tarjeta» después de cobrar
         (cambiar_pago_tarjeta no toca la fotografía). La elección de mayoreo
         no depende del medio de pago: el bot de faltantes sigue sin abonar."""
-        from pos_uniformes.services.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
 
         self._tasa("15")
         e = EntradaVenta(_tres_pz(), FECHA, cliente=MAYORISTA, modalidad_mayorista="descuento")

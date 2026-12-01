@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
-from pos_uniformes.services.temporada_service import marcador_de
+from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
+from pos_uniformes.services.calendario.temporada_service import marcador_de
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
 
 DIRECCION = "Belisario Dominguez 117, Colonia Centro, San Felipe Guanajuato"
@@ -60,7 +60,7 @@ class TodoSLosTicketsUsanElMismoTests(unittest.TestCase):
         self.assertEqual(codigo.count("encabezado_de_ticket"), 4)   # 2 import + 2 uso
 
     def test_el_pos_tampoco(self) -> None:
-        codigo = self._codigo("services/sale_ticket_text_service.py")
+        codigo = self._codigo("services/ventas/sale_ticket_text_service.py")
         self.assertNotIn("business_name.center(", codigo)
 
     def test_no_queda_ninguna_direccion_sin_partir(self) -> None:
@@ -72,7 +72,7 @@ class TodoSLosTicketsUsanElMismoTests(unittest.TestCase):
         eso sí se puede ver aquí.
         """
         for ruta in ("ui/views/quick_sale_view.py",
-                     "services/sale_ticket_text_service.py"):
+                     "services/ventas/sale_ticket_text_service.py"):
             with self.subTest(archivo=ruta):
                 codigo = self._codigo(ruta)
                 self.assertNotIn("biz_addr.center(", codigo)
@@ -104,12 +104,12 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
 
     #: Todo lo que arma un ticket para el CLIENTE.
     ARCHIVOS = (
-        "services/sale_ticket_text_service.py",
-        "services/quote_text_service.py",
-        "services/school_tariff_text_service.py",
-        "services/layaway_receipt_text_service.py",
+        "services/ventas/sale_ticket_text_service.py",
+        "services/kiosko/quote_text_service.py",
+        "services/escuelas/school_tariff_text_service.py",
+        "services/apartados/layaway_receipt_text_service.py",
         "ui/views/quick_sale_view.py",
-        # Los tickets del kiosko (antes en ui/quote_satellite_window.py).
+        # Los tickets del kiosko (antes en ui/kiosko/quote_satellite_window.py).
         "ui/helpers/satelite_textos_helper.py",
     )
 
@@ -157,7 +157,7 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
     def test_devuelve_los_tres_datos(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import business_info_cache_service as bic
+        from pos_uniformes.services.negocio import business_info_cache_service as bic
 
         with patch.object(bic, "load_business_info", return_value=None), \
              patch("pos_uniformes.database.connection.get_session",
@@ -167,7 +167,7 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
     def test_sin_base_usa_el_cache(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import business_info_cache_service as bic
+        from pos_uniformes.services.negocio import business_info_cache_service as bic
 
         guardado = ("MAXIMODA", "4731518099", DIRECCION)
         with patch.object(bic, "load_business_info", return_value=guardado), \
@@ -180,10 +180,10 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
 
         # El kiosko vive en varios archivos desde 2026-11-30.
         for ruta in (
-            "ui/quote_satellite_window.py",
-            "ui/quote_satellite_presupuestos.py",
-            "ui/quote_satellite_carrito.py",
-            "ui/quote_satellite_libreta.py",
+            "ui/kiosko/quote_satellite_window.py",
+            "ui/kiosko/quote_satellite_presupuestos.py",
+            "ui/kiosko/quote_satellite_carrito.py",
+            "ui/kiosko/quote_satellite_libreta.py",
         ):
             with self.subTest(archivo=ruta):
                 codigo = Path(__file__).resolve().parents[1].joinpath(ruta).read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 """Piezas de pantalla del kiosko: tablas, insignias, iconos y assets.
 
-Sacadas tal cual de `ui/quote_satellite_window.py` el 2026-11-30 (fase 4 del
+Sacadas tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30 (fase 4 del
 plan de arquitectura). La ventana las sigue importando con los mismos nombres.
 Único ajuste: `_asset_path` sube un nivel más porque el archivo está en
 `ui/helpers/` y no en `ui/`; apunta a la misma carpeta `assets/`.
@@ -121,7 +121,7 @@ def _icono_de_temporada(size: int) -> QPixmap:
     try:
         from PyQt6.QtGui import QBitmap, QColor, QImage
 
-        from pos_uniformes.services.temporada_service import (
+        from pos_uniformes.services.calendario.temporada_service import (
             ARCHIVOS,
             actual,
             imagen_para_marcador,

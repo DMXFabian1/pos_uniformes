@@ -33,10 +33,10 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Empleada
-from pos_uniformes.services.libreta_service import (
+from pos_uniformes.services.libreta.libreta_service import (
     TERMINAL_COMMISSION_PERCENT as _TERMINAL_COMMISSION,
 )
-from pos_uniformes.services.quote_kiosk_lookup_service import (
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import (
     QuoteKioskLookupSnapshot,
     load_quote_kiosk_lookup_snapshot,
 )
@@ -44,8 +44,8 @@ from sqlalchemy import select
 
 _logger = logging.getLogger(__name__)
 
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
-from pos_uniformes.services.business_info_cache_service import (
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_info_cache_service import (
     load_business_info as load_business_info_cache,
     save_business_info as save_business_info_cache,
 )
@@ -132,7 +132,7 @@ def _botones_sin_cortar(*botones) -> None:
 def _temporada_de_hoy():
     """La temporada del calendario, o None. Nunca estorba si algo falla."""
     try:
-        from pos_uniformes.services.temporada_service import actual
+        from pos_uniformes.services.calendario.temporada_service import actual
 
         return actual()
     except Exception:  # noqa: BLE001 — un adorno no puede impedir que se venda
@@ -140,7 +140,7 @@ def _temporada_de_hoy():
         return None
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+    from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 # ── Colores ──────────────────────────────────────────────────────────────────
 
@@ -1216,7 +1216,7 @@ class QuickSaleWidget(
         btn_trash.setStyleSheet(_BASE.format(
             bg="#ffffff", borde="#e2b7ad", color=_DANGER, press="#fde3dd"))
         try:
-            from pos_uniformes.ui.quote_satellite_window import _icon_from_asset
+            from pos_uniformes.ui.kiosko.quote_satellite_window import _icon_from_asset
 
             btn_trash.setIcon(_icon_from_asset("kiosk_icons/trash.svg"))
             btn_trash.setIconSize(QSize(20, 20))
@@ -1306,7 +1306,7 @@ class QuickSaleWidget(
     _TERMINAL_COMMISSION_PERCENT = _TERMINAL_COMMISSION
 
     def _apply_terminal_commission(self, precio: Decimal) -> Decimal:
-        from pos_uniformes.services.libreta_service import aplicar_comision_terminal
+        from pos_uniformes.services.libreta.libreta_service import aplicar_comision_terminal
 
         return aplicar_comision_terminal(Decimal(str(precio)))
 
@@ -1314,7 +1314,7 @@ class QuickSaleWidget(
     def _round_total(total: Decimal) -> Decimal:
         # Delegado al servicio compartido: la regla de redondeo de la tienda
         # vive en UN solo lugar (antes esto era una copia que podía divergir).
-        from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+        from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
         return resolve_sale_rounding(total).collected_total
 
@@ -1438,7 +1438,7 @@ class QuickSaleWidget(
         if not pago_tarjeta:
             return total
         from pos_uniformes.services.beneficios.motor import neto_con_comision
-        from pos_uniformes.services.libreta_service import TERMINAL_COMMISSION_PERCENT
+        from pos_uniformes.services.libreta.libreta_service import TERMINAL_COMMISSION_PERCENT
 
         return neto_con_comision(Decimal(str(total)).quantize(Decimal("0.01")), TERMINAL_COMMISSION_PERCENT)
 
@@ -1588,7 +1588,7 @@ class QuickSaleWidget(
     @staticmethod
     def _origen_satelite() -> str | None:
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001
@@ -1598,7 +1598,7 @@ class QuickSaleWidget(
     def _anotar(self, entradas: list[dict], *, aviso_exito: str | None = None) -> bool:
         """Guarda las entradas en la cola local. Si falla, retiene SOLO las
         que no se guardaron (las anteriores ya quedaron en la cola)."""
-        from pos_uniformes.services import libreta_local_queue_service as cola
+        from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
         hechas: list[dict] = []
         try:
@@ -1624,7 +1624,7 @@ class QuickSaleWidget(
         `encolar_operacion` escribe con reemplazo atómico, así que una entrada
         que lanzó error no quedó escrita; solo se separan si todas traen uuid
         (si no, no hay forma segura de reconocerlas y se conserva todo)."""
-        from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+        from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
         hechas = list(hechas or [])
         op = sin_anotar.uuid_de_operacion(entradas)
@@ -1667,7 +1667,7 @@ class QuickSaleWidget(
     def _respaldar(self, entradas: list[dict], confirmadas: list[str], clave: str) -> bool:
         """Escribe el respaldo en disco. Si no se puede, la operación queda
         marcada «sin respaldo» (el aviso pide apuntarla en papel)."""
-        from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+        from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
         try:
             sin_anotar.guardar(entradas, confirmadas=confirmadas)
@@ -1695,7 +1695,7 @@ class QuickSaleWidget(
         Devuelve las operaciones cuya marca no se pudo escribir. No es grave:
         al arrancar, lo pendiente se calcula contra la cola real y reencolar
         no duplica (uuid)."""
-        from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+        from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
         por_op: dict[str, list[str]] = {}
         for e in hechas:
@@ -1852,7 +1852,7 @@ class QuickSaleWidget(
             return False
         self._reintentando_anotacion = True
         try:
-            from pos_uniformes.services import libreta_local_queue_service as cola
+            from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
             lote = list(self._anotaciones_pendientes)
             hechas: list[dict] = []
@@ -1883,7 +1883,7 @@ class QuickSaleWidget(
             if fallo:
                 self._reintentos_fallidos += 1
                 # Lo que no tiene respaldo en disco, se intenta respaldar otra vez.
-                from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+                from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
                 for clave, d in list(self._sin_respaldo.items()):
                     if sin_anotar.uuid_de_operacion(d["entradas"]):
@@ -1918,7 +1918,7 @@ class QuickSaleWidget(
         imprimir). No duplica lo que ya está en memoria. Nunca truena:
         devuelve True si hay algo que avisar."""
         try:
-            from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+            from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
             ops, revisar = sin_anotar.cargar(self._uuids_en_cola())
         except Exception:  # noqa: BLE001
@@ -1951,7 +1951,7 @@ class QuickSaleWidget(
         """Lo que está HOY en la cola local; None si no se pudo leer (entonces
         el respaldo usa su propia bitácora `en_cola`)."""
         try:
-            from pos_uniformes.services import libreta_local_queue_service as cola
+            from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
             return cola.uuids_en_cola()
         except Exception:  # noqa: BLE001
@@ -1985,7 +1985,7 @@ class QuickSaleWidget(
             for e in self._anotaciones_pendientes
         }
         try:
-            from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+            from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
             ops, _revisar = sin_anotar.cargar(self._uuids_en_cola())
         except Exception:  # noqa: BLE001
@@ -2023,7 +2023,7 @@ class QuickSaleWidget(
         cerrar = self._preguntar_cierre(texto)
         if cerrar:
             if self._sin_respaldo:
-                from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+                from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
                 for clave, d in list(self._sin_respaldo.items()):
                     ents = d["entradas"]
@@ -2094,7 +2094,7 @@ class QuickSaleWidget(
         except Exception:  # noqa: BLE001
             _logger.warning("No se pudo lanzar el drenado de la Libreta", exc_info=True)
         try:
-            from pos_uniformes.services import libreta_local_queue_service as cola
+            from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
             apartado = cola.tomar_rescate_reciente()
         except Exception:  # noqa: BLE001
@@ -2137,13 +2137,13 @@ class QuickSaleWidget(
 
         def _worker() -> None:
             try:
-                from pos_uniformes.services.satellite_startup_service import (
+                from pos_uniformes.services.kiosko.satellite_startup_service import (
                     probe_database_host,
                 )
 
                 if not probe_database_host():
                     return
-                from pos_uniformes.services import libreta_local_queue_service as cola
+                from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
                 from pos_uniformes.services import demanda_service
 
@@ -2552,7 +2552,7 @@ class QuickSaleWidget(
         datos = self._ask_gasto()
         if datos is None:
             return
-        from pos_uniformes.services.retiros_service import registrar_gasto
+        from pos_uniformes.services.cajon.retiros_service import registrar_gasto
 
         try:
             with get_session() as session:
@@ -3222,7 +3222,7 @@ class QuickSaleWidget(
         aviso: str = "Abono registrado",
     ) -> None:
         try:
-            from pos_uniformes.services import libreta_local_queue_service as cola
+            from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
             cola.encolar_operacion(
                 self._entrada_abono(
@@ -3467,8 +3467,8 @@ class QuickSaleWidget(
         if not self._items:
             QMessageBox.information(self, "Sin piezas", "Agrega piezas antes de enviar a preparar.")
             return
-        from pos_uniformes.services import trabajos_service as svc
-        from pos_uniformes.services.print_routing_cache_service import load_print_routing
+        from pos_uniformes.services.trabajos import trabajos_service as svc
+        from pos_uniformes.services.negocio.print_routing_cache_service import load_print_routing
 
         items = [
             {
@@ -3617,7 +3617,7 @@ class QuickSaleWidget(
             # y la dirección partida. Estaba escrito aparte aquí, y por eso
             # el kiosko imprimía el nombre a secas con la dirección saliéndose
             # del papel (Daniel, 2026-10-09).
-            from pos_uniformes.services.sale_ticket_text_service import (
+            from pos_uniformes.services.ventas.sale_ticket_text_service import (
                 encabezado_de_ticket,
             )
 
@@ -3715,7 +3715,7 @@ class QuickSaleWidget(
         if not folio:
             return
         try:
-            from pos_uniformes.services import folio_venta_service as fv
+            from pos_uniformes.services.ventas import folio_venta_service as fv
 
             corto = fv.folio_corto(folio)
             lines.append("")
@@ -3742,7 +3742,7 @@ class QuickSaleWidget(
         # (se vio el 20/10, primer día de Halloween, porque la prueba que lo
         # cuidaba nunca llegaba a esa línea).
         try:
-            from pos_uniformes.services.temporada_service import (
+            from pos_uniformes.services.calendario.temporada_service import (
                 actual,
                 marcador_de_ticket,
                 renglones_de_ticket,
@@ -3781,7 +3781,7 @@ class QuickSaleWidget(
             (total * self._MIN_LAYAWAY_PERCENT / Decimal("100")).quantize(Decimal("0.01"))
         )
 
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             encabezado_de_ticket,
         )
 

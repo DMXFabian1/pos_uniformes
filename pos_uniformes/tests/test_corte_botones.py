@@ -14,7 +14,7 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
-from pos_uniformes.services import telegram_corte_botones_service as cb
+from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 
 
 def _datos(botones: str) -> list[str]:
@@ -37,7 +37,7 @@ class LaPropuestaTests(unittest.TestCase):
 
     def test_el_texto_ya_no_dicta_comandos(self) -> None:
         # Antes la propuesta terminaba con cuatro renglones de instrucciones.
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pathlib import Path
 
         codigo = Path(crs.__file__).read_text(encoding="utf-8")
@@ -91,7 +91,7 @@ class TocarLosBotonesTests(unittest.TestCase):
         self.factory = _sesion
 
     def test_hacer_el_corte(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer:
             hacer.return_value = MagicMockResultado("listo")
@@ -101,7 +101,7 @@ class TocarLosBotonesTests(unittest.TestCase):
         self.assertIsNone(hacer.call_args.kwargs["fondo"])
 
     def test_retirar_una_cantidad(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer:
             hacer.return_value = MagicMockResultado("listo")
@@ -109,7 +109,7 @@ class TocarLosBotonesTests(unittest.TestCase):
         self.assertEqual(hacer.call_args.kwargs["retirar"], Decimal("5000.00"))
 
     def test_dejar_otro_fondo(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer:
             hacer.return_value = MagicMockResultado("listo")
@@ -117,7 +117,7 @@ class TocarLosBotonesTests(unittest.TestCase):
         self.assertEqual(hacer.call_args.kwargs["fondo"], Decimal("2000.00"))
 
     def test_hoy_no(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         with patch.object(prop, "cancelar", return_value=True):
             aviso, texto, _ = cb.atender("cc:no", session_factory=self.factory, quien="VEND-1")
@@ -136,7 +136,7 @@ class TocarLosBotonesTests(unittest.TestCase):
     def test_el_bot_enruta_estos_botones(self) -> None:
         from pathlib import Path
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         codigo = Path(bot.__file__).read_text(encoding="utf-8")
         self.assertIn("cb.es_de_corte(dato)", codigo)
@@ -211,7 +211,7 @@ class LaPropuestaDiceQueVaAPasarTests(unittest.TestCase):
     def _texto(self, efectivo="8420.00", pagos="0.00", entradas="0.00"):
         from types import SimpleNamespace
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         resumen = SimpleNamespace(
             efectivo=Decimal(efectivo), operaciones=31, tarjeta=Decimal("1368.00")
@@ -222,9 +222,9 @@ class LaPropuestaDiceQueVaAPasarTests(unittest.TestCase):
             entradas=Decimal(entradas),
         )
         with patch(
-            "pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado
+            "pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado
         ), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ):
             return crs.texto_propuesta_corte(object())
 
@@ -308,7 +308,7 @@ class BajarleALaVentaTests(unittest.TestCase):
 
     def test_bajar_es_retirar_menos_esa_cantidad(self) -> None:
         """La cuenta que une las dos formas de verlo."""
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer, patch.object(
             crs, "cifras_de_propuesta",
@@ -319,7 +319,7 @@ class BajarleALaVentaTests(unittest.TestCase):
         self.assertEqual(hacer.call_args.kwargs["retirar"], Decimal("5730.00"))
 
     def test_bajar_mas_que_todo_no_deja_un_retiro_negativo(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer, patch.object(
             crs, "cifras_de_propuesta",
@@ -335,7 +335,7 @@ class BajarleALaVentaTests(unittest.TestCase):
         Tocar «Sacar otra cantidad» de anoche no puede contestar «no conozco
         ese botón»: lleva a la pantalla nueva.
         """
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(
             crs, "cifras_de_propuesta",
@@ -377,8 +377,8 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
         self.factory = lambda: _SesionBoba()
 
     def _responder(self, entrada):
-        from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(crs, "cifras_de_propuesta",
                           return_value=(Decimal("460.00"), Decimal("10760.00"))), \
@@ -399,7 +399,7 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
         _, botones, _ = self._responder("/corte abc")
         self.assertIn("cc:nada", _datos(botones))
         self.assertNotIn("cc:no", _datos(botones))
-        with patch("pos_uniformes.services.corte_propuesta_service.cancelar") as cancelar:
+        with patch("pos_uniformes.services.cortes.corte_propuesta_service.cancelar") as cancelar:
             aviso, texto, botones = cb.atender("cc:nada", session_factory=self.factory, quien="VEND-1")
         cancelar.assert_not_called()
         self.assertIn("no hice nada", texto)
@@ -432,7 +432,7 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
         """No cabe en el botón: antes se dejaba pasar y el corte se hacía sin
         preguntar. Ahora la nota espera en disco y el botón lleva una clave
         (2026-10-10)."""
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         larga = "deposité todo al banco porque mañana no voy a estar en la tienda"
         self.assertFalse(cb.cabe_en_un_boton(larga))
@@ -449,7 +449,7 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
         self.assertEqual(hacer.call_args.kwargs["nota"], larga)
 
     def test_una_clave_vencida_o_inventada_no_hace_el_corte(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer:
             aviso, texto, _ = cb.atender("cc:nota:#nadie", session_factory=self.factory, quien="VEND-1")
@@ -457,7 +457,7 @@ class UnDedazoNoDebeHacerUnCorteTests(unittest.TestCase):
         self.assertIn("venció", texto)
 
     def test_al_confirmar_se_hace_con_esa_nota(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "hacer_corte_y_avisar") as hacer:
             hacer.return_value = MagicMockResultado("listo")
@@ -479,7 +479,7 @@ class DesdeElCajonSeVuelveTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock, patch
 
-        from pos_uniformes.services import telegram_cajon_service as cj
+        from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
         @contextmanager
         def factory():
@@ -498,7 +498,7 @@ class BotonesQueYaNoValenTests(unittest.TestCase):
     def test_un_boton_de_dinero_de_otro_dia_ya_no_hace_nada(self) -> None:
         from datetime import datetime, timedelta, timezone
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         tz = timezone(timedelta(hours=-6))
         ahora = datetime(2026, 11, 7, 8, 30, tzinfo=tz)
@@ -517,7 +517,7 @@ class BotonesQueYaNoValenTests(unittest.TestCase):
     def test_el_corte_se_hace_solo_con_la_cifra_del_boton(self) -> None:
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         botones = cb.botones_de_propuesta(Decimal("3200"), Decimal("1000"))
         self.assertIn("cc:ok:3200.00", _datos(botones))

@@ -22,7 +22,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo
-from pos_uniformes.services import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajos_service as svc
 from pos_uniformes.ui.helpers import ticket_routing_helper as rt
 
 

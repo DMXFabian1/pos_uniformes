@@ -33,7 +33,7 @@ class KioskoTests(unittest.TestCase):
     def _kiosko(self):
         from types import SimpleNamespace
 
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
         w = QuickSaleWidget(SimpleNamespace(offline_mode=False, _kiosk_lookup_from_cache=None, _db_online=True))

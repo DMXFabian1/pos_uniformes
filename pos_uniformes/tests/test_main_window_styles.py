@@ -57,7 +57,7 @@ class TemaDeTemporadaTests(unittest.TestCase):
     la pestaña marcada; los botones de acción no cambian (2026-12-01)."""
 
     def _tema(self):
-        from pos_uniformes.services.temporada_service import Tema
+        from pos_uniformes.services.calendario.temporada_service import Tema
 
         return Tema(
             nombre="Prueba", saludo="", emoji="", color="#2e7d5b",
@@ -94,7 +94,7 @@ class TemaDeTemporadaTests(unittest.TestCase):
         from pos_uniformes.ui.styles.main_window_styles import tema_de_hoy
 
         with mock.patch(
-            "pos_uniformes.services.temporada_service.tema_activo",
+            "pos_uniformes.services.calendario.temporada_service.tema_activo",
             side_effect=RuntimeError("sin red"),
         ):
             self.assertIsNone(tema_de_hoy())

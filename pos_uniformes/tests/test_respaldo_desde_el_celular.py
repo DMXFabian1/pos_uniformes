@@ -11,8 +11,8 @@ import json
 import unittest
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import respaldo_estado_service as est
-from pos_uniformes.services import telegram_respaldo_service as rs
+from pos_uniformes.services.respaldos import respaldo_estado_service as est
+from pos_uniformes.services.telegram import telegram_respaldo_service as rs
 
 
 def _datos(botones: str) -> list[str]:
@@ -24,7 +24,7 @@ class ElAvisoTraeSuBotonTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.services import alertas_service as al
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         vig = al.Vigilante()
         viejo = MagicMock(al_dia=False)
@@ -41,7 +41,7 @@ class ElAvisoTraeSuBotonTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.services import alertas_service as al
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         with patch.object(est, "leer_estado", return_value=MagicMock(al_dia=True)):
             self.assertEqual(al.Vigilante()._respaldo_viejo(datetime(2026, 10, 8, 12, 0)), [])
@@ -162,14 +162,14 @@ class TocarElBotonTests(unittest.TestCase):
 
 class ElBotLoEnrutaTests(unittest.TestCase):
     def test_el_despachador_lo_conoce(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(rs, "atender", return_value=("ok", "", "")) as atender:
             bot.atender_toque("rs:ahora", session_factory=None, enviar=lambda *_: None)
         atender.assert_called_once()
 
     def test_sin_manera_de_avisar_lo_dice_en_vez_de_reventar(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         aviso, _, _ = bot.atender_toque("rs:ahora", session_factory=None)
         self.assertIn("No puedo", aviso)

@@ -145,8 +145,8 @@ def _fecha_local(fecha: datetime):
 
 def refrescar(session, entrada: EntradaVenta, *, cliente_id: int | None = None) -> EntradaVenta:
     """La misma venta con lo que dice la base hoy del cliente y de quien compra."""
-    from pos_uniformes.services import incentivo_empleada_service as inc
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     sin_conexion = entrada.origen_calculo == ORIGEN_KIOSKO_SIN_CONEXION
     cambios: dict = {"origen_calculo": entrada.origen_calculo if sin_conexion else ORIGEN_SERVIDOR}
@@ -179,7 +179,7 @@ def refrescar(session, entrada: EntradaVenta, *, cliente_id: int | None = None) 
     if not sin_conexion and entrada.descuento_qr_pct:
         # El vencimiento del QR con la fecha de la base, no con la del kiosko
         # (revisión 2026-11-16): un reloj atrasado no alarga la temporada.
-        from pos_uniformes.services.descuento_qr_service import vencido_segun_la_base
+        from pos_uniformes.services.ventas.descuento_qr_service import vencido_segun_la_base
 
         if vencido_segun_la_base(session, vence=date.fromisoformat(str(entrada.reglas.qr_vence))):
             cambios["descuento_qr_pct"] = None

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.analytics_snapshot_service import (
+from pos_uniformes.services.analitica.analytics_snapshot_service import (
     AnalyticsSalesSnapshot,
     build_analytics_sales_snapshot,
     load_confirmed_sales_for_analytics,
@@ -53,7 +53,7 @@ class AnalyticsSnapshotServiceTests(unittest.TestCase):
         session = SimpleNamespace(scalars=lambda statement: [statement, "ok"])
 
         with patch(
-            "pos_uniformes.services.analytics_snapshot_service._build_confirmed_sales_statement",
+            "pos_uniformes.services.analitica.analytics_snapshot_service._build_confirmed_sales_statement",
             return_value=fake_statement,
         ) as statement_mock:
             sales = load_confirmed_sales_for_analytics(

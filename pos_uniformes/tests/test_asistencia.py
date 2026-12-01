@@ -17,8 +17,8 @@ from pos_uniformes.database.models import (
     EmpleadaHorario,
     LibretaVenta,
 )
-from pos_uniformes.services import asistencia_service as asis
-from pos_uniformes.services.calendario_empleadas_service import FALTA, guardar_horario, marcar_dia
+from pos_uniformes.services.nomina import asistencia_service as asis
+from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, guardar_horario, marcar_dia
 
 HOY = date(2026, 9, 12)   # sábado
 
@@ -42,7 +42,7 @@ def _venta(s, code, hora: str, nombre="x"):
 
 class ClasificarTests(unittest.TestCase):
     def test_falta_y_descanso_mandan_sobre_la_actividad(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO
 
         self.assertEqual(asis.clasificar(estado_dia=FALTA, movimientos=3, primera=None), asis.FALTA)
         self.assertEqual(asis.clasificar(estado_dia=DESCANSO, movimientos=0, primera=None), asis.DESCANSO)
@@ -126,7 +126,7 @@ class AsistenciaDelDiaTests(unittest.TestCase):
 
 class BotTests(unittest.TestCase):
     def test_el_bot_conoce_el_comando(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.assertIn("/asistencia", bot.AYUDA_COMPLETA)
         self.assertEqual(bot.parsear("/asistencia").nombre, "asistencia")
@@ -228,7 +228,7 @@ class BotConBotonesTests(unittest.TestCase):
             s.commit()
 
     def test_texto_vino_marca_y_devuelve_la_lista(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         r = bot.atender_texto("/vino Fanny", session_factory=self.factory, hoy=HOY)
         self.assertTrue(r.startswith("Fanny: vino ✅"))
@@ -236,15 +236,15 @@ class BotConBotonesTests(unittest.TestCase):
         self.assertIn("✅ Fanny — vino (tú)", r)
 
     def test_texto_sin_nombre_pide_el_nombre(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.assertIn("¿Quién?", bot.atender_texto("/falta", session_factory=self.factory, hoy=HOY))
 
     def test_el_toque_marca_y_edita_el_mismo_mensaje(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         llamadas = []
         with patch.object(telegram_service, "_llamar", side_effect=lambda t, m, d=None, **k: llamadas.append((m, d)) or {"ok": True}):
@@ -265,8 +265,8 @@ class BotConBotonesTests(unittest.TestCase):
     def test_un_toque_de_otro_chat_se_ignora(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(telegram_service, "_llamar") as llamar:
             bot._atender_toque(
@@ -280,7 +280,7 @@ class BotConBotonesTests(unittest.TestCase):
     def test_el_teclado_json_tiene_la_forma_que_telegram_espera(self) -> None:
         import json
 
-        from pos_uniformes.services.telegram_service import teclado
+        from pos_uniformes.services.telegram.telegram_service import teclado
 
         j = json.loads(teclado([[("a", "x:1"), ("b", "x:2")], [("c", "y" * 100)]]))
         self.assertEqual(j["inline_keyboard"][0][0], {"text": "a", "callback_data": "x:1"})
@@ -315,7 +315,7 @@ class ComandosTocablesTests(unittest.TestCase):
             self.assertRegex(cmd, r"^/[A-Za-z0-9_]+$")
 
     def test_el_comando_tocable_llega_al_bot_como_falta_nombre(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         c = bot.parsear("/falta_Jose")
         self.assertEqual((c.nombre, c.argumento), ("falta", "Jose"))
@@ -333,7 +333,7 @@ class ComandosTocablesTests(unittest.TestCase):
     def test_de_punta_a_punta_con_el_bot(self) -> None:
         from sqlalchemy.orm import sessionmaker
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = sessionmaker(bind=self.s.get_bind())
         r = bot.atender_texto("/falta_FannyO", session_factory=factory, hoy=HOY)

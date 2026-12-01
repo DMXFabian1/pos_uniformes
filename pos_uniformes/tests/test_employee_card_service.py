@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from pos_uniformes.services.employee_card_service import EmployeeCardService
+from pos_uniformes.services.empleadas.employee_card_service import EmployeeCardService
 
 
 class EmployeeCardServiceTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class EmployeeCardServiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             qr_path = Path(temp_dir) / "vend-1.png"
             Image.new("RGBA", (40, 40), (255, 255, 255, 255)).save(qr_path)
-            with patch("pos_uniformes.services.employee_card_service.QrGenerator.path_for_employee", return_value=qr_path):
+            with patch("pos_uniformes.services.empleadas.employee_card_service.QrGenerator.path_for_employee", return_value=qr_path):
                 payload = EmployeeCardService.build_render_input(employee)
 
         self.assertEqual(payload.visible_name, "Lupita Ruiz")
@@ -31,7 +31,7 @@ class EmployeeCardServiceTests(unittest.TestCase):
             output_path = Path(temp_dir) / "vend-1-card.png"
             Image.new("RGBA", (200, 200), (255, 255, 255, 255)).save(qr_path)
             with (
-                patch("pos_uniformes.services.employee_card_service.QrGenerator.path_for_employee", return_value=qr_path),
+                patch("pos_uniformes.services.empleadas.employee_card_service.QrGenerator.path_for_employee", return_value=qr_path),
                 patch.object(EmployeeCardService, "path_for_employee", return_value=output_path),
             ):
                 generated = EmployeeCardService.render_for_employee(employee)

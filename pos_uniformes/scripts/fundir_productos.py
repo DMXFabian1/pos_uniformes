@@ -35,7 +35,7 @@ def planear(session, *, de: int, en: int) -> dict:
 
 
 def aplicar(session, plan: dict, *, quien: str = "fundir_productos") -> None:
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     origen, destino = plan["origen"], plan["destino"]
     for v, _ in plan["mover"]:

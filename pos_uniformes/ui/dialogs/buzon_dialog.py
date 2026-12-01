@@ -202,7 +202,7 @@ class _Partes:
 
 def _previa(f: _Fila) -> str:
     """Un mensaje en un renglón, para citarlo."""
-    from pos_uniformes.services import buzon_service as bz
+    from pos_uniformes.services.buzon import buzon_service as bz
 
     if f.borrado:
         return bz.TEXTO_BORRADO
@@ -491,7 +491,7 @@ class BuzonDialog(QDialog):
         reloj=None,
     ) -> None:
         super().__init__(parent)
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         if session_factory is None:
             from pos_uniformes.database.connection import get_session
@@ -503,11 +503,11 @@ class BuzonDialog(QDialog):
         self._guardar_leido = guardar_leido or bz.marcar_leido
         self._confirmar = confirmar or _confirmar_con_pin
         if ejecutar is None:
-            from pos_uniformes.services.buzon_ejecutar_service import ejecutar
+            from pos_uniformes.services.buzon.buzon_ejecutar_service import ejecutar
         self._ejecutar = ejecutar
         self._en_hilo = en_hilo
         if guardar_nombre_local is ...:
-            from pos_uniformes.services.satellite_identity_service import set_satellite_name
+            from pos_uniformes.services.kiosko.satellite_identity_service import set_satellite_name
 
             guardar_nombre_local = set_satellite_name
         self._guardar_nombre_local = guardar_nombre_local
@@ -724,7 +724,7 @@ class BuzonDialog(QDialog):
     # ── Datos ───────────────────────────────────────────────────────────
 
     def refrescar(self) -> None:
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         try:
             with self._session_factory() as session:
@@ -764,7 +764,7 @@ class BuzonDialog(QDialog):
                 return
 
     def enviar(self) -> None:
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         texto = self.editor.toPlainText()
         imagen = self._imagen_lista
@@ -899,7 +899,7 @@ class BuzonDialog(QDialog):
     # ── Borrar ──────────────────────────────────────────────────────────
 
     def borrar_mensaje(self, mensaje_id: int) -> None:
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         if not self._confirmar_borrado(self):
             return
@@ -928,7 +928,7 @@ class BuzonDialog(QDialog):
 
     def renombrar(self, nuevo: str) -> None:
         """Cambia el nombre de esta PC y se lleva su historial al nombre nuevo."""
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         viejo = self._yo
         try:
@@ -957,7 +957,7 @@ class BuzonDialog(QDialog):
     @staticmethod
     def _identificador() -> str | None:
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001
@@ -1057,7 +1057,7 @@ class BuzonDialog(QDialog):
         self._guardar_leido(self._abierto, hasta)
         self._apagar_globo()          # el chat abierto no tiene pendientes
         # Y a la base: de ahí salen las dos palomitas en la otra PC.
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         try:
             with self._session_factory() as session:
@@ -1288,7 +1288,7 @@ class BuzonDialog(QDialog):
     def _pixmap(self, mensaje_id: int) -> QPixmap | None:
         if mensaje_id in self._pixmaps:
             return self._pixmaps[mensaje_id]
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         pix = None
         try:
@@ -1305,7 +1305,7 @@ class BuzonDialog(QDialog):
         return pix
 
     def _burbuja(self, f: "_Fila") -> QWidget:
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         de, texto = f.de, f.texto
         mio = de == self._yo
@@ -1424,7 +1424,7 @@ class BuzonDialog(QDialog):
             copiar.setCursor(Qt.CursorShape.PointingHandCursor)
             copiar.clicked.connect(lambda _=False, t=texto, b=copiar: self._copiar(t, b))
             pie.addWidget(copiar)
-        from pos_uniformes.services.buzon_ejecutar_service import puede_ejecutarse
+        from pos_uniformes.services.buzon.buzon_ejecutar_service import puede_ejecutarse
 
         # Solo en un comando: «dale Ejecutar al de abajo» no se corre.
         if not mio and puede_ejecutarse(de) and bz.parece_codigo(texto):
@@ -1504,8 +1504,8 @@ class BuzonDialog(QDialog):
 
         Los dos van pegados al comando (`responde_a`): el «recibido» se ve como
         «⏳ Ejecutando en…» en la burbuja del comando, y el resultado lo cita."""
-        from pos_uniformes.services import buzon_service as bz
-        from pos_uniformes.services.buzon_ejecutar_service import Resultado, texto_de_resultado
+        from pos_uniformes.services.buzon import buzon_service as bz
+        from pos_uniformes.services.buzon.buzon_ejecutar_service import Resultado, texto_de_resultado
 
         self._mandar_desde_hilo(
             f"⏳ Recibido en {self._yo}: ejecutando…", de, responde_a=mensaje_id, estado=bz.RECIBIDO
@@ -1526,7 +1526,7 @@ class BuzonDialog(QDialog):
 
     def _mandar_desde_hilo(self, texto: str, para: str, *, responde_a: int | None = None,
                            estado: str | None = None) -> None:
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
 
         try:
             with self._session_factory() as session:

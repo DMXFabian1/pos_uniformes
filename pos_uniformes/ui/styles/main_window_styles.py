@@ -40,7 +40,7 @@ def tema_de_hoy():
     para que el POS y el kiosko se vean de la misma familia el mismo día.
     """
     try:
-        from pos_uniformes.services.temporada_service import tema_activo
+        from pos_uniformes.services.calendario.temporada_service import tema_activo
 
         return tema_activo()
     except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra

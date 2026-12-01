@@ -11,7 +11,7 @@ from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_e
 from pos_uniformes.ui.helpers.history_filter_helper import build_history_type_options
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_history_tab(window: "MainWindow") -> QWidget:

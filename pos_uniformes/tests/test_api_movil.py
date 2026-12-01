@@ -302,7 +302,7 @@ class EtiquetaMovilTests(unittest.TestCase):
                 "pos_uniformes.api.routers.movil._modo_servidor",
                 return_value="tienda",
             ), patch(
-                "pos_uniformes.services.inventory_label_service.render_inventory_label",
+                "pos_uniformes.services.inventario.inventory_label_service.render_inventory_label",
                 return_value=SimpleNamespace(
                     image_path=ruta, effective_copies=3, mode="standard"
                 ),
@@ -810,8 +810,8 @@ class CorteDelDuenoComoEnLaPCTests(unittest.TestCase):
         from datetime import date, timedelta
 
         from pos_uniformes.database.models import CajaEntrada, EmpleadaHorario, EmpleadaPago, LibretaCorte
-        from pos_uniformes.services.nomina_service import registrar_pago_con_monto
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         self.session.add(CajaParametros(id=1, reactivo_actual=Decimal("1000.00")))
         # Un pago ya hecho en el periodo (Fanny, VEND-4) y un retiro.

@@ -174,7 +174,7 @@ class InventoryTableRowHelperTests(unittest.TestCase):
 
     def test_la_que_se_va_a_acabar_dice_para_cuanto_alcanza(self) -> None:
         """Tanda 5: con el filtro «Se va a acabar», el 12 negro no decía por qué estaba ahí."""
-        from pos_uniformes.services.inventario_ritmo_service import LLAVE_VENDIDAS
+        from pos_uniformes.services.inventario.inventario_ritmo_service import LLAVE_VENDIDAS
         from pos_uniformes.ui.helpers.inventory_table_row_helper import COLUMNA_STOCK
 
         base = {

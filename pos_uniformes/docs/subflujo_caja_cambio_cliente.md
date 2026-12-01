@@ -14,10 +14,10 @@ Definir el comportamiento esperado cuando se intenta enlazar o escanear un clien
 
 ## Archivos involucrados
 
-- `services/scanned_client_flow_service.py`
+- `services/clientes/scanned_client_flow_service.py`
 - `services/sale_client_discount_service.py`
 - `services/sale_discount_lock_service.py`
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 
 ## Casos esperados
 

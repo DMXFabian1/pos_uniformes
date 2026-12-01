@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
+from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows
 
 
 class CatalogSnapshotServiceTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class CatalogSnapshotServiceTests(unittest.TestCase):
         session = SimpleNamespace()
 
         with patch(
-            "pos_uniformes.services.catalog_snapshot_service._execute_catalog_snapshot_query",
+            "pos_uniformes.services.catalogo.catalog_snapshot_service._execute_catalog_snapshot_query",
             return_value=raw_rows,
         ):
             snapshot_rows = load_catalog_snapshot_rows(session)

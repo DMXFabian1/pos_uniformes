@@ -174,7 +174,7 @@ def roles_promo_3pz(detalle: list[dict], calculo: dict | None) -> list[str]:
     (`calculo.entrada.lineas`) lo trae siempre, ligado por `linea_uid`. La
     playera se reconoce por su nombre («… (promo 3pz)»). Sin ninguna de las
     dos marcas, el renglón no es de la promo."""
-    from pos_uniformes.services.sports_uniform_pricing_service import PROMO_NAME_SUFFIX
+    from pos_uniformes.services.deportivo.sports_uniform_pricing_service import PROMO_NAME_SUFFIX
 
     lineas = (((calculo or {}).get("entrada") or {}).get("lineas")) or []
     uids_3pz = {str(l.get("linea_uid")) for l in lineas if isinstance(l, dict) and l.get("promo_3pz")}
@@ -204,7 +204,7 @@ def playeras_sin_monedero(detalle: list[dict], calculo: dict | None, roles: list
       si se sabe con cuál cuenta se abonó (`playera_sin_monedero_segun_abono`);
       si no, por fecha: desde el 13/11/2026 la playera no gana."""
     from pos_uniformes.services.beneficios.motivos import TRES_PZ_PLAYERA_SIN_MONEDERO
-    from pos_uniformes.services.sports_uniform_pricing_service import playera_3pz_sin_monedero_en
+    from pos_uniformes.services.deportivo.sports_uniform_pricing_service import playera_3pz_sin_monedero_en
 
     motivos_por_uid: dict[str, set] = {}
     hay_foto = False
@@ -247,7 +247,7 @@ def playera_sin_monedero_segun_abono(session, venta) -> bool | None:
     playera. El movimiento de cashback guarda la base con la que se abonó
     (`base_calculo`); se compara con las dos cuentas de antes. None si no
     hay abono con base o no se distingue (se usa la fecha)."""
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     bases = [m.base_calculo for m in mon.movimientos_de_operacion(session, venta.id)
              if m.tipo == mon.CASHBACK and m.base_calculo is not None]
@@ -389,7 +389,7 @@ def cashback_proporcional(abono: Decimal, ya_quitado: Decimal, renglones: list[R
 
 def contexto_cashback(session, venta) -> tuple[Decimal, Decimal]:
     """(Monedero que ganó la venta, lo que ya se le quitó en otros cambios)."""
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     abono = sum((_d(m.monto) for m in mon.movimientos_de_operacion(session, venta.id) if m.tipo == mon.CASHBACK), _CERO)
     ya = sum((_d(((c.calculo or {}).get("cambio") or {}).get("cashback_quitado")) for c in cambios_de_venta(session, venta)), _CERO)
@@ -448,7 +448,7 @@ class ResultadoCambio:
 
 def _admin_id(session) -> int:
     from pos_uniformes.database.models import RolUsuario, Usuario
-    from pos_uniformes.services.monedero_service import SinPermiso
+    from pos_uniformes.services.fidelizacion.monedero_service import SinPermiso
 
     admin = session.scalars(
         select(Usuario).where(Usuario.activo.is_(True), Usuario.rol == RolUsuario.ADMIN).order_by(Usuario.id)
@@ -460,7 +460,7 @@ def _admin_id(session) -> int:
 
 def _mover_stock(session, cambio: LibretaVenta, renglones: list[dict]) -> None:
     from pos_uniformes.database.models import TipoMovimientoInventario, Variante
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = f"libreta:{cambio.id}"
     for r in renglones:
@@ -506,9 +506,9 @@ def registrar_cambio(
     `regresa` = {renglón de la venta: piezas}; `lleva` = renglones del
     carrito (sku, nombre, talla, cantidad, precio y, si aplica, rebaja)."""
     from pos_uniformes.database.models import Cliente
-    from pos_uniformes.services import monedero_service as mon
-    from pos_uniformes.services.folio_venta_service import folio_corto
-    from pos_uniformes.services.libreta_service import neto_de_cobro
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
+    from pos_uniformes.services.ventas.folio_venta_service import folio_corto
+    from pos_uniformes.services.libreta.libreta_service import neto_de_cobro
 
     momento = momento or datetime.now(timezone.utc)
     venta = session.scalars(select(LibretaVenta).where(LibretaVenta.id == int(venta_id)).with_for_update()).first()

@@ -49,7 +49,7 @@ class SatelliteCartGuardTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _make_window(self):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         window = QuoteSatelliteWindow(user_id=1)
         window.quote_cart = [

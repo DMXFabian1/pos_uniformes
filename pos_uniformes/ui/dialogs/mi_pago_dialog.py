@@ -518,7 +518,7 @@ def despues_de_marcar_dueno(
     2. Si marcó «Sí trabajó» y el día es de más, pregunta y guarda.
 
     Devuelve el destino guardado, o None. Nunca rompe el calendario."""
-    from pos_uniformes.services.calendario_empleadas_service import TRABAJO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO
 
     sf = session_factory or _sesion
     try:

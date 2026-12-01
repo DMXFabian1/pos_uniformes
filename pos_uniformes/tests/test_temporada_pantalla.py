@@ -17,8 +17,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.services.calendario import temporada_service as temp
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 _HALLOWEEN = next(t for t in temp.TEMPORADAS if t.nombre == "Halloween")
 
@@ -135,7 +135,7 @@ class NoSePintaLaVentanaEnteraTests(unittest.TestCase):
         from pathlib import Path
 
         raiz = Path(__file__).resolve().parents[1]
-        ventana = (raiz / "ui" / "quote_satellite_window.py").read_text(encoding="utf-8")
+        ventana = (raiz / "ui" / "kiosko" / "quote_satellite_window.py").read_text(encoding="utf-8")
         venta = (raiz / "ui" / "views" / "quick_sale_view.py").read_text(encoding="utf-8")
         # Las piezas de pantalla del kiosko salieron a este archivo (2026-11-30).
         pantalla = (raiz / "ui" / "helpers" / "satelite_pantalla_helper.py").read_text(encoding="utf-8")
@@ -151,7 +151,7 @@ class NoSePintaLaVentanaEnteraTests(unittest.TestCase):
         from pathlib import Path
 
         ventana = (
-            Path(__file__).resolve().parents[1] / "ui" / "quote_satellite_window.py"
+            Path(__file__).resolve().parents[1] / "ui" / "kiosko" / "quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         trozo = ventana[ventana.index("def _repintar_si_cambio_la_temporada"):][:700]
         self.assertIn("releer_temporada", trozo)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import unittest
 
 from pos_uniformes.database.models import Variante
-from pos_uniformes.services.analitica_tablero_service import SEMANAS_DE_ALERTA, por_acabarse
-from pos_uniformes.services.inventario_ritmo_service import (
+from pos_uniformes.services.analitica.analitica_tablero_service import SEMANAS_DE_ALERTA, por_acabarse
+from pos_uniformes.services.inventario.inventario_ritmo_service import (
     DIAS_PARA_ACABARSE,
     LLAVE_PEDIDAS,
     LLAVE_VENDIDAS,

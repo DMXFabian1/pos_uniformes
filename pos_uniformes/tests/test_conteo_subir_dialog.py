@@ -224,7 +224,7 @@ class ConteoConJornadaTests(unittest.TestCase):
         s = self.factory()
         self.escuela = _seed(s, "Uno", stock=10)
         s.commit()
-        from pos_uniformes.services.conteo_jornada_service import abrir_jornada, ref
+        from pos_uniformes.services.inventario.conteo_jornada_service import abrir_jornada, ref
 
         j = abrir_jornada(
             s, escuela_id=self.escuela.id, empleada_code="VEND-4", empleada_nombre="Stayce"
@@ -259,7 +259,7 @@ class ConteoConJornadaTests(unittest.TestCase):
 
     def test_una_jornada_de_una_sola_prenda_carga_solo_esa_prenda(self) -> None:
         # Daniel (2026-09-20): "hay piezas del básico que eligen de manera individual y aparecen todas".
-        from pos_uniformes.services.conteo_jornada_service import abrir_jornada, ref
+        from pos_uniformes.services.inventario.conteo_jornada_service import abrir_jornada, ref
         from pos_uniformes.tests.test_conteo_jornada_service import _seed_basicos
 
         from pos_uniformes.database.models import Escuela
@@ -274,7 +274,7 @@ class ConteoConJornadaTests(unittest.TestCase):
         self._dialogos.append(d)
         self.assertEqual(len(d._fisico_inputs), 2)            # solo las 2 tallas de la gris, no las 4 del tipo
         # y una jornada de todo el tipo sí trae las dos prendas (la de la gris se cierra primero: chocan)
-        from pos_uniformes.services.conteo_jornada_service import terminar_jornada
+        from pos_uniformes.services.inventario.conteo_jornada_service import terminar_jornada
 
         s = self.factory()
         terminar_jornada(s, s.get(type(j), foto.id), empleada_code="VEND-4"); s.commit()
@@ -314,7 +314,7 @@ class ConteoConJornadaTests(unittest.TestCase):
     def _otra_captura(self, variante_idx: int, fisico: int, quien="Ana López (VEND-3)") -> None:
         """Otra empleada guarda una talla en la misma jornada, desde otro kiosko."""
         from pos_uniformes.database.models import ConteoJornada, Variante
-        from pos_uniformes.services.conteo_jornada_service import guardar_tallas
+        from pos_uniformes.services.inventario.conteo_jornada_service import guardar_tallas
 
         s = self.factory()
         v = list(s.scalars(select(Variante).order_by(Variante.id)).all())

@@ -17,8 +17,8 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import AuditoriaAusencias, LibretaVenta
-from pos_uniformes.services import libreta_service as ls
-from pos_uniformes.services import libreta_unir_service as lu
+from pos_uniformes.services.libreta import libreta_service as ls
+from pos_uniformes.services.libreta import libreta_unir_service as lu
 
 HOY = date(2026, 11, 13)
 DUENO = "VEND-1"

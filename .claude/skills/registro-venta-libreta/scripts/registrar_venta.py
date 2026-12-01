@@ -145,8 +145,8 @@ def main() -> None:
         falla("el plan no trae «ventas».")
 
     e = _comun.motor(a)
-    from pos_uniformes.services import libreta_service
-    from pos_uniformes.services.corte_caja_service import estado_caja
+    from pos_uniformes.services.libreta import libreta_service
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja
 
     with Session(e) as s:
         preparadas = []

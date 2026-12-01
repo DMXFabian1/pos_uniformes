@@ -468,7 +468,7 @@ def tallas_sin_pieza(session: Session, conjunto_id: int) -> list[str]:
 def sincronizar_conjunto(session: Session, conjunto_id: int, *, tallas: set[str] | None = None, creado_por: str = "SYSTEM") -> int:
     """Pone el stock de cada talla del conjunto en su valor calculado (con un
     movimiento `derivado:` si cambia). Devuelve cuántas tallas cambiaron."""
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     receta = receta_de(session, conjunto_id)
     if not receta:
@@ -538,7 +538,7 @@ def descomponer(
     signo contrario, como AJUSTE). Una pieza sin esa talla se anota en el log y
     se sigue: la venta vale más que el número. Al final el stock del conjunto
     se recalcula. Devuelve los movimientos de las piezas."""
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     talla = _norm_talla(variante_conjunto.talla)
     nombre = variante_conjunto.producto.nombre if variante_conjunto.producto is not None else variante_conjunto.sku

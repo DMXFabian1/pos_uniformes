@@ -11,7 +11,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from pos_uniformes.services.nomina_service import DetallePago
+from pos_uniformes.services.nomina.nomina_service import DetallePago
 
 
 def _detalle(*, sueldo="1300", comisiones=56, faltas=0, prestamos="0"):
@@ -52,7 +52,7 @@ class CuandoElPrestamoSeComeElPagoTest(unittest.TestCase):
 
 class ElDesgloseLoDiceTest(unittest.TestCase):
     def test_el_bot_enseña_el_prestamo_y_lo_que_falto(self):
-        from pos_uniformes.services.telegram_pagos_service import _detalle_texto
+        from pos_uniformes.services.telegram.telegram_pagos_service import _detalle_texto
 
         texto = "\n".join(_detalle_texto(_detalle(prestamos="2000"), "Fanny Ortiz"))
         # Se enseña lo DESCONTADO (1,412), no el préstamo entero: el total no
@@ -65,7 +65,7 @@ class ElDesgloseLoDiceTest(unittest.TestCase):
         self.assertIn("$588.00 del préstamo para el próximo pago", texto)
 
     def test_sin_prestamo_no_ensucia_el_desglose(self):
-        from pos_uniformes.services.telegram_pagos_service import _detalle_texto
+        from pos_uniformes.services.telegram.telegram_pagos_service import _detalle_texto
 
         texto = "\n".join(_detalle_texto(_detalle(), "Fanny Ortiz"))
         self.assertNotIn("Préstamo", texto)
@@ -75,7 +75,7 @@ class ElPagoLoGuardaTest(unittest.TestCase):
     def test_el_pago_registra_cuanto_se_descripto_y_salda_el_prestamo(self):
         import inspect
 
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         fuente = inspect.getsource(nom.registrar_pago_con_monto)
         # Queda guardado en la fila del pago, para entender un pago viejo: lo
@@ -91,7 +91,7 @@ class ElPagoLoGuardaTest(unittest.TestCase):
     def test_el_pendiente_trae_los_prestamos(self):
         import inspect
 
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         self.assertIn("total_por_cobrar", inspect.getsource(nom.pago_pendiente))
 

@@ -1,6 +1,6 @@
 """Piezas de tabla compartidas por los diálogos de lote de Inventario.
 
-Salieron de `ui/main_window.py` tal cual (2026-11-19); `main_window` las sigue
+Salieron de `ui/pos/main_window.py` tal cual (2026-11-19); `main_window` las sigue
 importando con su nombre viejo (`_table_item`, `_TableSpinTabNavigator`, …).
 """
 

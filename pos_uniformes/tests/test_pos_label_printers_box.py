@@ -12,12 +12,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QDialog, QPushButton
 
-from pos_uniformes.services.label_printer_settings_cache_service import (
+from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
     load_label_printer_settings,
 )
 from pos_uniformes.ui.dialogs.settings_dialogs import _build_label_printers_box
 
-_SDD = "pos_uniformes.services.label_printer_settings_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.negocio.label_printer_settings_cache_service.satellite_data_dir"
 
 
 class PosLabelPrintersBoxTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class PosLabelPrintersBoxTests(unittest.TestCase):
     def test_refleja_config_guardada(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             with patch(_SDD, return_value=Path(d)):
-                from pos_uniformes.services.label_printer_settings_cache_service import (
+                from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
                     save_label_printer_settings,
                 )
 

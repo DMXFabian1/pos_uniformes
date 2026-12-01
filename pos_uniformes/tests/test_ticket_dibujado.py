@@ -75,7 +75,7 @@ class LaRejillaDeColumnasTests(_ConApp):
 
 class ElDibujoNoSeTragaNadaTests(_ConApp):
     def test_un_dibujo_que_falta_se_dice_en_el_papel(self) -> None:
-        from pos_uniformes.services.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
+        from pos_uniformes.services.calendario.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
 
         texto = f"ANTES\n{MARCADOR_INICIO}no_existe{MARCADOR_FIN}\nDESPUES"
         # No se puede leer el texto de una imagen, pero sí comprobar que ocupó
@@ -85,7 +85,7 @@ class ElDibujoNoSeTragaNadaTests(_ConApp):
         self.assertGreater(con, sin)
 
     def test_el_logo_entra_a_su_tamaño(self) -> None:
-        from pos_uniformes.services.temporada_service import marcador_de
+        from pos_uniformes.services.calendario.temporada_service import marcador_de
 
         alto_con = ti.render_ticket(marcador_de("logo") + "\nhola").height()
         alto_sin = ti.render_ticket("hola").height()
@@ -110,18 +110,18 @@ class ElEnvioTests(_ConApp):
 class ApagadoPorDefectoTests(unittest.TestCase):
     def test_no_se_enciende_solo_al_actualizar(self) -> None:
         """Cambia cómo se ve el ticket: eso se enciende a propósito."""
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         self.assertFalse(EscPosSettings().ticket_como_imagen)
 
     def test_el_camino_de_siempre_se_usa_si_esta_apagado(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
         from pos_uniformes.ui.dialogs import printable_text_dialog as ptd
 
         with patch(
-            "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
+            "pos_uniformes.services.negocio.escpos_settings_cache_service.load_escpos_settings",
             return_value=EscPosSettings(enabled=True, ticket_como_imagen=False),
         ):
             self.assertFalse(ptd._ticket_como_imagen_activo())
@@ -140,11 +140,11 @@ class LaPreviaEnseñaLoQueSaleTests(_ConApp):
     def _editor(self, dibujado: bool):
         from unittest.mock import patch
 
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
         from pos_uniformes.ui.dialogs import printable_text_dialog as ptd
 
         with patch(
-            "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
+            "pos_uniformes.services.negocio.escpos_settings_cache_service.load_escpos_settings",
             return_value=EscPosSettings(enabled=True, ticket_como_imagen=dibujado),
         ):
             return ptd._build_ticket_editor(TICKET)
@@ -161,11 +161,11 @@ class LaPreviaEnseñaLoQueSaleTests(_ConApp):
         """Un adorno no puede dejar sin previa a quien va a cobrar."""
         from unittest.mock import patch
 
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
         from pos_uniformes.ui.dialogs import printable_text_dialog as ptd
 
         with patch(
-            "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
+            "pos_uniformes.services.negocio.escpos_settings_cache_service.load_escpos_settings",
             return_value=EscPosSettings(enabled=True, ticket_como_imagen=True),
         ), patch(
             "pos_uniformes.ui.helpers.ticket_imagen_helper.render_ticket",
@@ -186,7 +186,7 @@ class ElCorteDelTicketDibujadoTests(unittest.TestCase):
         Si cada camino cortara a su manera, el saludo saldría partido en uno y
         entero en el otro, y nadie sabría cuál de los dos mirar.
         """
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
         from pos_uniformes.ui.helpers.escpos_ticket_print_helper import (
             build_escpos_imagen,
         )

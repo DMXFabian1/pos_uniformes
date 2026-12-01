@@ -16,9 +16,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout
 
-from pos_uniformes.ui import main_window as main_window_module
-from pos_uniformes.ui import main_window_inventario as main_window_inventario_module
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos import main_window as main_window_module
+from pos_uniformes.ui.pos import main_window_inventario as main_window_inventario_module
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 class _DialogoQueAcepta(QDialog):

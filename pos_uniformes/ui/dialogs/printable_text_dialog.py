@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
     TICKET_FONT_POINT_SIZE,
     TICKET_PAPER_WIDTH_MM,
@@ -60,7 +60,7 @@ def _load_print_preferences() -> tuple[str, int]:
     # El cache local (menu admin del satelite) siempre tiene prioridad.
     # La BD solo se usa si nunca se configuro una impresora local.
     try:
-        from pos_uniformes.services.ticket_print_settings_cache_service import load_ticket_print_settings
+        from pos_uniformes.services.ventas.ticket_print_settings_cache_service import load_ticket_print_settings
         cached_printer, cached_copies = load_ticket_print_settings()
         if cached_printer:
             return cached_printer, cached_copies
@@ -153,7 +153,7 @@ def _try_print_escpos(printer_name: str, content: str, copies: int) -> bool:
     if not printer_name:
         return False
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 
@@ -176,7 +176,7 @@ def _sin_marcadores(content: str) -> str:
     literal «[[IMG:halloween]]» en el papel, que es peor que no poner nada.
     """
     try:
-        from pos_uniformes.services.temporada_service import sin_marcadores
+        from pos_uniformes.services.calendario.temporada_service import sin_marcadores
 
         return sin_marcadores(content)
     except Exception:  # noqa: BLE001 — el ticket se imprime igual
@@ -236,7 +236,7 @@ def _bloques_con_imagen(content: str):
     queda tal cual, sin pagar ni un cálculo de más.
     """
     try:
-        from pos_uniformes.services.temporada_service import (
+        from pos_uniformes.services.calendario.temporada_service import (
             MARCADOR_FIN,
             MARCADOR_INICIO,
             imagen_para_marcador,
@@ -292,7 +292,7 @@ def _dibujar_imagen(painter: QPainter, rect, y: int, ruta: str) -> int:
 def _ticket_como_imagen_activo() -> bool:
     """¿Esta máquina imprime el ticket dibujado? Ante la duda, no."""
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 
@@ -446,7 +446,7 @@ def pintar_previa(editor: QTextEdit, content: str) -> None:
 def _escpos_activo() -> bool:
     """¿Esta PC manda los tickets por ESC/POS? Entonces imprime los dibujos."""
     try:
-        from pos_uniformes.services.escpos_settings_cache_service import (
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import (
             load_escpos_settings,
         )
 
@@ -467,7 +467,7 @@ def _pintar_con_dibujos(editor: QTextEdit, content: str) -> bool:
     from PyQt6.QtCore import QUrl
     from PyQt6.QtGui import QImage, QTextDocument
 
-    from pos_uniformes.services.temporada_service import (
+    from pos_uniformes.services.calendario.temporada_service import (
         MARCADOR_FIN,
         MARCADOR_INICIO,
         imagen_para_marcador,

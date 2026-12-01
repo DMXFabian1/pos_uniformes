@@ -51,7 +51,7 @@ def mi_identificador() -> str | None:
     """El identificador de esta PC en el registro, o None si no se puede leer
     (sin él el despachador se porta como siempre: toma lo de todos)."""
     try:
-        from pos_uniformes.services.satellite_identity_service import get_satellite_id
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
         return get_satellite_id() or None
     except Exception:  # noqa: BLE001
@@ -63,7 +63,7 @@ def latir(session_factory=None) -> bool:
     """Un latido en el registro de PCs (con lo que esta imprime). Nunca truena."""
     try:
         from pos_uniformes.services.satelite_registry_service import registrar
-        from pos_uniformes.services.satellite_identity_service import get_satellite_id, get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id, get_satellite_name
 
         if session_factory is None:
             from pos_uniformes.database.connection import get_session as session_factory
@@ -78,7 +78,7 @@ def latir(session_factory=None) -> bool:
 
 def es_servidor_de_impresion() -> tuple[bool, str]:
     """(es_servidor, cómo se llama esta PC) según el menú admin del kiosko."""
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         impresoras_de_esta_pc,
         load_print_routing,
     )
@@ -96,8 +96,8 @@ def correr(app, *, drenar: bool = False, origen: str = "") -> int:
     from PyQt6.QtCore import QTimer
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.print_routing_cache_service import tipos_que_atiende
-    from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
+    from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
+    from pos_uniformes.services.trabajos.trabajo_dispatcher import TrabajoDispatcher
     from pos_uniformes.ui.helpers.trabajo_print_handlers import build_handlers
 
     app.setQuitOnLastWindowClosed(False)   # no hay ventanas: no se debe salir solo

@@ -16,10 +16,10 @@ from PyQt6.QtCore import QEvent
 from PyQt6.QtWidgets import QApplication, QTabWidget
 
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.services.inventario_ritmo_service import CacheVentas
-from pos_uniformes.services.inventario_tarjetas_service import SE_VA_A_ACABAR
+from pos_uniformes.services.inventario.inventario_ritmo_service import CacheVentas
+from pos_uniformes.services.inventario.inventario_tarjetas_service import SE_VA_A_ACABAR
 from pos_uniformes.ui.helpers.inventario_pantalla import TALLA, VACIA
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 AHORA = datetime.now(tz=timezone.utc)
 
@@ -372,7 +372,7 @@ class InventarioTanda5PantallaTests(unittest.TestCase):
         window._handle_inventory_bulk_price_update.assert_called_once_with()
 
     def test_muchas_bajas_se_resumen(self) -> None:
-        from pos_uniformes.services.inventario_precio_lote_service import MAXIMO_RENGLONES, precios_que_bajan
+        from pos_uniformes.services.inventario.inventario_precio_lote_service import MAXIMO_RENGLONES, precios_que_bajan
         from pos_uniformes.ui.helpers.inventario_acciones import armar_aviso_bajas
 
         filas = [_fila(i, 1, precio="300", producto=f"Prenda {i}") for i in range(1, 31)]

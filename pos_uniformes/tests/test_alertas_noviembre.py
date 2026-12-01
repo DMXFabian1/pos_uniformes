@@ -74,7 +74,7 @@ class CorteQueNoSeHizoTests(unittest.TestCase):
     def _correr(self, *, cancelado=False, corte=False):
         propuesta = SimpleNamespace(hay=True, fecha=date(2026, 9, 7), cancelado=cancelado)
         v = al.Vigilante()
-        with self.factory() as s, patch("pos_uniformes.services.corte_propuesta_service.leer", return_value=propuesta):
+        with self.factory() as s, patch("pos_uniformes.services.cortes.corte_propuesta_service.leer", return_value=propuesta):
             v.revisar(s, datetime(2026, 9, 7, 10, 0))
             _venta(s, datetime(2026, 9, 7, 12, 0))
             if corte:
@@ -148,13 +148,13 @@ class LasSolicitudesNoSeBarrenTests(unittest.TestCase):
     de la mañana antes de contestarla (auditoría 2026-11-07, #31)."""
 
     def test_descanso_y_vacaciones_se_conservan(self) -> None:
-        from pos_uniformes.services import telegram_descansos_service as tds
-        from pos_uniformes.services import telegram_vacaciones_service as tvs
+        from pos_uniformes.services.telegram import telegram_descansos_service as tds
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as tvs
 
         for modulo in (tds, tvs):
             with patch.object(modulo, "aviso_de_solicitud", return_value="🙋 Ana pide el sábado"), \
                  patch.object(modulo, "botones_de", return_value="{}"), \
-                 patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar:
+                 patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar:
                 modulo.avisar_a_daniel(None, SimpleNamespace(id=1))
             self.assertTrue(enviar.call_args.kwargs["conservar"], modulo.__name__)
 
@@ -170,7 +170,7 @@ class AbonosFaltantesTests(unittest.TestCase):
         self.enviar = unittest.mock.MagicMock()
 
     def _vuelta(self, ahora, repuestos):
-        with patch("pos_uniformes.services.monedero_service.acreditar_faltantes", return_value=repuestos) as af, \
+        with patch("pos_uniformes.services.fidelizacion.monedero_service.acreditar_faltantes", return_value=repuestos) as af, \
              patch.object(al, "encolar", return_value=True) as enc, \
              patch.object(al, "enviar_pendientes", return_value=1):
             al._abonos_faltantes(self.s, self.enviar, ahora=ahora)
@@ -195,6 +195,6 @@ class AbonosFaltantesTests(unittest.TestCase):
         af.assert_called_once()
 
     def test_si_falla_no_tumba_la_vuelta(self) -> None:
-        with patch("pos_uniformes.services.monedero_service.acreditar_faltantes", side_effect=RuntimeError("x")):
+        with patch("pos_uniformes.services.fidelizacion.monedero_service.acreditar_faltantes", side_effect=RuntimeError("x")):
             self.assertEqual(al._abonos_faltantes(self.s, self.enviar, ahora=datetime(2026, 11, 11, 10, 0)), 0)
         self.s.rollback.assert_called_once()

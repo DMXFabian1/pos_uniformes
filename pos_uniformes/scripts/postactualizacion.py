@@ -35,7 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pos_uniformes.services.respaldo_estado_service import HORA_RESPALDO
+from pos_uniformes.services.respaldos.respaldo_estado_service import HORA_RESPALDO
 
 #: Después del respaldo, para que el respaldo se lleve la base de antes.
 HORA_MONEDEROS = "13:15"
@@ -202,7 +202,7 @@ def crear_tarea(t: Tarea) -> bool:
 
 def hay_telegram() -> bool:
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         return bool(telegram_service.token_configurado() and telegram_service.chat_id_configurado())
     except Exception:  # noqa: BLE001

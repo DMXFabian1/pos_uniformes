@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.sports_uniform_pricing_service import (
+from pos_uniformes.services.deportivo.sports_uniform_pricing_service import (
     THREE_PIECE_PLAYERA_PRICING_KEY,
     THREE_PIECE_PLAYERA_PRICING_LABEL,
 )

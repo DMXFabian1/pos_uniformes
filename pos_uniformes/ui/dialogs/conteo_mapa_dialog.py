@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 def generar_datos() -> dict:
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.conteo_mapa_service import todo
+    from pos_uniformes.services.inventario.conteo_mapa_service import todo
 
     with get_session() as session:
         return todo(session)

@@ -28,11 +28,11 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import analitica_tablero_service as at
-from pos_uniformes.services import corte_caja_service as cc
+from pos_uniformes.services.analitica import analitica_tablero_service as at
+from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
-from pos_uniformes.services import libreta_service as ls
-from pos_uniformes.services import ranking_libreta_service as rk
+from pos_uniformes.services.libreta import libreta_service as ls
+from pos_uniformes.services.libreta import ranking_libreta_service as rk
 from pos_uniformes.services import resumen_pos_service as rp
 
 HOY = date(2026, 11, 13)
@@ -141,7 +141,7 @@ class PurosTests(unittest.TestCase):
         self.assertEqual(con.ticket_promedio, (Decimal("1750") / 3).quantize(Decimal("0.01")))
 
     def test_actividad_de_la_empleada(self) -> None:
-        from pos_uniformes.services.employee_activity_service import build_employee_activity_snapshot
+        from pos_uniformes.services.empleadas.employee_activity_service import build_employee_activity_snapshot
 
         emp = SimpleNamespace(id=4, codigo="VEND-4", nombre_completo="Fanny Ortiz", activo=True)
 
@@ -167,7 +167,7 @@ class PurosTests(unittest.TestCase):
         self.assertIn("4 operaciones · 11 piezas", rd.formatear(d))
 
     def test_export(self) -> None:
-        from pos_uniformes.services.exportacion_libreta_service import filas_ventas
+        from pos_uniformes.services.libreta.exportacion_libreta_service import filas_ventas
 
         filas = filas_ventas(tabla(True))
         self.assertEqual([f["unida_con"] for f in filas[:3]], [1639, 1639, ""])
@@ -176,7 +176,7 @@ class PurosTests(unittest.TestCase):
     def test_afluencia_conversion_por_hora(self) -> None:
         """«De cada 100 que entran, cuántos compran»: la clienta de dos
         ventas unidas compró una vez (en la hora de la primera)."""
-        from pos_uniformes.services.afluencia_service import contar_por_hora
+        from pos_uniformes.services.camaras.afluencia_service import contar_por_hora
 
         def por_hora(unidas):
             return contar_por_hora([
@@ -213,7 +213,7 @@ class SqlTests(unittest.TestCase):
         self.s.commit()
 
     def unir(self) -> None:
-        from pos_uniformes.services.libreta_unir_service import unir
+        from pos_uniformes.services.libreta.libreta_unir_service import unir
 
         unir(self.s, 1639, 1640, actor="VEND-1")
         self.s.commit()
@@ -229,7 +229,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual(ls.contar_operaciones(filas), 4)
 
     def test_afluencia(self) -> None:
-        from pos_uniformes.services.afluencia_service import ventas_por_hora
+        from pos_uniformes.services.camaras.afluencia_service import ventas_por_hora
 
         desde, hasta = datetime.combine(HOY, time.min), datetime.combine(HOY, time.max)
         self.assertEqual(sum(ventas_por_hora(self.s, desde=desde, hasta=hasta).values()), 5)
@@ -244,7 +244,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual((sum(sin.values()), sum(con.values())), (5, 4))
 
     def test_compras_del_cliente_para_membresias(self) -> None:
-        from pos_uniformes.services import telegram_membresias_service as tm
+        from pos_uniformes.services.telegram import telegram_membresias_service as tm
 
         n, monto, _ = tm._sumar(self.s, 7, "venta")
         self.assertEqual((n, monto), (2, Decimal("650")))
@@ -253,7 +253,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual((n, monto), (1, Decimal("650")))
 
     def test_detalle_de_nomina(self) -> None:
-        from pos_uniformes.services import nomina_service as ns
+        from pos_uniformes.services.nomina import nomina_service as ns
 
         def linea():
             with patch.object(ns, "fecha_proximo_pago", return_value=HOY), \
@@ -280,13 +280,13 @@ class SqlTests(unittest.TestCase):
         self.assertIn("(4 operaciones + 1 abono)", texto_estado_caja(con))
 
     def test_corte_remoto_de_telegram(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         ahora = datetime.combine(HOY, time(20, 0))
         self.unir()
         estado = cc.estado_caja(self.s, ahora)
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), patch(
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ):
             self.assertIn("(4 ops + 1 abono)", crs.texto_estado_actual(self.s, ahora))
 

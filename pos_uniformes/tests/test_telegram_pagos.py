@@ -13,7 +13,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_pagos_service as pg
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
 
 
 class _Det:
@@ -40,8 +40,8 @@ class PagarTest(unittest.TestCase):
         self.registrados = []
 
     def _correr(self, argumento, *, det=None, code="VEND-5"):
-        from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import asistencia_service as asis
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         sesion = object()
         det = det or _Det()
@@ -60,7 +60,7 @@ class PagarTest(unittest.TestCase):
              patch.object(nom, "registrar_pago_con_monto", side_effect=registrar), \
              patch.object(pg, "_nombre", return_value="Evelyn Ortiz"), \
              patch.object(pg, "_detalle_texto", wraps=pg._detalle_texto):
-            with patch("pos_uniformes.services.telegram_pagos_service.Session"):
+            with patch("pos_uniformes.services.telegram.telegram_pagos_service.Session"):
                 sesion = type("S", (), {
                     "commit": lambda self_: None,
                     # `pagar_por_code` comprueba que la empleada exista y
@@ -91,8 +91,8 @@ class PagarTest(unittest.TestCase):
     def test_si_ya_cobro_hoy_lo_dice_y_no_paga(self):
         """El servicio rechaza el segundo pago del día; el bot lo cuenta en
         vez de decir «Pagado» (doble toque, 2026-10-10)."""
-        from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import asistencia_service as asis
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(asis, "buscar_code", return_value="VEND-5"), \
              patch.object(nom, "pago_pendiente", return_value=_Det()), \
@@ -138,7 +138,7 @@ class RetiroTest(unittest.TestCase):
         self.hechos = []
 
     def _correr(self, argumento):
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         sesion = type("S", (), {
                     "commit": lambda self_: None,
@@ -217,12 +217,12 @@ class ElBotLosConoceTest(unittest.TestCase):
     def test_estan_en_la_ayuda_y_en_el_despachador(self):
         from pathlib import Path
 
-        from pos_uniformes.services.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
 
         for c in ("/pagos", "/pagar", "/retiro", "/deshacerpago"):
             self.assertIn(c, AYUDA, f"{c} no sale en /ayuda")
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram_bot_service.py"
+            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         for c in ("pagos", "pagar", "retiro"):
             self.assertIn(f'cmd.nombre == "{c}"', fuente)
@@ -250,7 +250,7 @@ class DeshacerSoloElDeHoyTests(unittest.TestCase):
         return sesion
 
     def test_el_de_otro_dia_no_se_toca(self):
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "_nombre", return_value="Ana"), patch.object(nom, "deshacer_pago") as des:
             r = pg.deshacer_pago(self._ultimo(date(2026, 10, 9)), quien="VEND-1", hoy=date(2026, 10, 10))
@@ -258,7 +258,7 @@ class DeshacerSoloElDeHoyTests(unittest.TestCase):
         self.assertIn("no de hoy", r)
 
     def test_el_de_hoy_si(self):
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "_nombre", return_value="Ana"), patch.object(pg, "_corte_despues", return_value=None), \
              patch.object(nom, "deshacer_pago", return_value={"prestamo_regresado": Decimal("0.00")}) as des:
@@ -269,7 +269,7 @@ class DeshacerSoloElDeHoyTests(unittest.TestCase):
 
     def test_dice_que_el_prestamo_vuelve_a_deberse(self):
         """Auditoría 2026-11-07: el préstamo descontado se perdía al deshacer."""
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "_nombre", return_value="Ana"), patch.object(pg, "_corte_despues", return_value=None), \
              patch.object(nom, "deshacer_pago", return_value={"prestamo_regresado": Decimal("500.00")}):
@@ -277,7 +277,7 @@ class DeshacerSoloElDeHoyTests(unittest.TestCase):
         self.assertIn("Su préstamo de $500.00 vuelve a estar pendiente", r)
 
     def _probar(self, argumento, corte=None):
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "_nombre", return_value="Ana"), patch.object(pg, "_corte_despues", return_value=corte), \
              patch.object(nom, "deshacer_pago", return_value={}) as des:
@@ -335,7 +335,7 @@ class RetiroRepetidoTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import Base, CajaRetiro
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)
@@ -353,8 +353,8 @@ class FechaPagoTest(unittest.TestCase):
     def _correr(self, argumento, *, mover=None, ultimo=object()):
         from types import SimpleNamespace
 
-        from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import asistencia_service as asis
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         resultado = mover or {"employee_code": "VEND-4", "employee_name": "Stayce", "de": date(2026, 10, 19),
                               "a": date(2026, 10, 18), "total": Decimal("1476.00"), "ciclo_movido": True}
@@ -389,8 +389,8 @@ class FechaPagoTest(unittest.TestCase):
         self.assertIn("ningún pago", texto)
 
     def test_lo_que_el_servicio_rechaza_se_dice_tal_cual(self) -> None:
-        from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import asistencia_service as asis
+        from pos_uniformes.services.nomina import nomina_service as nom
         from types import SimpleNamespace
 
         with patch.object(asis, "buscar_code", return_value="VEND-4"), \

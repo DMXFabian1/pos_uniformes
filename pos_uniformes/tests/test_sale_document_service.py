@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.sale_document_service import (
+from pos_uniformes.services.ventas.sale_document_service import (
     load_layaway_for_receipt,
     load_sale_for_layaway_ticket,
     load_sale_for_ticket,
@@ -44,7 +44,7 @@ class SaleDocumentServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda _model, _id: sale)
 
         with patch(
-            "pos_uniformes.services.sale_document_service._resolve_sale_document_dependencies",
+            "pos_uniformes.services.ventas.sale_document_service._resolve_sale_document_dependencies",
             return_value=(object(), object(), FakeEstadoApartado, lambda model: None),
         ):
             result = load_sale_for_ticket(session, 10)
@@ -55,7 +55,7 @@ class SaleDocumentServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda _model, _id: None)
 
         with patch(
-            "pos_uniformes.services.sale_document_service._resolve_sale_document_dependencies",
+            "pos_uniformes.services.ventas.sale_document_service._resolve_sale_document_dependencies",
             return_value=(object(), object(), FakeEstadoApartado, lambda model: None),
         ):
             with self.assertRaisesRegex(ValueError, "Venta no encontrada"):
@@ -66,7 +66,7 @@ class SaleDocumentServiceTests(unittest.TestCase):
         session = SimpleNamespace()
 
         with patch(
-            "pos_uniformes.services.sale_document_service._resolve_sale_document_dependencies",
+            "pos_uniformes.services.ventas.sale_document_service._resolve_sale_document_dependencies",
             return_value=(
                 object(),
                 SimpleNamespace(obtener_apartado=lambda current_session, layaway_id: layaway),
@@ -83,7 +83,7 @@ class SaleDocumentServiceTests(unittest.TestCase):
         session = SimpleNamespace(scalar=lambda _stmt: _build_sale())
 
         with patch(
-            "pos_uniformes.services.sale_document_service._resolve_sale_document_dependencies",
+            "pos_uniformes.services.ventas.sale_document_service._resolve_sale_document_dependencies",
             return_value=(
                 SimpleNamespace(folio=""),
                 SimpleNamespace(obtener_apartado=lambda current_session, layaway_id: layaway),
@@ -106,7 +106,7 @@ class SaleDocumentServiceTests(unittest.TestCase):
         session = SimpleNamespace(scalar=lambda _stmt: sale)
 
         with patch(
-            "pos_uniformes.services.sale_document_service._resolve_sale_document_dependencies",
+            "pos_uniformes.services.ventas.sale_document_service._resolve_sale_document_dependencies",
             return_value=(
                 venta_model,
                 SimpleNamespace(obtener_apartado=lambda current_session, layaway_id: layaway),

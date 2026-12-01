@@ -23,8 +23,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import pin_dueno_service as pin_svc
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso import pin_dueno_service as pin_svc
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.ui.helpers import pin_dueno_dialog as pin_dlg
 
 # La función de verdad, guardada al importar: conftest la reemplaza en cada
@@ -300,7 +300,7 @@ class PedirPinDuenoRealTests(_ConCopiaLocal):
 
 class LibretaTests(_ConCopiaLocal):
     def _fake(self, code: str, *, offline=True):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(
             offline_mode=offline,
@@ -317,9 +317,9 @@ class LibretaTests(_ConCopiaLocal):
         return fake
 
     def _escanea(self, fake) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
-        with patch("pos_uniformes.services.libreta_meta_service.load_meta_semanal", return_value=0):
+        with patch("pos_uniformes.services.libreta.libreta_meta_service.load_meta_semanal", return_value=0):
             QuoteSatelliteWindow._on_libreta_gate_scan(fake)
 
     def test_sin_conexion_con_copia_y_pin_bueno_entra(self) -> None:
@@ -389,7 +389,7 @@ class LibretaEndurecimientoTests(_Qt):
         return SimpleNamespace(**base)
 
     def test_pagar_pendiente_exige_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch("pos_uniformes.ui.dialogs.corte_caja_dialog.confirmar_pago") as pago:
             QuoteSatelliteWindow._pagar_pendiente(self._fake(), "VEND-2", "Fanny López")
@@ -401,10 +401,10 @@ class LibretaEndurecimientoTests(_Qt):
         self.assertEqual(pago.call_args.kwargs["creado_por"], DUENO)
 
     def test_meta_y_descuentos_exigen_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = self._fake()
-        with patch("pos_uniformes.services.libreta_meta_service.save_meta_semanal") as guardar, \
+        with patch("pos_uniformes.services.libreta.libreta_meta_service.save_meta_semanal") as guardar, \
                 patch("PyQt6.QtWidgets.QInputDialog.getInt") as pedir, \
                 patch("pos_uniformes.ui.dialogs.descuento_empleadas_dialog.abrir_descuento_empleadas") as desc:
             QuoteSatelliteWindow._guardar_meta_libreta(fake)
@@ -417,7 +417,7 @@ class LibretaEndurecimientoTests(_Qt):
     def test_ya_no_hay_respaldo_al_codigo_del_dueno(self) -> None:
         import inspect
 
-        from pos_uniformes.ui import quote_satellite_window as qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as qsw
 
         fuente = inspect.getsource(qsw)
         self.assertNotIn('_libreta_code or "VEND-1"', fuente)
@@ -430,7 +430,7 @@ class LibretaEndurecimientoTests(_Qt):
 
 class ConteosTests(_ConCopiaLocal):
     def _fake(self, code: str, pin_ok: bool):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         self.pines = []
         fake = SimpleNamespace(
@@ -465,7 +465,7 @@ class ConteosTests(_ConCopiaLocal):
         self.assertEqual(self.pines, [])
 
     def test_sin_conexion_con_y_sin_copia_local(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         def _con(pin):
             fake = self._fake("VEND-2", pin_ok=False)  # solo para tener el doble armado
@@ -482,7 +482,7 @@ class ConteosTests(_ConCopiaLocal):
         self.assertEqual(_con(PIN_INVENTADO), DUENO)
 
     def test_historial_solo_del_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch("pos_uniformes.ui.dialogs.conteo_historial_dialog.abrir_historial_conteos") as abrir:
             empleada = SimpleNamespace(_conteos_code="VEND-4", offline_mode=False)
@@ -682,7 +682,7 @@ class DiaCalendarioTests(_Qt):
     HOY = date(2026, 9, 8)
 
     def _dlg(self, pin_ok: bool):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         self.pines = []
@@ -696,7 +696,7 @@ class DiaCalendarioTests(_Qt):
         return dlg
 
     def _vista_todas(self):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
 
         return svc.VistaPagos(True, "Daniel", [])
 
@@ -731,7 +731,7 @@ class DiaCalendarioTests(_Qt):
         self.assertEqual(self.pines, [])
 
     def test_sin_inyectar_usa_el_helper(self) -> None:
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         with patch.object(DiaCalendarioDialog, "_cargar_resumen", return_value=svc.ResumenDia(self.HOY)):
@@ -756,7 +756,7 @@ class DiaCalendarioSinConexionTests(_ConCopiaLocal):
     def _dlg(self):
         from PyQt6.QtWidgets import QWidget
 
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         class _Kiosko(QWidget):
@@ -769,7 +769,7 @@ class DiaCalendarioSinConexionTests(_ConCopiaLocal):
         return dlg
 
     def _escanea(self, dlg, pin: str):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
 
         llamadas = []
         with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno", _teclea(pin, llamadas)), \
@@ -946,7 +946,7 @@ class WatchdogCopiaPinTests(_ConCopiaLocal):
         import threading
         from contextlib import nullcontext
 
-        from pos_uniformes.ui import quote_satellite_window as qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as qsw
 
         win = qsw.QuoteSatelliteWindow(user_id=1, offline_mode=True)
         self.addCleanup(win.close)
@@ -956,14 +956,14 @@ class WatchdogCopiaPinTests(_ConCopiaLocal):
         refresco = MagicMock()
         extra = [patch.object(qsw, "refrescar_copia_pin_dueno", refresco)] if parchear_refresco else []
         parches = [
-            patch("pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=True),
+            patch("pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host", return_value=True),
             patch.object(qsw, "get_session", lambda: nullcontext(sesion)),
             patch.object(qsw, "load_catalog_snapshot_rows", return_value=[{"sku": "SKU-1"}]),
             patch("pos_uniformes.services.foto_local_cache_service.sincronizar"),
             patch.object(qsw, "nombres_por_codigo"),
             patch.object(qsw, "list_all_active_links", return_value=["liga"]),
             # Los anuncios no se tocan aquí: que fallen al empezar (el ciclo los tolera).
-            patch("pos_uniformes.services.satellite_identity_service.get_satellite_id",
+            patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_id",
                   side_effect=RuntimeError("fuera de la prueba")),
             *extra,
         ]
@@ -998,7 +998,7 @@ class InactividadEnLaVentanaTests(_ConCopiaLocal):
         from PyQt6.QtCore import QEvent, Qt
         from PyQt6.QtGui import QKeyEvent
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)
         self.addCleanup(win.close)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pos_uniformes.services.inventario_existencia_service import contar_existencias
+from pos_uniformes.services.inventario.inventario_existencia_service import contar_existencias
 
 # Meilisearch devuelve como máximo esto en la pestaña Inventario. No se sube:
 # cada hit trae ~25 campos y una búsqueda amplia (p. ej. «pants») con 5000

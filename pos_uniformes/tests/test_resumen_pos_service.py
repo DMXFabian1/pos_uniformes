@@ -121,7 +121,7 @@ class CargarTests(unittest.TestCase):
         self.assertEqual(r.mes.cobrado, Decimal("900.00"))
 
     def test_la_operacion_anulada_ya_no_cuenta(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         self._anotar(HOY, "venta", "300")
         anulada = self._anotar(HOY, "venta", "700")
@@ -135,7 +135,7 @@ class CargarTests(unittest.TestCase):
         # Revisión 2026-11-12: ese dinero no entró al cajón; el corte y el
         # bot la quitan con sin_compras_a_cuenta, y el Resumen también.
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self._anotar(HOY, "venta", "300")
         a_cuenta = self._anotar(HOY, "venta", "500", descuento_empleada=True)
@@ -157,7 +157,7 @@ class CargarTests(unittest.TestCase):
 
         from sqlalchemy.exc import OperationalError, ProgrammingError
 
-        from pos_uniformes.services import corte_caja_service as cc
+        from pos_uniformes.services.cortes import corte_caja_service as cc
 
         self._anotar(HOY, "venta", "300")
         self._anotar(HOY - timedelta(days=2), "venta", "500")

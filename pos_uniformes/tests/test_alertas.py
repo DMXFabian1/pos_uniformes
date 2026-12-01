@@ -23,7 +23,7 @@ _PARCHE_RESPALDO = None
 
 def setUpModule() -> None:  # noqa: N802 — API de unittest
     global _PARCHE_RESPALDO
-    from pos_uniformes.services import respaldo_estado_service as est
+    from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
     _PARCHE_RESPALDO = patch.object(
         est, "leer_estado",
@@ -256,7 +256,7 @@ class ProcesarTests(unittest.TestCase):
 
 class EnganchesTests(unittest.TestCase):
     def test_retiro_encola_alerta(self) -> None:
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         factory = _sqlite(CajaRetiro, AlertaTelegram)
         with factory() as s:
@@ -266,7 +266,7 @@ class EnganchesTests(unittest.TestCase):
             self.assertIn("$500.00 — Renta\n\nLo sacó ENC-1", pend[0].texto)
 
     def test_retiro_sin_tabla_de_alertas_sigue_funcionando(self) -> None:
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         factory = _sqlite(CajaRetiro)
         with factory() as s:
@@ -274,7 +274,7 @@ class EnganchesTests(unittest.TestCase):
             self.assertEqual(r.monto, Decimal("20.00"))
 
     def test_cerrar_corte_encola_alerta(self) -> None:
-        from pos_uniformes.services import corte_caja_service as caja
+        from pos_uniformes.services.cortes import corte_caja_service as caja
 
         estado = caja.EstadoCaja(
             desde=None, hasta=datetime(2026, 9, 9, 17, 30).astimezone(), reactivo=Decimal("11160.00"),
@@ -299,13 +299,13 @@ class EnganchesTests(unittest.TestCase):
 
 class BotIntegraTests(unittest.TestCase):
     def test_escuchar_manda_alertas_pendientes(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         factory = _sqlite(AlertaTelegram, LibretaVenta, LibretaCorte)
         with factory() as s:
             al.encolar(s, "🧾 corte")
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value={"result": []}), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value={"result": []}), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ) as enviar:
             bot.escuchar(session_factory=factory, token="t", chat_id="123", una_vez=True)
         enviar.assert_called_once()
@@ -327,7 +327,7 @@ class ReiniciarElBotNoRepiteLosAvisosTests(unittest.TestCase):
         return datetime(2026, 10, 10, 14, 42).astimezone()
 
     def test_un_vigilante_nuevo_sabe_que_hoy_ya_se_aviso(self) -> None:
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         estado = SimpleNamespace(al_dia=False, dias=2)
         with patch.object(est, "leer_estado", return_value=estado), \
@@ -354,7 +354,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
         return datetime(2026, 10, 10, 14, 42).astimezone()
 
     def test_si_no_puede_leer_el_respaldo_lo_dice_en_vez_de_callarse(self) -> None:
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         with patch.object(est, "leer_estado", side_effect=OSError("carpeta inaccesible")):
             v = al.Vigilante()
@@ -364,7 +364,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
         self.assertEqual(v._respaldo_viejo(self._ahora()), [])   # una vez al día
 
     def test_con_propuesta_de_hoy_no_se_repite_el_cierre_sin_corte(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         v = al.Vigilante()
         session = MagicMock()
@@ -375,7 +375,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
             self.assertEqual(v._cierre_sin_corte(session, al._local(noche)), [])
 
     def test_sin_propuesta_el_cierre_sin_corte_sigue_avisando(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         v = al.Vigilante()
         session = MagicMock()

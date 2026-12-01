@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from pos_uniformes.services import corte_caja_service as ccs
+from pos_uniformes.services.cortes import corte_caja_service as ccs
 
 AHORA = datetime(2026, 11, 12, 18, 0, tzinfo=timezone.utc)
 
@@ -30,8 +30,8 @@ class EstadoCajaTests(unittest.TestCase):
                 patch.object(ccs, "cargar_parametros", return_value=SimpleNamespace(reactivo_actual=Decimal("1000"))), \
                 patch.object(ccs, "operaciones_del_periodo", return_value=[]), \
                 patch.object(ccs, "pagos_del_periodo", return_value=Decimal("0")), \
-                patch("pos_uniformes.services.retiros_service.total_retiros", side_effect=retiros, return_value=Decimal("20")), \
-                patch("pos_uniformes.services.entradas_service.total_entradas", side_effect=entradas, return_value=Decimal("0")):
+                patch("pos_uniformes.services.cajon.retiros_service.total_retiros", side_effect=retiros, return_value=Decimal("20")), \
+                patch("pos_uniformes.services.cajon.entradas_service.total_entradas", side_effect=entradas, return_value=Decimal("0")):
             return ccs.estado_caja(MagicMock(), AHORA)
 
     def test_con_todo_leido_cuenta_los_retiros(self) -> None:

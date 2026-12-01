@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from pos_uniformes.services.resumen_diario_service import CorteResumen, DatosResumen, PagoResumen, formatear
-from pos_uniformes.services.telegram_service import partir_mensaje
+from pos_uniformes.services.telegram.telegram_service import partir_mensaje
 
 
 class FormatearTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class TlsFallbackTests(unittest.TestCase):
     def _sin_pool():
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_service as tg
+        from pos_uniformes.services.telegram import telegram_service as tg
 
         return patch.object(tg, "_obtener_pool", side_effect=RuntimeError("sin pool"))
 
@@ -104,7 +104,7 @@ class TlsFallbackTests(unittest.TestCase):
         from contextlib import redirect_stdout
         from unittest.mock import MagicMock, patch
 
-        from pos_uniformes.services import telegram_service as tg
+        from pos_uniformes.services.telegram import telegram_service as tg
 
         llamadas = []
 
@@ -130,7 +130,7 @@ class TlsFallbackTests(unittest.TestCase):
         import urllib.error
         from unittest.mock import patch
 
-        from pos_uniformes.services import telegram_service as tg
+        from pos_uniformes.services.telegram import telegram_service as tg
 
         with self._sin_pool(), patch(
             "urllib.request.urlopen", side_effect=urllib.error.URLError("sin red")
@@ -150,7 +150,7 @@ class ConexionReutilizadaTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        from pos_uniformes.services import telegram_service as tg
+        from pos_uniformes.services.telegram import telegram_service as tg
 
         self.tg = tg
         tg.soltar_pool()

@@ -41,12 +41,12 @@ from pos_uniformes.database.models import (
     EstadoCaja,
     Variante,
 )
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 CATEGORIA_COLORS: dict[str, str] = {
     "A": "#2e7d32",

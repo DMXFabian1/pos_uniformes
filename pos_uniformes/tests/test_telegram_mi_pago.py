@@ -21,8 +21,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.services import pago_dueno_service as pd
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_mi_pago_service as mp
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
 D = date
 JUE_19 = D(2026, 11, 19)   # el día en que arrancó la cuenta de verdad
@@ -159,7 +159,7 @@ class SinTablasTests(_ConBase):
         self.assertEqual(self._eventos("VEND-1"), {MAR_24: "trabajo"})
 
     def test_el_aviso_y_el_menu_no_truenan(self) -> None:
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         with self.factory() as s:
             self.assertEqual(mp.aviso(s, JUE_19), "")
@@ -402,7 +402,7 @@ class MarcarSusDiasTests(_ConBase):
         for texto in ("/vino yo", "/vino_Daniel", "/vino daniel", "/vino dueño"):
             with self.subTest(texto=texto):
                 with self.factory() as s:
-                    from pos_uniformes.services.calendario_empleadas_service import quitar_marca
+                    from pos_uniformes.services.nomina.calendario_empleadas_service import quitar_marca
 
                     quitar_marca(s, "VEND-1", MAR_24)
                 self.assertIn("Tú: viniste ✅", self._responder(texto, hoy=MAR_24)[0])
@@ -516,7 +516,7 @@ class AyudaYMenuTests(unittest.TestCase):
             self.assertFalse(nombre.startswith("deshacer_"), "parsear lo mandaría a /deshacer")
 
     def test_el_tablero_tiene_mi_pago_y_sigue_cabiendo(self) -> None:
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         self.assertIn("mp:ver", {d for fila in menu._RAIZ for _, d in fila})
         self.assertLessEqual(len(menu._RAIZ), 7)
@@ -563,11 +563,11 @@ class AvisoTests(_ConBase):
         from unittest.mock import patch
 
         from pos_uniformes.services import resumen_diario_service as rd
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         self._configurar(JUE_19)
         with patch.object(rd, "recolectar", return_value=rd.DatosResumen(fecha=D(2026, 11, 21))), \
-             patch("pos_uniformes.services.asistencia_service.asistencia_del_dia", return_value=[]):
+             patch("pos_uniformes.services.nomina.asistencia_service.asistencia_del_dia", return_value=[]):
             with self.factory() as s:
                 texto = menu.cabecera(s, hoy=D(2026, 11, 21))
         self.assertIn("💼 Tu pago: toca hoy el 3 de 4 · $2,500 → /mipago", texto)
@@ -617,10 +617,10 @@ class BotonDeOtroDiaTests(_ConBase):
         ayer = datetime.now().astimezone() - timedelta(days=1)
         toque = {"id": "q1", "data": dato,
                  "message": {"chat": {"id": "123"}, "message_id": 5, "date": int(ayer.timestamp())}}
-        with patch("pos_uniformes.services.telegram_service.responder_toque"), \
-             patch("pos_uniformes.services.telegram_service.editar_mensaje") as editar, \
-             patch("pos_uniformes.services.telegram_service.enviar_y_dar_id", return_value=7) as enviar, \
-             patch("pos_uniformes.services.telegram_limpieza_service.menu_fijado", return_value=0), \
+        with patch("pos_uniformes.services.telegram.telegram_service.responder_toque"), \
+             patch("pos_uniformes.services.telegram.telegram_service.editar_mensaje") as editar, \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_y_dar_id", return_value=7) as enviar, \
+             patch("pos_uniformes.services.telegram.telegram_limpieza_service.menu_fijado", return_value=0), \
              patch.object(bot, "atender_toque", return_value=resultado):
             bot._atender_toque(toque, session_factory=self.factory, token="t", chat_id="123")
         return editar, enviar

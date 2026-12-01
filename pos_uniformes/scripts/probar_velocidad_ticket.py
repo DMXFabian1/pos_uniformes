@@ -32,7 +32,7 @@ PRUEBAS = (("A", 128), ("B", 256), ("C", 512), ("D", None))
 
 def ticket_largo(letra: str, que: str) -> str:
     """30 productos, el dibujo de temporada y los términos: lo que tronaba."""
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as ANCHO,
     )
@@ -82,7 +82,7 @@ def ticket_largo(letra: str, que: str) -> str:
 
 
 def _impresora() -> str:
-    from pos_uniformes.services.ticket_print_settings_cache_service import (
+    from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
         load_ticket_print_settings,
     )
 
@@ -100,7 +100,7 @@ def _mandar(impresora: str, datos: bytes) -> None:
 
 
 def guardar(filas: int) -> int:
-    from pos_uniformes.services.escpos_settings_cache_service import (
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import (
         load_escpos_settings,
         save_escpos_settings,
     )
@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _app = QApplication.instance() or QApplication(sys.argv)  # el dibujo usa Qt
 
-    from pos_uniformes.services.escpos_settings_cache_service import load_escpos_settings
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import load_escpos_settings
     from pos_uniformes.ui.helpers import escpos_ticket_print_helper as esc
 
     impresora = _impresora()

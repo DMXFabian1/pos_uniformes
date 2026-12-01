@@ -5,7 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.quote_text_service import build_quote_text
+from pos_uniformes.services.kiosko.quote_text_service import build_quote_text
 
 
 def _flatten(text: str) -> str:

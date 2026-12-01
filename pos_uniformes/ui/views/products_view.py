@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_products_tab(window: "MainWindow") -> QWidget:

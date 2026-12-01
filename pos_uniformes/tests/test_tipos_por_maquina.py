@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pos_uniformes.database.models import TipoTrabajo
-from pos_uniformes.services import print_routing_cache_service as rt
+from pos_uniformes.services.negocio import print_routing_cache_service as rt
 
 
 class _ConCache(unittest.TestCase):
@@ -83,7 +83,7 @@ class LoQueDeVerdadImportaTests(_ConCache):
         from sqlalchemy.orm import Session
 
         from pos_uniformes.database.connection import Base
-        from pos_uniformes.services import trabajos_service as svc
+        from pos_uniformes.services.trabajos import trabajos_service as svc
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)
@@ -106,7 +106,7 @@ class EstaEnlazadoTests(unittest.TestCase):
     def test_el_kiosko_le_pasa_los_tipos_al_despachador(self) -> None:
         import inspect
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._start_trabajo_dispatcher)
         self.assertIn("tipos=tipos_que_atiende()", fuente)
@@ -212,7 +212,7 @@ class ElCorteSoloDondeDanielQuiereTests(_ConCache):
         from sqlalchemy.orm import Session
 
         from pos_uniformes.database.connection import Base
-        from pos_uniformes.services import trabajos_service as svc
+        from pos_uniformes.services.trabajos import trabajos_service as svc
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)
@@ -238,6 +238,6 @@ class ElCorteSoloDondeDanielQuiereTests(_ConCache):
     def test_el_corte_remoto_encola_como_corte(self) -> None:
         import inspect
 
-        from pos_uniformes.services import corte_remoto_service as cr
+        from pos_uniformes.services.cortes import corte_remoto_service as cr
 
         self.assertIn("enviar_corte", inspect.getsource(cr.hacer_corte_y_avisar))

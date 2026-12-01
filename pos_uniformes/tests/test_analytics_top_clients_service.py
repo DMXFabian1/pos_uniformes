@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.analytics_top_clients_service import (
+from pos_uniformes.services.analitica.analytics_top_clients_service import (
     AnalyticsTopClientSnapshotRow,
     load_analytics_top_client_snapshot_rows,
 )
@@ -16,7 +16,7 @@ class AnalyticsTopClientsServiceTests(unittest.TestCase):
         session = SimpleNamespace()
 
         with patch(
-            "pos_uniformes.services.analytics_top_clients_service._execute_analytics_top_clients_query",
+            "pos_uniformes.services.analitica.analytics_top_clients_service._execute_analytics_top_clients_query",
             return_value=[
                 ("Maria Perez", "C001", 4, Decimal("1200.00")),
                 ("Juan Lopez", "C002", 1, Decimal("280.00")),

@@ -20,8 +20,8 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Cliente, LibretaVenta, MovimientoInventario, RolUsuario, Usuario, Variante
 from pos_uniformes.services import cambio_service as cs
-from pos_uniformes.services import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.libreta import libreta_service as lib
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba
 from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
@@ -104,7 +104,7 @@ class CambioTests(_Base):
                          ("cambio", 0, 0, D("0.00")))
 
     def test_paga_la_diferencia_y_entra_al_corte(self):
-        from pos_uniformes.services.corte_caja_service import resumir_periodo
+        from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
 
         venta = self._venta([self._linea(self.v[0], "200")], "200")
         r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "450")], pago_tarjeta=True)

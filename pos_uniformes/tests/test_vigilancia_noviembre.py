@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services import alertas_service as al
 from pos_uniformes.services import latido_externo_service as lat
-from pos_uniformes.services import telegram_pulso_service as pul
+from pos_uniformes.services.telegram import telegram_pulso_service as pul
 
 #: La de verdad: conftest la apaga para las demás pruebas del vigilante.
 _RESUMEN_QUE_NO_SALIO = al.Vigilante._resumen_que_no_salio
@@ -25,7 +25,7 @@ class ImpresionAtoradaTests(unittest.TestCase):
     solo se veía abriendo /pulso."""
 
     def _revisar(self, v, atorados, hora=13):
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion", return_value=atorados):
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion", return_value=atorados):
             return v._impresion_atorada(MagicMock(), datetime(2026, 11, 7, hora, 0))
 
     def test_avisa_una_vez_y_dice_cuando_se_destapa(self):
@@ -47,7 +47,7 @@ class ImpresionAtoradaTests(unittest.TestCase):
 
     def test_base_sin_tabla_de_trabajos_no_es_error(self):
         sesion = MagicMock()
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    side_effect=Exception("(sqlite3.OperationalError) no such table: trabajo")):
             self.assertEqual(al.Vigilante()._impresion_atorada(sesion, datetime(2026, 11, 7, 13, 0)), [])
 
@@ -152,9 +152,9 @@ class LatidoExternoTests(unittest.TestCase):
             escribir.assert_called_with("")
 
     def test_el_bot_late_en_cada_vuelta(self):
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value={"result": []}), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value={"result": []}), \
                 patch.object(bot, "asegurar_menu_fijado"), patch.object(bot, "registrar_comandos"), \
                 patch.object(bot, "limpiar_si_toca"), patch.object(bot, "refrescar_menu_si_toca"), \
                 patch("pos_uniformes.services.alertas_service.procesar"), \
@@ -163,7 +163,7 @@ class LatidoExternoTests(unittest.TestCase):
         latir.assert_called_once()
 
     def test_comando_latido(self):
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         with patch.object(lat, "url_configurada", return_value=""):
             r = bot.atender_texto("/latido", session_factory=MagicMock())

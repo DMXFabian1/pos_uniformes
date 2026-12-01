@@ -192,7 +192,7 @@ class MonederoYApartadosEnElInformeTests(unittest.TestCase):
         self.assertIn("0 cobros", self._renglon(texto, "Tarjeta"))
 
     def test_30_monedero_70_tarjeta(self) -> None:
-        from pos_uniformes.services.libreta_service import neto_de_cobro
+        from pos_uniformes.services.libreta.libreta_service import neto_de_cobro
 
         neto = neto_de_cobro(Decimal("100"), Decimal("30"), True)
         self.assertEqual(neto, Decimal("67.00"))   # 70 − 4.5% con el redondeo de la tienda

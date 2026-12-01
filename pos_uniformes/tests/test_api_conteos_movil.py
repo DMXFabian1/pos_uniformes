@@ -253,7 +253,7 @@ class UltimoConteoEnLaListaTests(ApiConteosMovilTests):
         r = self.client.get("/api/v1/movil/conteos").json()
         self.assertFalse(next(e for e in r["escuelas"] if e["escuela_id"] == eid)["toca"])   # nunca contada
         vencida = [SimpleNamespace(escuela_id=eid, dias_para_vencer=-3)]
-        with patch("pos_uniformes.services.conteo_calendario_service.escuelas_con_conteo_vencido", return_value=vencida):
+        with patch("pos_uniformes.services.inventario.conteo_calendario_service.escuelas_con_conteo_vencido", return_value=vencida):
             r = self.client.get("/api/v1/movil/conteos").json()
         self.assertTrue(next(e for e in r["escuelas"] if e["escuela_id"] == eid)["toca"])
 

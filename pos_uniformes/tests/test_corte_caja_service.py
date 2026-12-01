@@ -8,8 +8,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import corte_caja_service as caja
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ParametrosCaja, ResumenPeriodo, diferencia, resumir_periodo
+from pos_uniformes.services.cortes import corte_caja_service as caja
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ParametrosCaja, ResumenPeriodo, diferencia, resumir_periodo
 
 
 def _op(tipo, monto, tarjeta=False, piezas=1):
@@ -96,7 +96,7 @@ class SinComprasACuentaToleranteTests(unittest.TestCase):
 
         from pos_uniformes.database.connection import Base
         from pos_uniformes.database.models import LibretaVenta, PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         Base.metadata.create_all(engine)
@@ -268,7 +268,7 @@ class CorteAutomaticoTests(unittest.TestCase):
             pagos=Decimal("1191.33"),
         )
         with patch.object(caja, "pagos_que_tocan_hoy", return_value=[aviso]), patch(
-            "pos_uniformes.services.nomina_service.registrar_pago_con_monto", return_value=pago
+            "pos_uniformes.services.nomina.nomina_service.registrar_pago_con_monto", return_value=pago
         ) as reg, patch.object(caja, "estado_caja", return_value=estado), patch.object(
             caja, "cerrar_corte", return_value="CORTE"
         ) as cerrar:
@@ -313,8 +313,8 @@ class CorteAutomaticoTests(unittest.TestCase):
             SimpleNamespace(employee_code="E", dias_para_pago=0),  # ya cobró hoy
         ]
         horarios = {c: SimpleNamespace(fecha_ultimo_pago=(hoy if c == "E" else None)) for c in "ABCDE"}
-        with patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=avisos), patch(
-            "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
+        with patch("pos_uniformes.services.nomina.nomina_service.avisos_de_pago", return_value=avisos), patch(
+            "pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario",
             side_effect=lambda _s, code: horarios[code],
         ):
             pendientes = caja.pagos_que_tocan_hoy(MagicMock(), hoy)

@@ -49,7 +49,7 @@ class PorNombrarDialogTests(unittest.TestCase):
                                precio_venta=Decimal("99.00"), stock_actual=30))
                 self.ids.append(p.id)
             s.commit()
-        self._quieto = patch("pos_uniformes.services.catalog_service.CatalogService._notify_meili")
+        self._quieto = patch("pos_uniformes.services.catalogo.catalog_service.CatalogService._notify_meili")
         self._quieto.start()
         self.impresas: list[list[int]] = []
         self.refrescos = 0

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services.auth_service import AuthService, PBKDF2_PREFIX
+from pos_uniformes.services.acceso.auth_service import AuthService, PBKDF2_PREFIX
 
 
 # ---------------------------------------------------------------------------

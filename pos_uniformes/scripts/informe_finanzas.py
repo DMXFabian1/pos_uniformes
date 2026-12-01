@@ -60,7 +60,7 @@ def _entradas(session, desde: datetime, *, solo_empleada: str | None = None) -> 
     from sqlalchemy import case, func, literal_column, select
 
     from pos_uniformes.database import models as m
-    from pos_uniformes.services.libreta_service import TIPOS_OPERACION, clave_operacion_sql
+    from pos_uniformes.services.libreta.libreta_service import TIPOS_OPERACION, clave_operacion_sql
 
     lv = m.LibretaVenta
     # Un abono NO es operacion (Daniel, 2026-11-12: «no cuentan como

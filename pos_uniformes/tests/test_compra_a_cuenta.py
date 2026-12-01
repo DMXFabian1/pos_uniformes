@@ -22,8 +22,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
 from pos_uniformes.services import compra_a_cuenta_service as cac
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 SAB14 = date(2026, 11, 14)
 CRISTAL = inc.EstadoCompradora("VEND-3", "Cristal", D("20"), D("3000"), D("0"))
@@ -113,7 +113,7 @@ class RegistrarTests(unittest.TestCase):
             self._registrar(este, "401")
 
     def _venta_empleada(self, folio, descuento=True):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         return lib.registrar_operacion(
             self.s, employee_code="VEND-3", employee_name="Cristal", tipo="venta",
@@ -135,7 +135,7 @@ class RegistrarTests(unittest.TestCase):
         self.assertEqual(cac.etiqueta_libreta(cac.AUTORIZADA), "📅 A cuenta · autorizada")
 
     def test_el_aviso_dice_que_se_llevo_y_la_lista_las_separa(self):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         folio = "abcdef12-0000-4000-8000-000000000001"
         self._venta_empleada(folio)
@@ -143,7 +143,7 @@ class RegistrarTests(unittest.TestCase):
                           opcion=cac.opciones_de_pago(SAB14, 7)[0], quien="VEND-1", folio=folio)
         pr.pedir(self.s, employee_code="VEND-3", nombre="Cristal", monto="20", motivo="comida")
         self.assertIn("Se llevó: Pantalón x1", prs.aviso_de_solicitud(p, session=self.s))
-        with patch("pos_uniformes.services.telegram_service.teclado", side_effect=lambda filas: filas):
+        with patch("pos_uniformes.services.telegram.telegram_service.teclado", side_effect=lambda filas: filas):
             texto, filas = prs.texto_y_botones(self.s)
         self.assertLess(texto.index("💵 PRÉSTAMOS"), texto.index("🛍️ COMPRAS A CUENTA"))
         self.assertNotIn("ticket", texto)
@@ -154,8 +154,8 @@ class RegistrarTests(unittest.TestCase):
     def _corte(self):
         from datetime import datetime
 
-        from pos_uniformes.services import corte_caja_service as cc
-        from pos_uniformes.services import retiros_service as rs
+        from pos_uniformes.services.cortes import corte_caja_service as cc
+        from pos_uniformes.services.cajon import retiros_service as rs
 
         desde, hasta = datetime(2000, 1, 1), datetime(2100, 1, 1)
         rows = cc.operaciones_del_periodo(self.s, desde, hasta)
@@ -170,7 +170,7 @@ class RegistrarTests(unittest.TestCase):
         otra = self._venta_empleada("99999999-0000-4000-8000-000000000002")   # pagó al momento
         p = cac.registrar(self.s, employee_code="VEND-3", nombre="Cristal", monto="332",
                           opcion=cac.opciones_de_pago(SAB14, 7)[0], quien="VEND-1", folio=folio)
-        from pos_uniformes.services import retiros_service as rs
+        from pos_uniformes.services.cajon import retiros_service as rs
 
         rs.registrar_retiro(self.s, monto="50", motivo="Proveedor", creado_por="VEND-1")
         ventas, retiros, total = self._corte()
@@ -243,7 +243,7 @@ class BotTests(unittest.TestCase):
                                motivo="Compra a cuenta · pago del sáb 14 nov · ticket abcdef12")
 
     def test_el_aviso_dice_que_es_una_compra(self):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         texto = prs.aviso_de_solicitud(self._compra())
         # Formato común (2026-11-20): encabezado con la hora y la cifra debajo.
@@ -257,7 +257,7 @@ class BotTests(unittest.TestCase):
 
     def test_al_decidir_dice_que_pasa_con_el_cajon(self):
         """Daniel, 2026-11-12: «queda medio confuso de entre y sale»."""
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         si = prs.texto_al_decidir(self._compra(), True)
         self.assertIn("Compra a cuenta autorizada: Cristal, $405.00", si)
@@ -271,9 +271,9 @@ class BotTests(unittest.TestCase):
         self.assertIn("Del cajón no sale nada", prs.texto_al_decidir(prestamo, False))
 
     def test_sus_botones(self):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
-        with patch("pos_uniformes.services.telegram_service.teclado", side_effect=lambda filas: filas):
+        with patch("pos_uniformes.services.telegram.telegram_service.teclado", side_effect=lambda filas: filas):
             filas = prs.botones_de(self._compra())
         self.assertEqual(filas[0], [("✅ Autorizar a Cristal", "pr:ok:7"), ("✖️ Que lo pague", "pr:no:7")])
 

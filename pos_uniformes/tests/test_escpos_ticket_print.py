@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 from pos_uniformes.ui.helpers.escpos_ticket_print_helper import build_escpos_bytes
 
 

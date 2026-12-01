@@ -26,7 +26,7 @@ class DireccionLargaTests(unittest.TestCase):
     def test_el_ticket_de_venta_no_se_sale_del_papel(self) -> None:
         from types import SimpleNamespace
 
-        from pos_uniformes.services.sale_ticket_text_service import build_sale_ticket_text
+        from pos_uniformes.services.ventas.sale_ticket_text_service import build_sale_ticket_text
 
         venta = SimpleNamespace(
             folio="V-1042", created_at=None, observacion="", detalles=[],
@@ -46,7 +46,7 @@ class DireccionLargaTests(unittest.TestCase):
         línea ya no está en esos archivos y los tests fallaban aunque el
         ticket saliera bien. Ahora se mira lo que de verdad se imprime.
         """
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             encabezado_de_ticket,
         )
 
@@ -57,14 +57,14 @@ class DireccionLargaTests(unittest.TestCase):
     def test_el_presupuesto_usa_ese_encabezado(self) -> None:
         import inspect
 
-        from pos_uniformes.services import quote_text_service
+        from pos_uniformes.services.kiosko import quote_text_service
 
         self.assertIn("encabezado_de_ticket", inspect.getsource(quote_text_service))
 
     def test_el_recibo_de_apartado_tambien(self) -> None:
         import inspect
 
-        from pos_uniformes.services import layaway_receipt_text_service
+        from pos_uniformes.services.apartados import layaway_receipt_text_service
 
         self.assertIn("encabezado_de_ticket",
                       inspect.getsource(layaway_receipt_text_service))
@@ -72,7 +72,7 @@ class DireccionLargaTests(unittest.TestCase):
     def test_una_direccion_corta_se_queda_en_un_renglon(self) -> None:
         from types import SimpleNamespace
 
-        from pos_uniformes.services.sale_ticket_text_service import build_sale_ticket_text
+        from pos_uniformes.services.ventas.sale_ticket_text_service import build_sale_ticket_text
 
         venta = SimpleNamespace(
             folio="V-1", created_at=None, observacion="", detalles=[],

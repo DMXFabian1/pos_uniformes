@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.services.active_filter_service import ActiveFilterToken
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.ui.main_window import (
+from pos_uniformes.ui.pos.main_window import (
     CATALOG_PAGE_SIZE,
     INVENTORY_PAGE_SIZE,
     PESTANAS_MUDADAS_AL_KIOSKO,
@@ -55,7 +55,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window._invalidate_listing_snapshot_caches()
 
         with patch(
-            "pos_uniformes.ui.main_window_catalogo.load_catalog_snapshot_rows",
+            "pos_uniformes.ui.pos.main_window_catalogo.load_catalog_snapshot_rows",
             return_value=[{"variante_id": 1, "sku": "SKU-001"}],
         ) as loader:
             first_rows = window._load_catalog_snapshot_rows(sentinel_session)
@@ -80,7 +80,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window._invalidate_listing_snapshot_caches()
 
         with patch(
-            "pos_uniformes.ui.main_window_inventario.load_inventory_snapshot_rows",
+            "pos_uniformes.ui.pos.main_window_inventario.load_inventory_snapshot_rows",
             return_value=[{"variante_id": 2, "sku": "SKU-002"}],
         ) as loader:
             first_rows = window._load_inventory_snapshot_rows(sentinel_session)
@@ -150,7 +150,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             window,
             "_run_quick_backup_flow",
             return_value=True,
-        ), patch("pos_uniformes.ui.main_window.LoginDialog", FakeLoginDialog), patch.object(
+        ), patch("pos_uniformes.ui.pos.main_window.LoginDialog", FakeLoginDialog), patch.object(
             window,
             "show",
             side_effect=lambda: order.append("show"),
@@ -231,7 +231,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             QDialog,
             "exec",
             return_value=int(QDialog.DialogCode.Accepted),
-        ), patch("pos_uniformes.ui.main_window.LoginDialog", FakeLoginDialog), patch.object(
+        ), patch("pos_uniformes.ui.pos.main_window.LoginDialog", FakeLoginDialog), patch.object(
             window, "refresh_all"
         ), patch.object(
             window,
@@ -273,8 +273,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -325,8 +325,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -377,8 +377,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -423,8 +423,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -472,20 +472,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_today, employee_recent],
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshots",
             return_value={4: today_snapshot, 5: recent_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.has_pin",
             side_effect=[True, False],
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -535,20 +535,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_today, employee_inactive],
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshots",
             return_value={4: today_snapshot, 5: inactive_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.has_pin",
             side_effect=[True, False],
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -622,20 +622,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_inactive, employee_recent, employee_today],
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_activity_snapshots",
             return_value={6: inactive_snapshot, 5: recent_snapshot, 4: today_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeIdentityService.has_pin",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.pos.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -674,8 +674,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             SimpleNamespace(sale_id=10, values=("10:30", "VTA-010", "Maria", 2, Decimal("199.00"))),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.list_employee_day_sale_rows",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.list_employee_day_sale_rows",
             return_value=rows,
         ):
             session = Mock()
@@ -713,8 +713,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window_configuracion.load_employee_sale_detail_snapshot",
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.load_employee_sale_detail_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -903,7 +903,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         ]
         window._selected_inventory_variant_ids = Mock(return_value=[12])
 
-        with patch("pos_uniformes.ui.main_window_inventario.prompt_inventory_count_data", return_value=None) as prompt_mock:
+        with patch("pos_uniformes.ui.pos.main_window_inventario.prompt_inventory_count_data", return_value=None) as prompt_mock:
             result = window._prompt_inventory_count_data()
 
         self.assertIsNone(result)
@@ -1116,13 +1116,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         summary_view = SimpleNamespace(results_summary="1 resultado", active_filters_summary="Sin filtros")
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=snapshot_rows), patch(
-            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
+            "pos_uniformes.ui.pos.main_window_catalogo.filter_visible_catalog_rows",
             return_value=snapshot_rows,
         ) as filter_mock, patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_table_row_views",
             return_value=[],
         ), patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ):
             window._refresh_catalog()
@@ -1179,13 +1179,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         summary_view = SimpleNamespace(results_summary="1 resultado", active_filters_summary="Sin filtros")
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=[catalog_row]), patch(
-            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
+            "pos_uniformes.ui.pos.main_window_catalogo.filter_visible_catalog_rows",
             return_value=[catalog_row],
         ), patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_table_row_views",
             return_value=[table_row_view],
         ), patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ), patch("PyQt6.QtWidgets.QTableWidget.resizeColumnsToContents") as resize_mock:
             window._refresh_catalog()
@@ -1223,13 +1223,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=[inventory_row]), patch(
-            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
+            "pos_uniformes.ui.pos.main_window_inventario.filter_visible_inventory_rows",
             return_value=[inventory_row],
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view],
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1271,13 +1271,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
+            "pos_uniformes.ui.pos.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1376,13 +1376,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ]
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
+            "pos_uniformes.ui.pos.main_window_catalogo.filter_visible_catalog_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_table_row_views",
             side_effect=build_row_views,
         ), patch(
-            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
+            "pos_uniformes.ui.pos.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ):
             window._refresh_catalog()
@@ -1476,7 +1476,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window.inventory_variant_combo.addItem("SKU-022", 22)
         window.inventory_variant_combo.setCurrentIndex(0)
 
-        with patch("pos_uniformes.ui.main_window_inventario.prompt_inventory_context_action", return_value=None):
+        with patch("pos_uniformes.ui.pos.main_window_inventario.prompt_inventory_context_action", return_value=None):
             pos = QPoint(0, window.inventory_table.rowViewportPosition(1))
             window._show_inventory_context_menu(pos)
 
@@ -1502,7 +1502,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window = MainWindow(user_id=1)
         window.current_role = RolUsuario.ADMIN
 
-        with patch("pos_uniformes.ui.main_window_catalogo.QMessageBox.warning") as warn_mock, \
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.QMessageBox.warning") as warn_mock, \
              patch.object(window, "_create_or_edit_presentation") as create_mock:
             window._handle_duplicate_variant()
 
@@ -1520,7 +1520,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window.catalog_table.setCurrentCell(0, 0)
         window.catalog_table.blockSignals(False)
 
-        with patch("pos_uniformes.ui.main_window_catalogo.QMessageBox.warning") as warn_mock, \
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.QMessageBox.warning") as warn_mock, \
              patch.object(window, "_create_or_edit_presentation") as create_mock:
             window._handle_duplicate_variant()
 
@@ -1590,13 +1590,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
+            "pos_uniformes.ui.pos.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1631,13 +1631,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
+            "pos_uniformes.ui.pos.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
+            "pos_uniformes.ui.pos.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"

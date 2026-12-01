@@ -15,8 +15,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import CajaRetiro, PrestamoEmpleada
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
-from pos_uniformes.services.retiros_service import eliminar_retiro, registrar_retiro, retiros_del_periodo, total_retiros
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
+from pos_uniformes.services.cajon.retiros_service import eliminar_retiro, registrar_retiro, retiros_del_periodo, total_retiros
 from pos_uniformes.ui.dialogs.corte_caja_dialog import texto_previa_corte_encargado, texto_ticket_corte, texto_ticket_corte_encargado
 
 

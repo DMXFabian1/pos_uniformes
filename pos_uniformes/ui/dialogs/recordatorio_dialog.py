@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Recordatorio
-from pos_uniformes.services.recordatorio_service import (
+from pos_uniformes.services.calendario.recordatorio_service import (
     TIPO_ICONO,
     TIPO_LABEL,
     actualizar_recordatorio,

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.settings_client_action_service import (
+from pos_uniformes.services.configuracion.settings_client_action_service import (
     SettingsClientActionResult,
     SettingsClientPromptSnapshot,
     create_settings_client,
@@ -28,7 +28,7 @@ class SettingsClientActionServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda model, item_id: client if item_id == 3 else None)
 
         with patch(
-            "pos_uniformes.services.settings_client_action_service._resolve_settings_client_model",
+            "pos_uniformes.services.configuracion.settings_client_action_service._resolve_settings_client_model",
             return_value=object(),
         ):
             snapshot = load_settings_client_prompt_snapshot(session, client_id=3)
@@ -51,16 +51,16 @@ class SettingsClientActionServiceTests(unittest.TestCase):
         fake_qr = SimpleNamespace(generate_for_client=lambda _client: Path("/tmp/qr.png"))
 
         with patch(
-            "pos_uniformes.services.settings_client_action_service._resolve_settings_client_create_dependencies",
+            "pos_uniformes.services.configuracion.settings_client_action_service._resolve_settings_client_create_dependencies",
             return_value=(fake_service, object(), fake_role),
         ), patch(
-            "pos_uniformes.services.settings_client_action_service._resolve_settings_client_update_dependencies",
+            "pos_uniformes.services.configuracion.settings_client_action_service._resolve_settings_client_update_dependencies",
             return_value=(fake_service, object(), object(), fake_role),
         ), patch(
-            "pos_uniformes.services.settings_client_action_service._resolve_settings_client_toggle_dependencies",
+            "pos_uniformes.services.configuracion.settings_client_action_service._resolve_settings_client_toggle_dependencies",
             return_value=(fake_service, object(), object()),
         ), patch(
-            "pos_uniformes.services.settings_client_action_service._resolve_settings_client_qr_dependencies",
+            "pos_uniformes.services.configuracion.settings_client_action_service._resolve_settings_client_qr_dependencies",
             return_value=(object(), fake_qr),
         ):
             create_result = create_settings_client(

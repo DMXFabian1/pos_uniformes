@@ -19,8 +19,8 @@ from pos_uniformes.database.models import (
     Producto,
     Variante,
 )
-from pos_uniformes.services import conteo_jornada_service as jn
-from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
+from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
 
 
 def _seed(session: Session, nombre: str, *, productos: int = 2, tallas=("6", "8"), stock: int = 10):
@@ -275,7 +275,7 @@ class JornadaTests(unittest.TestCase):
     def test_basicos_son_todos_los_generales_de_uniforme_menos_la_ropa_normal(self) -> None:
         # Daniel (2026-09-20): "me gustaría que aparezcan, menos lo que es ropa normal, como blusa, jeans".
         from pos_uniformes.database.models import Categoria, Marca, Producto, TipoPieza, TipoPrenda
-        from pos_uniformes.services.conteo_service import obtener_variantes_basicos_agrupadas
+        from pos_uniformes.services.inventario.conteo_service import obtener_variantes_basicos_agrupadas
 
         marca = self.s.scalar(select(Marca))
         cats = {n: Categoria(nombre=n) for n in ("Básico", "Accesorio", "Ropa casual", "Temporada")}
@@ -716,7 +716,7 @@ class AvancesEnLoteTests(unittest.TestCase):
     def test_da_lo_mismo_que_una_por_una_y_comparte_el_alcance(self) -> None:
         from types import SimpleNamespace
         from unittest.mock import patch
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         jornadas = [SimpleNamespace(id=i, escuela_id=1 if i % 2 else 2, tipo_pieza="", prenda="", total_tallas=0) for i in (1, 2, 3)]
         grupos = {j.id: [{"producto_nombre": "P", "variantes": [SimpleNamespace(variante_id=10 + j.id)]}] for j in jornadas}
@@ -731,7 +731,7 @@ class AvancesEnLoteTests(unittest.TestCase):
 
     def test_sin_jornadas_no_consulta_nada(self) -> None:
         from unittest.mock import patch
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         with patch.object(jn, "alcances_en_lote") as alcances:
             self.assertEqual(jn.avances_en_lote(None, []), {})
@@ -745,19 +745,19 @@ class AlcanceCompartidoTests(unittest.TestCase):
     def test_la_segunda_llamada_no_vuelve_a_la_base(self) -> None:
         from types import SimpleNamespace
         from unittest.mock import patch
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         jornadas = [SimpleNamespace(id=1, escuela_id=7, tipo_pieza="", prenda="")]
         cache: dict = {}
-        with patch("pos_uniformes.services.conteo_service.obtener_variantes_para_conteo_varias", return_value={7: []}) as traer, \
-             patch("pos_uniformes.services.conteo_service.agrupar_variantes_por_producto", return_value=[]):
+        with patch("pos_uniformes.services.inventario.conteo_service.obtener_variantes_para_conteo_varias", return_value={7: []}) as traer, \
+             patch("pos_uniformes.services.inventario.conteo_service.agrupar_variantes_por_producto", return_value=[]):
             jn.alcances_en_lote(None, jornadas, cache=cache)
             jn.alcances_en_lote(None, jornadas, cache=cache)
         self.assertEqual(traer.call_count, 1)
         self.assertEqual(traer.call_args[0][1], [7])
         # sin cache, cada llamada vuelve a pedirlas
-        with patch("pos_uniformes.services.conteo_service.obtener_variantes_para_conteo_varias", return_value={7: []}) as traer, \
-             patch("pos_uniformes.services.conteo_service.agrupar_variantes_por_producto", return_value=[]):
+        with patch("pos_uniformes.services.inventario.conteo_service.obtener_variantes_para_conteo_varias", return_value={7: []}) as traer, \
+             patch("pos_uniformes.services.inventario.conteo_service.agrupar_variantes_por_producto", return_value=[]):
             jn.alcances_en_lote(None, jornadas)
             jn.alcances_en_lote(None, jornadas)
         self.assertEqual(traer.call_count, 2)
@@ -782,7 +782,7 @@ class LoQueTocaTests(unittest.TestCase):
 
     def _correr(self, mapa, ultimos=None):
         from unittest.mock import patch
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         with patch.object(jn, "ultimos_conteos", return_value=ultimos or {}):
             return jn.lo_que_toca(None, mapa=mapa)
@@ -847,7 +847,7 @@ class LoQueTocaTests(unittest.TestCase):
 
     def test_primero_lo_empezado_de_lo_que_menos_falta_luego_vencido_y_al_final_nunca(self) -> None:
         from datetime import datetime, timedelta, timezone
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         hace = lambda d: jn.UltimoConteo(fecha=datetime.now(timezone.utc) - timedelta(days=d), quien="Stayce")  # noqa: E731
         mapa = self._mapa(
@@ -874,7 +874,7 @@ class LoQueTocaTests(unittest.TestCase):
         mapa = self._mapa(basicos=[self._basico(f"T{i}", tallas=10, al_dia=0, nunca=10) for i in range(5)])
         self.assertEqual(len(self._correr(mapa)), 5)
         from unittest.mock import patch
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
         with patch.object(jn, "ultimos_conteos", return_value={}):
             self.assertEqual(len(jn.lo_que_toca(None, mapa=mapa, limite=2)), 2)
 
@@ -945,7 +945,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         self.assertEqual(jn.ref(self.j).estado, "Aplicada")
 
     def test_la_marca_queda_en_las_notas_sin_perder_el_pedido_de_la_hoja(self) -> None:
-        from pos_uniformes.services import conteo_resumen_service as rs
+        from pos_uniformes.services.inventario import conteo_resumen_service as rs
         from pos_uniformes.services.revision_service import _ellas_sugieren
 
         self._ajuste("36", -2)
@@ -979,7 +979,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         self.assertEqual(hecho.saltadas, {})
 
     def test_decide_con_lo_que_hay_al_aplicar_no_con_lo_que_vio_la_pantalla(self) -> None:
-        from pos_uniformes.services import conteo_resumen_service as rs
+        from pos_uniformes.services.inventario import conteo_resumen_service as rs
 
         pantalla = rs.resumen_de_jornada(self.s, self.j)
         self.assertEqual(pantalla.tallas_a_corregir, 3)          # cuando se abrió, nada que saltar
@@ -989,7 +989,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         self.assertEqual(self.v["32"].stock_actual, 9)
 
     def test_misma_definicion_que_la_pantalla(self) -> None:
-        from pos_uniformes.services import conteo_resumen_service as rs
+        from pos_uniformes.services.inventario import conteo_resumen_service as rs
 
         self._ajuste("36", -2)
         pantalla = rs.resumen_de_jornada(self.s, self.j)
@@ -1006,7 +1006,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         # más de lo que el sistema tenía en total (sube stock_actual). Si no, el
         # cambio va en BodegaMovimiento y la talla se corrige normal.
         from pos_uniformes.database.models import BodegaCaja, BodegaContenido
-        from pos_uniformes.services import bodega_movil_service as bm
+        from pos_uniformes.services.inventario import bodega_movil_service as bm
 
         caja = BodegaCaja(codigo="A-12")
         self.s.add(caja)
@@ -1028,7 +1028,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
     def test_la_saltada_no_vuelve_como_pendiente_del_panel(self) -> None:
         # El Panel de Uniformes (getConteosPendientes → confirmarAjuste) la
         # corregiría dos veces: ya no la ve, y si le llega el id no la toca.
-        from pos_uniformes.services.conteo_service import confirmar_ajustes_lote, obtener_conteos_pendientes
+        from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote, obtener_conteos_pendientes
 
         self._ajuste("36", -2)                                  # a mano el 20 oct: 10 → 8
         jn.aplicar_jornada(self.s, self.j, revisada_por="VEND-1")
@@ -1040,7 +1040,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         self.assertEqual(self._movs_de("36"), [])
 
     def test_la_descartada_tampoco_sale_como_pendiente(self) -> None:
-        from pos_uniformes.services.conteo_service import confirmar_ajustes_lote, obtener_conteos_pendientes
+        from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote, obtener_conteos_pendientes
 
         self.assertEqual(len(obtener_conteos_pendientes(self.s, self.escuela.id)), 3)   # sin revisar: sí
         jn.descartar_jornada(self.s, self.j, revisada_por="VEND-1")
@@ -1100,7 +1100,7 @@ class LaVentaDelPosNoEsOtroAjusteTests(_BaseConjuntos):
         jn.terminar_jornada(self.s, self.j, empleada_code="VEND-4")
 
     def _aplicar_despues_de(self, vender) -> None:
-        from pos_uniformes.services import conteo_resumen_service as rs
+        from pos_uniformes.services.inventario import conteo_resumen_service as rs
 
         vender()
         self.assertEqual(self.v.stock_actual, 2)                # la chamarra dejó su pants suelto
@@ -1110,7 +1110,7 @@ class LaVentaDelPosNoEsOtroAjusteTests(_BaseConjuntos):
         self.assertEqual(self.v.stock_actual, 1)
 
     def test_venta_del_pos(self) -> None:
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         self._aplicar_despues_de(lambda: InventarioService.registrar_salida_venta(
             self.s, self._var(self.cham, "10"), 1, referencia="V-000123", creado_por="VEND-4",
@@ -1118,7 +1118,7 @@ class LaVentaDelPosNoEsOtroAjusteTests(_BaseConjuntos):
 
     def test_apartado_del_pos(self) -> None:
         from pos_uniformes.database.models import TipoMovimientoInventario
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         self._aplicar_despues_de(lambda: InventarioService.registrar_movimiento(
             self.s, self._var(self.cham, "10"), TipoMovimientoInventario.APARTADO_RESERVA, -1,
@@ -1127,8 +1127,8 @@ class LaVentaDelPosNoEsOtroAjusteTests(_BaseConjuntos):
 
     def test_un_ajuste_a_mano_con_otra_referencia_si_cuenta(self) -> None:
         from pos_uniformes.database.models import TipoMovimientoInventario
-        from pos_uniformes.services import conteo_resumen_service as rs
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario import conteo_resumen_service as rs
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         InventarioService.registrar_movimiento(
             self.s, self.v, TipoMovimientoInventario.AJUSTE_SALIDA, -1, referencia="AJUSTE-MANUAL", creado_por="dueno",

@@ -22,7 +22,7 @@ from pos_uniformes.database.models import (
     Producto,
     Variante,
 )
-from pos_uniformes.services.conteo_calendario_service import (
+from pos_uniformes.services.inventario.conteo_calendario_service import (
     EstadoCalendarioConteo,
     agrupar_calendario_por_dia,
 )

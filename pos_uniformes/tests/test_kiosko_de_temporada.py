@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 
 
 class ElHuecoDelProductoTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class ElHuecoDelProductoTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _icono(self, size=124):
-        from pos_uniformes.ui.quote_satellite_window import _icono_de_temporada
+        from pos_uniformes.ui.kiosko.quote_satellite_window import _icono_de_temporada
 
         return _icono_de_temporada(size)
 
@@ -110,7 +110,7 @@ class LaPantallaLoUsaTests(unittest.TestCase):
         """Con un producto escaneado manda el producto: el adorno es relleno."""
         from pathlib import Path
 
-        ui = Path(__file__).resolve().parents[1] / "ui"
+        ui = Path(__file__).resolve().parents[1] / "ui" / "kiosko"
         codigo = (ui / "quote_satellite_window.py").read_text(encoding="utf-8")
         # La consulta por SKU salió de la ventana a su archivo el 2026-11-30.
         consulta = (ui / "quote_satellite_consulta.py").read_text(encoding="utf-8")
@@ -141,7 +141,7 @@ class ElDibujoVaCentradoEnSuCajaTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         self.assertIn(
             "self.kiosk_visual_icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)",
@@ -150,7 +150,7 @@ class ElDibujoVaCentradoEnSuCajaTests(unittest.TestCase):
 
     def test_el_adorno_y_la_M_miden_lo_mismo(self) -> None:
         """Con tamaños distintos, la tarjeta da un brinco al escanear."""
-        from pos_uniformes.ui import quote_satellite_window as q
+        from pos_uniformes.ui.kiosko import quote_satellite_window as q
 
         temp.guardar_ajuste(temp.APAGADA)
         m = q._scaled_asset_pixmap("qr_icons/default.png", q._DIBUJO_VISUAL)
@@ -160,7 +160,7 @@ class ElDibujoVaCentradoEnSuCajaTests(unittest.TestCase):
         self.assertEqual(max(adorno.width(), adorno.height()), q._DIBUJO_VISUAL)
 
     def test_el_dibujo_cabe_en_su_caja(self) -> None:
-        from pos_uniformes.ui import quote_satellite_window as q
+        from pos_uniformes.ui.kiosko import quote_satellite_window as q
 
         self.assertLess(q._DIBUJO_VISUAL, q._HUECO_VISUAL)
 

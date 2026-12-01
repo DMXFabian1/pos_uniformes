@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 
 
 class BuscarLaImagenTests(unittest.TestCase):
@@ -82,7 +82,7 @@ class LaPruebaDeImpresionTests(unittest.TestCase):
 
         with patch.object(prueba, "_imprimir_aqui") as aqui, \
              patch("pos_uniformes.database.connection.get_session") as ses, \
-             patch("pos_uniformes.services.trabajos_service.enviar_ticket",
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_ticket",
                    return_value=MagicMock(id=7)):
             ses.return_value.__enter__.return_value = MagicMock()
             self.assertEqual(prueba.main([]), 0)
@@ -94,7 +94,7 @@ class LaPruebaDeImpresionTests(unittest.TestCase):
         from pos_uniformes.scripts import probar_logo_ticket as prueba
 
         with patch.object(prueba, "_imprimir_aqui", return_value=0) as aqui, \
-             patch("pos_uniformes.services.trabajos_service.enviar_ticket") as encolar:
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_ticket") as encolar:
             self.assertEqual(prueba.main(["--aqui"]), 0)
         aqui.assert_called_once()
         encolar.assert_not_called()
@@ -177,7 +177,7 @@ class ElLogoNoDependeDeLaMaquinaQueArmaTests(unittest.TestCase):
         from decimal import Decimal
         from types import SimpleNamespace
 
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             build_sale_ticket_text,
         )
 
@@ -195,11 +195,11 @@ class ElLogoNoDependeDeLaMaquinaQueArmaTests(unittest.TestCase):
         """El caso de la Mac: no dibuja, y aun así el ticket pide el logo."""
         from unittest.mock import patch
 
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         apagado = EscPosSettings(enabled=False, ticket_como_imagen=False)
         with patch(
-            "pos_uniformes.services.escpos_settings_cache_service.load_escpos_settings",
+            "pos_uniformes.services.negocio.escpos_settings_cache_service.load_escpos_settings",
             return_value=apagado,
         ):
             texto = self._ticket()
@@ -265,7 +265,7 @@ class ElCorteNoParteElUltimoRenglonTests(unittest.TestCase):
     """
 
     def _s(self, **kw):
-        from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+        from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 
         return EscPosSettings(**kw)
 

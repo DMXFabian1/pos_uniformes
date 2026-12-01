@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CatalogSchoolProductLink, ConteoInventario, ConteoJornada, Escuela, NivelEducativo, Producto, Variante
 from pos_uniformes.scripts import separar_escuela_por_nivel as sep
-from pos_uniformes.services import conteo_jornada_service as jn
-from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
+from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
 from pos_uniformes.tests.test_conteo_jornada_service import _seed, _seed_basicos
 
 

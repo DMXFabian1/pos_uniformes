@@ -31,9 +31,9 @@ from pos_uniformes.database.models import (
     EmpleadaPago,
     LibretaVenta,
 )
-from pos_uniformes.services import libreta_service as lib
-from pos_uniformes.services import nomina_service as nom
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.libreta import libreta_service as lib
+from pos_uniformes.services.nomina import nomina_service as nom
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     bloquear_empleadas,
     cargar_horario,
     comisiones_desde_ultimo_pago,
@@ -234,7 +234,7 @@ class SesionConDatosViejosTests(_Pg):
     conserva; la prueba lo simula reteniéndolo, y así falla sin la corrección."""
 
     def test_pagar_por_telegram_usa_lo_que_hay_despues_del_candado(self) -> None:
-        from pos_uniformes.services import telegram_pagos_service as tg
+        from pos_uniformes.services.telegram import telegram_pagos_service as tg
 
         hoy = date.today()
         ayer = hoy - timedelta(days=1)

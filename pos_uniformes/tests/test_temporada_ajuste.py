@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 
 
 class _ConAjuste(unittest.TestCase):
@@ -99,8 +99,8 @@ class LaTemporadaSobreviveAlCerrarElProgramaTests(unittest.TestCase):
     def test_vive_donde_los_demas_ajustes_de_maquina(self) -> None:
         """El conftest aísla `ruta_ajuste` por test, así que no se llama:
         se comprueba la carpeta que el módulo dice usar."""
-        from pos_uniformes.services import escpos_settings_cache_service as esc
-        from pos_uniformes.services import print_routing_cache_service as rut
+        from pos_uniformes.services.negocio import escpos_settings_cache_service as esc
+        from pos_uniformes.services.negocio import print_routing_cache_service as rut
         from pos_uniformes.utils.config import satellite_data_dir
 
         vecinos = {esc._cache_path().parent, rut._cache_path().parent}
@@ -115,7 +115,7 @@ class LaTemporadaSobreviveAlCerrarElProgramaTests(unittest.TestCase):
         fallar el test por su propia explicación."""
         from pathlib import Path
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         codigo = Path(t.__file__).read_text(encoding="utf-8")
         self.assertNotIn("import runtime_base_dir", codigo)
@@ -124,7 +124,7 @@ class LaTemporadaSobreviveAlCerrarElProgramaTests(unittest.TestCase):
 
     def test_lo_guardado_se_lee_de_vuelta(self) -> None:
         """La comprobación de siempre, por si el camino cambia otra vez."""
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         t.guardar_ajuste(t.FIJA, "halloween")
         self.assertEqual(t.ajuste(), (t.FIJA, "halloween"))
@@ -133,7 +133,7 @@ class LaTemporadaSobreviveAlCerrarElProgramaTests(unittest.TestCase):
 
 #: La lectura real, capturada al importar: el conftest la sustituye en cada
 #: test para que ninguno herede la temporada de otro.
-from pos_uniformes.services.temporada_service import (  # noqa: E402
+from pos_uniformes.services.calendario.temporada_service import (  # noqa: E402
     _ajuste_de_la_tienda as _LECTURA_DE_VERDAD,
 )
 
@@ -148,7 +148,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         t.olvidar_lo_leido()
         self.addCleanup(t.olvidar_lo_leido)
@@ -156,7 +156,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
     def test_lo_que_dice_la_base_manda_sobre_el_archivo(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         t.guardar_ajuste(t.FIJA, "halloween")      # deja el archivo local
         with patch.object(t, "_ajuste_de_la_tienda", return_value=(t.APAGADA, "")):
@@ -166,7 +166,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         """El kiosko sin red tiene que seguir sabiendo qué mes es."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         t.guardar_ajuste(t.FIJA, "navidad")
         with patch.object(t, "_ajuste_de_la_tienda", return_value=None):
@@ -176,7 +176,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         """Sin eso creería que ya quedó en toda la tienda."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         with patch("pos_uniformes.database.connection.get_session",
                    side_effect=OSError("sin red")):
@@ -193,10 +193,10 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         se quiere medir."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         with patch.object(t, "_ajuste_de_la_tienda", _LECTURA_DE_VERDAD), \
-             patch("pos_uniformes.services.business_settings_service"
+             patch("pos_uniformes.services.negocio.business_settings_service"
                    ".BusinessSettingsService.get_or_create") as leer:
             leer.return_value = type("C", (), {"temporada_modo": t.APAGADA,
                                                "temporada_archivo": ""})()
@@ -208,7 +208,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         """Si no, el propio cambio tardaría medio minuto en verse aquí."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import temporada_service as t
+        from pos_uniformes.services.calendario import temporada_service as t
 
         with patch.object(t, "_ajuste_de_la_tienda", return_value=None):
             t.ajuste()                                    # llena la memoria
@@ -219,7 +219,7 @@ class LaTemporadaEsDeLaTiendaTests(unittest.TestCase):
         """Una columna con basura no puede apagar los adornos de la tienda."""
         from unittest.mock import patch
 
-        with patch("pos_uniformes.services.business_settings_service"
+        with patch("pos_uniformes.services.negocio.business_settings_service"
                    ".BusinessSettingsService.get_or_create") as leer:
             leer.return_value = type("C", (), {"temporada_modo": "vete a saber",
                                                "temporada_archivo": ""})()
@@ -233,14 +233,14 @@ class ElKioskoSeEnteraSinReiniciarTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         # El método completo, hasta el siguiente método de la clase: un recorte
         # de N caracteres se quedaba corto cada vez que el latido crecía.
         inicio = codigo.index("def _enviar_heartbeat")
         fin = codigo.find("\n    def ", inicio + 1)
         trozo = codigo[inicio:fin if fin != -1 else None]
-        self.assertIn("from pos_uniformes.services.temporada_service import actual",
+        self.assertIn("from pos_uniformes.services.calendario.temporada_service import actual",
                       trozo)
         # El cruce de hilos es una señal, no un QTimer: Qt solo arma timers
         # en hilos suyos, y el latido es un threading.Thread. Con singleShot
@@ -297,7 +297,7 @@ class ElKioskoSeEnteraSinReiniciarTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         trozo = codigo[codigo.index("def _repintar_si_cambio_la_temporada"):][:700]
         self.assertIn("_temporada_vista", trozo)

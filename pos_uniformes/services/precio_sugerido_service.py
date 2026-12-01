@@ -37,7 +37,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Producto, Variante
-from pos_uniformes.services.catalogo_valores_service import forma_oficial_talla
+from pos_uniformes.services.catalogo.catalogo_valores_service import forma_oficial_talla
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 ORIGEN_COMO_LAS_DEMAS = "como las demás"
@@ -304,6 +304,6 @@ def sugerir(
 
 def validar(precio: object) -> Decimal:
     """Rechaza vacío, negativo o $0 (lo mismo que `CatalogService`)."""
-    from pos_uniformes.services.catalog_service import CatalogService
+    from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
     return CatalogService.validar_precio_venta(precio)

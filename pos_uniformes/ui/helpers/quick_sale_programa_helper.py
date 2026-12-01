@@ -282,7 +282,7 @@ class ProgramaClienteMixin:
         clave, motivo = dialogo.resultado
 
         def hacer(session, ms):
-            from pos_uniformes.services import telegram_membresias_service as tm
+            from pos_uniformes.services.telegram import telegram_membresias_service as tm
 
             m = ms.proponer(session, cliente_id=int(c["id"]), programa_clave=clave,
                             employee_code=str(self._employee_code or ""), motivo=motivo)

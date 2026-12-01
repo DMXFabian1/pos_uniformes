@@ -23,7 +23,7 @@ def maybe_route_label_to_satellite(
 ) -> bool:
     """True si la etiqueta se encoló para el satélite (no imprimir local)."""
     from pos_uniformes.database.models import TipoTrabajo
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         load_print_routing,
         puede_imprimir,
     )
@@ -37,7 +37,7 @@ def maybe_route_label_to_satellite(
     from PyQt6.QtWidgets import QMessageBox
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     try:
         imagen = Path(image_path).read_bytes()

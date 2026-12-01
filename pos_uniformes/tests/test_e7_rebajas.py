@@ -37,9 +37,9 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.libreta import libreta_service as lib
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba
@@ -463,7 +463,7 @@ _FILAS_3PZ = {
 
 class Promo3pzReglaTests(unittest.TestCase):
     def test_la_promo_aplica_solo_si_el_pants_no_esta_rebajado(self) -> None:
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         self.assertTrue(spp.promo_3pz_aplica(_pants_3pz()))
         self.assertTrue(spp.promo_3pz_aplica(None))
@@ -471,7 +471,7 @@ class Promo3pzReglaTests(unittest.TestCase):
         self.assertFalse(spp.promo_3pz_aplica(_pants_3pz(LIQ_PANTS_3PZ)))
 
     def test_el_aviso_dice_por_que(self) -> None:
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         self.assertEqual(spp.aviso_promo_3pz_no_aplica(_pants_3pz(OFERTA_PANTS_3PZ)),
                          "La playera va a precio normal: el pants ya está en Oferta.")
@@ -479,7 +479,7 @@ class Promo3pzReglaTests(unittest.TestCase):
                          "La playera va a precio normal: el pants ya está en Liquidación.")
 
     def test_pants_rebajado_regresa_la_playera_a_precio_normal(self) -> None:
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         pants = _pants_3pz(OFERTA_PANTS_3PZ, sports_uniform_role="base", sports_uniform_playera_sku="PLY-001")
         playera = _playera_promo()
@@ -496,7 +496,7 @@ class Promo3pzReglaTests(unittest.TestCase):
         self.assertEqual((pants["precio"], pants["rebaja"]), (D("175"), "oferta"))
 
     def test_con_el_pants_a_precio_normal_no_cambia_nada(self) -> None:
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         pants = _pants_3pz(sports_uniform_role="base", sports_uniform_playera_sku="PLY-001")
         playera = _playera_promo()
@@ -505,7 +505,7 @@ class Promo3pzReglaTests(unittest.TestCase):
         self.assertEqual((pants, playera), antes)
 
     def test_solo_la_playera_de_ese_pants(self) -> None:
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         pants = _pants_3pz(OFERTA_PANTS_3PZ, sports_uniform_role="base", sports_uniform_playera_sku="PLY-001")
         otro = {"sku": "P2-002", "nombre": "Pants 2pz Deportivo", "precio": D("250"), "cantidad": 1,

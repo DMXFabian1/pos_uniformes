@@ -17,7 +17,7 @@ class LibretaAgrupadaTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _ventana(self, code="VEND-3"):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)
         win._gafete_libreta_valido = lambda c: True

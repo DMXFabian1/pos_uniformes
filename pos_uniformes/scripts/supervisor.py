@@ -148,7 +148,7 @@ def servicios_reales() -> list[Servicio]:
     from pos_uniformes.scripts import servidor_pwa_vigia as pwa
     from pos_uniformes.scripts import telegram_bot as bot
     from pos_uniformes.scripts import telegram_bot_vigia as bot_vigia
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     lista: list[Servicio] = []
     if telegram_service.token_configurado() and telegram_service.chat_id_configurado():
@@ -169,7 +169,7 @@ def servicios_reales() -> list[Servicio]:
 
 
 def _avisar(texto: str) -> None:
-    from pos_uniformes.services import telegram_service
+    from pos_uniformes.services.telegram import telegram_service
 
     if telegram_service.token_configurado() and telegram_service.chat_id_configurado():
         telegram_service.enviar_mensaje(texto, conservar=True)

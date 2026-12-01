@@ -52,12 +52,12 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.prenda import alta_prenda_service as alta
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import conjunto_service, hermanos_service, uniforme_service
 from pos_uniformes.services import precio_sugerido_service as precios
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 ORIGEN_FICHA = "Desde la ficha"

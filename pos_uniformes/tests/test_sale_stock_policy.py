@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.sale_stock_policy import (
+from pos_uniformes.services.ventas.sale_stock_policy import (
     allow_negative_sale_stock,
     sale_stock_guard_enabled,
 )

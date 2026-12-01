@@ -1,7 +1,7 @@
 """Monedero en Venta rápida: identificar al cliente, ver su saldo, usarlo y
 mostrar el cashback.
 
-Las reglas viven en services/monedero_service.py; aquí solo hay pantalla.
+Las reglas viven en services/fidelizacion/monedero_service.py; aquí solo hay pantalla.
 
 - Se identifica escaneando el QR del cliente (`CLI-…`) en el mismo campo de
   los productos, o buscándolo por nombre/teléfono con «👛 Cliente».
@@ -49,7 +49,7 @@ def lineas_vigencia_monedero() -> list[str]:
     «solucionemos estos»). Una sola fuente para todos los tickets."""
     import textwrap
 
-    from pos_uniformes.services.monedero_service import texto_vigencia_ticket
+    from pos_uniformes.services.fidelizacion.monedero_service import texto_vigencia_ticket
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH, tk_center
 
     ancho = TICKET_CHAR_WIDTH - 4
@@ -65,7 +65,7 @@ def lineas_vigencia_monedero() -> list[str]:
 def lineas_vigencia_cambio() -> list[str]:
     """«Este saldo vence en 12 meses», centrada, para el ticket de cambio con
     saldo a favor (Daniel, 2026-11-12). Cabe en un renglón."""
-    from pos_uniformes.services.monedero_service import texto_vigencia_cambio
+    from pos_uniformes.services.fidelizacion.monedero_service import texto_vigencia_cambio
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import tk_center
 
     return [tk_center(texto_vigencia_cambio())]
@@ -143,7 +143,7 @@ class MonederoVentaMixin:
         return bool(_RE_QR_CLIENTE.fullmatch(self._codigo_cliente_de(raw)))
 
     def _codigo_cliente_de(self, raw: str) -> str:
-        from pos_uniformes.services.sale_selected_client_service import normalize_scanned_client_code
+        from pos_uniformes.services.ventas.sale_selected_client_service import normalize_scanned_client_code
 
         return normalize_scanned_client_code(self._normalize_scan(raw))
 
@@ -158,8 +158,8 @@ class MonederoVentaMixin:
         try:
             from pos_uniformes.database.connection import get_session
             from pos_uniformes.database.models import Cliente
-            from pos_uniformes.services import monedero_service as mon
-            from pos_uniformes.services.sale_selected_client_service import find_active_sale_client_by_code
+            from pos_uniformes.services.fidelizacion import monedero_service as mon
+            from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 
             with get_session() as session:
                 cliente = (
@@ -226,7 +226,7 @@ class MonederoVentaMixin:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import monedero_service as mon
+            from pos_uniformes.services.fidelizacion import monedero_service as mon
 
             with get_session() as session:
                 encontrados = [(c.id, c.codigo_cliente, c.nombre, c.telefono or "") for c in mon.buscar_clientes(session, texto, 30)]
@@ -265,7 +265,7 @@ class MonederoVentaMixin:
     def _canje_actual(self, total: Decimal) -> Decimal:
         if not self._usar_saldo or not self._puede_usar_saldo() or not self._items:
             return _CERO
-        from pos_uniformes.services.monedero_service import canje_ajustado
+        from pos_uniformes.services.fidelizacion.monedero_service import canje_ajustado
 
         return canje_ajustado(total, self._cliente["disponible"])
 
@@ -337,9 +337,9 @@ class MonederoVentaMixin:
     def _base_cashback_legada(self, total: Decimal, canje: Decimal, tarjeta: bool = False) -> Decimal:
         """La cuenta de antes del motor (cobrado − saldo − rebajado − playeras 3pz)."""
         from pos_uniformes.services.beneficios.motor import base_monedero_con_comision, neto_con_comision
-        from pos_uniformes.services.libreta_service import TERMINAL_COMMISSION_PERCENT
-        from pos_uniformes.services.monedero_service import importe_elegible, parte_sin_saldo
-        from pos_uniformes.services.sports_uniform_pricing_service import importe_playeras_promo_3pz
+        from pos_uniformes.services.libreta.libreta_service import TERMINAL_COMMISSION_PERCENT
+        from pos_uniformes.services.fidelizacion.monedero_service import importe_elegible, parte_sin_saldo
+        from pos_uniformes.services.deportivo.sports_uniform_pricing_service import importe_playeras_promo_3pz
 
         pagado = importe_elegible(total, canje)
         # E7: lo que va en Oferta o Liquidación no suma Monedero; la playera
@@ -362,7 +362,7 @@ class MonederoVentaMixin:
             return _CERO  # eligió descuento: esta compra no suma Monedero
         if getattr(self, "_discount_active", False):
             return _CERO  # D1: con descuento de empleada tampoco
-        from pos_uniformes.services.monedero_service import calcular_cashback
+        from pos_uniformes.services.fidelizacion.monedero_service import calcular_cashback
 
         return calcular_cashback(self._base_cashback(total, canje, tarjeta), c["tasa"])
 
@@ -599,7 +599,7 @@ class MonederoVentaMixin:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import monedero_service as mon
+            from pos_uniformes.services.fidelizacion import monedero_service as mon
 
             with get_session() as session:
                 monedero = mon.monedero_de_cliente(session, c["id"])
@@ -620,7 +620,7 @@ class MonederoVentaMixin:
 
         Si no hay conexión o el saldo ya no alcanza, no se registra nada y el
         carrito queda igual para cobrarlo de otra forma."""
-        from pos_uniformes.services import monedero_service as mon
+        from pos_uniformes.services.fidelizacion import monedero_service as mon
 
         _s, _d, total = self._compute_totals()
         total = Decimal(str(total)).quantize(Decimal("0.01"))
@@ -634,11 +634,11 @@ class MonederoVentaMixin:
         import uuid as _uuid
 
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.libreta_service import registrar_venta_con_monedero
+        from pos_uniformes.services.libreta.libreta_service import registrar_venta_con_monedero
 
         origen = None
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             origen = get_satellite_id()
         except Exception:  # noqa: BLE001

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.services import pago_dueno_service as pd
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     FALTA,
     TRABAJO,
@@ -556,7 +556,7 @@ class PagosDbTests(_ConBase):
 class DiasExtraDbTests(_ConBase):
     def test_marcar_trabajo_en_martes_y_decidir(self) -> None:
         self._configurar()
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
 
         marcar_dia(self.s, "VEND-1", D(2026, 11, 24), TRABAJO, actor="VEND-1")
         self.assertTrue(pd.es_dia_extra(self.s, D(2026, 11, 24)))
@@ -571,7 +571,7 @@ class DiasExtraDbTests(_ConBase):
 
     def test_descanso_movido_con_marcar_dia_no_es_dia_extra(self) -> None:
         self._configurar()
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
 
         marcar_dia(self.s, "VEND-1", D(2026, 11, 26), DESCANSO, actor="VEND-1")   # jueves
         self.assertFalse(pd.es_dia_extra(self.s, D(2026, 11, 24)))                 # el martes quedó "trabajo"
@@ -580,7 +580,7 @@ class DiasExtraDbTests(_ConBase):
 
     def test_sin_descanso_guardado_la_cuenta_y_el_calendario_coinciden(self) -> None:
         from pos_uniformes.database.models import EmpleadaHorario
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             cargar_horario, estado_del_dia, marcar_dia,
         )
 
@@ -619,7 +619,7 @@ class DiasExtraDbTests(_ConBase):
         """Se quita «Sí trabajó» y luego se vuelve a marcar desde otra pantalla:
         el «págamelo» viejo no revive (no mueve el monto sin que nadie lo decida)."""
         self._configurar()
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia, quitar_marca
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia, quitar_marca
 
         marcar_dia(self.s, "VEND-1", D(2026, 11, 24), TRABAJO, actor="VEND-1")
         pd.decidir_dia_extra(self.s, D(2026, 11, 24), PAGAR)
@@ -642,7 +642,7 @@ class DiasExtraDbTests(_ConBase):
 
     def test_descanso_movido_despues_borra_la_decision(self) -> None:
         self._configurar()
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
 
         marcar_dia(self.s, "VEND-1", D(2026, 11, 24), TRABAJO, actor="VEND-1")
         pd.decidir_dia_extra(self.s, D(2026, 11, 24), PAGAR)

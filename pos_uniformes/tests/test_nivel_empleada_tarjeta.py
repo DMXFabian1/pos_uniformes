@@ -12,7 +12,7 @@ from datetime import date
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 from pos_uniformes.tests.test_e6_descuento_empleadas import NIVELES, D, N, _Db, _local
 
 

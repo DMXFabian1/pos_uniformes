@@ -14,10 +14,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from pos_uniformes.services.bodega_service import BodegaService
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.services.inventario.bodega_service import BodegaService
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
-_QSW = "pos_uniformes.ui.quote_satellite_window"
+_QSW = "pos_uniformes.ui.kiosko.quote_satellite_window"
 
 
 class SatelliteCacheFirstStartupTests(unittest.TestCase):
@@ -184,14 +184,14 @@ class PanelLazyWebViewTests(unittest.TestCase):
 
 class RefreshAllInternalsTests(unittest.TestCase):
     def test_refresh_summary_uses_single_round_trip(self) -> None:
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         source = inspect.getsource(MainWindow._refresh_summary)
         self.assertNotIn("session.scalar(", source)
         self.assertEqual(source.count("session.execute("), 1)
 
     def test_refresh_combos_hydrates_variants_once(self) -> None:
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         # Desde 2026-12-01 la consulta de variantes vive en su propio método,
         # que _refresh_combos llama solo si Inventario está a la vista.

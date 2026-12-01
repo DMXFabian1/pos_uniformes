@@ -18,7 +18,7 @@ from pos_uniformes.ui.helpers.inventory_context_menu_helper import (
     ACCION_CORREGIR_LOTE,
     build_inventory_context_menu_actions,
 )
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 from tests.test_inventario_tanda4_pantalla import FILAS
 
 MENU = "pos_uniformes.ui.helpers.inventario_pantalla.prompt_inventory_context_action"

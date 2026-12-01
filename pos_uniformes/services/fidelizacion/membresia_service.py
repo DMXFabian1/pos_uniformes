@@ -263,7 +263,7 @@ def tasa_monedero_de_programa(session: Session, clave: str) -> Decimal | None:
 
     2026-11-12 (Daniel, «solucionemos estos»): el aviso de inscribir a Club
     decía «por ahora no cambia ningún precio», pero Club ya gana Monedero."""
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     if mon.tasa_vigente(session) is None:
         return None
@@ -283,7 +283,7 @@ def gana_desde_esta_compra(*, descuento_empleada: bool, estado_monedero: str | N
     cerrado. Sin monedero todavía (estado None) sí gana: se crea activo."""
     if descuento_empleada:
         return False
-    from pos_uniformes.services.monedero_service import ACTIVO
+    from pos_uniformes.services.fidelizacion.monedero_service import ACTIVO
 
     return estado_monedero in (None, "", ACTIVO)
 
@@ -563,7 +563,7 @@ def tarea_periodica(session: Session, *, ahora: datetime | None = None) -> list[
     """Caduca las propuestas de más de 7 días y arma el recordatorio diario de
     las que siguen esperando. Sin commit: lo confirma quien encola el aviso,
     así un aviso que no entró se vuelve a intentar en la siguiente vuelta."""
-    from pos_uniformes.services import telegram_membresias_service as tm
+    from pos_uniformes.services.telegram import telegram_membresias_service as tm
 
     ahora = ahora or _ahora()
     avisos: list[tuple[str, str]] = []

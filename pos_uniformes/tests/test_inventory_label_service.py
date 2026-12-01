@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.inventory_label_service import (
+from pos_uniformes.services.inventario.inventory_label_service import (
     InventoryLabelContext,
     load_inventory_label_context,
     render_inventory_label,
@@ -57,7 +57,7 @@ class InventoryLabelServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.inventory_label_service.LabelGenerator.render_for_variant",
+            "pos_uniformes.services.inventario.inventory_label_service.LabelGenerator.render_for_variant",
             return_value=expected,
         ) as render_mock:
             result = render_inventory_label(

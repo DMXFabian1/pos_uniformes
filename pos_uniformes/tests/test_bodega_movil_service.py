@@ -17,7 +17,7 @@ from pos_uniformes.database.models import (
     MovimientoInventario,
     Variante,
 )
-from pos_uniformes.services import bodega_movil_service as bm
+from pos_uniformes.services.inventario import bodega_movil_service as bm
 from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
 

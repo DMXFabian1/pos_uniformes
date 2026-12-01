@@ -17,7 +17,7 @@ from pos_uniformes.database.models import (
 from pos_uniformes.scripts import armar_recetas
 from pos_uniformes.services import conjunto_service as cs
 from pos_uniformes.services import uniforme_service as us
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 
 class _Base(unittest.TestCase):
@@ -143,7 +143,7 @@ class VentaTests(_Base):
         """El conteo ajusta sin pasar por registrar_movimiento: antes el 3pz y
         la chamarra se quedaban con el número viejo (81 tallas en la tienda,
         2026-11-19). Hoy: 2pz 12 = 2, playera 12 = 7 → 3pz y chamarra en 2."""
-        from pos_uniformes.services.conteo_service import confirmar_ajustes_lote, registrar_conteo
+        from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote, registrar_conteo
 
         self.assertEqual((self._stock(self.p3, "12"), self._stock(self.cham, "12")), (2, 2))
         conteo = registrar_conteo(self.s, self._var(self.p2, "12").id, stock_fisico=6, contado_por="Daniel")
@@ -171,7 +171,7 @@ class VentaTests(_Base):
         self.assertEqual(self._stock(self.p3, "16"), 9)
 
     def test_libreta_descuenta_una_vez_y_devuelve_todo(self) -> None:
-        from pos_uniformes.services import libreta_service as ls
+        from pos_uniformes.services.libreta import libreta_service as ls
         entry = LibretaVenta(employee_code="VEND-4", employee_name="Fanny", tipo="venta", piezas=2, comisiones=2, monto_total=900, monto_neto=900,
                              detalle=[{"sku": f"{self.cham.id}-10", "cantidad": 1}, {"sku": f"{self.p3.id}-12", "cantidad": 1}])
         self.s.add(entry); self.s.flush()

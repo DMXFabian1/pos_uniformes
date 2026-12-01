@@ -24,9 +24,9 @@ from pos_uniformes.database.models import (
     UniformePieza,
     Variante,
 )
-from pos_uniformes.services import alta_prenda_service as alta
+from pos_uniformes.services.prenda import alta_prenda_service as alta
 from pos_uniformes.services import conjunto_service
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import ESCALERAS, MiniCaja
 
 D = Decimal
@@ -393,7 +393,7 @@ class AplicarTests(_Base):
                          [(TipoMovimientoInventario.AJUSTE_ENTRADA, 3, "ALTA-ENTRADA")])
         self.assertIn("Llegaron al dar de alta", movs[0].observacion)
         # Se corrige como cualquier entrada y la talla se puede borrar.
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         InventarioService.registrar_ajuste_manual(self.s, por_talla["4"], -3, self.admin, referencia="ADJ-1")
         CatalogService.eliminar_variante(self.s, self.admin, por_talla["4"])
@@ -426,7 +426,7 @@ class AplicarTests(_Base):
         """Hallazgo de revisión: completar la receta sincroniza la existencia
         del conjunto con la de sus piezas; si tenía juegos contados propios
         se perdían. Ahora no se toca y se avisa."""
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         chamarra = self.caja.productos[(JARAL, "Chamarra")]
         talla10 = next(v for v in chamarra.variantes if v.talla == "10")

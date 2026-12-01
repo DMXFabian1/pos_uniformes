@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.helpers.escena_de_temporada import FondoDeTemporada
 
 
@@ -300,7 +300,7 @@ class LasTresPantallasDeGafeteSonLaMismaTests(unittest.TestCase):
         from pathlib import Path
 
         raiz = Path(__file__).resolve().parents[1]
-        for archivo in ("ui/quote_satellite_window.py", "ui/views/quick_sale_view.py"):
+        for archivo in ("ui/kiosko/quote_satellite_window.py", "ui/views/quick_sale_view.py"):
             with self.subTest(archivo=archivo):
                 codigo = raiz.joinpath(archivo).read_text(encoding="utf-8")
                 self.assertNotIn('setObjectName("gateCard")', codigo)

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from pos_uniformes.services import sonidos_service as sn
-from pos_uniformes.services import telegram_avisos_service as av
+from pos_uniformes.services.telegram import telegram_avisos_service as av
 
 
 class NombresDeSonidoTests(unittest.TestCase):
@@ -121,7 +121,7 @@ class ViajaHastaLaPantallaTests(unittest.TestCase):
         import json
         import tempfile
 
-        from pos_uniformes.services import anuncio_local_cache_service as cache
+        from pos_uniformes.services.avisos import anuncio_local_cache_service as cache
 
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(cache, "_dir", return_value=Path(tmp)):
@@ -136,7 +136,7 @@ class ViajaHastaLaPantallaTests(unittest.TestCase):
     def test_lo_que_sale_de_la_base_lo_trae(self) -> None:
         import inspect
 
-        from pos_uniformes.services import anuncio_service
+        from pos_uniformes.services.avisos import anuncio_service
 
         self.assertIn('"sonido"', inspect.getsource(anuncio_service.filas_para_cache))
 

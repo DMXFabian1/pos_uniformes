@@ -13,7 +13,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from pos_uniformes.services import telegram_cortes_service as ct
+from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
 
 def _fila(dia=18, contado="16082", esperado="17082", quien="Daniel", ops=11, ajustado=False):
@@ -106,10 +106,10 @@ class ElBotLoConoceTest(unittest.TestCase):
     def test_esta_en_la_ayuda_el_despachador_y_el_menu(self):
         from pathlib import Path
 
-        from pos_uniformes.services.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
 
         self.assertIn("/cortes", AYUDA)
-        base = Path(__file__).resolve().parent.parent / "services"
+        base = Path(__file__).resolve().parent.parent / "services" / "telegram"
         self.assertIn('cmd.nombre == "cortes"', (base / "telegram_bot_service.py").read_text(encoding="utf-8"))
         menu = (base / "telegram_menu_service.py").read_text(encoding="utf-8")
         self.assertIn('"m:cortes"', menu)
@@ -490,7 +490,7 @@ class HacerElCorteDesdeLaPantallaDeCortesTests(unittest.TestCase):
         corte, no dos que algún día dirán cosas distintas."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "texto_propuesta_corte", return_value="¿Hacemos el corte?"), \
              patch.object(crs, "cifras_de_propuesta",
@@ -506,7 +506,7 @@ class HacerElCorteDesdeLaPantallaDeCortesTests(unittest.TestCase):
         """La propuesta de la tarde no trae «volver» porque llega sola."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "texto_propuesta_corte", return_value="x"), \
              patch.object(crs, "cifras_de_propuesta",
@@ -627,7 +627,7 @@ class ConTarjetaTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import Base, LibretaCorte, LibretaVenta
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)

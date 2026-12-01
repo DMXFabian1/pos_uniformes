@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from pos_uniformes.services import beneficios_carrito as bc
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.beneficios import calcular
 from pos_uniformes.services.beneficios.fotografia import fotografia

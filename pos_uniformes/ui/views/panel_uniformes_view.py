@@ -29,7 +29,7 @@ from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +82,7 @@ class PanelBridge(QObject):
     @pyqtSlot(str, result=str)
     def getVariantesParaConteo(self, key: str) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import (
+        from pos_uniformes.services.inventario.conteo_service import (
             obtener_variantes_basicos_para_conteo,
             obtener_variantes_para_conteo,
         )
@@ -115,7 +115,7 @@ class PanelBridge(QObject):
     @pyqtSlot(str, result=str)
     def getVariantesAgrupadas(self, key: str) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import (
+        from pos_uniformes.services.inventario.conteo_service import (
             obtener_variantes_agrupadas_por_producto,
             obtener_variantes_basicos_agrupadas,
         )
@@ -157,7 +157,7 @@ class PanelBridge(QObject):
     @pyqtSlot(str, result=str)
     def guardarConteo(self, data_json: str) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import (
+        from pos_uniformes.services.inventario.conteo_service import (
             ConteoInput,
             registrar_conteos_lote,
         )
@@ -189,7 +189,7 @@ class PanelBridge(QObject):
     @pyqtSlot(str, result=str)
     def confirmarAjuste(self, conteo_ids_json: str) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import confirmar_ajustes_lote
+        from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote
 
         try:
             conteo_ids = json.loads(conteo_ids_json)
@@ -228,7 +228,7 @@ class PanelBridge(QObject):
     @pyqtSlot(int, int, result=str)
     def getConteosPendientes(self, escuela_id: int, nivel_id: int = 0) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import obtener_conteos_pendientes
+        from pos_uniformes.services.inventario.conteo_service import obtener_conteos_pendientes
 
         try:
             eid = escuela_id if escuela_id > 0 else None
@@ -258,7 +258,7 @@ class PanelBridge(QObject):
         from datetime import datetime, timezone
 
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import (
+        from pos_uniformes.services.inventario.conteo_service import (
             obtener_estado_conteo_basicos,
             obtener_estado_conteo_escuela,
         )
@@ -297,7 +297,7 @@ class PanelBridge(QObject):
     def getConfigConteo(self, key: str) -> str:
         from pos_uniformes.database.connection import get_session
         from pos_uniformes.database.models import ConfigConteoEscuela
-        from pos_uniformes.services.conteo_service import DIAS_VIGENCIA_DEFAULT
+        from pos_uniformes.services.inventario.conteo_service import DIAS_VIGENCIA_DEFAULT
 
         try:
             from sqlalchemy import select
@@ -317,7 +317,7 @@ class PanelBridge(QObject):
     @pyqtSlot(int, int, result=str)
     def setConfigConteo(self, escuela_id: int, dias_vigencia: int) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import (
+        from pos_uniformes.services.inventario.conteo_service import (
             ESCUELA_ID_BASICOS,
             guardar_config_conteo,
             guardar_dias_vigencia_basicos,
@@ -337,7 +337,7 @@ class PanelBridge(QObject):
     @pyqtSlot(int, int, result=str)
     def getHistorialConteos(self, escuela_id: int, limite: int) -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_service import obtener_historial_conteos
+        from pos_uniformes.services.inventario.conteo_service import obtener_historial_conteos
 
         try:
             with get_session() as session:
@@ -384,7 +384,7 @@ class PanelBridge(QObject):
     def imprimirHojasConteo(self, key: str, escuela_nombre: str,
                             nivel_nombre: str = "", escuela_num: str = "") -> str:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.conteo_sheet_service import (
+        from pos_uniformes.services.inventario.conteo_sheet_service import (
             build_conteo_sheets,
             build_conteo_sheets_basicos,
         )

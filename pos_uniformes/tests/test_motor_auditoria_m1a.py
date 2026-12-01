@@ -23,8 +23,8 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import (
     Calculo,
@@ -42,7 +42,7 @@ from pos_uniformes.services.beneficios.contrato import (
 from pos_uniformes.services.beneficios.fotografia import fotografia, huella
 from pos_uniformes.services.beneficios.motor import calcular
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
 D = Decimal
 FECHA = datetime(2026, 11, 11, 12, 0, tzinfo=timezone.utc)

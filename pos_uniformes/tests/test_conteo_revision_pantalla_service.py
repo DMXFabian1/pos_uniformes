@@ -7,8 +7,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services import conteo_revision_pantalla_service as p
-from pos_uniformes.services.conteo_resumen_service import TallaResumen, queda_hoy, resumir
+from pos_uniformes.services.inventario import conteo_revision_pantalla_service as p
+from pos_uniformes.services.inventario.conteo_resumen_service import TallaResumen, queda_hoy, resumir
 from pos_uniformes.services.revision_service import BIEN, NO_SE_MUEVE, PEDIR, SURTIR, URGENTE
 
 M = "−"

@@ -32,29 +32,29 @@ class LatidoTests(unittest.TestCase):
 
 class MainTests(unittest.TestCase):
     def test_sin_token_no_hace_nada(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value=""), patch.object(vigia, "levantar") as lev:
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value=""), patch.object(vigia, "levantar") as lev:
             self.assertEqual(vigia.main([]), 0)
         lev.assert_not_called()
 
     def test_bot_vivo_no_toca_nada(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value="t"), patch(
-            "pos_uniformes.services.telegram_service.chat_id_configurado", return_value="1"
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value="t"), patch(
+            "pos_uniformes.services.telegram.telegram_service.chat_id_configurado", return_value="1"
         ), patch.object(bot_mod, "latido_fresco", return_value=True), patch.object(vigia, "levantar") as lev, patch.object(vigia, "matar") as mat:
             self.assertEqual(vigia.main([]), 0)
         lev.assert_not_called()
         mat.assert_not_called()
 
     def test_sin_latido_lo_levanta_y_reiniciar_lo_mata_antes(self) -> None:
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value="t"), patch(
-            "pos_uniformes.services.telegram_service.chat_id_configurado", return_value="1"
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value="t"), patch(
+            "pos_uniformes.services.telegram.telegram_service.chat_id_configurado", return_value="1"
         ), patch.object(bot_mod, "latido_fresco", return_value=False), patch.object(vigia, "levantar", return_value=42) as lev, patch.object(
             vigia, "matar"
         ) as mat, patch.object(vigia, "_pid_guardado", return_value=7), patch.object(vigia.time, "sleep"):
             self.assertEqual(vigia.main([]), 0)
             lev.assert_called_once()
             mat.assert_called_once_with(7)
-        with patch("pos_uniformes.services.telegram_service.token_configurado", return_value="t"), patch(
-            "pos_uniformes.services.telegram_service.chat_id_configurado", return_value="1"
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value="t"), patch(
+            "pos_uniformes.services.telegram.telegram_service.chat_id_configurado", return_value="1"
         ), patch.object(bot_mod, "latido_fresco", return_value=True), patch.object(vigia, "levantar", return_value=43) as lev, patch.object(
             vigia, "matar"
         ) as mat, patch.object(vigia, "_pid_guardado", return_value=8), patch.object(vigia.time, "sleep"):
@@ -68,15 +68,15 @@ class EscucharLatidoTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
         def _sesion():
             yield MagicMock()
 
         latidos = []
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value={"result": []}), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value={"result": []}), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="1", una_vez=True, alertas=False, on_tick=lambda: latidos.append(1))
         # Dos por vuelta: al empezar y justo antes de getUpdates. Con uno solo,

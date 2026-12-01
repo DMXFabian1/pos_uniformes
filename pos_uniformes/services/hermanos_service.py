@@ -40,8 +40,8 @@ from pos_uniformes.database.models import (
     UniformePieza,
     Variante,
 )
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.catalogo_valores_service import forma_oficial_talla, normalizar
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalogo_valores_service import forma_oficial_talla, normalizar
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 #: Cuántos moldes distintos se ofrecen además del elegido («Copiado de: ▾»).
@@ -426,7 +426,7 @@ def _tallas_en_hermanas(productos: dict[int, dict]) -> tuple[TallaEnHermanas, ..
 
 def _reparto(session: Session):
     """(filas (escuela_id, producto_id, nivel_id, nivel), {producto_id: (nombre, pieza)})."""
-    from pos_uniformes.services import escuela_piezas_service
+    from pos_uniformes.services.escuelas import escuela_piezas_service
 
     filas = escuela_piezas_service.productos_por_escuela(session)
     piezas = {

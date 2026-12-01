@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.helpers import barra_de_temporada as bt
 
 
@@ -105,7 +105,7 @@ class ElKioskoUsaEstaBarraTests(unittest.TestCase):
 
         codigo = Path(
             __file__
-        ).resolve().parents[1].joinpath("ui/quote_satellite_window.py").read_text(
+        ).resolve().parents[1].joinpath("ui/kiosko/quote_satellite_window.py").read_text(
             encoding="utf-8"
         )
         self.assertIn("header_card = TarjetaConTemporada()", codigo)

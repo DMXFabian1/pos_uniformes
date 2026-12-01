@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from pos_uniformes.services.backup_service import AutomaticBackupStatus
-from pos_uniformes.services.analytics_snapshot_service import AnalyticsSalesSnapshot
+from pos_uniformes.services.respaldos.backup_service import AutomaticBackupStatus
+from pos_uniformes.services.analitica.analytics_snapshot_service import AnalyticsSalesSnapshot
 
 
 @dataclass(frozen=True)

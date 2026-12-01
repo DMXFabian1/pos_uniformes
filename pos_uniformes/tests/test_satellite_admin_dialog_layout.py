@@ -22,13 +22,13 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QGroupBox, QLabel, QTabWidget
 
 import pos_uniformes.ui.dialogs.satellite_admin_dialog as admin
-from pos_uniformes.services.print_routing_cache_service import (
+from pos_uniformes.services.negocio.print_routing_cache_service import (
     MODO_LOCAL,
     MODO_SATELITE,
     save_print_routing,
 )
 
-_SDD = "pos_uniformes.services.print_routing_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir"
 
 
 class AdminDialogTabsTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class AdminDialogTabsTests(unittest.TestCase):
             with patch.object(admin, "_prompt_pin", return_value=True), patch.object(
                 admin.QDialog, "exec", _fake_exec
             ), patch(
-                "pos_uniformes.services.satellite_identity_service.satellite_data_dir",
+                "pos_uniformes.services.kiosko.satellite_identity_service.satellite_data_dir",
                 return_value=Path(ident_dir),
             ):
                 admin.open_satellite_admin_dialog(None)

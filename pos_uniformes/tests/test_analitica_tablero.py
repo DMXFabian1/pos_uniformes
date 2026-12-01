@@ -23,7 +23,7 @@ from pos_uniformes.database.connection import Base  # noqa: E402
 from pos_uniformes.database.models import (  # noqa: E402
     Categoria, Escuela, LibretaCorte, LibretaVenta, Marca, Producto, Variante,
 )
-from pos_uniformes.services import analitica_tablero_service as tb  # noqa: E402
+from pos_uniformes.services.analitica import analitica_tablero_service as tb  # noqa: E402
 from tests.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
@@ -225,7 +225,7 @@ class CobradoComoElResumenTests(_ConBase):
 
     def _a_cuenta(self, venta: LibretaVenta) -> None:
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self.s.add(PrestamoEmpleada(
             employee_code="VEND-4", employee_name="Fanny Ortiz", monto=venta.monto_total, motivo="Compra a cuenta",
@@ -304,7 +304,7 @@ class CobradoComoElResumenTests(_ConBase):
         # ligada) en vez de quedarse en blanco; otro error sí sube.
         from sqlalchemy.exc import OperationalError, ProgrammingError
 
-        from pos_uniformes.services import corte_caja_service as cc
+        from pos_uniformes.services.cortes import corte_caja_service as cc
 
         self._anotar(HOY, "venta", "300")
         falla = ProgrammingError("SELECT …", {}, Exception("column libreta_venta_id does not exist"))
@@ -321,7 +321,7 @@ class CobradoComoElResumenTests(_ConBase):
                 tb.cargar(self.s, tb.HOY, HOY, real=True, hoy=HOY)
 
     def test_ajustes_por_dia_suman_el_ajuste_del_periodo(self) -> None:
-        from pos_uniformes.services.corte_caja_service import ajustes_en_rango
+        from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango
 
         self._corte_del_dueno(HOY, "-70")
         self._corte_del_dueno(HOY - timedelta(days=2), "25")
@@ -429,7 +429,7 @@ class ElPosUsaLaNuevaTests(unittest.TestCase):
     def test_la_pestana_ya_no_lee_la_tabla_venta(self) -> None:
         import inspect
 
-        from pos_uniformes.ui import main_window
+        from pos_uniformes.ui.pos import main_window
         from pos_uniformes.ui.views import analytics_view
 
         self.assertIn("from pos_uniformes.ui.helpers.analytics_tablero import construir",
@@ -500,7 +500,7 @@ class PorAcabarseConConjuntosTests(_BaseConjuntos):
         self._armar()
         p3 = self._var(self.p3, "10").sku
         self._vender(p3, 12)
-        with patch("pos_uniformes.services.inventario_ritmo_service.cargar_recetas_por_sku",
+        with patch("pos_uniformes.services.inventario.inventario_ritmo_service.cargar_recetas_por_sku",
                    side_effect=RuntimeError("se cayó la consulta")), \
                 patch.object(self.s, "rollback", wraps=self.s.rollback) as rollback, \
                 self.assertLogs(tb.logger, "WARNING") as avisos:

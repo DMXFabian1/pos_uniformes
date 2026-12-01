@@ -29,11 +29,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.corte_caja_service import diferencia
-from pos_uniformes.services.nomina_service import OWNER_CODE
+from pos_uniformes.services.cortes.corte_caja_service import diferencia
+from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
-from pos_uniformes.services.corte_ticket_texto_service import (  # noqa: F401 — reexportados
+from pos_uniformes.services.cortes.corte_ticket_texto_service import (  # noqa: F401 — reexportados
     _seccion_retiros,
     _tk,
     _fila_que_cabe,
@@ -158,13 +158,13 @@ def _card(titulo: str) -> tuple[QFrame, QVBoxLayout]:
 def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = False):
     """Flujo completo: estado → captura → guarda → imprime. Devuelve el corte o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte,
         estado_caja,
         operaciones_del_periodo,
         pagos_registrados_del_periodo,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
 
     try:
         with get_session() as session:
@@ -172,13 +172,13 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             estado = estado_caja(session)
             rows = operaciones_del_periodo(session, estado.desde, estado.hasta)
             por_empleada = resumir_por_empleada(rows)
-            from pos_uniformes.services.corte_caja_service import cargar_parametros, pagos_que_tocan_hoy
+            from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros, pagos_que_tocan_hoy
 
             parametros = cargar_parametros(session)
             # Lo que YA salió del cajón en el periodo, uno por uno: Daniel
             # desmarca lo que no salió (2026-09-18: "el pago a Evelyn lo hice
             # ayer, así que no tomé el dinero hoy, pero los otros gastos sí").
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             pagos_hechos = [
                 (p.id, _nombre_de(p.employee_name or p.employee_code, corto=True), Decimal(p.total), _cuando(p.created_at), bool(p.en_cajon))
@@ -190,7 +190,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 (r.id, str(r.motivo or "Retiro"), Decimal(r.monto), _cuando(r.created_at), bool(r.en_cajon))
                 for r in retiros_del_periodo(session, estado.desde, estado.hasta, solo_en_cajon=False)
             ]
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas_hechas = [
                 (str(e.motivo or "Entrada"), Decimal(e.monto), _cuando(e.created_at))
@@ -343,7 +343,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
     ly.addWidget(card)
 
     # Lo que casi nunca se usa, plegado: no estorba y sigue a un toque.
-    from pos_uniformes.services.entradas_service import MOTIVO_POR_DEFECTO
+    from pos_uniformes.services.cajon.entradas_service import MOTIVO_POR_DEFECTO
 
     mas_btn = QPushButton("▸  Más opciones  (otros retiros, dinero que entró, nota)")
     mas_btn.setObjectName("corteMas")
@@ -534,7 +534,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
         with get_session() as session:
             # Primero los pagos marcados, con la hora del corte para que caigan
             # DENTRO del periodo que se cierra (mismo cuidado que el corte automático).
-            from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+            from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
             for aviso in _pagos_marcados():
                 registrar_pago_con_monto(
@@ -542,7 +542,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                     fecha=estado.hasta.date(), momento=estado.hasta,
                 )
             if Decimal(str(entro.value())) > 0:
-                from pos_uniformes.services.entradas_service import registrar_entrada
+                from pos_uniformes.services.cajon.entradas_service import registrar_entrada
 
                 registrar_entrada(
                     session, monto=Decimal(str(entro.value())), motivo=entro_motivo.text(),
@@ -550,7 +550,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 )
             # Lo que Daniel desmarcó no salió del cajón: queda anotado y el
             # esperado del corte se calcula sin eso (y al revés si volvió a marcar).
-            from pos_uniformes.services.corte_caja_service import marcar_fuera_del_cajon
+            from pos_uniformes.services.cortes.corte_caja_service import marcar_fuera_del_cajon
 
             fuera_p, fuera_r, _no_salio = _fuera_del_cajon()
             marcar_fuera_del_cajon(session, pagos_ids=fuera_p, retiros_ids=fuera_r, en_cajon=False)
@@ -565,13 +565,13 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 creado_por=creado_por,
                 ahora=estado.hasta,
             )
-            from pos_uniformes.services.corte_caja_service import recordar_ocultar_tarjeta
+            from pos_uniformes.services.cortes.corte_caja_service import recordar_ocultar_tarjeta
 
             recordar_ocultar_tarjeta(session, sin_tarjeta.isChecked())
             if sin_tarjeta.isChecked():
                 # Privados: desaparecen de TODO lo que ve el encargado (su
                 # ticket, su pantalla y su celular), no solo de este papel.
-                from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+                from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
                 ocultos = marcar_privadas_del_periodo(
                     session, estado.desde, estado.hasta, creado_por=creado_por
@@ -579,10 +579,10 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             else:
                 ocultos = 0
             pagos_periodo = pagos_registrados_del_periodo(session, estado.desde, estado.hasta)
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             retiros_periodo = retiros_del_periodo(session, estado.desde, estado.hasta)
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas_periodo = entradas_del_periodo(session, estado.desde, estado.hasta)
             # Formato por defecto: el ticket SIMPLE (Daniel 2026-09-10), el
@@ -630,7 +630,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
 def editar_parametros_caja(parent: QWidget | None) -> bool:
     """Reactivo vigente y reglas de pago (solo dueño). True si guardó."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import cargar_parametros, guardar_parametros
+    from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros, guardar_parametros
 
     try:
         with get_session() as session:
@@ -708,7 +708,7 @@ def confirmar_pago(parent: QWidget | None, *, employee_code: str, employee_name:
     from datetime import date as _date
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.nomina_service import pago_pendiente, registrar_pago_con_monto
+    from pos_uniformes.services.nomina.nomina_service import pago_pendiente, registrar_pago_con_monto
 
     fecha = fecha or _date.today()
     try:
@@ -821,7 +821,7 @@ def confirmar_pago(parent: QWidget | None, *, employee_code: str, employee_name:
 def hacer_corte_automatico(parent: QWidget | None, *, creado_por: str):
     """Corte de un botón para el encargado. Devuelve (CorteAutomatico, texto_ticket) o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import cerrar_corte_automatico, datos_ticket_encargado
+    from pos_uniformes.services.cortes.corte_caja_service import cerrar_corte_automatico, datos_ticket_encargado
 
     try:
         with get_session() as session:
@@ -858,7 +858,7 @@ def hacer_corte_automatico(parent: QWidget | None, *, creado_por: str):
 def apuntar_retiro(parent: QWidget | None, *, creado_por: str, grande: bool = False):
     """Saqué dinero del cajón: monto + motivo. Devuelve CajaRetiro o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.retiros_service import MOTIVOS_RAPIDOS, registrar_retiro
+    from pos_uniformes.services.cajon.retiros_service import MOTIVOS_RAPIDOS, registrar_retiro
 
     dlg = QDialog(parent)
     dlg.setObjectName("corteDialog")

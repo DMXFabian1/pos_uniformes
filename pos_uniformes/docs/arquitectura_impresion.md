@@ -26,7 +26,7 @@ Estación  ──encola trabajo──►  tabla `trabajo` (Postgres compartido) 
 ```
 
 - **`trabajo`**: cola persistente (tipos `TICKET`, `ETIQUETA`, `CONTEO`, `PEDIDO`).
-- **Despachador** (`services/trabajo_dispatcher.py`): corre **solo en el Servidor**.
+- **Despachador** (`services/trabajos/trabajo_dispatcher.py`): corre **solo en el Servidor**.
   Reclama, imprime, marca estado; reintentos con backoff; LISTEN/NOTIFY para baja
   latencia (fallback a polling ~1.5 s).
 - **Handlers físicos** (`ui/helpers/trabajo_print_handlers.py`): lo que toca hardware.

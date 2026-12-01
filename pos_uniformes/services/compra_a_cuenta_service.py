@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone  # noqa: F401
 from decimal import Decimal
 
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 ESTE, SIGUIENTE = "este", "siguiente"
 #: Así empieza el motivo de una compra a cuenta. Desde 2026-11-12 solo es
@@ -90,8 +90,8 @@ def por_que_no(compradora, monto, disponible) -> str | None:
 
 def opciones_para(session, employee_code: str, hoy: date | None = None) -> tuple[list[OpcionCuenta], Decimal]:
     """Sus opciones y cuánto le cabe a cuenta hoy."""
-    from pos_uniformes.services.calendario_empleadas_service import fecha_proximo_pago
-    from pos_uniformes.services.nomina_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import fecha_proximo_pago
+    from pos_uniformes.services.nomina.nomina_service import cargar_horario
 
     hoy = hoy or date.today()
     horario = cargar_horario(session, employee_code)
@@ -231,7 +231,7 @@ def registrar(session, *, employee_code: str, nombre: str, monto, opcion: Opcion
     from sqlalchemy import select
 
     from pos_uniformes.database.models import LibretaVenta, PrestamoEmpleada
-    from pos_uniformes.services.retiros_service import registrar_retiro_de_compra_a_cuenta
+    from pos_uniformes.services.cajon.retiros_service import registrar_retiro_de_compra_a_cuenta
 
     monto = Decimal(str(monto)).quantize(_CENT)
     if monto <= 0:
@@ -277,7 +277,7 @@ def registrar_venta_a_cuenta(session, *, entrada: dict, employee_code: str, nomb
     from sqlalchemy import select
 
     from pos_uniformes.database.models import CajaRetiro, LibretaVenta, PrestamoEmpleada
-    from pos_uniformes.services import libreta_local_queue_service as cola
+    from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
     if str(entrada.get("tipo", "venta")) != "venta" or not entrada.get("descuento_empleada"):
         raise pr.NoSePuede("Solo una venta con descuento de empleada se deja a cuenta.")
@@ -313,7 +313,7 @@ def registrar_venta_a_cuenta(session, *, entrada: dict, employee_code: str, nomb
     # commit), el kiosko diría «cóbrale al momento» de una compra que sí
     # quedó a cuenta, y se la cobrarían dos veces.
     try:
-        from pos_uniformes.services.retiros_service import avisar_retiro
+        from pos_uniformes.services.cajon.retiros_service import avisar_retiro
 
         retiro = session.scalars(select(CajaRetiro).where(CajaRetiro.prestamo_id == compra.id)).first()
         if retiro is not None:
@@ -400,11 +400,11 @@ def avisar_a_daniel(session, prestamo) -> None:
     cola de alertas (texto sin botones: se contesta con /prestamos)."""
     import logging
 
-    from pos_uniformes.services import telegram_prestamos_service as prs
+    from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
     texto = prs.aviso_de_solicitud(prestamo, session=session)
     try:
-        from pos_uniformes.services.telegram_service import enviar_mensaje
+        from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
 
         enviar_mensaje(texto, botones=prs.botones_de(prestamo))
     except Exception:  # noqa: BLE001

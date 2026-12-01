@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, EmpleadaPago
-from pos_uniformes.services import telegram_cajon_service as cj
+from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
 
 class _Base(unittest.TestCase):
@@ -115,7 +115,7 @@ class TocarUnoTests(_Base):
     def test_desmarcar_cambia_lo_que_debe_quedar_en_el_cajon(self) -> None:
         # Esto es lo que de verdad arregla: el esperado sube porque ese dinero
         # nunca salió, y la diferencia deja de verse como faltante.
-        from pos_uniformes.services.corte_caja_service import estado_caja
+        from pos_uniformes.services.cortes.corte_caja_service import estado_caja
 
         r = self.retiro(monto="350", en_cajon=True)
         self.s.commit()
@@ -168,7 +168,7 @@ class TocarUnoTests(_Base):
 
 class EnganchadoAlBotTests(_Base):
     def test_el_comando_contesta_con_botones(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         self.pago(); self.s.commit()
         texto, botones = bot.responder("/cajon", session_factory=self.factory)
@@ -176,15 +176,15 @@ class EnganchadoAlBotTests(_Base):
         self.assertIn("cj:pago:", botones)
 
     def test_el_toque_llega_por_el_bot(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         p = self.pago(en_cajon=True); self.s.commit()
         aviso, _, _ = bot.atender_toque(f"cj:pago:{p.id}:fuera", session_factory=self.factory)
         self.assertEqual(aviso, "No salió del cajón")
 
     def test_esta_en_la_ayuda_y_en_el_menu(self) -> None:
-        from pos_uniformes.services import telegram_bot_service as bot
-        from pos_uniformes.services import telegram_menu_service as menu
+        from pos_uniformes.services.telegram import telegram_bot_service as bot
+        from pos_uniformes.services.telegram import telegram_menu_service as menu
 
         self.assertIn("/cajon", bot.AYUDA_COMPLETA)
         self.assertIn("m:cajon", {d for fila in menu._RAIZ for _, d in fila})

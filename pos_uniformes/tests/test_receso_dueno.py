@@ -13,10 +13,10 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
-from pos_uniformes.services import calendario_empleadas_service as cal
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_menu_service as menu
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import calendario_empleadas_service as cal
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_menu_service as menu
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 _MARTES = 1
 
@@ -104,7 +104,7 @@ class VacacionesEnConstruccionTests(_Base):
         self.assertNotIn("/primas", bot.AYUDA_COMPLETA)
 
     def test_los_botones_viejos_contestan_en_construccion(self) -> None:
-        from pos_uniformes.services import telegram_vacaciones_service as tv
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as tv
 
         r = bot.atender_toque(f"{tv.PREFIJO}ok:1", session_factory=self.F)
         self.assertEqual(r[0], vs.EN_CONSTRUCCION_TEXTO)
@@ -118,7 +118,7 @@ class VacacionesEnConstruccionTests(_Base):
     def test_al_estrenarlo_todo_vuelve(self) -> None:
         with patch.object(vs, "EN_CONSTRUCCION", False):
             self.assertIn("m:vacaciones", {d for fila in menu._gente() for _, d in fila})
-            with patch("pos_uniformes.services.telegram_vacaciones_service.primas", return_value=("P", "")):
+            with patch("pos_uniformes.services.telegram.telegram_vacaciones_service.primas", return_value=("P", "")):
                 self.assertEqual(bot.atender_texto("/primas", session_factory=self.F), "P")
 
 

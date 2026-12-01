@@ -25,7 +25,7 @@ from pos_uniformes.database.models import (
     TipoPieza,
     Variante,
 )
-from pos_uniformes.services import conteo_jornada_service as cj
+from pos_uniformes.services.inventario import conteo_jornada_service as cj
 
 HOY = date(2026, 10, 5)
 

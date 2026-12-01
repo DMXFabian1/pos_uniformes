@@ -109,7 +109,7 @@ _IMPORT_SERVICIO_PATTERN = re.compile(
     r"^(?:from|import)\s+pos_uniformes\.services((?:\.\w+)+)", re.MULTILINE
 )
 _IMPORT_SERVICIO_RELATIVO_PATTERN = re.compile(
-    r"^from\s+pos_uniformes\.services\s+import\s+\(?([\w\s,]+?)\)?\s*$",
+    r"^from\s+pos_uniformes\.services((?:\.\w+)*)\s+import\s+\(?([\w\s,]+?)\)?\s*$",
     re.MULTILINE,
 )
 
@@ -139,10 +139,13 @@ def _servicios_importados(source: str) -> set[Path]:
         if ruta is not None:
             rutas.add(ruta)
     for match in _IMPORT_SERVICIO_RELATIVO_PATTERN.finditer(source):
-        for nombre in match.group(1).replace("\n", ",").split(","):
+        # `from pos_uniformes.services[.subpaquete] import a, b`: cada nombre
+        # puede ser un módulo del subpaquete (p. ej. services/telegram/).
+        paquete = [p for p in match.group(1).split(".") if p]
+        for nombre in match.group(2).replace("\n", ",").split(","):
             nombre = nombre.strip().split(" as ")[0].strip()
             if nombre:
-                ruta = _modulo_de_servicio([nombre])
+                ruta = _modulo_de_servicio([*paquete, nombre])
                 if ruta is not None:
                     rutas.add(ruta)
     return rutas
@@ -424,7 +427,7 @@ def _sin_hilos_ni_dialogos_modales(monkeypatch: pytest.MonkeyPatch) -> None:
     # Se apaga SOLO durante la construccion: los tests del watchdog llaman
     # `_start_background_db_refresh` a mano despues, y ese si debe ser el real.
     try:
-        from pos_uniformes.ui import quote_satellite_window as _qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as _qsw
     except Exception:  # noqa: BLE001
         _qsw = None
     if _qsw is not None:
@@ -608,7 +611,7 @@ def _desviar_copia_local_del_pin() -> None:
     import tempfile
     from pathlib import Path
 
-    from pos_uniformes.services import pin_dueno_service as pd
+    from pos_uniformes.services.acceso import pin_dueno_service as pd
 
     d = tempfile.mkdtemp(prefix="pin_dueno_")
     pd._ruta_local = lambda: Path(d) / "pin_dueno.json"
@@ -627,10 +630,10 @@ def _desviar_identidad_y_buzon() -> None:
     import tempfile
     from pathlib import Path
 
-    from pos_uniformes.services import buzon_service as bz
-    from pos_uniformes.services import satellite_identity_service as ident
+    from pos_uniformes.services.buzon import buzon_service as bz
+    from pos_uniformes.services.kiosko import satellite_identity_service as ident
 
-    from pos_uniformes.services import telegram_limpieza_service as limpieza
+    from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
     d = Path(tempfile.mkdtemp(prefix="identidad_pc_"))
     ident.satellite_data_dir = lambda: d
@@ -661,9 +664,9 @@ def _vigilante_sin_memoria_de_esta_maquina(tmp_path):
 
     from pos_uniformes.services import alertas_service as al
 
-    from pos_uniformes.services import telegram_bot_service as tbs
+    from pos_uniformes.services.telegram import telegram_bot_service as tbs
 
-    from pos_uniformes.services import telegram_corte_botones_service as tcb
+    from pos_uniformes.services.telegram import telegram_corte_botones_service as tcb
 
     from pos_uniformes.scripts import resumen_diario_telegram as rdt
 
@@ -684,22 +687,22 @@ def _vigilante_sin_memoria_de_esta_maquina(tmp_path):
 #: el estado del bot). (módulo, función que devuelve la ruta).
 _RUTAS_DE_LA_MAQUINA = (
     # respaldo de operaciones cobradas sin anotar y cola de la Libreta
-    ("pos_uniformes.services.libreta_sin_anotar_service", "carpeta"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_queue_path"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_cortes_path"),
+    ("pos_uniformes.services.libreta.libreta_sin_anotar_service", "carpeta"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_queue_path"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_cortes_path"),
     # cachés del kiosko (los escriben hilos de fondo de las ventanas)
-    ("pos_uniformes.services.catalog_local_cache_service", "_cache_path"),
-    ("pos_uniformes.services.school_links_cache_service", "_links_cache_path"),
-    ("pos_uniformes.services.anuncio_local_cache_service", "_dir"),
-    ("pos_uniformes.services.business_info_cache_service", "_cache_path"),
+    ("pos_uniformes.services.catalogo.catalog_local_cache_service", "_cache_path"),
+    ("pos_uniformes.services.escuelas.school_links_cache_service", "_links_cache_path"),
+    ("pos_uniformes.services.avisos.anuncio_local_cache_service", "_dir"),
+    ("pos_uniformes.services.negocio.business_info_cache_service", "_cache_path"),
     # estado del bot y log de errores del satélite
     ("pos_uniformes.services.bot_conexion_service", "ruta_estado"),
     ("pos_uniformes.utils.satellite_excepthook", "_log_path"),
-    ("pos_uniformes.services.temporada_service", "ruta_bitacora"),
+    ("pos_uniformes.services.calendario.temporada_service", "ruta_bitacora"),
     # intentos equivocados del QR de descuento (2026-11-16)
-    ("pos_uniformes.services.descuento_qr_service", "ruta_intentos"),
+    ("pos_uniformes.services.ventas.descuento_qr_service", "ruta_intentos"),
     # la propuesta del corte de la tarde (y su mensaje) (2026-11-20)
-    ("pos_uniformes.services.corte_propuesta_service", "ruta_estado"),
+    ("pos_uniformes.services.cortes.corte_propuesta_service", "ruta_estado"),
 )
 
 
@@ -755,9 +758,9 @@ def _datos_de_la_maquina_fuera_del_alcance(tmp_path_factory):
 #: «cobrado sin anotar» que deja una prueba lo recuperaría la ventana de la
 #: siguiente (y al cerrarla preguntaría por él).
 _RUTAS_POR_PRUEBA = (
-    ("pos_uniformes.services.libreta_sin_anotar_service", "carpeta"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_queue_path"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_cortes_path"),
+    ("pos_uniformes.services.libreta.libreta_sin_anotar_service", "carpeta"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_queue_path"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_cortes_path"),
 )
 
 
@@ -818,7 +821,7 @@ def _temporada_sin_ajuste_de_esta_maquina(tmp_path):
     """
     from unittest.mock import patch
 
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     temp.olvidar_lo_leido()
     with patch.object(temp, "ruta_ajuste", lambda: tmp_path / "temporada_ajuste.json"), \
@@ -839,7 +842,7 @@ def _formato_del_bot_en_2026():
     from datetime import date
     from unittest.mock import patch
 
-    from pos_uniformes.services import telegram_formato
+    from pos_uniformes.services.telegram import telegram_formato
 
     with patch.object(telegram_formato, "_hoy", return_value=date(2026, 11, 20)):
         yield

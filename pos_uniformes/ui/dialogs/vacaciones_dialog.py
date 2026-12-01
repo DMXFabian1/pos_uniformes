@@ -134,7 +134,7 @@ class VacacionesDialog(QDialog):
 
     # ── datos ──
     def recargar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         try:
             with self._session_factory() as session:
@@ -181,8 +181,8 @@ class VacacionesDialog(QDialog):
         self._contar()
 
     def _contar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
-        from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+        from pos_uniformes.services.nomina import vacaciones_service as vs
+        from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
         desde, hasta = self.desde.date().toPyDate(), self.hasta.date().toPyDate()
         if hasta < desde:
@@ -202,8 +202,8 @@ class VacacionesDialog(QDialog):
 
     # ── acciones ──
     def _pedir(self) -> None:
-        from pos_uniformes.services import telegram_vacaciones_service as tvac
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.telegram import telegram_vacaciones_service as tvac
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         try:
             with self._session_factory() as session:
@@ -226,7 +226,7 @@ class VacacionesDialog(QDialog):
         self.recargar()
 
     def _retirar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         if self._pendiente is None:
             return
@@ -241,7 +241,7 @@ class VacacionesDialog(QDialog):
         self.recargar()
 
     def done(self, result: int) -> None:  # noqa: D401 — al cerrar, lo leído queda visto
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         if self._sin_ver:
             try:

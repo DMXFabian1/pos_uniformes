@@ -29,14 +29,14 @@ class FolioVentaMixin:
     y _pedir_pin_dueno."""
 
     def _es_folio_venta(self, raw: str) -> bool:
-        from pos_uniformes.services.folio_venta_service import es_folio
+        from pos_uniformes.services.ventas.folio_venta_service import es_folio
 
         return es_folio(raw)
 
     def _buscar_venta_por_folio(self, raw: str):
         """La venta como datos sueltos (fuera de la sesión), o None."""
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.folio_venta_service import buscar_venta
+        from pos_uniformes.services.ventas.folio_venta_service import buscar_venta
 
         with get_session() as session:
             v = buscar_venta(session, raw)
@@ -181,7 +181,7 @@ class FolioVentaMixin:
                     session.commit()
                     saldo = None
                     if r.cambio.cliente_id and r.cuenta.a_favor > 0:
-                        from pos_uniformes.services import monedero_service as mon
+                        from pos_uniformes.services.fidelizacion import monedero_service as mon
 
                         saldo = mon.resumen_cliente(session, int(r.cambio.cliente_id)).disponible
                     hecho["texto"] = self._build_cambio_text(r, saldo)
@@ -225,7 +225,7 @@ class FolioVentaMixin:
         from datetime import datetime
         from decimal import Decimal
 
-        from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+        from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
         from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
             TICKET_CHAR_WIDTH as _TW,
         )

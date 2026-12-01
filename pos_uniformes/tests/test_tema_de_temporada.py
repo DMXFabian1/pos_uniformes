@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.styles.satellite_styles import build_satellite_stylesheet
 
 _HALLOWEEN = temp.temporada_de_archivo("halloween")
@@ -154,7 +154,7 @@ class LaVentanaSeVisteSinMoverseTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _ventana(self, temporada):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch.object(temp, "actual", return_value=temporada):
             w = QuoteSatelliteWindow(user_id=1)
@@ -189,7 +189,7 @@ class LaVentanaSeVisteSinMoverseTests(unittest.TestCase):
 
     @staticmethod
     def _marca():
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         return QuoteSatelliteWindow._marca_de_temporada()
 
@@ -349,7 +349,7 @@ class MensajesCentralizadosTests(unittest.TestCase):
 
         from PyQt6.QtWidgets import QLabel
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         QApplication.instance() or QApplication([])
         con_extra = replace(_HALLOWEEN, mensaje_secundario="Dulce o truco")
@@ -423,7 +423,7 @@ class LaDecoracionNoEstorbaTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         trozo = codigo[codigo.index("def _set_db_connectivity_banner"):][:2500]
         for color in ("#a84f2d", "#c96a35", "#6f331d"):
@@ -467,7 +467,7 @@ class GeometriaEnVariasResolucionesTests(unittest.TestCase):
     def test_cambiar_de_tema_no_mueve_nada_en_tres_tamanos(self) -> None:
         from PyQt6.QtWidgets import QWidget
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         def geometrias(w):
             return {

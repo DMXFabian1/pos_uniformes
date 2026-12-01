@@ -18,7 +18,7 @@ from pos_uniformes.database.models import (
     Categoria, DemandaNoAtendida, Escuela, Marca, NivelEducativo, Producto,
     TipoPieza, TipoPrenda, Variante,
 )
-from pos_uniformes.services import telegram_inventario_service as inv
+from pos_uniformes.services.telegram import telegram_inventario_service as inv
 
 
 class _Base(unittest.TestCase):
@@ -180,7 +180,7 @@ class ContarTest(_Base):
     def test_sin_nada_pendiente_lo_dice(self):
         from unittest.mock import patch
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         with patch.object(jn, "lo_que_toca", return_value=[]):
             self.assertIn("No hay nada pendiente", inv.contar(self.s))
@@ -188,7 +188,7 @@ class ContarTest(_Base):
     def test_pinta_el_semaforo_de_cada_renglon(self):
         from unittest.mock import patch
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         class _Fila:
             titulo, motivo, salud = "Básicos · Calceta", "5 tallas en rojo", "rojo"
@@ -201,13 +201,13 @@ class ContarTest(_Base):
 
 class ElBotLosConoceTest(unittest.TestCase):
     def test_estan_en_la_ayuda_y_en_el_despachador(self):
-        from pos_uniformes.services.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
+        from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
         from pathlib import Path
 
         for c in ("/prenda", "/escuela", "/contar", "/faltas"):
             self.assertIn(c, AYUDA, f"{c} no sale en /ayuda")
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram_bot_service.py"
+            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn('cmd.nombre in ("prenda", "precio")', fuente)   # los dos nombres valen
         for c in ("contar", "escuela", "faltas"):

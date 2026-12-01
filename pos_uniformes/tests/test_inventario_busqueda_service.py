@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.inventario_busqueda_service import combinar_hits_meili
+from pos_uniformes.services.inventario.inventario_busqueda_service import combinar_hits_meili
 
 
 def _fila(sku: str, nombre: str, activa: bool = True) -> dict[str, object]:

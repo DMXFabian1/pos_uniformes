@@ -8,8 +8,8 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services.corte_remoto_service import ResultadoCorte
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.cortes.corte_remoto_service import ResultadoCorte
 
 
 @contextmanager
@@ -75,18 +75,18 @@ class LeerCifraTests(unittest.TestCase):
 
 class AtenderTests(unittest.TestCase):
     def test_corte(self) -> None:
-        with patch("pos_uniformes.services.corte_remoto_service.hacer_corte_y_avisar",
+        with patch("pos_uniformes.services.cortes.corte_remoto_service.hacer_corte_y_avisar",
                    return_value=ResultadoCorte(True, "🧾 Corte hecho", True)) as hacer:
             r = bot.atender_texto("/corte", session_factory=_sesion)
         self.assertEqual(r, "🧾 Corte hecho")
         self.assertEqual(hacer.call_args.kwargs["creado_por"], "VEND-1")
 
     def test_estado_resumen_pendientes_ayuda(self) -> None:
-        with patch("pos_uniformes.services.corte_remoto_service.texto_estado_actual", return_value="💰 Caja"):
+        with patch("pos_uniformes.services.cortes.corte_remoto_service.texto_estado_actual", return_value="💰 Caja"):
             self.assertEqual(bot.atender_texto("/estado", session_factory=_sesion), "💰 Caja")
         with patch("pos_uniformes.services.resumen_diario_service.recolectar", return_value="D"), patch(
             "pos_uniformes.services.resumen_diario_service.formatear", return_value="📒 R"
-        ), patch("pos_uniformes.services.telegram_pulso_service.texto_salud", return_value="🩺 S"):
+        ), patch("pos_uniformes.services.telegram.telegram_pulso_service.texto_salud", return_value="🩺 S"):
             # El de hoy trae la salud de ahora; el de otro día no (vigilancia, 2026-11-07).
             self.assertEqual(bot.atender_texto("/resumen", session_factory=_sesion, hoy=date(2026, 9, 8)), "📒 R\n\n🩺 S")
             self.assertEqual(bot.atender_texto("/resumen ayer", session_factory=_sesion, hoy=date(2026, 9, 8)), "📒 R")
@@ -105,8 +105,8 @@ class EscucharTests(unittest.TestCase):
             {"update_id": 1, "message": {"chat": {"id": 999}, "text": "/corte"}},   # intruso
             {"update_id": 2, "message": {"chat": {"id": 123}, "text": "/ayuda"}},   # Daniel
         ]}
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value=updates), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value=updates), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ) as enviar, patch.object(bot, "atender_texto", wraps=bot.atender_texto) as atender:
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         self.assertEqual(atender.call_count, 1)
@@ -119,15 +119,15 @@ class EscucharTests(unittest.TestCase):
         comandos de Daniel ya no se quedan para siempre (2026-10-15)."""
         import time
 
-        from pos_uniformes.services import telegram_limpieza_service as limpieza
+        from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 
         cuando = int(time.time())
         updates = {"result": [
             {"update_id": 1, "message": {"chat": {"id": 999}, "text": "/x", "message_id": 40, "date": cuando}},
             {"update_id": 2, "message": {"chat": {"id": 123}, "text": "/ayuda", "message_id": 41, "date": cuando}},
         ]}
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value=updates), \
-                patch("pos_uniformes.services.telegram_service.enviar_mensaje"), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value=updates), \
+                patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje"), \
                 patch.object(limpieza, "anotar") as anotar, \
                 patch.object(bot, "limpiar_si_toca"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
@@ -146,8 +146,8 @@ class EscucharTests(unittest.TestCase):
             {"update_id": 2, "message": {"chat": {"id": 123}, "message_id": 51, "date": ahora, "sticker": {}}},
             {"update_id": 3, "message": {"chat": {"id": 123}, "message_id": 52, "date": ahora, "text": "/ayuda"}},
         ]}
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value=updates), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value=updates), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ) as enviar, patch.object(bot, "limpiar_si_toca"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         textos = [c.args[0] for c in enviar.call_args_list]
@@ -164,8 +164,8 @@ class EscucharTests(unittest.TestCase):
             {"update_id": 2, "message": {"chat": {"id": 123}, "text": "hola", "date": viejo}},
             {"update_id": 3, "message": {"chat": {"id": 123}, "text": "/ayuda", "date": int(time.time())}},
         ]}
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value=updates), patch(
-            "pos_uniformes.services.telegram_service.enviar_mensaje"
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value=updates), patch(
+            "pos_uniformes.services.telegram.telegram_service.enviar_mensaje"
         ) as enviar, patch.object(bot, "atender_texto", wraps=bot.atender_texto) as atender:
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         self.assertEqual(atender.call_count, 1)
@@ -180,18 +180,18 @@ class ArgumentosQueNoSeTragaTests(unittest.TestCase):
     tragaban el argumento en silencio (2026-10-10)."""
 
     def test_faltas_con_dias(self) -> None:
-        with patch("pos_uniformes.services.telegram_inventario_service.faltas", return_value="F") as faltas:
+        with patch("pos_uniformes.services.telegram.telegram_inventario_service.faltas", return_value="F") as faltas:
             self.assertEqual(bot.atender_texto("/faltas 30", session_factory=_sesion), "F")
         self.assertEqual(faltas.call_args.args[1], 30)
         self.assertIn("como días", bot.atender_texto("/faltas treinta", session_factory=_sesion))
 
     def test_lo_que_no_lleva_argumento_lo_dice(self) -> None:
-        with patch("pos_uniformes.services.telegram_inventario_service.contar", return_value="C"):
+        with patch("pos_uniformes.services.telegram.telegram_inventario_service.contar", return_value="C"):
             r = bot.atender_texto("/contar Playera", session_factory=_sesion)
         # Desde 2026-11-20 el aviso va al pie: arriba manda el encabezado.
         self.assertTrue(r.startswith("C"))
         self.assertIn("(/contar no lleva nada después", r)
-        with patch("pos_uniformes.services.telegram_inventario_service.contar", return_value="C"):
+        with patch("pos_uniformes.services.telegram.telegram_inventario_service.contar", return_value="C"):
             self.assertEqual(bot.atender_texto("/contar", session_factory=_sesion), "C")
 
 
@@ -209,8 +209,8 @@ class ComandoEnPieDeFotoTests(unittest.TestCase):
 class BotonDesconocidoTests(unittest.TestCase):
     def test_un_boton_de_otra_version_lo_dice(self) -> None:
         toque = {"id": "q1", "data": "zz:nada", "message": {"chat": {"id": "123"}, "message_id": 5}}
-        with patch("pos_uniformes.services.telegram_service.responder_toque") as responder, \
-             patch("pos_uniformes.services.telegram_service.editar_mensaje"):
+        with patch("pos_uniformes.services.telegram.telegram_service.responder_toque") as responder, \
+             patch("pos_uniformes.services.telegram.telegram_service.editar_mensaje"):
             bot._atender_toque(toque, session_factory=_sesion, token="t", chat_id="123")
         self.assertIn("No conozco ese botón", responder.call_args.args[1])
 
@@ -225,8 +225,8 @@ class RelojAdelantadoTests(unittest.TestCase):
 
         adelantado = time.time() + 20 * 60
         respuestas = [{"result": lote} for lote in lotes] + [KeyboardInterrupt()]
-        with patch("pos_uniformes.services.telegram_service._llamar", side_effect=respuestas), \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje"), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", side_effect=respuestas), \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje"), \
              patch.object(bot, "asegurar_menu_fijado"), patch.object(bot, "limpiar_si_toca"), \
              patch.object(bot, "registrar_comandos"), \
              patch.object(bot, "_guardar_offset"), patch.object(bot, "_leer_offset", return_value=None), \
@@ -251,9 +251,9 @@ class BotonQueFallaTests(unittest.TestCase):
 
     def test_el_error_tambien_queda_en_el_chat(self) -> None:
         toque = {"id": "q1", "data": "cj:x", "message": {"chat": {"id": "123"}, "message_id": 5}}
-        with patch("pos_uniformes.services.telegram_service.responder_toque"), \
-             patch("pos_uniformes.services.telegram_service.editar_mensaje") as editar, \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar, \
+        with patch("pos_uniformes.services.telegram.telegram_service.responder_toque"), \
+             patch("pos_uniformes.services.telegram.telegram_service.editar_mensaje") as editar, \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar, \
              patch.object(bot, "boton_vencido", return_value=""), \
              patch.object(bot, "atender_toque", side_effect=RuntimeError("connection refused")):
             bot._atender_toque(toque, session_factory=_sesion, token="t", chat_id="123")
@@ -265,9 +265,9 @@ class BotonQueFallaTests(unittest.TestCase):
 
     def test_si_sale_bien_no_manda_nada_aparte(self) -> None:
         toque = {"id": "q1", "data": "cj:x", "message": {"chat": {"id": "123"}, "message_id": 5}}
-        with patch("pos_uniformes.services.telegram_service.responder_toque"), \
-             patch("pos_uniformes.services.telegram_service.editar_mensaje"), \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar, \
+        with patch("pos_uniformes.services.telegram.telegram_service.responder_toque"), \
+             patch("pos_uniformes.services.telegram.telegram_service.editar_mensaje"), \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar, \
              patch.object(bot, "boton_vencido", return_value=""), \
              patch.object(bot, "atender_toque", return_value=("Listo", "lista nueva", "")):
             bot._atender_toque(toque, session_factory=_sesion, token="t", chat_id="123")
@@ -279,8 +279,8 @@ class MensajesEditadosTests(unittest.TestCase):
         updates = {"result": [
             {"update_id": 7, "edited_message": {"chat": {"id": 123}, "text": "/corte 500", "date": 1}},
         ]}
-        with patch("pos_uniformes.services.telegram_service._llamar", return_value=updates), \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje") as enviar, \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", return_value=updates), \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje") as enviar, \
              patch.object(bot, "atender_texto") as atender:
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         atender.assert_not_called()
@@ -295,7 +295,7 @@ class OtroBotConElMismoTokenTests(unittest.TestCase):
         línea» falsos (2026-10-10)."""
         from pos_uniformes.services import bot_conexion_service as conexion
 
-        with patch("pos_uniformes.services.telegram_service._llamar",
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar",
                    side_effect=RuntimeError("Telegram respondió: Conflict: terminated by other getUpdates request")), \
              patch.object(conexion, "anotar_fallo") as fallo, patch.object(bot.time, "sleep"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
@@ -304,7 +304,7 @@ class OtroBotConElMismoTokenTests(unittest.TestCase):
     def test_un_error_de_red_si_cuenta(self) -> None:
         from pos_uniformes.services import bot_conexion_service as conexion
 
-        with patch("pos_uniformes.services.telegram_service._llamar", side_effect=OSError("sin red")), \
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", side_effect=OSError("sin red")), \
              patch.object(conexion, "anotar_fallo") as fallo, patch.object(bot.time, "sleep"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         fallo.assert_called_once()
@@ -328,8 +328,8 @@ class ElOffsetSobreviveAlReinicioTests(unittest.TestCase):
             llamadas.append((metodo, dict(datos or {})))
             return updates if metodo == "getUpdates" else {"ok": True}
 
-        with patch("pos_uniformes.services.telegram_service._llamar", side_effect=falso_llamar), \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje"):
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", side_effect=falso_llamar), \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         self.assertEqual(bot._leer_offset(), 43)
         primera = next(d for m, d in llamadas if m == "getUpdates")
@@ -337,8 +337,8 @@ class ElOffsetSobreviveAlReinicioTests(unittest.TestCase):
 
         llamadas.clear()
         updates["result"] = []
-        with patch("pos_uniformes.services.telegram_service._llamar", side_effect=falso_llamar), \
-             patch("pos_uniformes.services.telegram_service.enviar_mensaje"):
+        with patch("pos_uniformes.services.telegram.telegram_service._llamar", side_effect=falso_llamar), \
+             patch("pos_uniformes.services.telegram.telegram_service.enviar_mensaje"):
             bot.escuchar(session_factory=_sesion, token="t", chat_id="123", una_vez=True, alertas=False)
         segunda = next(d for m, d in llamadas if m == "getUpdates")
         self.assertEqual(segunda.get("offset"), 43)  # «reiniciado»: no pide lo ya atendido

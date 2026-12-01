@@ -82,7 +82,7 @@ def linea_desde_item(item: Mapping) -> LineaEntrada:
         if precio > 0:
             rebaja = Rebaja(tipo=tipo, precio=precio)
     sku = str(item.get("sku") or "").strip() or None
-    from pos_uniformes.services.sports_uniform_pricing_service import es_playera_promo_3pz
+    from pos_uniformes.services.deportivo.sports_uniform_pricing_service import es_playera_promo_3pz
 
     # 2026-11-13 («Solo la playera»): la playera a $100 no genera Monedero.
     playera = es_playera_promo_3pz(item)

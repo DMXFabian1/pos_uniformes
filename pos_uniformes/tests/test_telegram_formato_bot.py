@@ -9,9 +9,9 @@ from contextlib import contextmanager
 from datetime import date
 from unittest.mock import patch
 
-from pos_uniformes.services import telegram_bot_service as bot
-from pos_uniformes.services import telegram_menu_service as menu
-from pos_uniformes.services.telegram_formato import es_encabezado
+from pos_uniformes.services.telegram import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_menu_service as menu
+from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
 
 @contextmanager
@@ -60,13 +60,13 @@ class TextosDelBotTests(unittest.TestCase):
         self.assertEqual(_primera(r), "📝 PENDIENTES · vie 20 nov")
 
     def test_nocorte(self) -> None:
-        with patch("pos_uniformes.services.corte_propuesta_service.cancelar", return_value=True):
+        with patch("pos_uniformes.services.cortes.corte_propuesta_service.cancelar", return_value=True):
             r = bot.atender_texto("/nocorte", session_factory=_sesion, hoy=date(2026, 11, 20))
         self.assertEqual(_primera(r), "🧾 SIN CORTE HOY · vie 20 nov")
         self.assertIn("no se hace el corte", r)
 
     def test_la_nota_de_argumento_va_al_pie(self) -> None:
-        with patch("pos_uniformes.services.telegram_inventario_service.contar", return_value="🏪 QUÉ CONTAR\nx"):
+        with patch("pos_uniformes.services.telegram.telegram_inventario_service.contar", return_value="🏪 QUÉ CONTAR\nx"):
             r = bot.atender_texto("/contar Playera", session_factory=_sesion)
         self.assertTrue(es_encabezado(_primera(r)))
 
@@ -87,8 +87,8 @@ class MenuTests(unittest.TestCase):
 
         dia = rd.DatosResumen(fecha=date(2026, 11, 20))
         with patch.object(rd, "recolectar", return_value=dia), \
-             patch("pos_uniformes.services.asistencia_service.asistencia_del_dia", return_value=[]), \
-             patch("pos_uniformes.services.telegram_mi_pago_service.aviso", return_value=""):
+             patch("pos_uniformes.services.nomina.asistencia_service.asistencia_del_dia", return_value=[]), \
+             patch("pos_uniformes.services.telegram.telegram_mi_pago_service.aviso", return_value=""):
             texto = menu.cabecera(object(), hoy=date(2026, 11, 20))
         lineas = texto.splitlines()
         self.assertTrue(lineas[0].startswith("📋 TIENDA · vie 20 nov"))

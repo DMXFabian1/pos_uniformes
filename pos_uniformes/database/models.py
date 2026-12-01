@@ -2496,7 +2496,7 @@ class LibretaVenta(Base):
     #: siguen valiendo (dinero, piezas, comisiones, existencia y Monedero no
     #: cambian); solo cuentan como 1 operación. Todas las ventas del grupo
     #: guardan aquí el id de la primera (la más vieja); NULL = sola.
-    #: Ver services/libreta_unir_service.py.
+    #: Ver services/libreta/libreta_unir_service.py.
     operacion_grupo_id: Mapped[int | None] = mapped_column(
         ForeignKey("libreta_venta.id", ondelete="SET NULL"), nullable=True, index=True
     )
@@ -2514,7 +2514,7 @@ class Monedero(Base):
 
     El saldo NO se guarda aquí: se deriva de `monedero_movimiento`. Esta fila
     existe para el estado (activo/bloqueado/cerrado) y para bloquearla con
-    SELECT ... FOR UPDATE durante un canje. Ver services/monedero_service.py.
+    SELECT ... FOR UPDATE durante un canje. Ver services/fidelizacion/monedero_service.py.
     """
 
     __tablename__ = "monedero"

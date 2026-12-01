@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services.recordatorio_service import crear_recordatorio, listar_recordatorios
+from pos_uniformes.services.calendario.recordatorio_service import crear_recordatorio, listar_recordatorios
 
 
 def _make_engine():

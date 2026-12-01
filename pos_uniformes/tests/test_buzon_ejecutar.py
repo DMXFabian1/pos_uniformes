@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services import buzon_ejecutar_service as ej
+from pos_uniformes.services.buzon import buzon_ejecutar_service as ej
 
 
 class ArmarComandoTests(unittest.TestCase):

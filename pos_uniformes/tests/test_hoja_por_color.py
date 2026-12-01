@@ -11,7 +11,7 @@ from __future__ import annotations
 import unittest
 from dataclasses import dataclass
 
-from pos_uniformes.services.conteo_service import partir_grupos_por_color
+from pos_uniformes.services.inventario.conteo_service import partir_grupos_por_color
 
 
 @dataclass
@@ -76,11 +76,11 @@ class LasDosHojasLaUsanTest(unittest.TestCase):
         return Path(__file__).resolve().parent.parent.joinpath(*partes).read_text(encoding="utf-8")
 
     def test_la_tira_parte_por_color(self):
-        fuente = self._fuente("services", "conteo_sheet_service.py")
+        fuente = self._fuente("services", "inventario", "conteo_sheet_service.py")
         self.assertEqual(fuente.count("partir_grupos_por_color(grupos)"), 2, "escuela y básicos")
 
     def test_la_carta_parte_por_color(self):
-        fuente = self._fuente("services", "conteo_hoja_carta_service.py")
+        fuente = self._fuente("services", "inventario", "conteo_hoja_carta_service.py")
         self.assertIn("partir_grupos_por_color(grupos)", fuente)
 
 

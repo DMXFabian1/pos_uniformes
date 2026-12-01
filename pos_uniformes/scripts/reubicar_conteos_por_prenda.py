@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import ConteoInventario, ConteoJornada, Producto, Variante
-from pos_uniformes.services import conteo_jornada_service as jn
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
 
 def _corto(nombre: str) -> str:

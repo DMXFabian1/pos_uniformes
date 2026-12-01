@@ -6,7 +6,7 @@ Documentar como se arma el ticket de una venta confirmada, que datos consume y q
 
 ## Punto de entrada
 
-El subflujo arranca desde `Ventas recientes` en `ui/main_window.py`.
+El subflujo arranca desde `Ventas recientes` en `ui/pos/main_window.py`.
 
 Flujo visible:
 
@@ -20,7 +20,7 @@ Flujo visible:
 
 ### Coordinacion UI
 
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
   - abre el listado de ventas recientes
   - toma la venta seleccionada
   - construye el ticket textual
@@ -28,7 +28,7 @@ Flujo visible:
 
 ### Servicios puros
 
-- `services/sale_ticket_totals_service.py`
+- `services/ventas/sale_ticket_totals_service.py`
   - normaliza subtotal, descuento y total
   - reconstruye descuento faltante en ventas antiguas si `subtotal > total`
 
@@ -44,7 +44,7 @@ Flujo visible:
 
 ### Configuracion
 
-- `services/business_settings_service.py`
+- `services/negocio/business_settings_service.py`
   - nombre del negocio
   - telefono
   - direccion
@@ -149,8 +149,8 @@ Ticket muestra descuento `0.00` pero el total es menor al subtotal.
 
 ### Zona probable
 
-- `services/sale_ticket_totals_service.py`
-- `ui/main_window.py`
+- `services/ventas/sale_ticket_totals_service.py`
+- `ui/pos/main_window.py`
 
 ### Anomalia
 
@@ -175,7 +175,7 @@ Error al intentar renderizar nombre, codigo o telefono de cliente nulo.
 
 ### Zona probable
 
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 
 ### Anomalia
 
@@ -187,8 +187,8 @@ Faltan nombre del negocio, pie o impresora aunque la venta abre.
 
 ### Zona probable
 
-- `services/business_settings_service.py`
-- fallback de `ui/main_window.py`
+- `services/negocio/business_settings_service.py`
+- fallback de `ui/pos/main_window.py`
 
 ## Cobertura actual
 
@@ -209,7 +209,7 @@ Faltan nombre del negocio, pie o impresora aunque la venta abre.
 
 ## Limites actuales
 
-- el ticket sigue armado desde `ui/main_window.py`
+- el ticket sigue armado desde `ui/pos/main_window.py`
 - la reconstruccion actual solo corrige presentacion, no repara datos historicos
 - falta cobertura de render completo del texto del ticket
 

@@ -48,8 +48,8 @@ class LicraTests(unittest.TestCase):
         self.assertEqual(len(self.s.scalars(select(TipoPieza).where(TipoPieza.nombre == "Licra")).all()), 1)
 
     def test_va_junto_a_la_malla_en_la_hoja_y_en_el_tarifario(self) -> None:
-        from pos_uniformes.services.conteo_service import _PIEZA_ORDER as hoja
-        from pos_uniformes.services.school_tariff_service import _PIEZA_ORDER as tarifario
+        from pos_uniformes.services.inventario.conteo_service import _PIEZA_ORDER as hoja
+        from pos_uniformes.services.escuelas.school_tariff_service import _PIEZA_ORDER as tarifario
 
         for orden in (hoja, tarifario):
             self.assertIn("Licra", orden)

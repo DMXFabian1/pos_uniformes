@@ -18,7 +18,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication
 from sqlalchemy.exc import OperationalError
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 
 def _db_down(*_a, **_k):
@@ -59,9 +59,9 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window = self._online_window()
         window.kiosk_scan_input.setText("SKU004201")
         with patch(
-            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
+            "pos_uniformes.ui.kiosko.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch(
-            "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
+            "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.warning"
         ) as warn:
             window._handle_lookup_scan()
         # Encontró el precio local — sin popup de error, con snapshot cargado.
@@ -74,9 +74,9 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window.catalog_snapshot_rows = []  # ni en cache
         window.kiosk_scan_input.setText("SKU999999")
         with patch(
-            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
+            "pos_uniformes.ui.kiosko.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch(
-            "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
+            "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.warning"
         ) as warn:
             window._handle_lookup_scan()
         self.assertIsNone(window.lookup_snapshot)
@@ -93,11 +93,11 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window = self._online_window()
         window.kiosk_scan_input.setText("SKU004201")
         with patch(
-            "pos_uniformes.ui.quote_satellite_consulta.get_session", side_effect=_db_down
+            "pos_uniformes.ui.kiosko.quote_satellite_consulta.get_session", side_effect=_db_down
         ), patch.object(
             window, "_kiosk_lookup_from_cache", side_effect=_db_down
         ), patch(
-            "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
+            "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.warning"
         ) as warn:
             window._handle_lookup_scan()
         self.assertIsNone(window.lookup_snapshot)
@@ -111,7 +111,7 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window._add_quote_item_from_cache = Mock()
         # El carrito vive en quote_satellite_carrito desde 2026-11-30.
         with patch(
-            "pos_uniformes.ui.quote_satellite_carrito.get_session", side_effect=_db_down
+            "pos_uniformes.ui.kiosko.quote_satellite_carrito.get_session", side_effect=_db_down
         ):
             window._add_quote_item_by_sku("SKU004201", 1)
         window._add_quote_item_from_cache.assert_called_once_with("SKU004201", 1)
@@ -125,7 +125,7 @@ class KioskLookupFallbackTests(unittest.TestCase):
         window.catalog_snapshot_rows = []  # nada → "no encontrado"
         window.kiosk_scan_input.setText("NOEXISTE123")
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.QMessageBox.warning"
+            "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.warning"
         ):
             window._handle_lookup_scan()
         self.assertEqual(window.kiosk_scan_input.text(), "")
@@ -300,7 +300,7 @@ class EsperarALaPrincipalTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        from pos_uniformes.services import satellite_startup_service as sss
+        from pos_uniformes.services.kiosko import satellite_startup_service as sss
 
         self.sss = sss
         self.dormido = []

@@ -18,8 +18,8 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from pos_uniformes.database.connection import Base  # noqa: E402
 from pos_uniformes.database.models import ConteoJornada, Variante  # noqa: E402
-from pos_uniformes.services import conteo_jornada_service as jn  # noqa: E402
-from pos_uniformes.services import conteo_revision_pantalla_service as _P  # noqa: E402
+from pos_uniformes.services.inventario import conteo_jornada_service as jn  # noqa: E402
+from pos_uniformes.services.inventario import conteo_revision_pantalla_service as _P  # noqa: E402
 from pos_uniformes.ui.helpers import conteos_jornadas_helper as tarjetas  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
@@ -182,7 +182,7 @@ class TarjetasTests(unittest.TestCase):
     def test_doble_clic_en_el_tablero_abre_el_comparativo(self) -> None:
         from PyQt6.QtWidgets import QTableWidget
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         tabla = QTableWidget(0, 6, self.padre)
         tarjetas.pintar_historial(tabla, [
@@ -208,7 +208,7 @@ class RevisionDialogTests(unittest.TestCase):
         from datetime import timedelta
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         self._dialogos = []
@@ -260,7 +260,7 @@ class RevisionDialogTests(unittest.TestCase):
 
     def _otra_por_revisar(self) -> int:
         """Otra jornada terminada y sin revisar (de otra escuela)."""
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         s = self.factory()
@@ -531,7 +531,7 @@ class RevisionDialogTests(unittest.TestCase):
         self.assertTrue(d._listo_quedan.isHidden())
 
     def test_el_kiosko_abre_la_siguiente_por_revisar(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         otra = _foto(id=2, titulo="Dos")
         abiertas = []
@@ -554,7 +554,7 @@ class RevisionDialogTests(unittest.TestCase):
 
     def test_el_kiosko_no_reabre_una_jornada_ya_vista(self) -> None:
         # Si la 2 ofreciera otra vez la 1 (1 → 2 → 1), el kiosko se detiene: sin ciclo.
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fotos = {1: _foto(id=1), 2: _foto(id=2, titulo="Dos")}
         abiertas = []
@@ -583,7 +583,7 @@ class RevisionDialogTests(unittest.TestCase):
         from datetime import timedelta
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         s = self.factory()
@@ -912,7 +912,7 @@ class RevisionDialogTests(unittest.TestCase):
 
     def _con_otra_diferencia(self) -> None:
         """La talla 8 de la Prenda 1 también con diferencia (contó 12 de 10)."""
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
 
         s = self.factory()
         registrar_conteos_lote(s, [ConteoInput(self.v_ids[3], 12)], "x", jornada_id=self.foto.id)
@@ -1194,7 +1194,7 @@ class DestinoDialogTests(unittest.TestCase):
         """La tira usa el mismo generador y la misma salida que el admin."""
         import inspect
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._conteos_imprimir_tira)
         self.assertIn("build_conteo_sheets", fuente)
@@ -1363,7 +1363,7 @@ class OfrecerSeguirTests(unittest.TestCase):
     """En el kiosko, elegir una escuela ya abierta ofrece seguirla o imprimir otra hoja."""
 
     def _ventana(self):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         return SimpleNamespace(
             capturadas=[], hojas=[],
@@ -1383,7 +1383,7 @@ class OfrecerSeguirTests(unittest.TestCase):
         caja = MagicMock()
         caja.addButton.side_effect = lambda texto, *a: botones.setdefault(texto, object()) if isinstance(texto, str) else object()
         caja.clickedButton.side_effect = lambda: botones.get(boton_texto)
-        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_conteos.QMessageBox", return_value=caja):
             w._conteos_ofrecer_seguir(w, foto)
         return w, foto
 
@@ -1407,7 +1407,7 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
     había una, avisa fuerte antes de gastar papel (2026-09-18)."""
 
     def _ventana(self):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         w = SimpleNamespace(estados=[], refrescos=0, _conteos_code="VEND-3", _conteos_nombre="Ana")
         w._set_status = lambda t: w.estados.append(t)
@@ -1420,8 +1420,8 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         w = self._ventana()
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Ana", empleada_code="VEND-3")
         llamadas = []
-        with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", side_effect=lambda s, **kw: (llamadas.append(kw), (jornada, False))[1]), patch(
-            "pos_uniformes.ui.quote_satellite_conteos.get_session"
+        with patch("pos_uniformes.services.inventario.conteo_jornada_service.registrar_impresion", side_effect=lambda s, **kw: (llamadas.append(kw), (jornada, False))[1]), patch(
+            "pos_uniformes.ui.kiosko.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")
         self.assertEqual(llamadas[0]["empleada_code"], "VEND-3")
@@ -1432,8 +1432,8 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
     def test_si_ya_habia_jornada_la_hoja_se_anota_ahi(self) -> None:
         w = self._ventana()
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Fanny", empleada_code="VEND-5")
-        with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", return_value=(jornada, True)), patch(
-            "pos_uniformes.ui.quote_satellite_conteos.get_session"
+        with patch("pos_uniformes.services.inventario.conteo_jornada_service.registrar_impresion", return_value=(jornada, True)), patch(
+            "pos_uniformes.ui.kiosko.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")
         self.assertIn("otra hoja para la jornada de Fanny", w.estados[-1])
@@ -1450,19 +1450,19 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         caja.addButton.side_effect = lambda texto, *a: botones.setdefault(texto, object())
         caja.buttons.return_value = [object(), botones.get("No imprimir")]
         caja.clickedButton.side_effect = lambda: botones.get("No imprimir")
-        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_conteos.QMessageBox", return_value=caja):
             self.assertFalse(w._conteos_confirmar_otra_hoja(foto))
         texto = caja.setText.call_args.args[0]
         self.assertIn("Fanny", texto)
         self.assertIn("hoja impresa 10:32", texto)
         caja.clickedButton.side_effect = lambda: botones.get("Sí, imprimir otra hoja")
-        with patch("pos_uniformes.ui.quote_satellite_conteos.QMessageBox", return_value=caja):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_conteos.QMessageBox", return_value=caja):
             self.assertTrue(w._conteos_confirmar_otra_hoja(foto))
 
     def test_imprimir_pide_gafete_y_pregunta_si_ya_esta_abierta(self) -> None:
         import inspect
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._conteos_imprimir_hoja)
         self.assertIn("_conteos_contado_por() is None", fuente)

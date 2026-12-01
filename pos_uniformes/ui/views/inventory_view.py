@@ -38,7 +38,7 @@ from pos_uniformes.ui.helpers.nueva_prenda_abrir import abrir_nueva_prenda
 from pos_uniformes.ui.styles.inventario_styles import build_inventario_stylesheet, sombra
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_inventory_tab(window: "MainWindow") -> QWidget:

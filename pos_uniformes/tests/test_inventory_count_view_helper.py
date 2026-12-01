@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.inventory_count_service import InventoryCountRow
+from pos_uniformes.services.inventario.inventory_count_service import InventoryCountRow
 from pos_uniformes.ui.helpers.inventory_count_view_helper import (
     build_inventory_count_batch_view,
     build_inventory_count_confirm_text,

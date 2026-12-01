@@ -26,7 +26,7 @@ import argparse
 import sys
 from datetime import datetime
 
-from pos_uniformes.services.telegram_formato import encabezado
+from pos_uniformes.services.telegram.telegram_formato import encabezado
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         return _cerrar_si_nadie_contesto(simular=args.simular)
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         estado_caja,
         operaciones_del_periodo,
@@ -73,14 +73,14 @@ def main(argv: list[str] | None = None) -> int:
 
         if not args.hacer:
             # Lo normal: preguntar primero. Nada se guarda ni se imprime.
-            from pos_uniformes.services.corte_propuesta_service import anotar_propuesta, cancelada_hoy
+            from pos_uniformes.services.cortes.corte_propuesta_service import anotar_propuesta, cancelada_hoy
 
             if cancelada_hoy(ahora.date()):
                 print("Sin propuesta: Daniel ya dijo /nocorte hoy.")
                 return 0
-            from pos_uniformes.services.corte_remoto_service import texto_propuesta_corte
+            from pos_uniformes.services.cortes.corte_remoto_service import texto_propuesta_corte
 
-            from pos_uniformes.services.corte_remoto_service import propuesta_de_corte
+            from pos_uniformes.services.cortes.corte_remoto_service import propuesta_de_corte
 
             mensaje, botones = propuesta_de_corte(session, ahora)
             mid = _mandar_y_dar_id(mensaje, botones)
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
             print(mensaje)
             return 0
 
-        from pos_uniformes.services.corte_remoto_service import hacer_corte_y_avisar
+        from pos_uniformes.services.cortes.corte_remoto_service import hacer_corte_y_avisar
 
         resultado = hacer_corte_y_avisar(session, creado_por=AUTO_CODE, ahora=ahora)
     print(resultado.mensaje)
@@ -101,7 +101,7 @@ def _mandar(mensaje: str, botones: str | None = None) -> bool:
     (el bot lo manda cuando vuelva). Antes la propuesta y «Cerré el día por
     ti» se perdían sin internet (auditoría 2026-11-07, #20)."""
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         if not (telegram_service.token_configurado() and telegram_service.chat_id_configurado()):
             # La tarea no ve el token: a la cola, que el bot sí lo tiene. Un
@@ -122,7 +122,7 @@ def _probablemente_salio(exc: BaseException) -> bool:
     """Se acabó el tiempo esperando la respuesta: el mensaje ya salió. Encolarlo
     lo mandaba dos veces (dos propuestas con botones; 2026-11-20)."""
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         return bool(telegram_service._ya_se_mando(exc))
     except Exception:  # noqa: BLE001
@@ -133,7 +133,7 @@ def _mandar_y_dar_id(mensaje: str, botones: str | None = None) -> int:
     """Como `_mandar`, pero devuelve el id del mensaje para poder reemplazarlo
     después (el recordatorio y el corte hecho). 0 si se fue a la cola."""
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         if not (telegram_service.token_configurado() and telegram_service.chat_id_configurado()):
             print("(Telegram sin configurar aquí; lo dejo en la cola)")
@@ -167,13 +167,13 @@ def _encolar(mensaje: str, botones: str | None = None) -> bool:
 def _recordar() -> int:
     """Reenvía UNA vez la propuesta que quedó sin contestar."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import ultimo_corte
-    from pos_uniformes.services.corte_propuesta_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import ultimo_corte
+    from pos_uniformes.services.cortes.corte_propuesta_service import (
         anotar_recordatorio,
         leer,
         toca_recordar,
     )
-    from pos_uniformes.services.corte_remoto_service import texto_propuesta_corte
+    from pos_uniformes.services.cortes.corte_remoto_service import texto_propuesta_corte
 
     ahora = datetime.now().astimezone()
     propuesta = leer()
@@ -186,7 +186,7 @@ def _recordar() -> int:
         if not toca_recordar(propuesta, hoy=ahora.date(), hubo_corte_despues=hubo_corte_despues):
             print("Nada que recordar.")
             return 0
-        from pos_uniformes.services.corte_remoto_service import propuesta_de_corte
+        from pos_uniformes.services.cortes.corte_remoto_service import propuesta_de_corte
 
         texto_, botones = propuesta_de_corte(session, ahora)
         # Un solo encabezado: el del recordatorio toma el lugar del de la
@@ -196,7 +196,7 @@ def _recordar() -> int:
         )
     # El recordatorio REEMPLAZA a la propuesta: sale nuevo (para que suene)
     # y la de antes se quita. Antes quedaban las dos con sus botones.
-    from pos_uniformes.services.corte_propuesta_service import retirar_mensaje
+    from pos_uniformes.services.cortes.corte_propuesta_service import retirar_mensaje
 
     mid = _mandar_y_dar_id(mensaje, botones)
     if mid:
@@ -214,8 +214,8 @@ def _cerrar_si_nadie_contesto(*, simular: bool = False) -> int:
     parezca que la cifra la decidió alguien.
     """
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import estado_caja, ultimo_corte
-    from pos_uniformes.services.corte_propuesta_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja, ultimo_corte
+    from pos_uniformes.services.cortes.corte_propuesta_service import (
         MINUTOS_DESPUES_DE_CERRAR,
         leer,
         toca_cerrar_solo,
@@ -272,7 +272,7 @@ def _cerrar_si_nadie_contesto(*, simular: bool = False) -> int:
             print(f"Haría el corte solo: venta ${estado.resumen.efectivo:,.2f}.")
             return 0
 
-        from pos_uniformes.services.corte_remoto_service import hacer_corte_y_avisar
+        from pos_uniformes.services.cortes.corte_remoto_service import hacer_corte_y_avisar
 
         try:
             resultado = hacer_corte_y_avisar(session, creado_por=AUTO_CODE, ahora=ahora)
@@ -286,7 +286,7 @@ def _cerrar_si_nadie_contesto(*, simular: bool = False) -> int:
         print(resultado.mensaje)
         _mandar(_texto_cierre_fallido(resultado.mensaje), botones=_boton_corte())
         return 1
-    from pos_uniformes.services.corte_propuesta_service import retirar_mensaje
+    from pos_uniformes.services.cortes.corte_propuesta_service import retirar_mensaje
 
     # El encabezado del cierre toma el lugar del de «Corte hecho» y el porqué
     # va al pie (formato común del bot, 2026-11-20).
@@ -308,7 +308,7 @@ def _texto_cierre_fallido(motivo: str, ahora: datetime | None = None) -> str:
     """Formato común del bot (2026-11-20). El motivo suele ser un mensaje del
     corte con su propio encabezado: se le quita para no dejar uno debajo de
     otro. «Hazlo con /corte» pasó a botón (`_boton_corte`)."""
-    from pos_uniformes.services.telegram_formato import mensaje
+    from pos_uniformes.services.telegram.telegram_formato import mensaje
 
     motivo = _sin_encabezado(motivo)
     return mensaje(
@@ -324,7 +324,7 @@ def _boton_corte() -> str | None:
     enseña la propuesta con sus botones. Antes estos avisos decían «manda
     /corte» (2026-11-20). Sin él, el aviso sale igual."""
     try:
-        from pos_uniformes.services import telegram_service
+        from pos_uniformes.services.telegram import telegram_service
 
         return telegram_service.teclado([[("🧾 Hacer el corte…", "co:nuevo")]])
     except Exception:  # noqa: BLE001
@@ -333,7 +333,7 @@ def _boton_corte() -> str | None:
 
 def _sin_encabezado(texto: str) -> str:
     """El texto sin su primera línea si esa es un encabezado del formato."""
-    from pos_uniformes.services.telegram_formato import es_encabezado
+    from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
     primera, _, resto = (texto or "").partition("\n")
     return resto.lstrip("\n") if es_encabezado(primera) else (texto or "")
@@ -341,7 +341,7 @@ def _sin_encabezado(texto: str) -> str:
 
 def _con_encabezado(cabeza: str, texto: str) -> str:
     """`cabeza` en lugar del encabezado de `texto` (o encima, si no trae)."""
-    from pos_uniformes.services.telegram_formato import es_encabezado
+    from pos_uniformes.services.telegram.telegram_formato import es_encabezado
 
     primera, _, resto = (texto or "").partition("\n")
     if es_encabezado(primera):

@@ -109,7 +109,7 @@ class EnElCelularTest(unittest.TestCase):
     def test_cortes_enseña_la_nota_y_cuenta_los_que_no_la_tienen(self):
         from datetime import date
 
-        from pos_uniformes.services import telegram_cortes_service as ct
+        from pos_uniformes.services.telegram import telegram_cortes_service as ct
 
         con = ct.CorteFila(
             fecha=date(2026, 9, 20), hora="16:34", quien="Daniel",

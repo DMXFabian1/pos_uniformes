@@ -9,9 +9,9 @@ from sqlalchemy import create_engine, select
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import ConteoInventario, DemandaNoAtendida, LibretaVenta, Variante
-from pos_uniformes.services import conteo_jornada_service as jn
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
 from pos_uniformes.services import revision_service as rv
-from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
 from pos_uniformes.tests.test_conteo_jornada_service import _seed
 from sqlalchemy.orm import Session
 

@@ -28,12 +28,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.respaldo_estado_service import HORA_RESPALDO
+from pos_uniformes.services.respaldos.respaldo_estado_service import HORA_RESPALDO
 from pos_uniformes.ui.helpers.settings_clients_helper import CLIENTES_ADMIN_COLUMNAS
 from pos_uniformes.ui.styles import clientes_styles
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def _create_settings_dialog(
@@ -739,7 +739,7 @@ def _build_label_printers_box(dialog: QDialog) -> QGroupBox:
     misma config local que usa el satélite (Ctrl+Shift+A); acá se expone también
     en el POS. Tiene prioridad sobre la "Impresora etiquetas" única de la BD.
     """
-    from pos_uniformes.services.label_printer_settings_cache_service import (
+    from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
         load_label_printer_settings,
         save_label_printer_settings,
     )

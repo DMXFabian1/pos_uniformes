@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from pos_uniformes.services.respaldo_estado_service import HORA_RESPALDO
+from pos_uniformes.services.respaldos.respaldo_estado_service import HORA_RESPALDO
 from pos_uniformes.utils.date_format import format_display_datetime
 
 

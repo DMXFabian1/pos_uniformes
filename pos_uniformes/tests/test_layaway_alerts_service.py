@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, patch
 
-from pos_uniformes.services.layaway_alerts_service import (
+from pos_uniformes.services.apartados.layaway_alerts_service import (
     LayawayAlertsSnapshot,
     load_layaway_alerts_snapshot,
 )
@@ -15,15 +15,15 @@ class LayawayAlertsServiceTests(unittest.TestCase):
     def test_load_layaway_alerts_snapshot_aggregates_counts(self) -> None:
         with (
             patch(
-                "pos_uniformes.services.layaway_alerts_service._count_layaways_overdue",
+                "pos_uniformes.services.apartados.layaway_alerts_service._count_layaways_overdue",
                 return_value=3,
             ) as overdue_mock,
             patch(
-                "pos_uniformes.services.layaway_alerts_service._count_layaways_due_today",
+                "pos_uniformes.services.apartados.layaway_alerts_service._count_layaways_due_today",
                 return_value=2,
             ) as today_mock,
             patch(
-                "pos_uniformes.services.layaway_alerts_service._count_layaways_due_week",
+                "pos_uniformes.services.apartados.layaway_alerts_service._count_layaways_due_week",
                 return_value=5,
             ) as week_mock,
         ):

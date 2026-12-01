@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pos_uniformes.services.inventory_count_service import InventoryCountRow, build_inventory_count_summary
+from pos_uniformes.services.inventario.inventory_count_service import InventoryCountRow, build_inventory_count_summary
 
 
 @dataclass(frozen=True)

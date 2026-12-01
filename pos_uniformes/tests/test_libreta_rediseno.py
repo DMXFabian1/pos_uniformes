@@ -38,7 +38,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _ventana(self, code: str | None = None):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)
@@ -101,7 +101,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
             def now(cls, tz=None):
                 return datetime(2026, 12, 1, 11, 30)
 
-        with patch("pos_uniformes.ui.quote_satellite_libreta.datetime", _Reloj):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.datetime", _Reloj):
             win = self._ventana()
             win.libreta_mes_button.click()
             self.assertEqual(win._libreta_periodo, "rango")
@@ -222,7 +222,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
         self.assertFalse(win.libreta_afluencia_vacio.isHidden())      # dice por qué está vacía
 
     def test_afluencia_con_datos_ensena_la_tabla(self) -> None:
-        from pos_uniformes.services.afluencia_service import FilaAfluencia
+        from pos_uniformes.services.camaras.afluencia_service import FilaAfluencia
 
         win = self._ventana()
         win.show()

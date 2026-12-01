@@ -24,7 +24,7 @@ from pos_uniformes.database.models import (
     Producto,
     Variante,
 )
-from pos_uniformes.services.conteo_service import obtener_estado_conteo_escuela
+from pos_uniformes.services.inventario.conteo_service import obtener_estado_conteo_escuela
 from pos_uniformes.ui.dialogs.conteo_calendario_panel import ConteoCalendarioPanel
 
 # Relativo al hoy REAL: el servicio calcula "vencida" contra now(), así que

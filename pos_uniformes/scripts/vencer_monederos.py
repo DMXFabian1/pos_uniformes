@@ -28,7 +28,7 @@ logger = logging.getLogger("vencer_monederos")
 
 
 def correr(session, *, aplicar: bool = True) -> tuple[int, int]:
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     try:
         vencidos = mon.procesar_vencimientos(session)

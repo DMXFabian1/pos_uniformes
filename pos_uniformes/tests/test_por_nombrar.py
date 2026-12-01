@@ -32,7 +32,7 @@ class _Base(unittest.TestCase):
         self.marca = Marca(nombre="Darong")
         self.s.add_all([self.admin, self.cat, self.marca, TipoPieza(nombre="Sudadera")])
         self.s.flush()
-        self._quieto = patch("pos_uniformes.services.catalog_service.CatalogService._notify_meili")
+        self._quieto = patch("pos_uniformes.services.catalogo.catalog_service.CatalogService._notify_meili")
         self._quieto.start()
 
     def tearDown(self) -> None:

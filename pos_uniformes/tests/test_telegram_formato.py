@@ -6,7 +6,7 @@ import unittest
 from datetime import date, datetime
 from decimal import Decimal
 
-from pos_uniformes.services import telegram_formato as f
+from pos_uniformes.services.telegram import telegram_formato as f
 
 
 class FormatoTests(unittest.TestCase):

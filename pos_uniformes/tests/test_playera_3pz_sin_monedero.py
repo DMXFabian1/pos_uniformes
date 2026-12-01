@@ -15,8 +15,8 @@ from types import SimpleNamespace
 
 from pos_uniformes.services import beneficios_carrito as bc
 from pos_uniformes.services import cambio_service as cs
-from pos_uniformes.services import monedero_service as mon
-from pos_uniformes.services import sports_uniform_pricing_service as spp
+from pos_uniformes.services.fidelizacion import monedero_service as mon
+from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.fotografia import fotografia
 from pos_uniformes.services.beneficios.motor import calcular

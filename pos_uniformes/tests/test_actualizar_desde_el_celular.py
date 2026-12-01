@@ -11,8 +11,8 @@ from unittest.mock import MagicMock, patch
 
 from pos_uniformes.scripts import postactualizacion as post
 from pos_uniformes.services import satelite_registry_service as reg
-from pos_uniformes.services import telegram_actualizar_service as tact
-from pos_uniformes.services import telegram_bot_service as bot
+from pos_uniformes.services.telegram import telegram_actualizar_service as tact
+from pos_uniformes.services.telegram import telegram_bot_service as bot
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -153,21 +153,21 @@ class VersionDeCadaPcTests(unittest.TestCase):
 
 class VentaAMediasTests(unittest.TestCase):
     def test_con_carrito_no_se_ofrece_y_se_pospone(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(quote_cart=[{"sku": "X"}], _posponer_actualizacion=MagicMock(),
                                _aplicar_actualizacion=MagicMock())
-        with patch("pos_uniformes.ui.quote_satellite_window.QMessageBox") as mb:
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox") as mb:
             QuoteSatelliteWindow._ofrecer_actualizacion(fake, "2026.11.06+bbb2222")
         fake._posponer_actualizacion.assert_called_once_with("2026.11.06+bbb2222")
         mb.assert_not_called()                          # ni un diálogo encima de la venta
         fake._aplicar_actualizacion.assert_not_called()
 
     def test_pedido_desde_administracion_dice_por_que_no(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(quote_cart=[{"sku": "X"}], _posponer_actualizacion=MagicMock())
-        with patch("pos_uniformes.ui.quote_satellite_window.QMessageBox") as mb:
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox") as mb:
             QuoteSatelliteWindow._ofrecer_actualizacion(fake, "2026.11.06+bbb2222", parent=object())
         mb.information.assert_called_once()
         self.assertIn("venta a medias", mb.information.call_args.args[1])

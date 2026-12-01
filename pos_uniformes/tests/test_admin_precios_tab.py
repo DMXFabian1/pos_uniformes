@@ -24,7 +24,7 @@ class DetrasDelPinTest(unittest.TestCase):
 
     def test_no_hay_un_atajo_que_se_salte_el_pin(self) -> None:
         ventana = (
-            Path(__file__).resolve().parent.parent / "ui" / "quote_satellite_window.py"
+            Path(__file__).resolve().parent.parent / "ui" / "kiosko" / "quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         self.assertNotIn("_build_precios_box", ventana, "solo se llega por el admin")
 

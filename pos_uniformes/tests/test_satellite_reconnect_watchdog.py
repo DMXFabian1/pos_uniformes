@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 
 class ThreadingExcepthookTests(unittest.TestCase):
@@ -52,7 +52,7 @@ class ReconnectWatchdogTests(unittest.TestCase):
         window.offline_mode = False
         new_rows = [{"sku": "SKU-NEW", "producto_nombre_base": "Nuevo"}]
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.save_catalog_cache"
+            "pos_uniformes.ui.kiosko.quote_satellite_window.save_catalog_cache"
         ) as save_cache:
             window._on_db_refresh_ready(new_rows, None)
         self.assertEqual(window.catalog_snapshot_rows, new_rows)
@@ -77,7 +77,7 @@ class ReconnectWatchdogTests(unittest.TestCase):
         window = self._window()
         window.offline_mode = True
         rows = [{"sku": "SKU-LIVE"}]
-        with patch("pos_uniformes.ui.quote_satellite_window.save_catalog_cache"):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_window.save_catalog_cache"):
             window._on_db_refresh_ready(rows, None)
         self.assertEqual(window.catalog_snapshot_rows, rows)
         self.assertIn("actualizado", window.offline_banner.text().lower())
@@ -92,7 +92,7 @@ class ReconnectWatchdogTests(unittest.TestCase):
         window._db_refresh_running = False
         window._db_refresh_ready = Mock()
         with patch(
-            "pos_uniformes.services.satellite_startup_service.probe_database_host",
+            "pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host",
             return_value=False,
         ):
             import threading

@@ -18,7 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services.employee_sales_history_service import (
+from pos_uniformes.services.empleadas.employee_sales_history_service import (
     build_employee_day_sale_rows,
     build_employee_sale_detail_snapshot,
     folio_de_operacion,

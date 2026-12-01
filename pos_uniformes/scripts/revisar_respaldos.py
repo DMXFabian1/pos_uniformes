@@ -37,7 +37,7 @@ TABLAS_CLAVE = ("variante", "libreta_venta", "libreta_corte", "empleada_pago", "
 
 
 def _carpeta() -> Path:
-    from pos_uniformes.services.backup_service import backup_output_dir
+    from pos_uniformes.services.respaldos.backup_service import backup_output_dir
 
     return backup_output_dir()
 
@@ -90,7 +90,7 @@ def mirar(carpeta: Path) -> list[Path]:
 
 
 def _psql(*argumentos: str) -> subprocess.CompletedProcess:
-    from pos_uniformes.services.backup_service import _base_env, _resolve_postgres_binary
+    from pos_uniformes.services.respaldos.backup_service import _base_env, _resolve_postgres_binary
 
     return subprocess.run(
         [_resolve_postgres_binary("psql"), *argumentos],
@@ -101,7 +101,7 @@ def _psql(*argumentos: str) -> subprocess.CompletedProcess:
 
 def probar(archivo: Path) -> bool:
     """Restaura el respaldo en una base de juguete y cuenta qué trajo."""
-    from pos_uniformes.services.backup_service import _base_env, _resolve_postgres_binary
+    from pos_uniformes.services.respaldos.backup_service import _base_env, _resolve_postgres_binary
     from pos_uniformes.utils.config import settings
 
     print(f"\nProbando «{archivo.name}» en una base aparte…")

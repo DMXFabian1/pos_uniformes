@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services import analitica_libreta_service as an
+from pos_uniformes.services.analitica import analitica_libreta_service as an
 
 _LUNES = datetime(2026, 9, 7, 11, 30)
 

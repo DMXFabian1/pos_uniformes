@@ -29,12 +29,12 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.conteo_calendario_service import obtener_calendario_conteo
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_calendario_service import obtener_calendario_conteo
+from pos_uniformes.services.inventario.conteo_service import (
     ESCUELA_ID_BASICOS,
     obtener_variantes_basicos_agrupadas,
 )
-from pos_uniformes.services.conteo_sheet_service import (
+from pos_uniformes.services.inventario.conteo_sheet_service import (
     build_conteo_sheets,
     build_conteo_sheets_basicos,
 )

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from pos_uniformes.services.presupuesto_service import PresupuestoItemInput
-from pos_uniformes.services.sale_cart_update_service import add_sale_cart_variants
-from pos_uniformes.services.sports_uniform_pricing_service import (
+from pos_uniformes.services.ventas.sale_cart_update_service import add_sale_cart_variants
+from pos_uniformes.services.deportivo.sports_uniform_pricing_service import (
     THREE_PIECE_PLAYERA_PRICING_KEY,
     THREE_PIECE_PLAYERA_PRICING_LABEL,
     THREE_PIECE_PLAYERA_PRICE,

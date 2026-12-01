@@ -49,7 +49,7 @@ solo lectura.
   14:15» (o «de ayer 18:45»). En modo tienda la llave no viene y no se ve nada.
 - **Lo más nuevo al abrir.** `POST /api/v1/movil/actualizar` (con sesión;
   en la tienda es `404`) le pide al servidor de casa una copia nueva de la
-  tienda sin esperarla (`services/pedir_copia_service.py`, máx. 3 s) y contesta
+  tienda sin esperarla (`services/respaldos/pedir_copia_service.py`, máx. 3 s) y contesta
   `{"estado": …, "datos_de": …}`. `estado`: `pidiendo` o `en_curso` (la está
   sacando), `reciente` (la última es de hace menos de 2 min), `espera` (se
   pidió una hace poco y no salió), `fuera_de_horario` (fuera del horario de

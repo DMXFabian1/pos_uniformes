@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Categoria, Escuela, Marca, NivelEducativo, Producto
-from pos_uniformes.services.school_tariff_service import list_schools_for_tariff
+from pos_uniformes.services.escuelas.school_tariff_service import list_schools_for_tariff
 
 
 class ListSchoolsForTariffTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class TarifarioDesdeElUniformeTests(unittest.TestCase):
         self.s.commit()
 
     def _tarifario(self):
-        from pos_uniformes.services.school_tariff_service import build_school_tariff
+        from pos_uniformes.services.escuelas.school_tariff_service import build_school_tariff
         return build_school_tariff(self.s, self.js.id)["productos"]
 
     def test_sin_uniforme_directos_mas_ligados_por_tipo_de_prenda(self) -> None:
@@ -126,12 +126,12 @@ class TarifarioDesdeElUniformeTests(unittest.TestCase):
 
     def test_opcional_se_dice_en_texto_y_en_html(self) -> None:
         from pos_uniformes.services import uniforme_service as us
-        from pos_uniformes.services.school_tariff_preview_service import build_school_tariff_html
-        from pos_uniformes.services.school_tariff_text_service import build_school_tariff_text
+        from pos_uniformes.services.escuelas.school_tariff_preview_service import build_school_tariff_html
+        from pos_uniformes.services.escuelas.school_tariff_text_service import build_school_tariff_text
         uni = us.armar(self.s, self.js.id)
         piezas = {p["nombre"]: p["pieza_id"] for p in us.piezas_de(self.s, uni.id)}
         us.actualizar_pieza(self.s, piezas["Chaleco Rojo Justo Sierra"], obligatoria=False); self.s.commit()
-        from pos_uniformes.services.school_tariff_service import build_school_tariff
+        from pos_uniformes.services.escuelas.school_tariff_service import build_school_tariff
         data = build_school_tariff(self.s, self.js.id)
         texto = build_school_tariff_text(tariff=data)
         self.assertIn("Chaleco Rojo (opcional)", texto)

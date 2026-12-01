@@ -15,9 +15,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import CajaEntrada
-from pos_uniformes.services import telegram_pagos_service as pg
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
-from pos_uniformes.services.entradas_service import (
+from pos_uniformes.services.telegram import telegram_pagos_service as pg
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
+from pos_uniformes.services.cajon.entradas_service import (
     eliminar_entrada,
     entradas_del_periodo,
     registrar_entrada,
@@ -101,7 +101,7 @@ class TicketConEntradasTests(unittest.TestCase):
                  SimpleNamespace(employee_name="Cristal Torres", employee_code="VEND-3", total=Decimal("1300.00"), created_at=None)]
         entradas = [SimpleNamespace(motivo="Fondo de papá", monto=Decimal("1750.00"))]
         retiros = [SimpleNamespace(motivo="Comida", monto=Decimal("100.00"))]
-        with patch("pos_uniformes.services.corte_ticket_texto_service._desglose_pago"):
+        with patch("pos_uniformes.services.cortes.corte_ticket_texto_service._desglose_pago"):
             texto = texto_ticket_corte_encargado(corte, Decimal("6660.00"), [], [], retiros=retiros,
                                                  ya_pagados=pagos, entradas=entradas)
         self.assertIn("Entro (Fondo de papa", texto.replace("á", "a"))
@@ -114,7 +114,7 @@ class TicketConEntradasTests(unittest.TestCase):
 
 class BotEntradaTests(unittest.TestCase):
     def _correr(self, argumento, registrar=None):
-        from pos_uniformes.services import entradas_service
+        from pos_uniformes.services.cajon import entradas_service
 
         with patch.object(entradas_service, "registrar_entrada", side_effect=registrar) as reg:
             texto = pg.entrada(MagicMock(), argumento, quien="VEND-1")

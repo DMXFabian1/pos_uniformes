@@ -25,8 +25,8 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.auth_service import AuthService
-from pos_uniformes.services.user_service import UserService
+from pos_uniformes.services.acceso.auth_service import AuthService
+from pos_uniformes.services.acceso.user_service import UserService
 from pos_uniformes.ui.helpers.login_user_list_helper import build_login_user_options
 from pos_uniformes.ui.styles.interactive_hover_styles import build_combo_popup_hover_styles
 from pos_uniformes.utils.app_metadata import APP_DISPLAY_NAME, app_build_label, app_icon_path

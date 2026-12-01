@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.analytics_stock_service import (
+from pos_uniformes.services.analitica.analytics_stock_service import (
     AnalyticsStockSnapshotRow,
     load_analytics_stock_snapshot_rows,
 )
@@ -15,7 +15,7 @@ class AnalyticsStockServiceTests(unittest.TestCase):
         session = SimpleNamespace()
 
         with patch(
-            "pos_uniformes.services.analytics_stock_service._execute_analytics_stock_query",
+            "pos_uniformes.services.analitica.analytics_stock_service._execute_analytics_stock_query",
             return_value=[
                 ("SKU-1", "Playera Deportiva | Patria | Deportivo | Playera #4", 0, 2, False),
                 ("SKU-2", "Pantalon de vestir", 3, 0, True),

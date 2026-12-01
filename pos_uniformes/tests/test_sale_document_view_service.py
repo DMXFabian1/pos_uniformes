@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.sale_document_view_service import (
+from pos_uniformes.services.ventas.sale_document_view_service import (
     PrintableDocumentSettings,
     build_layaway_receipt_document_view,
     build_layaway_sale_ticket_document_view,
@@ -27,7 +27,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
 
         with (
             patch(
-                "pos_uniformes.services.sale_document_view_service._resolve_sale_document_view_dependencies",
+                "pos_uniformes.services.ventas.sale_document_view_service._resolve_sale_document_view_dependencies",
                 return_value=(
                     lambda current_session, sale_id: sale,
                     lambda current_session, layaway_id: None,
@@ -36,7 +36,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
                 ),
             ),
             patch(
-                "pos_uniformes.services.sale_document_view_service.build_sale_ticket_text",
+                "pos_uniformes.services.ventas.sale_document_view_service.build_sale_ticket_text",
                 return_value="ticket renderizado",
             ) as build_text,
         ):
@@ -59,7 +59,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
 
         with (
             patch(
-                "pos_uniformes.services.sale_document_view_service._resolve_sale_document_view_dependencies",
+                "pos_uniformes.services.ventas.sale_document_view_service._resolve_sale_document_view_dependencies",
                 return_value=(
                     lambda current_session, sale_id: sale,
                     lambda current_session, layaway_id: None,
@@ -68,7 +68,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
                 ),
             ),
             patch(
-                "pos_uniformes.services.sale_document_view_service.build_sale_ticket_text",
+                "pos_uniformes.services.ventas.sale_document_view_service.build_sale_ticket_text",
                 return_value="ticket fallback",
             ) as build_text,
         ):
@@ -94,7 +94,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
 
         with (
             patch(
-                "pos_uniformes.services.sale_document_view_service._resolve_sale_document_view_dependencies",
+                "pos_uniformes.services.ventas.sale_document_view_service._resolve_sale_document_view_dependencies",
                 return_value=(
                     lambda current_session, sale_id: None,
                     lambda current_session, layaway_id: layaway,
@@ -103,7 +103,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
                 ),
             ),
             patch(
-                "pos_uniformes.services.sale_document_view_service.build_layaway_receipt_text",
+                "pos_uniformes.services.ventas.sale_document_view_service.build_layaway_receipt_text",
                 return_value="comprobante renderizado",
             ) as build_text,
         ):
@@ -135,7 +135,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
 
         with (
             patch(
-                "pos_uniformes.services.sale_document_view_service._resolve_sale_document_view_dependencies",
+                "pos_uniformes.services.ventas.sale_document_view_service._resolve_sale_document_view_dependencies",
                 return_value=(
                     lambda current_session, sale_id: None,
                     lambda current_session, layaway_id: None,
@@ -144,7 +144,7 @@ class SaleDocumentViewServiceTests(unittest.TestCase):
                 ),
             ),
             patch(
-                "pos_uniformes.services.sale_document_view_service.build_sale_ticket_text",
+                "pos_uniformes.services.ventas.sale_document_view_service.build_sale_ticket_text",
                 return_value="ticket de entrega",
             ) as build_text,
         ):

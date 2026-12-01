@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo
-from pos_uniformes.services import trabajos_service as svc
-from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
+from pos_uniformes.services.trabajos import trabajos_service as svc
+from pos_uniformes.services.trabajos.trabajo_dispatcher import TrabajoDispatcher
 
 _PNG = b"\x89PNG\r\n\x1a\n_fake_label_bytes"
 
@@ -119,7 +119,7 @@ class LabelRoutingTests(unittest.TestCase):
 
         # Sin cache => default LOCAL => no rutea.
         with patch(
-            "pos_uniformes.services.print_routing_cache_service.satellite_data_dir",
+            "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir",
             return_value=self.data_dir,
         ):
             resultado = maybe_route_label_to_satellite(
@@ -128,7 +128,7 @@ class LabelRoutingTests(unittest.TestCase):
         self.assertFalse(resultado)
 
     def test_modo_satelite_encola_y_devuelve_true(self) -> None:
-        from pos_uniformes.services.print_routing_cache_service import (
+        from pos_uniformes.services.negocio.print_routing_cache_service import (
             MODO_SATELITE,
             save_print_routing,
         )
@@ -140,7 +140,7 @@ class LabelRoutingTests(unittest.TestCase):
         Base.metadata.create_all(engine)
 
         with patch(
-            "pos_uniformes.services.print_routing_cache_service.satellite_data_dir",
+            "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir",
             return_value=self.data_dir,
         ):
             save_print_routing(MODO_SATELITE, "principal")

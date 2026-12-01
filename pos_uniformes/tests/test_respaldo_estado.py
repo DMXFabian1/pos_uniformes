@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import respaldo_estado_service as est
+from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
 
 def _dump(carpeta: Path, *, nombre="pos_20261001.dump", kb=700, dias=0) -> Path:

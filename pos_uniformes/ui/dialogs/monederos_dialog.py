@@ -3,7 +3,7 @@
 Configuración del cashback, consulta de clientes y sus movimientos, ajustes
 manuales con motivo, bloqueo, anulación de ventas que movieron el monedero,
 reporte y proceso de vencimientos. Todas las reglas están en
-services/monedero_service.py; cada acción vuelve a validar que el usuario
+services/fidelizacion/monedero_service.py; cada acción vuelve a validar que el usuario
 sea ADMIN.
 """
 
@@ -37,7 +37,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 
 _logger = logging.getLogger(__name__)
 
@@ -407,7 +407,7 @@ class MonederosDialog(QDialog):
         self._btn_anular.setEnabled(bool(movs))
 
     def _anular(self) -> None:
-        from pos_uniformes.services.libreta_service import anular_operacion_con_monedero
+        from pos_uniformes.services.libreta.libreta_service import anular_operacion_con_monedero
 
         op_id = int(self._op_id.value())
         motivo, ok = QInputDialog.getText(self, "Anular venta", f"Motivo de la anulación de la operación #{op_id}:")

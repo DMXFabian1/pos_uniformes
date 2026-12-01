@@ -24,14 +24,14 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Cliente, NivelLealtad, RolUsuario, TipoCliente, Usuario
 from pos_uniformes.services.clientes import identidad_service as ids
-from pos_uniformes.services.settings_client_action_service import create_settings_client, update_settings_client
+from pos_uniformes.services.configuracion.settings_client_action_service import create_settings_client, update_settings_client
 from pos_uniformes.ui.dialogs import settings_prompt_dialogs as prompts
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.config import settings
 from tests.base_por_trabajador import es_base_de_prueba_local
 
-_CARD = "pos_uniformes.ui.main_window_configuracion.CustomerCardService.render_for_client"
-_ATTACH = "pos_uniformes.ui.main_window_configuracion.CustomerCardService.render_and_attach"
+_CARD = "pos_uniformes.ui.pos.main_window_configuracion.CustomerCardService.render_for_client"
+_ATTACH = "pos_uniformes.ui.pos.main_window_configuracion.CustomerCardService.render_and_attach"
 
 
 def _cliente(nivel):
@@ -98,10 +98,10 @@ class EdicionDesdeMainWindowTests(_Qt):
         cliente = _cliente(nivel)
         falso = SimpleNamespace(current_role=RolUsuario.ADMIN, _selected_settings_client_id=lambda: 5)
         ficha = {"nombre": "Ana", "telefono": "6671234567", "tipo_clave": "", "notas": "", "activo": "1", "archivado": "0"}
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session", return_value=_ctx_vacio()), patch(
-            "pos_uniformes.ui.main_window_configuracion.cargar_ficha", return_value=ficha
-        ), patch("pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[("GENERAL", "General")]), patch(
-            "pos_uniformes.ui.main_window_configuracion.prompt_cliente_ficha", return_value=None
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session", return_value=_ctx_vacio()), patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.cargar_ficha", return_value=ficha
+        ), patch("pos_uniformes.ui.pos.main_window_configuracion.tipos_para_combo", return_value=[("GENERAL", "General")]), patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.prompt_cliente_ficha", return_value=None
         ) as prompt:
             MainWindow._handle_update_client(falso)
         self.assertEqual(cliente.nivel_lealtad, nivel)
@@ -163,13 +163,13 @@ class CredencialesTests(_Qt):
             def __exit__(self_inner, *a):
                 return False
 
-        with patch("pos_uniformes.ui.main_window_configuracion.get_session", return_value=_Ctx()), patch(
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.get_session", return_value=_Ctx()), patch(
             _CARD, return_value=Path("credencial.png")
-        ) as render, patch("pos_uniformes.ui.main_window_configuracion.QrGenerator.path_for_client", return_value=Path(__file__)), patch(
-            "pos_uniformes.ui.main_window_configuracion.prompt_client_whatsapp_data", return_value=("followup", "")
-        ), patch("pos_uniformes.ui.main_window_configuracion.QMessageBox.information"), patch(
-            "pos_uniformes.ui.main_window_configuracion.QMessageBox.warning"
-        ) as aviso, patch("pos_uniformes.ui.main_window_configuracion.webbrowser.open", return_value=True) as navegador:
+        ) as render, patch("pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.path_for_client", return_value=Path(__file__)), patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.prompt_client_whatsapp_data", return_value=("followup", "")
+        ), patch("pos_uniformes.ui.pos.main_window_configuracion.QMessageBox.information"), patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.QMessageBox.warning"
+        ) as aviso, patch("pos_uniformes.ui.pos.main_window_configuracion.webbrowser.open", return_value=True) as navegador:
             MainWindow._handle_open_client_whatsapp(falso)
         aviso.assert_not_called()
         render.assert_called_once_with(cliente)
@@ -224,7 +224,7 @@ class AccionesDeConfiguracionTests(_Qt):
     def test_tipo_clave_del_formulario_llega_a_tipo_cliente_id(self) -> None:
         """2026-11-12: el `tipo_clave` del combo nuevo se guarda en el tipo que manda."""
         from pos_uniformes.database.models import ClienteTipo
-        from pos_uniformes.services.settings_client_action_service import load_settings_client_prompt_snapshot
+        from pos_uniformes.services.configuracion.settings_client_action_service import load_settings_client_prompt_snapshot
 
         payload = {"nombre": "Cliente tipo", "tipo_cliente": "PROFESOR", "tipo_clave": "DOCENTE",
                    "descuento_preferente": "0.00", "telefono": "9988776644", "notas": ""}

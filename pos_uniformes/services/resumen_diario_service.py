@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
-from pos_uniformes.services.telegram_formato import cifra, encabezado, es_encabezado, mensaje
+from pos_uniformes.services.telegram.telegram_formato import cifra, encabezado, es_encabezado, mensaje
 
 import logging
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ class DatosResumen:
     @property
     def periodo(self) -> str:
         """«desde el corte de ayer a las 16:56», o «hoy»."""
-        from pos_uniformes.services.libreta_service import etiqueta_desde_el_corte
+        from pos_uniformes.services.libreta.libreta_service import etiqueta_desde_el_corte
 
         return etiqueta_desde_el_corte(self.inicio_corte, self.fecha)
     afluencia_entradas: int | None = None
@@ -282,8 +282,8 @@ def texto_hoy(d: DatosResumen, *, quien_esta: list[str] | None = None, ahora=Non
 def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -> DatosResumen:
     """Lee todo lo del día. Cada bloque es defensivo: si una tabla no existe
     (base sin migrar) ese bloque se omite y el resto sale igual."""
-    from pos_uniformes.services.corte_caja_service import resumir_periodo
-    from pos_uniformes.services.libreta_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
+    from pos_uniformes.services.libreta.libreta_service import (
         cuenta_como_operacion,
         listar_operaciones,
         resumir_por_empleada,
@@ -302,8 +302,8 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     desde, hasta = dia_desde, dia_hasta
     if hoy == date.today():
         try:
-            from pos_uniformes.services.corte_caja_service import inicio_periodo
-            from pos_uniformes.services.libreta_service import hora_local
+            from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
+            from pos_uniformes.services.libreta.libreta_service import hora_local
 
             d.inicio_corte = hora_local(inicio_periodo(session))
         except Exception:  # noqa: BLE001 — sin el dato, el día de calendario
@@ -319,9 +319,9 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
         if d.inicio_corte is not None:
             desde = d.inicio_corte
 
-    from pos_uniformes.services.libreta_service import desde_el_corte
+    from pos_uniformes.services.libreta.libreta_service import desde_el_corte
 
-    from pos_uniformes.services.corte_caja_service import sin_compras_a_cuenta
+    from pos_uniformes.services.cortes.corte_caja_service import sin_compras_a_cuenta
 
     rows = desde_el_corte(listar_operaciones(session, desde=desde, hasta=hasta), d.inicio_corte, hoy)
     # Como el corte: la compra a cuenta de una empleada no es efectivo que
@@ -353,7 +353,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
 def _pago_dueno(session, d: DatosResumen, hoy: date) -> None:
     """La línea del pago de Daniel si hoy toca, mañana toca o va atrasado.
     Sin cuenta configurada (o sin tablas), nada: el resumen sale igual."""
-    from pos_uniformes.services.telegram_mi_pago_service import aviso
+    from pos_uniformes.services.telegram.telegram_mi_pago_service import aviso
 
     d.pago_dueno = aviso(session, hoy, incluir_manana=True)
 
@@ -362,7 +362,7 @@ def _inicio_del_primer_corte_de_hoy(session, hoy: date):
     """Dónde empezó el periodo que cerró el primer corte de hoy (None si fue
     el primer corte de la historia: entonces se cuenta el día de calendario)."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.libreta_service import hora_local
+    from pos_uniformes.services.libreta.libreta_service import hora_local
 
     primero = session.query(LibretaCorte).filter(LibretaCorte.fecha == hoy).order_by(LibretaCorte.id).first()
     if primero is None or primero.desde is None:
@@ -371,7 +371,7 @@ def _inicio_del_primer_corte_de_hoy(session, hoy: date):
 
 
 def _retiros(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
-    from pos_uniformes.services.retiros_service import retiros_del_periodo
+    from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
     d.retiros = [(r.motivo, Decimal(r.monto), _nombre_de(r.creado_por)) for r in retiros_del_periodo(session, desde - timedelta(seconds=1), hasta)]
 
@@ -464,7 +464,7 @@ def _pagos(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
 
 def _faltas(session, d: DatosResumen, hoy: date) -> None:
     from pos_uniformes.database.models import Empleada, EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import FALTA
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA
 
     nombres = {e.codigo.upper(): e.nombre_completo.split()[0] for e in session.query(Empleada).all()}
     filas = session.query(EmpleadaEvento).filter(EmpleadaEvento.fecha == hoy, EmpleadaEvento.tipo == FALTA).all()
@@ -472,7 +472,7 @@ def _faltas(session, d: DatosResumen, hoy: date) -> None:
 
 
 def _afluencia(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
-    from pos_uniformes.services.afluencia_service import resumen_afluencia, totales
+    from pos_uniformes.services.camaras.afluencia_service import resumen_afluencia, totales
 
     filas = [f for f in resumen_afluencia(session, desde=desde, hasta=hasta) if f.hora.date() == d.fecha]
     t = totales(filas)
@@ -482,7 +482,7 @@ def _afluencia(session, d: DatosResumen, desde: datetime, hasta: datetime) -> No
 
 
 def _manana(session, d: DatosResumen, hoy: date) -> None:
-    from pos_uniformes.services.nomina_service import avisos_de_pago, resumen_para_encargado
+    from pos_uniformes.services.nomina.nomina_service import avisos_de_pago, resumen_para_encargado
 
     r = resumen_para_encargado(session, hoy)
     d.descansan_manana = [n.split()[0] for n in r.descansan_manana]

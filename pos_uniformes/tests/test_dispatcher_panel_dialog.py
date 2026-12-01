@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EstadoTrabajo, TipoTrabajo
-from pos_uniformes.services import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajos_service as svc
 from pos_uniformes.ui.dialogs.dispatcher_panel_dialog import DispatcherPanelDialog
 
 _MOD = "pos_uniformes.ui.dialogs.dispatcher_panel_dialog"

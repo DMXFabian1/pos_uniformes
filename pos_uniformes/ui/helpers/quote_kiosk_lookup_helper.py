@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 
 

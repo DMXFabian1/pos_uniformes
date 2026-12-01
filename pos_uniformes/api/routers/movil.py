@@ -57,7 +57,7 @@ def _rol(codigo: str) -> str:
 
 
 def _payload_empleada(db: Session, codigo: str) -> dict:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         comisiones_desde_ultimo_pago,
         dias_para_pago,
@@ -66,7 +66,7 @@ def _payload_empleada(db: Session, codigo: str) -> dict:
         resumen_empleada,
     )
 
-    from pos_uniformes.services.libreta_presentacion_service import tiles_ciclo
+    from pos_uniformes.services.libreta.libreta_presentacion_service import tiles_ciclo
 
     hoy = date.today()
     horario = cargar_horario(db, codigo)
@@ -98,8 +98,8 @@ def _movimientos_empleada(db: Session, codigo: str, horario) -> list[dict]:
     dinero (regla de privacidad de la Libreta)."""
     from datetime import datetime, time, timedelta
 
-    from pos_uniformes.services.libreta_presentacion_service import texto_movimiento
-    from pos_uniformes.services.libreta_service import listar_operaciones
+    from pos_uniformes.services.libreta.libreta_presentacion_service import texto_movimiento
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     ahora = datetime.now().astimezone()
     hoy_cero = datetime.combine(date.today(), time.min).astimezone()
@@ -119,7 +119,7 @@ def _movimientos_empleada(db: Session, codigo: str, horario) -> list[dict]:
 
 
 def _calendario_mes(db: Session, codigo: str, year: int, month: int) -> dict:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         pintar_mes,
     )
@@ -140,7 +140,7 @@ def _payload_cortes(db: Session) -> list[dict]:
     se retiró y el fondo que quedó. `monto` es siempre la cifra OFICIAL (la
     del dueño); el real que solo ve Daniel no sale al celular."""
     from pos_uniformes.services.historial_cortes_service import es_legacy, retirado
-    from pos_uniformes.services.libreta_service import listar_cortes
+    from pos_uniformes.services.libreta.libreta_service import listar_cortes
 
     filas = []
     nombres = nombres_por_codigo(db)
@@ -163,12 +163,12 @@ def _payload_dueno(db: Session) -> dict:
     from decimal import Decimal
 
     from pos_uniformes.database.models import Empleada, EmpleadaHorario
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         comisiones_desde_ultimo_pago,
         fecha_proximo_pago,
     )
-    from pos_uniformes.services.libreta_service import (
+    from pos_uniformes.services.libreta.libreta_service import (
         clave_operacion,
         listar_operaciones,
         resumir_por_dia,
@@ -180,17 +180,17 @@ def _payload_dueno(db: Session) -> dict:
     desde, hasta = ventana_hoy()
     # «Hoy» es desde el último corte, como en la Libreta del kiosko: lo vendido
     # después del corte de ayer es dinero que se entrega hoy (2026-10-15).
-    from pos_uniformes.services.libreta_service import desde_el_corte, etiqueta_desde_el_corte, hora_local
+    from pos_uniformes.services.libreta.libreta_service import desde_el_corte, etiqueta_desde_el_corte, hora_local
 
     try:
-        from pos_uniformes.services.corte_caja_service import inicio_periodo
+        from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
 
         inicio_corte = hora_local(inicio_periodo(db))
     except Exception:  # noqa: BLE001 — sin el dato, el día de calendario
         db.rollback()
         inicio_corte = None
     consulta_desde = inicio_corte if inicio_corte is not None and inicio_corte < desde else desde
-    from pos_uniformes.services.corte_caja_service import sin_compras_a_cuenta
+    from pos_uniformes.services.cortes.corte_caja_service import sin_compras_a_cuenta
 
     rows = desde_el_corte(listar_operaciones(db, desde=consulta_desde, hasta=hasta), inicio_corte)
     # Como el corte: la compra a cuenta no es efectivo (revisión, 2026-11-12).
@@ -224,7 +224,7 @@ def _payload_dueno(db: Session) -> dict:
     en_caja = sum((c.monto_en_caja for c in cortes_hoy), Decimal("0.00"))
     neto = sum((c.monto_neto_ventas for c in cortes_hoy), Decimal("0.00"))
     abonos = sum((c.monto_abonos for c in cortes_hoy), Decimal("0.00"))
-    from pos_uniformes.services.libreta_service import pagos_de
+    from pos_uniformes.services.libreta.libreta_service import pagos_de
 
     # Con monedero, por la terminal pasó solo el resto (no el total), y lo
     # pagado con saldo no es efectivo ni tarjeta.
@@ -288,7 +288,7 @@ def inicio(
     if base["modo"] == "casa":
         # Hora de la tienda de la copia que se está leyendo (al final: si la
         # consulta fallara, no estorba a lo de arriba).
-        from pos_uniformes.services.frescura_copia_service import datos_de
+        from pos_uniformes.services.respaldos.frescura_copia_service import datos_de
 
         base["datos_de"] = datos_de(db)
     return base
@@ -307,8 +307,8 @@ def actualizar(
     aparte de entrar y salir. En la tienda no existe (404)."""
     if _modo_servidor() != "casa":
         raise HTTPException(status_code=404, detail="Not Found")
-    from pos_uniformes.services.frescura_copia_service import datos_de
-    from pos_uniformes.services.pedir_copia_service import pedir_copia
+    from pos_uniformes.services.respaldos.frescura_copia_service import datos_de
+    from pos_uniformes.services.respaldos.pedir_copia_service import pedir_copia
 
     return {"estado": pedir_copia(), "datos_de": datos_de(db)}
 
@@ -359,8 +359,8 @@ def imprimir_etiqueta(
     from sqlalchemy import func as sa_func, select
 
     from pos_uniformes.database.models import Variante
-    from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.inventory_label_service import render_inventory_label
+    from pos_uniformes.services.trabajos import trabajos_service
+    from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     sku = body.sku.strip().upper()
     variante = db.scalar(
@@ -441,7 +441,7 @@ def _descansos_semana(db: Session) -> list[dict]:
     """Quién descansa en los próximos 7 días (hoy incluido)."""
     from datetime import timedelta
 
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horarios_todos,
         quienes_descansan,
     )
@@ -484,7 +484,7 @@ def _tarjetas_encargado(db: Session) -> dict:
     descansa hoy y mañana con nombre de pila, y los pagos en una línea por
     persona con la fecha ya en español (`cuando_pago`)."""
     try:
-        from pos_uniformes.services.nomina_service import (
+        from pos_uniformes.services.nomina.nomina_service import (
             cuando_pago,
             resumen_para_encargado,
         )
@@ -515,7 +515,7 @@ def _tarjetas_encargado(db: Session) -> dict:
 def _resumen_encargado(db: Session) -> str:
     """Quién descansa hoy/mañana y pagos de la semana (texto llano)."""
     try:
-        from pos_uniformes.services.nomina_service import (
+        from pos_uniformes.services.nomina.nomina_service import (
             resumen_para_encargado,
             texto_resumen_encargado,
         )
@@ -528,7 +528,7 @@ def _resumen_encargado(db: Session) -> str:
 
 def _payload_pagos(db: Session) -> list[dict]:
     try:
-        from pos_uniformes.services.nomina_service import avisos_de_pago
+        from pos_uniformes.services.nomina.nomina_service import avisos_de_pago
 
         avisos = avisos_de_pago(db, dias=365)
     except Exception:  # noqa: BLE001
@@ -564,7 +564,7 @@ def encargado_marcas(
     corregirlo"). También su equipo, para elegir a otra sin regresar."""
     from datetime import timedelta
 
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO, cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO, cargar_horario
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -591,7 +591,7 @@ def encargado_marcar(
     empleada, _p = current
     _solo_gestor(empleada)
     _solo_tienda()
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         marcar_dia,
         quitar_marca,
     )
@@ -615,7 +615,7 @@ def encargado_corte_hoy(
 ) -> dict:
     """Estado de la caja del periodo (desde el corte anterior): lo que debe
     haber en el cajón. El encargado captura lo contado en /encargado/corte."""
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         datos_ticket_encargado,
         estado_caja,
         pagos_que_tocan_hoy,
@@ -630,7 +630,7 @@ def encargado_corte_hoy(
     total_pagos = sum((a.total_estimado for a in avisos), Decimal("0"))
     # El DINERO de los cobros privados del dueño no existe para el encargado
     # (las piezas y las comisiones sí: la empleada cobra lo que trabajó).
-    from pos_uniformes.services.nomina_service import ve_privados
+    from pos_uniformes.services.nomina.nomina_service import ve_privados
 
     tarjeta = r.tarjeta
     if not ve_privados(quien):
@@ -665,12 +665,12 @@ def encargado_hacer_corte(
 ) -> dict:
     """Corte de un botón: registra los pagos que tocan hoy, cierra con la
     cifra calculada (el encargado no cuenta ni captura) y encola el ticket."""
-    from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.trabajos import trabajos_service
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         datos_ticket_encargado,
     )
-    from pos_uniformes.services.corte_ticket_texto_service import lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.cortes.corte_ticket_texto_service import lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -714,7 +714,7 @@ def encargado_pago_pendiente(
     db: Session = Depends(get_db),
 ) -> dict:
     """Desglose de lo que se le pagaría hoy a la empleada (sin registrar)."""
-    from pos_uniformes.services.nomina_service import pago_pendiente
+    from pos_uniformes.services.nomina.nomina_service import pago_pendiente
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -742,7 +742,7 @@ def encargado_pagar(
     db: Session = Depends(get_db),
 ) -> dict:
     """Registra el pago con su desglose; el corte lo descuenta del cajón."""
-    from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+    from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -767,7 +767,7 @@ def encargado_retiro(
     db: Session = Depends(get_db),
 ) -> dict:
     """Saqué dinero del cajón (proveedor, renta...). El corte lo descuenta."""
-    from pos_uniformes.services.retiros_service import registrar_retiro
+    from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -799,7 +799,7 @@ def dueno_corte_estado(
     que la ventana del corte en la PC (Daniel, 2026-10-26: «algo así como lo
     hago ahora desde PC»): cada pago y retiro del periodo con su casilla de
     «salió del cajón», lo que entró sin ser venta, y los pagos que tocan hoy."""
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         _etiqueta_periodo, cargar_parametros, estado_caja, pagos_que_tocan_hoy, pagos_registrados_del_periodo,
     )
 
@@ -822,7 +822,7 @@ def dueno_corte_estado(
         for p in pagos_registrados_del_periodo(db, estado.desde, estado.hasta, solo_en_cajon=False)
     ]
     try:
-        from pos_uniformes.services.retiros_service import retiros_del_periodo
+        from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
         retiros_hechos = [
             {"id": x.id, "motivo": str(x.motivo or "Retiro"), "monto": str(Decimal(x.monto)),
@@ -833,7 +833,7 @@ def dueno_corte_estado(
         db.rollback()
         retiros_hechos = []
     try:
-        from pos_uniformes.services.entradas_service import entradas_del_periodo
+        from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
         entradas_hechas = [
             {"motivo": str(x.motivo or "Entrada"), "monto": str(Decimal(x.monto)), "cuando": _cuando(x.created_at)}
@@ -904,16 +904,16 @@ def dueno_hacer_corte(
     """El corte del dueño, en el mismo orden que `hacer_corte_caja` de la PC:
     pagos de hoy marcados → entrada → casillas de lo que salió → cerrar →
     ticket simple a la impresora de la tienda."""
-    from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.trabajos import trabajos_service
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte,
         estado_caja,
         marcar_fuera_del_cajon,
         operaciones_del_periodo,
         pagos_registrados_del_periodo,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada
-    from pos_uniformes.services.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
+    from pos_uniformes.services.cortes.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_dueno(empleada)
@@ -926,14 +926,14 @@ def dueno_hacer_corte(
     por_empleada = resumir_por_empleada(rows_periodo)
     try:
         if body.pagar_hoy:
-            from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+            from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
             for code in body.pagar_hoy:
                 registrar_pago_con_monto(
                     db, code, creado_por=quien, fecha=estado.hasta.date(), momento=estado.hasta,
                 )
         if body.entro > 0:
-            from pos_uniformes.services.entradas_service import registrar_entrada
+            from pos_uniformes.services.cajon.entradas_service import registrar_entrada
 
             registrar_entrada(db, monto=body.entro, motivo=body.entro_motivo, creado_por=quien, momento=estado.hasta)
         marcar_fuera_del_cajon(db, pagos_ids=body.fuera_pagos, retiros_ids=body.fuera_retiros, en_cajon=False)
@@ -964,14 +964,14 @@ def dueno_hacer_corte(
         raise HTTPException(status_code=422, detail={"error": {
             "code": "corte_invalido", "message": str(exc)}})
 
-    from pos_uniformes.services.corte_caja_service import recordar_ocultar_tarjeta
+    from pos_uniformes.services.cortes.corte_caja_service import recordar_ocultar_tarjeta
 
     recordar_ocultar_tarjeta(db, body.ocultar_tarjeta)
     ocultos = 0
     if body.ocultar_tarjeta:
         # Privados: desaparecen de todo lo que ve el encargado, no solo de
         # este papel.
-        from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+        from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
         ocultos = marcar_privadas_del_periodo(
             db, estado.desde, estado.hasta, creado_por=quien
@@ -980,14 +980,14 @@ def dueno_hacer_corte(
     ticket_encolado = False
     try:
         try:
-            from pos_uniformes.services.retiros_service import retiros_del_periodo
+            from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
             retiros = retiros_del_periodo(db, estado.desde, estado.hasta)
         except Exception:  # noqa: BLE001 — base sin la tabla todavía
             db.rollback()
             retiros = []
         try:
-            from pos_uniformes.services.entradas_service import entradas_del_periodo
+            from pos_uniformes.services.cajon.entradas_service import entradas_del_periodo
 
             entradas = entradas_del_periodo(db, estado.desde, estado.hasta)
         except Exception:  # noqa: BLE001

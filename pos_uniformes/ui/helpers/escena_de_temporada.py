@@ -46,7 +46,7 @@ class FondoDeTemporada(QWidget):
         try:
             from PyQt6.QtSvg import QSvgRenderer
 
-            from pos_uniformes.services.temporada_service import actual, escena_de
+            from pos_uniformes.services.calendario.temporada_service import actual, escena_de
 
             ruta = escena_de(actual())
             if ruta is None:

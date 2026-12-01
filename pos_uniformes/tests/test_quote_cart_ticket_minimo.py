@@ -13,7 +13,7 @@ from decimal import Decimal
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.ui.quote_satellite_window import _build_cart_ticket_text
+from pos_uniformes.ui.kiosko.quote_satellite_window import _build_cart_ticket_text
 
 
 def _ticket(total: str, cart=None) -> str:

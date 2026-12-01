@@ -21,8 +21,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QDoubleSpinBox, QLabel, QPushButton, QSpinBox, QWidget
 
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.services.business_settings_service import BusinessSettingsInput, BusinessSettingsService
-from pos_uniformes.services.settings_business_action_service import SettingsBusinessFormSnapshot
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsInput, BusinessSettingsService
+from pos_uniformes.services.configuracion.settings_business_action_service import SettingsBusinessFormSnapshot
 from pos_uniformes.ui.dialogs.settings_dialogs import build_marketing_settings_dialog
 
 CAMPOS_RETIRADOS = (
@@ -89,7 +89,7 @@ class DialogoMarketingTests(unittest.TestCase):
         self.assertEqual(len(spins), 2)
 
     def test_main_window_ya_no_tiene_lo_retirado(self) -> None:
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         self.assertFalse(hasattr(MainWindow, "_handle_recalculate_loyalty_levels"))
         self.assertFalse(hasattr(MainWindow, "_build_sale_loyalty_transition_notice"))
@@ -143,9 +143,9 @@ class GuardarConfiguracionTests(unittest.TestCase):
         session = SimpleNamespace(add=lambda _o: None)
         auditado: list = []
         with patch.object(BusinessSettingsService, "get_or_create", return_value=config), patch(
-            "pos_uniformes.services.business_settings_service.ManualPromoService.update_authorization_code"
+            "pos_uniformes.services.negocio.business_settings_service.ManualPromoService.update_authorization_code"
         ), patch(
-            "pos_uniformes.services.business_settings_service.MarketingAuditService.log_field_changes",
+            "pos_uniformes.services.negocio.business_settings_service.MarketingAuditService.log_field_changes",
             side_effect=lambda _s, actor_user, fields: auditado.extend(fields),
         ):
             BusinessSettingsService.update_settings(session, admin, payload)

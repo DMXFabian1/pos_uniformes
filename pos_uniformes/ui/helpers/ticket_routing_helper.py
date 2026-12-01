@@ -51,7 +51,7 @@ def route_tickets(
         return
 
     from pos_uniformes.database.models import TipoTrabajo
-    from pos_uniformes.services.print_routing_cache_service import (
+    from pos_uniformes.services.negocio.print_routing_cache_service import (
         imprimir_aqui_de_respaldo,
         load_print_routing,
         puede_imprimir,
@@ -225,7 +225,7 @@ def destinos_para_cobro() -> list[dict]:
     se encolan solos, como siempre) o si no hay conexión."""
     try:
         from pos_uniformes.database.models import TipoTrabajo
-        from pos_uniformes.services.print_routing_cache_service import puede_imprimir
+        from pos_uniformes.services.negocio.print_routing_cache_service import puede_imprimir
 
         if not puede_imprimir(TipoTrabajo.TICKET):
             return []
@@ -307,13 +307,13 @@ def otras_impresoras_de_tickets(tipo=None) -> list[dict]:
     siempre, sin selector."""
     nombre = str(getattr(tipo, "value", tipo) or "TICKET").upper()
     try:
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         if not probe_database_host(0.5):
             return []
         from pos_uniformes.database.connection import get_session
         from pos_uniformes.services.satelite_registry_service import otras_impresoras
-        from pos_uniformes.services.satellite_identity_service import get_satellite_id
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
         with get_session() as session:
             return otras_impresoras(session, nombre, get_satellite_id())
@@ -324,7 +324,7 @@ def otras_impresoras_de_tickets(tipo=None) -> list[dict]:
 def _encolar(session, tickets: list[str], *, origen: str, destino: str | None, tipo) -> list:
     """Cada tipo con su cola: el corte entra como CORTE, lo demás como TICKET."""
     from pos_uniformes.database.models import TipoTrabajo
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     if tipo == TipoTrabajo.CORTE:
         return [svc.enviar_corte(session, t, origen=origen, destino=destino) for t in tickets if t and t.strip()]
@@ -365,7 +365,7 @@ def _imprimir_aqui_si_se_puede(parent: QWidget | None):
     """Cómo imprimir aquí lo que no salió allá, o None si esta PC no tiene
     ninguna impresora (entonces el aviso no lo ofrece)."""
     try:
-        from pos_uniformes.services.print_routing_cache_service import impresoras_de_esta_pc
+        from pos_uniformes.services.negocio.print_routing_cache_service import impresoras_de_esta_pc
 
         if not impresoras_de_esta_pc():
             return None
@@ -401,7 +401,7 @@ def vigilar_envio(
         return
     from PyQt6.QtCore import QTimer
 
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     espera = svc.SEGUNDOS_PARA_REVISAR if segundos is None else segundos
     timer = QTimer(parent)

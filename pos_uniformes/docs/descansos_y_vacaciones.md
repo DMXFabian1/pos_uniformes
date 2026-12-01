@@ -70,9 +70,9 @@ y no tiene que ver con esto: sola pasa 3 de 3, y la segunda corrida completa sal
 ## 3. Archivos
 
 **Nuevos:**
-- `services/vacaciones_service.py` (lógica de vacaciones)
-- `services/telegram_vacaciones_service.py` (vacaciones en Telegram)
-- `services/auditoria_ausencias_service.py` (bitácora)
+- `services/nomina/vacaciones_service.py` (lógica de vacaciones)
+- `services/telegram/telegram_vacaciones_service.py` (vacaciones en Telegram)
+- `services/nomina/auditoria_ausencias_service.py` (bitácora)
 - `ui/dialogs/vacaciones_dialog.py` (ventana «Mis vacaciones»)
 - `scripts/reporte_discrepancias_descansos.py` (solo lectura)
 - Migraciones: `d9e0f1a2b3c4_descansos_ligados_y_bitacora.py` y `e0f1a2b3c4d5_vacaciones.py`

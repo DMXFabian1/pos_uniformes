@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
 VENTA = {"employee_code": "VEND-2", "tipo": "venta", "items": [], "monto_total": "0"}
 
@@ -85,7 +85,7 @@ class ColaDeVentasDanadaTests(_ColaTemporal):
         (self.carpeta / "libreta_pendiente.json").write_text("{roto", encoding="utf-8")
         session = MagicMock()
         with patch("pos_uniformes.services.alertas_service.encolar") as encolar, \
-                patch("pos_uniformes.services.satellite_identity_service.get_satellite_name",
+                patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_name",
                       return_value="CAJA-2"):
             self.assertEqual(cola.drenar_pendientes(session), 0)
             encolar.assert_called_once()

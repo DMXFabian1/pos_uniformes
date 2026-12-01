@@ -24,9 +24,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, LibretaVenta, PrestamoEmpleada
 from pos_uniformes.services import compra_a_cuenta_service as cac
-from pos_uniformes.services import corte_caja_service as cc
-from pos_uniformes.services import prestamos_service as pr
-from pos_uniformes.services import retiros_service as rs
+from pos_uniformes.services.cortes import corte_caja_service as cc
+from pos_uniformes.services.nomina import prestamos_service as pr
+from pos_uniformes.services.cajon import retiros_service as rs
 
 SAB14 = date(2026, 11, 14)
 FOLIO = "abcdef12-0000-4000-8000-000000000001"
@@ -47,7 +47,7 @@ class _Base(unittest.TestCase):
         self.este = cac.opciones_de_pago(SAB14, 7)[0]
 
     def _venta(self, folio=FOLIO, monto="332"):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         return lib.registrar_operacion(
             self.s, employee_code="VEND-3", employee_name="Cristal", tipo="venta",
@@ -122,7 +122,7 @@ class LigaPorColumnasTests(_Base):
         self.assertEqual(self._corte()[2], D("50.00"))
 
     def test_lo_que_se_llevo_sale_de_la_columna(self):
-        from pos_uniformes.services import telegram_prestamos_service as prs
+        from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         venta = self._venta(folio="sin-ticket-en-el-motivo")
         p = self._compra(folio=None, venta=venta)

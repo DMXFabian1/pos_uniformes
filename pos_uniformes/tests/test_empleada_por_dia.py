@@ -6,7 +6,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     FALTA,
     MODO_POR_DIA,
@@ -16,8 +16,8 @@ from pos_uniformes.services.calendario_empleadas_service import (
     fecha_proximo_pago,
     quienes_descansan,
 )
-from pos_uniformes.services.corte_caja_service import ParametrosCaja
-from pos_uniformes.services.nomina_service import calcular_pago
+from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja
+from pos_uniformes.services.nomina.nomina_service import calcular_pago
 
 PARAMS = ParametrosCaja(Decimal("11160"), Decimal("1300.00"), Decimal("2.00"), Decimal("216.67"))
 # Semana del lunes 7 al domingo 13 de septiembre de 2026.

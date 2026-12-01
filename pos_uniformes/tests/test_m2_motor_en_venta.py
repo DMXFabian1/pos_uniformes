@@ -27,10 +27,10 @@ from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Cliente, LibretaVenta, RolUsuario, Usuario
 from pos_uniformes.services import beneficios_carrito as bc
 from pos_uniformes.services import beneficios_servidor as srv
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_service as lib
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services.beneficios import calcular
 from pos_uniformes.services.beneficios.fotografia import fotografia, huella
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba

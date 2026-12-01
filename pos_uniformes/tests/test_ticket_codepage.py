@@ -21,7 +21,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services.escpos_settings_cache_service import EscPosSettings
+from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
 CODIFICACION = EscPosSettings().encoding   # la de verdad, no una inventada
@@ -66,7 +66,7 @@ class LoQueSeImprimeTests(unittest.TestCase):
     def test_los_dibujos_de_todas_las_temporadas(self) -> None:
         from datetime import date
 
-        from pos_uniformes.services import temporada_service as temp
+        from pos_uniformes.services.calendario import temporada_service as temp
 
         for t in temp.TEMPORADAS:
             mes, dia = t.desde

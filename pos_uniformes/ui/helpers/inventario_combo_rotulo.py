@@ -13,7 +13,7 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, Qt
 from PyQt6.QtGui import QColor, QPainter, QPolygonF
 from PyQt6.QtWidgets import QComboBox, QStyle, QStyleOptionComboBox, QStylePainter
 
-from pos_uniformes.services.inventario_vista_service import texto_combo_con_rotulo
+from pos_uniformes.services.inventario.inventario_vista_service import texto_combo_con_rotulo
 from pos_uniformes.ui.styles.inventario_styles import CAFE
 
 #: Lugar de la flecha y lo que se le suma al ancho del texto más largo.

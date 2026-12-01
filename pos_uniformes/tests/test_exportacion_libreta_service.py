@@ -17,7 +17,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Cliente, LibretaVenta
-from pos_uniformes.services import exportacion_libreta_service as ex
+from pos_uniformes.services.libreta import exportacion_libreta_service as ex
 
 HOY = date(2026, 11, 12)
 
@@ -70,7 +70,7 @@ class ExportacionLibretaTests(unittest.TestCase):
         self.assertEqual(detalle[1]["tipo"], "apartado")
 
     def test_la_anulada_no_sale(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         self._anotar("venta", "300")
         anulada = self._anotar("venta", "700")
@@ -116,7 +116,7 @@ class ExportacionLibretaTests(unittest.TestCase):
 
     def test_la_compra_a_cuenta_se_marca(self) -> None:
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self._anotar("venta", "300")
         a_cuenta = self._anotar("venta", "500", descuento_empleada=True)

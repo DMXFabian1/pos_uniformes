@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import escpos_settings_cache_service as esc
+from pos_uniformes.services.negocio import escpos_settings_cache_service as esc
 
 
 class _ConCache(unittest.TestCase):

@@ -7,7 +7,7 @@ from pos_uniformes.services.manual_promo_service import (
     DEFAULT_PROMO_AUTHORIZATION_CODE,
     ManualPromoService,
 )
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 
 
 class ManualPromoServiceTests(unittest.TestCase):
