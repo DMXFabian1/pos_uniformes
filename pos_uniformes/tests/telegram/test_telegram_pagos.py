@@ -222,7 +222,7 @@ class ElBotLosConoceTest(unittest.TestCase):
         for c in ("/pagos", "/pagar", "/retiro", "/deshacerpago"):
             self.assertIn(c, AYUDA, f"{c} no sale en /ayuda")
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
+            Path(__file__).resolve().parents[2] / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         for c in ("pagos", "pagar", "retiro"):
             self.assertIn(f'cmd.nombre == "{c}"', fuente)
