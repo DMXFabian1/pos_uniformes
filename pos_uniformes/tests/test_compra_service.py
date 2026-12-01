@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.database.models import EstadoCompra, RolUsuario
-from pos_uniformes.services.compra_service import CompraItemInput, CompraService
+from pos_uniformes.services.compras.compra_service import CompraItemInput, CompraService
 
 
 # ---------------------------------------------------------------------------
@@ -128,8 +128,8 @@ class CrearBorradorTests(unittest.TestCase):
             CompraItemInput(variante_id=2, cantidad=2, costo_unitario=Decimal("50.00")),
         ]
 
-        with patch("pos_uniformes.services.compra_service.Compra", _FakeCompra), \
-             patch("pos_uniformes.services.compra_service.CompraDetalle", _FakeCompraDetalle):
+        with patch("pos_uniformes.services.compras.compra_service.Compra", _FakeCompra), \
+             patch("pos_uniformes.services.compras.compra_service.CompraDetalle", _FakeCompraDetalle):
             compra = CompraService.crear_borrador(
                 session, proveedor, admin,
                 numero_documento="FAC-001",
@@ -156,7 +156,7 @@ class CrearBorradorTests(unittest.TestCase):
         session = MagicMock()
         session.query.return_value.filter.return_value.all.return_value = []  # ninguna variante encontrada
 
-        with patch("pos_uniformes.services.compra_service.Compra", _FakeCompra):
+        with patch("pos_uniformes.services.compras.compra_service.Compra", _FakeCompra):
             with self.assertRaises(ValueError):
                 CompraService.crear_borrador(
                     session, SimpleNamespace(), admin,
@@ -187,7 +187,7 @@ class ConfirmarCompraTests(unittest.TestCase):
         )
         session = MagicMock()
 
-        with patch("pos_uniformes.services.compra_service.InventarioService.registrar_ingreso_compra") as mock_inv:
+        with patch("pos_uniformes.services.compras.compra_service.InventarioService.registrar_ingreso_compra") as mock_inv:
             result = CompraService.confirmar_compra(session, compra)
 
         self.assertEqual(result.estado, EstadoCompra.CONFIRMADA)

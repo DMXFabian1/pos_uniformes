@@ -93,13 +93,13 @@ def _resolve_settings_supplier_model():
 
 def _resolve_settings_supplier_action_dependencies():
     from pos_uniformes.database.models import Usuario
-    from pos_uniformes.services.supplier_service import SupplierService
+    from pos_uniformes.services.compras.supplier_service import SupplierService
 
     return SupplierService, Usuario
 
 
 def _resolve_settings_supplier_update_dependencies():
     from pos_uniformes.database.models import Proveedor, Usuario
-    from pos_uniformes.services.supplier_service import SupplierService
+    from pos_uniformes.services.compras.supplier_service import SupplierService
 
     return SupplierService, Usuario, Proveedor
