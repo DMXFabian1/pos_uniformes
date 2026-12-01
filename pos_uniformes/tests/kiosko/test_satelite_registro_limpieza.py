@@ -93,7 +93,7 @@ class EnganchadoTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = (
-            Path(__file__).resolve().parents[1] / "scripts" / "postactualizacion.py"
+            Path(__file__).resolve().parents[2] / "scripts" / "postactualizacion.py"
         ).read_text(encoding="utf-8")
         cuerpo = codigo[codigo.index("def aplicar("):codigo.index("def limpiar_registro_satelites")]
         self.assertIn("hechos.extend(limpiar_registro_satelites())", cuerpo)
@@ -116,7 +116,7 @@ class EnganchadoTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = (
-            Path(__file__).resolve().parents[1] / "ui" / "dialogs" / "satellite_admin_dialog.py"
+            Path(__file__).resolve().parents[2] / "ui" / "dialogs" / "satellite_admin_dialog.py"
         ).read_text(encoding="utf-8")
         self.assertIn("QMessageBox.question", codigo)
         self.assertIn("se vuelve a registrar sola", codigo)

@@ -15,7 +15,7 @@ import ast
 import unittest
 from pathlib import Path
 
-_UI = Path(__file__).resolve().parents[1] / "ui" / "kiosko"
+_UI = Path(__file__).resolve().parents[2] / "ui" / "kiosko"
 
 ACCIONES = {
     "quote_satellite_window.py": ("_persist_quote",),

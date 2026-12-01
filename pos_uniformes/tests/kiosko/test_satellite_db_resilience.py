@@ -364,7 +364,7 @@ class ElKioskoSiempreAbreTests(unittest.TestCase):
         from pathlib import Path
 
         self.codigo = (
-            Path(__file__).resolve().parents[1] / "presupuestos_satelite_main.py"
+            Path(__file__).resolve().parents[2] / "presupuestos_satelite_main.py"
         ).read_text(encoding="utf-8")
         # Lo que pasa después del sondeo.
         self.tramo = self.codigo[self.codigo.index("connection_available = esperar_base"):]

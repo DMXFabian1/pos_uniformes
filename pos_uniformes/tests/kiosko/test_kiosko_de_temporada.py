@@ -110,7 +110,7 @@ class LaPantallaLoUsaTests(unittest.TestCase):
         """Con un producto escaneado manda el producto: el adorno es relleno."""
         from pathlib import Path
 
-        ui = Path(__file__).resolve().parents[1] / "ui" / "kiosko"
+        ui = Path(__file__).resolve().parents[2] / "ui" / "kiosko"
         codigo = (ui / "quote_satellite_window.py").read_text(encoding="utf-8")
         # La consulta por SKU salió de la ventana a su archivo el 2026-11-30.
         consulta = (ui / "quote_satellite_consulta.py").read_text(encoding="utf-8")
@@ -140,7 +140,7 @@ class ElDibujoVaCentradoEnSuCajaTests(unittest.TestCase):
     def test_la_etiqueta_centra_lo_que_le_pongan(self) -> None:
         from pathlib import Path
 
-        codigo = Path(__file__).resolve().parents[1].joinpath(
+        codigo = Path(__file__).resolve().parents[2].joinpath(
             "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         self.assertIn(
@@ -177,7 +177,7 @@ class ElDibujoDeDanielListoParaElPapelTests(unittest.TestCase):
     def _carpeta(self):
         from pathlib import Path
 
-        return Path(__file__).resolve().parents[1] / "assets" / "temporadas"
+        return Path(__file__).resolve().parents[2] / "assets" / "temporadas"
 
     def _originales(self):
         return sorted((self._carpeta() / "originales").glob("*.png"))
@@ -269,7 +269,7 @@ class LosTrazosAguantanLaTermicaTests(unittest.TestCase):
 
         from PIL import Image
 
-        carpeta = Path(__file__).resolve().parents[1] / "assets" / "temporadas"
+        carpeta = Path(__file__).resolve().parents[2] / "assets" / "temporadas"
         for p in sorted(carpeta.glob("*.png")):
             with self.subTest(dibujo=p.name):
                 im = Image.open(p).convert("L")
@@ -303,7 +303,7 @@ class CrecerAntesQueEngordarTests(unittest.TestCase):
     def _carpeta(self):
         from pathlib import Path
 
-        return Path(__file__).resolve().parents[1] / "assets" / "temporadas"
+        return Path(__file__).resolve().parents[2] / "assets" / "temporadas"
 
     def test_el_que_tiene_detalle_fino_crece(self) -> None:
         from PIL import Image
@@ -335,7 +335,7 @@ class CrecerAntesQueEngordarTests(unittest.TestCase):
         """Si se engordara siempre, el de las Madres saldría como mancha."""
         from pathlib import Path
 
-        codigo = Path(__file__).resolve().parents[1].joinpath(
+        codigo = Path(__file__).resolve().parents[2].joinpath(
             "scripts/preparar_dibujo_temporada.py"
         ).read_text(encoding="utf-8")
         trozo = codigo[codigo.index("def preparar("):codigo.index("def _a_dos_tonos")]

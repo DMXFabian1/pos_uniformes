@@ -44,7 +44,7 @@ class ConservarHastaElFinalTests(unittest.TestCase):
 
 
 def _pytest_aparte(*archivos: str) -> subprocess.CompletedProcess:
-    aqui = Path(__file__).resolve().parent.parent
+    aqui = Path(__file__).resolve().parents[2]
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("PYTEST_XDIST") and k not in {"POS_PRUEBAS_CORRIDA", "PYTEST_CURRENT_TEST"}}
     env["QT_QPA_PLATFORM"] = "offscreen"

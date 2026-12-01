@@ -27,7 +27,7 @@ FLOW_GROUPS: "OrderedDict[str, dict[str, object]]" = OrderedDict(
                     "cliente con y sin QR",
                 ),
                 "tests": (
-                    "pos_uniformes.tests.test_sale_client_sync_service",
+                    "pos_uniformes.tests.ventas.test_sale_client_sync_service",
                     "pos_uniformes.tests.test_scanned_client_flow_service",
                 ),
             },
@@ -43,9 +43,9 @@ FLOW_GROUPS: "OrderedDict[str, dict[str, object]]" = OrderedDict(
                     "ver comprobante y ticket",
                 ),
                 "tests": (
-                    "pos_uniformes.tests.test_sale_document_service",
-                    "pos_uniformes.tests.test_sale_document_view_service",
-                    "pos_uniformes.tests.test_sale_ticket_text_service",
+                    "pos_uniformes.tests.ventas.test_sale_document_service",
+                    "pos_uniformes.tests.ventas.test_sale_document_view_service",
+                    "pos_uniformes.tests.ventas.test_sale_ticket_text_service",
                 ),
             },
         ),
