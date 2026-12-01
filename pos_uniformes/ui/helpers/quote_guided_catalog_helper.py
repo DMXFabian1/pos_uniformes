@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 
-from pos_uniformes.services.rebaja_service import texto_precio_kiosko
+from pos_uniformes.services.rebaja_service import oferta_de_fila, texto_precio_kiosko
 from pos_uniformes.ui.helpers.categorias_catalogo import REGULAR_CATEGORY_EXCLUSION_SET
 from pos_uniformes.utils.text_normalization import normalize_text_unicode
 
@@ -53,6 +53,8 @@ class GuidedCatalogProductCard:
     producto_id: int = 0
     foto_hash: str = ""        # la miniatura en el disco del kiosko se llama así
     marca: str = ""
+    # Oferta o Liquidación vigente: textos del letrero (`rebaja_service.OfertaEnPantalla`).
+    oferta: object | None = None
 
 
 @dataclass(frozen=True)
@@ -498,6 +500,7 @@ def _to_grouped_product_card(
         meta_label="",
         # Con Oferta o Liquidación: «$149 · antes $249» (2026-12-01).
         price_label=texto_precio_kiosko(representative),
+        oferta=oferta_de_fila(representative),
         gender_key=_classify_gender(representative.get("producto_genero")),
         tipo_pieza=str(representative.get("tipo_pieza_nombre") or ""),
         producto_id=int(representative.get("producto_id") or 0),
@@ -572,6 +575,7 @@ def _to_product_card(row: dict[str, object]) -> GuidedCatalogProductCard:
         meta_label="",
         price_label=texto_precio_kiosko(row),
         gender_key=_classify_gender(row.get("producto_genero")),
+        oferta=oferta_de_fila(row),
     )
 
 

@@ -1,6 +1,7 @@
 """Las pantallas del kiosko con el precio de liquidación (Daniel, 2026-12-01).
 
-Consultar enseña el precio rebajado con «Liquidación · antes $249»; las
+Consultar enseña el precio rebajado con «¡Te ahorras $100!» (antes decía
+«Liquidación · antes $249»; ver test_rebaja_kiosko_llamativa); las
 tarjetas de Ropa y los botones de talla dicen «$149 · antes $249». Sin rebaja,
 todo queda como estaba. Las reglas están probadas en `test_rebaja_kiosko`.
 """
@@ -49,7 +50,10 @@ class ConsultarTest(unittest.TestCase):
     def test_rebajada_ensena_el_precio_de_liquidacion(self) -> None:
         vista = con_rebaja_de_la_fila(_vista(), _fila(True))
         self.assertEqual(vista.price_label, "$149.00")
-        self.assertEqual((vista.status_badge.text, vista.status_badge.tone), ("Liquidación · antes $249", "warning"))
+        # 2026-12-01: la pastilla dice cuánto se ahorra; la franja dice «¡LIQUIDACIÓN!».
+        self.assertEqual((vista.status_badge.text, vista.status_badge.tone), ("¡Te ahorras $100!", "oferta"))
+        self.assertEqual((vista.oferta.titulo, vista.oferta.antes, vista.oferta.porcentaje),
+                         ("¡LIQUIDACIÓN!", "$249", "−40%"))
         self.assertEqual(vista.product_label, _vista().product_label)
 
     def test_sin_rebaja_o_sin_fila_queda_igual(self) -> None:

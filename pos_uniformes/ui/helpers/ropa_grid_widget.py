@@ -108,9 +108,38 @@ class _Tarjeta(QFrame):
         sub.setObjectName("ropaSub")
         sub.setWordWrap(True)
         ly.addWidget(sub)
-        precio = QLabel(card.price_label)
+        oferta = getattr(card, "oferta", None)
+        if oferta is None:
+            precio = QLabel(card.price_label)
+            precio.setObjectName("ropaPrecio")
+            ly.addWidget(precio)
+        else:
+            self._pintar_oferta(foto, oferta, ly)
+
+    def _pintar_oferta(self, foto: QLabel, oferta, ly: QVBoxLayout) -> None:
+        """Prenda rebajada: cinta roja sobre la foto, precio de antes tachado
+        junto al de hoy y «¡Te ahorras $200!» (Daniel, 2026-12-01). Solo pinta."""
+        from pos_uniformes.ui.helpers.oferta_kiosko_widgets import (
+            ROJO,
+            estilo_ahorro,
+            estilo_cinta,
+            html_precio_tarjeta,
+        )
+
+        self.setStyleSheet(f"QFrame#ropaTarjeta {{ border: 3px solid {ROJO}; background: #fff8f0; }}")
+        cinta = QLabel(" ".join(t for t in (oferta.titulo, oferta.porcentaje) if t), foto)
+        cinta.setObjectName("ropaCinta")
+        cinta.setStyleSheet(estilo_cinta())
+        cinta.adjustSize()
+        cinta.move(8, 8)
+        precio = QLabel(html_precio_tarjeta(oferta, tamano_ahora=20, tamano_antes=14))
         precio.setObjectName("ropaPrecio")
+        precio.setTextFormat(Qt.TextFormat.RichText)
         ly.addWidget(precio)
+        ahorro = QLabel(oferta.ahorro)
+        ahorro.setObjectName("ropaAhorro")
+        ahorro.setStyleSheet(estilo_ahorro(13))
+        ly.addWidget(ahorro, 0, Qt.AlignmentFlag.AlignLeft)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 — nombre de Qt
         if event.button() == Qt.MouseButton.LeftButton:
