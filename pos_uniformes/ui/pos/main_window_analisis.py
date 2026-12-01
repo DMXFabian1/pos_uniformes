@@ -31,7 +31,7 @@ from pos_uniformes.database.models import (
     MovimientoInventario,
     Variante,
 )
-from pos_uniformes.services import exportacion_libreta_service
+from pos_uniformes.services.libreta import exportacion_libreta_service
 from pos_uniformes.ui.helpers.analytics_export_helper import (
     build_analytics_layaway_export_rows,
     build_analytics_summary_export_rows,

@@ -1017,7 +1017,7 @@ class ConfiguracionDelPOSMixin:
         }.get(period, period.lower())
         # Fuente: la Libreta (kioskos). El POS formal ya no registra ventas, así
         # que su ranking (`load_employee_ranking`) dejó de recibir datos.
-        from pos_uniformes.services import ranking_libreta_service
+        from pos_uniformes.services.libreta import ranking_libreta_service
 
         try:
             with get_session() as session:

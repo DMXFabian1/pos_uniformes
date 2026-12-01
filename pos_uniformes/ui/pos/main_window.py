@@ -121,7 +121,7 @@ from pos_uniformes.services.empleadas.employee_ranking_service import build_rank
 from pos_uniformes.ui.helpers.settings_employee_ranking_helper import build_libreta_ranking_view
 from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 from pos_uniformes.services import conjunto_service
-from pos_uniformes.services import exportacion_libreta_service
+from pos_uniformes.services.libreta import exportacion_libreta_service
 from pos_uniformes.services import resumen_pos_service
 from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows

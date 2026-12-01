@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services.libreta import libreta_service as lib
-from pos_uniformes.services import ranking_libreta_service as rk
+from pos_uniformes.services.libreta import ranking_libreta_service as rk
 from pos_uniformes.ui.helpers.settings_employee_ranking_helper import (
     LIBRETA_ABONOS_HEADERS,
     LIBRETA_RANKING_HEADERS,
