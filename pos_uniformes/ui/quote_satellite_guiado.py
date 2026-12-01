@@ -826,6 +826,12 @@ class FlujoGuiadoMixin:
         self._render_guided_school_page()
 
     def _rebuild_guided_hrow(self, layout: QHBoxLayout, options, selected_key: str, click_handler) -> dict:
+        opciones = tuple(options)
+        vigentes = self._guided_botones_vigentes(layout, opciones)
+        if vigentes is not None:
+            for key, button in vigentes.items():
+                button.setChecked(selected_key == key)
+            return vigentes
         _clear_layout(layout)
         buttons: dict[str, QPushButton] = {}
         for option in options:
@@ -836,6 +842,7 @@ class FlujoGuiadoMixin:
             layout.addWidget(button)
             buttons[option.key] = button
         layout.addStretch()
+        self._guided_recuerda_botones(layout, opciones, buttons)
         return buttons
 
     def _rebuild_guided_gender_buttons(self, options) -> None:
@@ -851,6 +858,12 @@ class FlujoGuiadoMixin:
             self.guided_bucket_row, options, self._gfs.bucket, self._handle_guided_bucket_selected)
 
     def _rebuild_guided_piece_buttons(self, options) -> None:
+        opciones = tuple(options)
+        vigentes = self._guided_botones_vigentes(self.guided_piece_groups_layout, opciones)
+        if vigentes is not None:
+            for key, button in vigentes.items():
+                button.setChecked(self._gfs.piece == key)
+            return
         _clear_layout(self.guided_piece_groups_layout)
         self.guided_piece_buttons = {}
         buttons_per_row = 3
@@ -896,6 +909,7 @@ class FlujoGuiadoMixin:
             row_layout.addLayout(grid)
             row_layout.addStretch()
             self.guided_piece_groups_layout.addLayout(row_layout)
+        self._guided_recuerda_botones(self.guided_piece_groups_layout, opciones, self.guided_piece_buttons)
 
     def _rebuild_guided_product_buttons(self, product_cards) -> None:
         sorted_cards = sorted(product_cards, key=lambda c: (c.key not in self._favorites, 0))
@@ -990,7 +1004,28 @@ class FlujoGuiadoMixin:
             current_flow.addWidget(button)
             self.guided_variant_buttons[option.sku] = button
 
+    def _guided_botones_vigentes(self, layout, opciones) -> dict | None:
+        """Si `layout` ya muestra exactamente estas opciones, regresa sus botones.
+
+        Así un toque que solo cambia la selección no destruye y vuelve a crear
+        los mismos botones: basta con marcar el elegido. Cuenta en la PC de la
+        tienda, que es lenta (2026-12-01)."""
+        firmas = self.__dict__.setdefault("_guided_firmas", {})
+        anterior = firmas.get(id(layout))
+        if anterior is not None and anterior[0] == opciones:
+            return anterior[1]
+        return None
+
+    def _guided_recuerda_botones(self, layout, opciones, botones: dict) -> None:
+        self.__dict__.setdefault("_guided_firmas", {})[id(layout)] = (opciones, botones)
+
     def _rebuild_guided_option_grid(self, *, layout: QGridLayout, options, selected_key: str, click_handler, icon_builder=None):
+        opciones = tuple(options)
+        vigentes = self._guided_botones_vigentes(layout, opciones)
+        if vigentes is not None:
+            for key, button in vigentes.items():
+                button.setChecked(selected_key == key)
+            return vigentes
         _clear_layout(layout)
         buttons: dict[str, QPushButton] = {}
         for index, option in enumerate(options):
@@ -1005,6 +1040,7 @@ class FlujoGuiadoMixin:
             button.clicked.connect(lambda checked=False, selected=option.key: click_handler(selected))
             layout.addWidget(button, index // 3, index % 3)
             buttons[option.key] = button
+        self._guided_recuerda_botones(layout, opciones, buttons)
         return buttons
 
     def _build_guided_choice_button(self, text: str) -> QPushButton:
