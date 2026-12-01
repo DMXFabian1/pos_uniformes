@@ -19,7 +19,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from pos_uniformes.database.connection import Base  # noqa: E402
 from pos_uniformes.database.models import BuzonMensaje  # noqa: E402
-from pos_uniformes.services import buzon_service as bz  # noqa: E402
+from pos_uniformes.services.buzon import buzon_service as bz  # noqa: E402
 from pos_uniformes.ui.dialogs.buzon_dialog import BuzonDialog  # noqa: E402
 
 _app = QApplication.instance() or QApplication([])
@@ -193,7 +193,7 @@ class EjecutarTests(_ConBase):
         self.assertEqual(self._botones(d, "Ejecutar"), [])
 
     def test_con_pin_corre_y_el_resultado_regresa_a_quien_lo_pidio(self) -> None:
-        from pos_uniformes.services.buzon_ejecutar_service import Resultado
+        from pos_uniformes.services.buzon.buzon_ejecutar_service import Resultado
 
         corridos = []
         self._mandar("Get-Date | Out-String", de="Claude", para="Entrada")

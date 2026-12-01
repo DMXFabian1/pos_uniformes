@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QApplication, QLabel, QToolButton
 
-from pos_uniformes.services import buzon_service as bz
+from pos_uniformes.services.buzon import buzon_service as bz
 from pos_uniformes.tests.test_buzon_dialog import _ConBase
 
 
@@ -206,7 +206,7 @@ class MensajesLargosTests(_ConBase):
 
 class BotonDeEjecutarTests(_ConBase):
     def test_al_terminar_el_boton_vuelve_sin_repintar_la_conversacion(self) -> None:
-        from pos_uniformes.services.buzon_ejecutar_service import Resultado
+        from pos_uniformes.services.buzon.buzon_ejecutar_service import Resultado
 
         self._mandar("Get-Date | Out-String", de="Claude", para="Caja")
         d = self._ventana("Caja", confirmar=lambda *_: True,

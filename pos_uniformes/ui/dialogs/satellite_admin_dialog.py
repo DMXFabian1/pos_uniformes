@@ -266,7 +266,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
     def _guardar_nombre() -> None:
         """Mismas reglas que el ✏️ Cambiar del buzón: un solo camino (2026-10-15)."""
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services import buzon_service as bz
+        from pos_uniformes.services.buzon import buzon_service as bz
         from pos_uniformes.services.kiosko.satellite_identity_service import (
             get_satellite_id,
             get_satellite_name,
