@@ -1,0 +1,39 @@
+{
+  // Ordena lo que se ve en VS Code. No cambia nada del programa:
+  // los archivos siguen en su lugar, solo se ocultan del explorador y de las búsquedas.
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/*.pyc": true,
+    "**/.DS_Store": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "Gestor_de_Inventarios/Mis codigos": true,
+    "Gestor_de_Inventarios/SyncReports": true,
+    "pos_uniformes/exports": true,
+    "_archivo": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.venv": true,
+    "Gestor_de_Inventarios/Mis codigos": true,
+    "Gestor_de_Inventarios/SyncReports": true,
+    "pos_uniformes/exports": true,
+    "pos_uniformes/migrations/versions": true,
+    "_archivo": true
+  },
+  "files.watcherExclude": {
+    "**/.venv/**": true,
+    "**/node_modules/**": true,
+    "Gestor_de_Inventarios/Mis codigos/**": true
+  },
+  "explorer.sortOrder": "foldersNestsFiles",
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "main_window.py": "main_window_*.py",
+    "quote_satellite_window.py": "quote_satellite_*.py",
+    "requirements.txt": "requirements-*.txt",
+    "README.md": "WINDOWS_SETUP.md, CHECKLIST_OPERACION.md"
+  }
+}
