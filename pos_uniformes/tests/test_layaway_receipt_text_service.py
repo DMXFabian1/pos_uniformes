@@ -5,7 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.layaway_receipt_text_service import build_layaway_receipt_text
+from pos_uniformes.services.apartados.layaway_receipt_text_service import build_layaway_receipt_text
 
 
 def _build_layaway(*, with_client: bool, with_payments: bool) -> SimpleNamespace:

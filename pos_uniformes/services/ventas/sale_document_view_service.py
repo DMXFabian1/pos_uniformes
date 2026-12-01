@@ -8,7 +8,7 @@ from dataclasses import dataclass
 logger = logging.getLogger(__name__)
 
 from pos_uniformes.services.ventas.sale_ticket_text_service import build_sale_ticket_text
-from pos_uniformes.services.layaway_receipt_text_service import build_layaway_receipt_text
+from pos_uniformes.services.apartados.layaway_receipt_text_service import build_layaway_receipt_text
 
 
 @dataclass(frozen=True)

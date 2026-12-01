@@ -107,7 +107,7 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
         "services/ventas/sale_ticket_text_service.py",
         "services/kiosko/quote_text_service.py",
         "services/school_tariff_text_service.py",
-        "services/layaway_receipt_text_service.py",
+        "services/apartados/layaway_receipt_text_service.py",
         "ui/views/quick_sale_view.py",
         # Los tickets del kiosko (antes en ui/kiosko/quote_satellite_window.py).
         "ui/helpers/satelite_textos_helper.py",

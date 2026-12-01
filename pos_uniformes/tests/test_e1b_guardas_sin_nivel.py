@@ -31,8 +31,8 @@ from pos_uniformes.database.models import (
     Venta,
     VentaDetalle,
 )
-from pos_uniformes.services.apartado_service import ApartadoItemInput, ApartadoService
-from pos_uniformes.services.layaway_pricing_service import resolve_layaway_client_discount_percent
+from pos_uniformes.services.apartados.apartado_service import ApartadoItemInput, ApartadoService
+from pos_uniformes.services.apartados.layaway_pricing_service import resolve_layaway_client_discount_percent
 from pos_uniformes.services.ventas.sale_discount_service import normalize_discount_value
 from pos_uniformes.services.ventas.sale_selected_client_service import (
     CLIENTE_LABEL,
@@ -123,8 +123,8 @@ class ApartadosAntiguosTests(unittest.TestCase):
 
     @contextlib.contextmanager
     def _inventario(self):
-        with patch("pos_uniformes.services.apartado_service.InventarioService.validar_stock_disponible"), patch(
-            "pos_uniformes.services.apartado_service.InventarioService.registrar_reserva_apartado"
+        with patch("pos_uniformes.services.apartados.apartado_service.InventarioService.validar_stock_disponible"), patch(
+            "pos_uniformes.services.apartados.apartado_service.InventarioService.registrar_reserva_apartado"
         ):
             yield
 

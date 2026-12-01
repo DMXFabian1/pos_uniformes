@@ -26,7 +26,7 @@ from unittest.mock import patch
 from pos_uniformes.database.models import Cliente, NivelLealtad, RolUsuario, TipoCliente
 from pos_uniformes.services.client_service import ClientService
 from pos_uniformes.services.customer_card_service import CustomerCardService
-from pos_uniformes.services.layaway_pricing_service import (
+from pos_uniformes.services.apartados.layaway_pricing_service import (
     resolve_layaway_client_discount_percent,
     resolve_layaway_unit_price,
 )

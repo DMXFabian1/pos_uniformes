@@ -546,9 +546,9 @@ class KioskoConservaSusApartadosTests(unittest.TestCase):
 
     def test_los_servicios_de_dominio_de_apartados_siguen(self) -> None:
         from pos_uniformes.database.models import Apartado
-        from pos_uniformes.services.apartado_service import ApartadoService
-        import pos_uniformes.services.layaway_alerts_service  # noqa: F401
-        import pos_uniformes.services.layaway_pricing_service  # noqa: F401
+        from pos_uniformes.services.apartados.apartado_service import ApartadoService
+        import pos_uniformes.services.apartados.layaway_alerts_service  # noqa: F401
+        import pos_uniformes.services.apartados.layaway_pricing_service  # noqa: F401
         # 2026-12-01: layaway_closure/creation/payment se borraron con permiso
         # de Daniel: nada del programa los usaba (solo sus pruebas).
 

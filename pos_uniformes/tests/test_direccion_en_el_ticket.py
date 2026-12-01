@@ -64,7 +64,7 @@ class DireccionLargaTests(unittest.TestCase):
     def test_el_recibo_de_apartado_tambien(self) -> None:
         import inspect
 
-        from pos_uniformes.services import layaway_receipt_text_service
+        from pos_uniformes.services.apartados import layaway_receipt_text_service
 
         self.assertIn("encabezado_de_ticket",
                       inspect.getsource(layaway_receipt_text_service))
