@@ -7,10 +7,10 @@ mal calculados. Si se confirman, descuadran el inventario.
 
 Uso:
     # Solo reporte (no modifica nada):
-    python -m pos_uniformes.scripts.revisar_conteos_pendientes
+    python -m pos_uniformes.scripts.herramientas.revisar_conteos_pendientes
 
     # Descartar (marcar ajustado=True SIN aplicar el ajuste al stock):
-    python -m pos_uniformes.scripts.revisar_conteos_pendientes --descartar
+    python -m pos_uniformes.scripts.herramientas.revisar_conteos_pendientes --descartar
 
 Descartar NO toca el stock: solo saca los conteos de la lista de pendientes
 para que se puedan re-contar con el cálculo correcto.

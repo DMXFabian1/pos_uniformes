@@ -6,9 +6,9 @@ vuelve a calcular `comisiones` desde el `detalle` de cada venta/apartado y
 solo toca los que cambian. Los abonos no se tocan (siempre 0).
 
 Uso (desde la raíz del repo, con el venv):
-    python -m pos_uniformes.scripts.recalcular_comisiones_libreta            # solo muestra
-    python -m pos_uniformes.scripts.recalcular_comisiones_libreta --aplicar  # guarda
-    python -m pos_uniformes.scripts.recalcular_comisiones_libreta --desde 2026-09-01
+    python -m pos_uniformes.scripts.herramientas.recalcular_comisiones_libreta            # solo muestra
+    python -m pos_uniformes.scripts.herramientas.recalcular_comisiones_libreta --aplicar  # guarda
+    python -m pos_uniformes.scripts.herramientas.recalcular_comisiones_libreta --desde 2026-09-01
 """
 
 from __future__ import annotations

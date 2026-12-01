@@ -74,7 +74,7 @@ y no tiene que ver con esto: sola pasa 3 de 3, y la segunda corrida completa sal
 - `services/telegram/telegram_vacaciones_service.py` (vacaciones en Telegram)
 - `services/nomina/auditoria_ausencias_service.py` (bitácora)
 - `ui/dialogs/vacaciones_dialog.py` (ventana «Mis vacaciones»)
-- `scripts/reporte_discrepancias_descansos.py` (solo lectura)
+- `scripts/herramientas/reporte_discrepancias_descansos.py` (solo lectura)
 - Migraciones: `d9e0f1a2b3c4_descansos_ligados_y_bitacora.py` y `e0f1a2b3c4d5_vacaciones.py`
 - 7 archivos de prueba: `test_vacaciones_service`, `test_vacaciones_dialog`, `test_vacaciones_concurrencia`, `test_telegram_vacaciones`, `test_descansos_concurrencia`, `test_libreta_descanso_respuesta`, más `test_descansos_service` reescrito.
 
@@ -170,7 +170,7 @@ Probadas arriba, abajo y arriba en `pos_uniformes_test` y en **`pos_uniformes_co
 ## 9. Despliegue (no ejecutado)
 
 1. Respaldar producción: `pg_dump -Fc` en la PC principal.
-2. Correr `python -m pos_uniformes.scripts.reporte_discrepancias_descansos` y guardar la salida.
+2. Correr `python -m pos_uniformes.scripts.herramientas.reporte_discrepancias_descansos` y guardar la salida.
 3. Commit y push, luego `scripts\actualizar_pc_principal.bat` (`git pull` + `alembic upgrade head` + build de kioskos).
 4. Volver a correr el reporte y comparar.
 5. Capturar las fechas de ingreso con `/ingreso`.

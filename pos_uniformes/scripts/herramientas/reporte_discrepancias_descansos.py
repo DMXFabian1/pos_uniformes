@@ -3,7 +3,7 @@
 Corre antes y después de la migración d9e0f1a2b3c4 y no corrige nada: dice qué
 hay que revisar para que Daniel decida. La transacción se abre READ ONLY.
 
-    python -m pos_uniformes.scripts.reporte_discrepancias_descansos [--semanas 8]
+    python -m pos_uniformes.scripts.herramientas.reporte_discrepancias_descansos [--semanas 8]
 
 Revisa:
 1. Semanas con un número de descansos distinto de uno (empleadas de descanso

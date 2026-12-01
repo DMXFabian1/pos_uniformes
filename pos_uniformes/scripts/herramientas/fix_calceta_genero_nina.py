@@ -1,7 +1,7 @@
 """Fix puntual: actualiza genero='Niña' para todos los productos de tipo Calceta.
 
 Ejecutar una sola vez en cada ambiente (Mac y Windows):
-    python pos_uniformes/scripts/fix_calceta_genero_nina.py
+    python pos_uniformes/scripts/herramientas/fix_calceta_genero_nina.py
 """
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Producto, TipoPieza

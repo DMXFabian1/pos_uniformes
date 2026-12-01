@@ -17,7 +17,7 @@ Qué hace, en UNA transacción (o todo o nada):
 4. Apaga los productos que quedaron vacíos (no se borran).
 
 Uso (sin --aplicar solo enseña lo que haría):
-    python -m pos_uniformes.scripts.juntar_productos_por_color \\
+    python -m pos_uniformes.scripts.herramientas.juntar_productos_por_color \\
         --destino 542 --origen 543,544,... --nombre "Camisa Manga Larga" [--aplicar]
 """
 
