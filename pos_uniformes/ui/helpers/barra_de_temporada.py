@@ -18,9 +18,13 @@ Tres reglas, las mismas que en el papel:
 
 from __future__ import annotations
 
+import logging
+
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QFont, QPainter
 from PyQt6.QtWidgets import QFrame, QStyle, QStyleOption
+
+logger = logging.getLogger(__name__)
 
 #: Qué tan presente está el motivo. Bajo a propósito: a 0.5 compite con el
 #: texto blanco del encabezado y la barra se vuelve ilegible.
@@ -48,6 +52,7 @@ class TarjetaConTemporada(QFrame):
 
             return actual()
         except Exception:  # noqa: BLE001 — el encabezado se dibuja igual
+            logger.debug("Error ignorado en _leer_temporada", exc_info=True)
             return None
 
     def releer_temporada(self) -> None:
@@ -78,6 +83,7 @@ class TarjetaConTemporada(QFrame):
         try:
             self._pintar_motivo(pintor, t.emoji)
         except Exception:  # noqa: BLE001 — un adorno no borra el encabezado
+            logger.debug("Error ignorado en paintEvent", exc_info=True)
             pass
 
     def _pintar_motivo(self, pintor: QPainter, emoji: str) -> None:

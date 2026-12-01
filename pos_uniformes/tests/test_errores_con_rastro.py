@@ -1,5 +1,5 @@
 """Ningún `except Exception: pass` mudo en services/, api/, database/, utils/
-ni en el kiosko (`ui/quote_satellite_*.py`).
+ni en ui/ (el kiosko desde 2026-11-30; el resto de ui/ desde 2026-12-01).
 
 Hasta 2026-11-30 había unos 140: si algo fallaba ahí, el programa seguía
 (eso está bien y no cambia) pero no quedaba ni una línea para saber qué pasó.
@@ -19,8 +19,7 @@ from pathlib import Path
 
 _RAIZ = Path(__file__).resolve().parents[1]
 _CARPETAS = ("services", "api", "database", "utils")
-# Del resto de ui/ solo el kiosko, por ahora.
-_ARCHIVOS_UI = ("ui/quote_satellite_*.py",)
+_ARCHIVOS_UI = ("ui/**/*.py",)
 
 # El código que escribe los logs no puede loguear su propia falla.
 EXCEPCIONES = {

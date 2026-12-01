@@ -1396,6 +1396,7 @@ class CalendarioEncargadoDialog(QDialog):
             # o el encargado lo hace con el botón. Nada de "se hace solo".
             texto = (texto + "  " if texto else "") + f"🧾 Hora del corte: {normal} (jueves y domingo {temprano})."
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _cargar_resumen_menu", exc_info=True)
             pass
         self._resumen_menu.setText(texto)
 

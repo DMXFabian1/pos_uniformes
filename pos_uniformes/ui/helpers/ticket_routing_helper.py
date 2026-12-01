@@ -93,6 +93,7 @@ def route_tickets(
             try:
                 on_printed()
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en route_tickets", exc_info=True)
                 pass
     elif directo and destino:
         mandar_directo(parent, title, tickets, destino, on_printed=on_printed, tipo=tipo, origen=origen)
@@ -369,6 +370,7 @@ def _imprimir_aqui_si_se_puede(parent: QWidget | None):
         if not impresoras_de_esta_pc():
             return None
     except Exception:  # noqa: BLE001 — sin saberlo, no se ofrece
+        logger.debug("Error ignorado en _imprimir_aqui_si_se_puede", exc_info=True)
         return None
 
     def imprimir(textos: list[str]) -> None:
@@ -413,6 +415,7 @@ def vigilar_envio(
             with get_session() as session:
                 texto = svc.aviso_no_ha_salido(svc.sin_salir(session, ids), nombre_destino)
         except Exception:  # noqa: BLE001 — sin base no se puede saber; no se inventa un aviso
+            logger.debug("Error ignorado en revisar", exc_info=True)
             return
         if not texto:
             return

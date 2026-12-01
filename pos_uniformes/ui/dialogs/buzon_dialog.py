@@ -961,6 +961,7 @@ class BuzonDialog(QDialog):
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _identificador", exc_info=True)
             return None
 
     # ── Pintar ──────────────────────────────────────────────────────────

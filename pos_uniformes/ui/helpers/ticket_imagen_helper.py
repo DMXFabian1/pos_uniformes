@@ -23,6 +23,10 @@ Vive en `ui/helpers/` porque dibuja con Qt (hasta 2026-11-30 estaba en
 
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 #: El papel: 576 puntos imprimibles (72 mm a 203 dpi) en las térmicas de 80 mm.
 ANCHO_PAPEL = 576
 #: Aire a los lados. No es estético: la cabeza no quema bien el borde mismo.
@@ -146,6 +150,7 @@ def _adornos_encendidos() -> bool:
 
         return bool(load_escpos_settings().adornos_de_temporada)
     except Exception:  # noqa: BLE001 — ante la duda, el ticket de siempre
+        logger.debug("Error ignorado en _adornos_encendidos", exc_info=True)
         return False
 
 

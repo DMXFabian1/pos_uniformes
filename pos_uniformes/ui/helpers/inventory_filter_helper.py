@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass
 from typing import Callable
 
@@ -13,6 +15,8 @@ from pos_uniformes.ui.helpers.listing_visibility_helper import (
     matches_selected_values,
 )
 from pos_uniformes.utils.text_normalization import normalize_text as _normalize_text
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -110,6 +114,7 @@ def _matches_inventory_conteo_filter(ultimo_conteo_at: object, conteo_filter: st
             conteo_dt = conteo_dt.replace(tzinfo=timezone.utc)  # type: ignore[union-attr]
         days_ago = (now - conteo_dt).days  # type: ignore[operator]
     except Exception:
+        logger.debug("Error ignorado en _matches_inventory_conteo_filter", exc_info=True)
         return True
     if conteo_filter == "recent":
         return days_ago <= 3

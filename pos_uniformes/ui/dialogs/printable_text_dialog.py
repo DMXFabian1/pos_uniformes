@@ -65,6 +65,7 @@ def _load_print_preferences() -> tuple[str, int]:
         if cached_printer:
             return cached_printer, cached_copies
     except Exception:
+        logger.debug("Error ignorado en _load_print_preferences", exc_info=True)
         pass
     # Fallback: BD (primer arranque sin configuracion local)
     try:
@@ -140,6 +141,7 @@ def _warm_up_printer_once() -> None:
         if painter.begin(printer):
             painter.end()  # página en blanco mínima
     except Exception:  # noqa: BLE001 — el calentamiento nunca debe romper la impresión
+        logger.debug("Error ignorado en _warm_up_printer_once", exc_info=True)
         pass
 
 
@@ -163,6 +165,7 @@ def _try_print_escpos(printer_name: str, content: str, copies: int) -> bool:
 
         return print_ticket_escpos(printer_name, content, copies=copies)
     except Exception:  # noqa: BLE001 — cae al camino QPrinter
+        logger.debug("Error ignorado en _try_print_escpos", exc_info=True)
         return False
 
 
@@ -240,6 +243,7 @@ def _bloques_con_imagen(content: str):
             partir_marcador,
         )
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _bloques_con_imagen", exc_info=True)
         return None
     if not content or MARCADOR_INICIO not in content:
         return None
@@ -295,6 +299,7 @@ def _ticket_como_imagen_activo() -> bool:
         s = load_escpos_settings()
         return bool(s.enabled and s.ticket_como_imagen)
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _ticket_como_imagen_activo", exc_info=True)
         return False
 
 
@@ -447,6 +452,7 @@ def _escpos_activo() -> bool:
 
         return bool(load_escpos_settings().enabled)
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _escpos_activo", exc_info=True)
         return False
 
 
@@ -800,6 +806,7 @@ def open_tickets_print_dialog(
                 try:
                     on_printed()
                 except Exception:  # noqa: BLE001
+                    logger.debug("Error ignorado en _start_print", exc_info=True)
                     pass
             dialog.accept()
             return
@@ -814,6 +821,7 @@ def open_tickets_print_dialog(
             try:
                 on_printed()
             except Exception:  # noqa: BLE001 — el efecto no debe romper la impresión
+                logger.debug("Error ignorado en _start_print", exc_info=True)
                 pass
 
     print_button.clicked.connect(_start_print)

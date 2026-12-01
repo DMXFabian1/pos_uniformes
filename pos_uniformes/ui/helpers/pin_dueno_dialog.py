@@ -15,6 +15,8 @@ al momento de llamar), así ninguna prueba abre un diálogo de verdad.
 
 from __future__ import annotations
 
+import logging
+
 import time
 from typing import Callable
 
@@ -32,6 +34,8 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services import pin_dueno_service as pin_svc
+
+logger = logging.getLogger(__name__)
 
 TITULO = "PIN del dueño"
 
@@ -65,10 +69,12 @@ def en_linea_de(widget: QWidget | None) -> bool:
             try:
                 return not bool(w.offline_mode)
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en en_linea_de", exc_info=True)
                 return True
         try:
             w = w.parent()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en en_linea_de", exc_info=True)
             return True
     return True
 
@@ -192,6 +198,7 @@ def _hay_pantalla() -> bool:
     try:
         return QGuiApplication.platformName() not in _SIN_PANTALLA
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _hay_pantalla", exc_info=True)
         return True
 
 

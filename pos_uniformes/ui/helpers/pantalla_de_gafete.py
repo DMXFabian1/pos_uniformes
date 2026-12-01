@@ -13,6 +13,8 @@ que se agregue mañana les llega a las tres sin que nadie se acuerde.
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass
 
 from PyQt6.QtCore import Qt
@@ -24,6 +26,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -193,6 +197,7 @@ def _temporada():
 
         return actual()
     except Exception:  # noqa: BLE001 — un adorno no impide escanear un gafete
+        logger.debug("Error ignorado en _temporada", exc_info=True)
         return None
 
 
@@ -203,6 +208,7 @@ def _tema():
 
         return tema_activo()
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _tema", exc_info=True)
         return None
 
 

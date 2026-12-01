@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import platform
 from pathlib import Path
 
@@ -15,6 +17,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+logger = logging.getLogger(__name__)
 
 
 _IS_WINDOWS = platform.system() == "Windows"
@@ -66,8 +70,10 @@ def open_meilisearch_settings_dialog(parent: QWidget) -> None:
                     stats = client.index("variantes").get_stats()
                     doc_count = str(stats.get("numberOfDocuments", "?"))
                 except Exception:
+                    logger.debug("Error ignorado en _diagnostics", exc_info=True)
                     pass
         except Exception:
+            logger.debug("Error ignorado en _diagnostics", exc_info=True)
             pass
 
         if connected:

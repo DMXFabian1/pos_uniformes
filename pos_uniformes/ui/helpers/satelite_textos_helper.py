@@ -8,11 +8,15 @@ con los mismos nombres.
 
 from __future__ import annotations
 
+import logging
+
 import textwrap
 import unicodedata
 from decimal import Decimal
 
 from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
+
+logger = logging.getLogger(__name__)
 
 
 def _encabezado_del_negocio() -> list[str]:
@@ -142,6 +146,7 @@ def _build_cart_ticket_text(
         try:
             tk_field("Vigencia:", validity_date.strftime("%d/%m/%Y"), lines)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _build_cart_ticket_text", exc_info=True)
             pass
 
     # — Piezas (ordenadas por tipo de pieza) —
@@ -302,6 +307,7 @@ def _build_offline_whatsapp_message(
         try:
             lines.append(f"Vigencia: {validity_date.strftime('%d/%m/%Y')}")
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _build_offline_whatsapp_message", exc_info=True)
             pass
     lines.append("Piezas:")
     for item in cart:

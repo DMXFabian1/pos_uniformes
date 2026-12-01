@@ -16,9 +16,13 @@ Va SOLO en esta pantalla. Mientras se vende, la pantalla es para vender.
 
 from __future__ import annotations
 
+import logging
+
 from PyQt6.QtCore import QRectF
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QStyle, QStyleOption, QWidget
+
+logger = logging.getLogger(__name__)
 
 
 class FondoDeTemporada(QWidget):
@@ -50,6 +54,7 @@ class FondoDeTemporada(QWidget):
             r = QSvgRenderer(str(ruta))
             return r if r.isValid() else None
         except Exception:  # noqa: BLE001 — sin escena, el fondo de siempre
+            logger.debug("Error ignorado en _cargar", exc_info=True)
             return None
 
     @property
@@ -68,6 +73,7 @@ class FondoDeTemporada(QWidget):
         try:
             self._pintar_escena(pintor)
         except Exception:  # noqa: BLE001 — un fondo no deja sin trabajar
+            logger.debug("Error ignorado en paintEvent", exc_info=True)
             pass
 
     def _pintar_escena(self, pintor: QPainter) -> None:

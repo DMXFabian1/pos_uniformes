@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -14,6 +16,8 @@ from pos_uniformes.services.inventario_existencia_service import (
     es_fila_virtual,
     tono_cifra,
 )
+
+logger = logging.getLogger(__name__)
 
 
 INVENTORY_TABLE_HEADERS = (
@@ -107,6 +111,7 @@ def _format_ultimo_conteo(ultimo_conteo_at: datetime | None) -> str:
             return "Ayer"
         return f"Hace {days}d"
     except Exception:
+        logger.debug("Error ignorado en _format_ultimo_conteo", exc_info=True)
         return "-"
 
 

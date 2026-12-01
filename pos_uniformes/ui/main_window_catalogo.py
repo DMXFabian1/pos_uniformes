@@ -470,6 +470,7 @@ class CatalogoDelPOSMixin:
                         ]
                         used_meili = True
             except Exception:
+                logger.debug("Error ignorado en _refresh_catalog", exc_info=True)
                 pass
 
         search_terms = compile_search_terms("" if used_meili else search_text)

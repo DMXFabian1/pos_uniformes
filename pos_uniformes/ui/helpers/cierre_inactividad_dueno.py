@@ -46,6 +46,7 @@ def _cuelga_de(widget, ventana) -> bool:
         try:
             w = w.parent()
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en _cuelga_de", exc_info=True)
             return False
     return False
 
@@ -82,6 +83,7 @@ def _hay_sesion_de_dueno(ventana) -> bool:
         es_dueno = getattr(ventana, "_conteos_es_dueno", None)
         return bool(callable(es_dueno) and es_dueno())
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en _hay_sesion_de_dueno", exc_info=True)
         return False
 
 
@@ -111,6 +113,7 @@ def cerrar_sesiones_de_dueno(ventana) -> bool:
         try:
             ventana._set_status(AVISO_CIERRE)
         except Exception:  # noqa: BLE001
+            logger.debug("Error ignorado en cerrar_sesiones_de_dueno", exc_info=True)
             pass
     return cerro
 

@@ -55,6 +55,7 @@ def mi_identificador() -> str | None:
 
         return get_satellite_id() or None
     except Exception:  # noqa: BLE001
+        logger.debug("Error ignorado en mi_identificador", exc_info=True)
         return None
 
 

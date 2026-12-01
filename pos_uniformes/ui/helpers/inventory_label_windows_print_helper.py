@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 
 from PIL import Image, ImageWin
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -161,6 +165,7 @@ def _find_continuous_roll_paper_id(win32print, printer_name: str, target_width_m
             return None
         return min(candidates, key=lambda x: abs(x[1] - target_width_mm10))[0]
     except Exception:
+        logger.debug("Error ignorado en _find_continuous_roll_paper_id", exc_info=True)
         return None
 
 
@@ -188,6 +193,7 @@ def _find_die_cut_paper_id(win32print, printer_name: str, target_w_mm10: int, ta
             return best[0]
         return None
     except Exception:
+        logger.debug("Error ignorado en _find_die_cut_paper_id", exc_info=True)
         return None
 
 
@@ -220,6 +226,7 @@ def _build_continuous_devmode(win32print, win32ui, printer_name: str, hprinter, 
         )
         return devmode
     except Exception:
+        logger.debug("Error ignorado en _build_continuous_devmode", exc_info=True)
         return None
 
 
@@ -249,6 +256,7 @@ def _build_die_cut_devmode(win32print, win32ui, printer_name: str, hprinter, lab
                         paper_id = known_id
                         break
         except Exception:
+            logger.debug("Error ignorado en _build_die_cut_devmode", exc_info=True)
             pass
 
         devmode.PaperSize = paper_id
@@ -260,6 +268,7 @@ def _build_die_cut_devmode(win32print, win32ui, printer_name: str, hprinter, lab
         )
         return devmode
     except Exception:
+        logger.debug("Error ignorado en _build_die_cut_devmode", exc_info=True)
         return None
 
 
@@ -297,6 +306,7 @@ def _send_single_label_job(
             try:
                 original_devmode = win32print.GetPrinter(hprinter, 8).get("pDevMode")
             except Exception:
+                logger.debug("Error ignorado en _send_single_label_job", exc_info=True)
                 pass
             devmode = _configure_devmode(
                 win32print, win32ui, printer_name, hprinter, label_width, label_height, paper_mode
@@ -305,6 +315,7 @@ def _send_single_label_job(
                 try:
                     win32print.SetPrinter(hprinter, 8, {"pDevMode": devmode}, 0)
                 except Exception:
+                    logger.debug("Error ignorado en _send_single_label_job", exc_info=True)
                     pass
 
         hdc = win32ui.CreateDC()
@@ -319,16 +330,19 @@ def _send_single_label_job(
             try:
                 hdc.DeleteDC()
             except Exception:
+                logger.debug("Error ignorado en _send_single_label_job", exc_info=True)
                 pass
         if original_devmode is not None and hprinter is not None:
             try:
                 win32print.SetPrinter(hprinter, 8, {"pDevMode": original_devmode}, 0)
             except Exception:
+                logger.debug("Error ignorado en _send_single_label_job", exc_info=True)
                 pass
         if hprinter is not None:
             try:
                 win32print.ClosePrinter(hprinter)
             except Exception:
+                logger.debug("Error ignorado en _send_single_label_job", exc_info=True)
                 pass
 
 
@@ -355,6 +369,7 @@ def _send_multi_page_job(
             try:
                 original_devmode = win32print.GetPrinter(hprinter, 8).get("pDevMode")
             except Exception:
+                logger.debug("Error ignorado en _send_multi_page_job", exc_info=True)
                 pass
             devmode = _configure_devmode(
                 win32print, win32ui, printer_name, hprinter, label_width, label_height, paper_mode
@@ -363,6 +378,7 @@ def _send_multi_page_job(
                 try:
                     win32print.SetPrinter(hprinter, 8, {"pDevMode": devmode}, 0)
                 except Exception:
+                    logger.debug("Error ignorado en _send_multi_page_job", exc_info=True)
                     pass
 
         hdc = win32ui.CreateDC()
@@ -378,16 +394,19 @@ def _send_multi_page_job(
             try:
                 hdc.DeleteDC()
             except Exception:
+                logger.debug("Error ignorado en _send_multi_page_job", exc_info=True)
                 pass
         if original_devmode is not None and hprinter is not None:
             try:
                 win32print.SetPrinter(hprinter, 8, {"pDevMode": original_devmode}, 0)
             except Exception:
+                logger.debug("Error ignorado en _send_multi_page_job", exc_info=True)
                 pass
         if hprinter is not None:
             try:
                 win32print.ClosePrinter(hprinter)
             except Exception:
+                logger.debug("Error ignorado en _send_multi_page_job", exc_info=True)
                 pass
 
 

@@ -6,6 +6,8 @@ Incluye un bridge JS↔Python (QWebChannel) para operaciones de conteo de invent
 
 from __future__ import annotations
 
+import logging
+
 import json
 import subprocess
 import sys
@@ -23,6 +25,8 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from pos_uniformes.ui.main_window import MainWindow
@@ -210,6 +214,7 @@ class PanelBridge(QObject):
                         )
                         self._window._refresh_inventory_table()
                     except Exception:
+                        logger.debug("Error ignorado en confirmarAjuste", exc_info=True)
                         pass
 
                 return json.dumps({

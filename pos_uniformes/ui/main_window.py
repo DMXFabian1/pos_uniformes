@@ -1164,6 +1164,7 @@ class MainWindow(
 
             self._buzon_aviso = BuzonAviso(self)
         except Exception:  # noqa: BLE001 — un aviso nunca impide abrir el POS
+            logger.debug("Error ignorado en _build_ui", exc_info=True)
             pass
         self.header_more_button = QToolButton()
         self.header_more_button.setText("Más")
@@ -1530,6 +1531,7 @@ class MainWindow(
             else:
                 subprocess.run(["xdg-open", str(path)], check=True)
         except Exception:
+            logger.debug("Error ignorado en _open_path", exc_info=True)
             return
 
     def _handle_open_marketing_history(self) -> None:
@@ -1596,6 +1598,7 @@ class MainWindow(
                 local_ip = s.getsockname()[0]
                 s.close()
             except Exception:
+                logger.debug("Error ignorado en _toggle_api_server", exc_info=True)
                 pass
 
             if self.api_server_action:
@@ -1622,6 +1625,7 @@ class MainWindow(
             else:
                 subprocess.run(["xdg-open", str(path.parent)], check=True)
         except Exception:
+            logger.debug("Error ignorado en _reveal_path", exc_info=True)
             return
 
     def _create_modal_dialog(

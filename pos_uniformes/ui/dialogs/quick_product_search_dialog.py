@@ -247,6 +247,7 @@ class QuickProductSearchDialog(QDialog):
                     source_rows = [r for r in self._catalog_rows if str(r.get("sku", "")) in hit_skus]
                     used_meili = True
         except Exception:
+            logger.debug("Error ignorado en _run_search", exc_info=True)
             pass
 
         # Con Meilisearch (matchingStrategy=all) el texto ya quedó resuelto con
@@ -288,6 +289,7 @@ class QuickProductSearchDialog(QDialog):
                     employee_code=str(getattr(self, "_employee_code", "") or ""),
                 )
             except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en _run_search", exc_info=True)
                 pass
 
     def _populate_table(self, rows: list[dict]) -> None:
@@ -351,6 +353,7 @@ class QuickProductSearchDialog(QDialog):
                     names.append(name)
             self._completer_model.setStringList(names)
         except Exception:
+            logger.debug("Error ignorado en _update_suggestions", exc_info=True)
             pass
 
     def _on_completer_activated(self, text: str) -> None:
@@ -423,6 +426,7 @@ class QuickProductSearchDialog(QDialog):
                 employee_code=str(getattr(self, "_employee_code", "") or ""),
             )
         except Exception:  # noqa: BLE001 — jamás estorbar al mostrador
+            logger.debug("Error ignorado en _anotar_si_agotado", exc_info=True)
             pass
 
     def _handle_kiosk(self) -> None:

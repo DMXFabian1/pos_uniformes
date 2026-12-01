@@ -21,6 +21,8 @@ prepara `scripts/preparar_catalogo_escoces.py`).
 
 from __future__ import annotations
 
+import logging
+
 import json
 import unicodedata
 from dataclasses import dataclass
@@ -44,6 +46,8 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.ui.dialogs.visor_consulta_dialog import _ABIERTAS, _Visor
+
+logger = logging.getLogger(__name__)
 
 VINO = "#6b1f3a"
 VERDE = "#2f7d4f"
@@ -246,6 +250,7 @@ class VisorEscoces(_Visor):
 
             QScroller.grabGesture(self.rejilla.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)
         except Exception:  # noqa: BLE001 — sin QScroller queda la barra
+            logger.debug("Error ignorado en __init__", exc_info=True)
             pass
         self.rejilla.currentItemChanged.connect(self._al_elegir)
         self.rejilla.itemActivated.connect(lambda _i: self.ver_en_grande())
