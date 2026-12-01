@@ -926,7 +926,7 @@ def _abonos_faltantes(session, enviar, ahora: datetime | None = None) -> int:
     ):
         return 0
     _ultima_revision_abonos = ahora
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     try:
         repuestos = monedero_service.acreditar_faltantes(session)

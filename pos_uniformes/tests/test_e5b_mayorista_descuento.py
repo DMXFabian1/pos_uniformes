@@ -27,7 +27,7 @@ from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Cliente, LibretaVenta, MonederoMovimiento, RolUsuario, Usuario
 from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 from pos_uniformes.services.libreta import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba
 

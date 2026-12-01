@@ -160,7 +160,7 @@ class BotonClienteTests(_Kiosko):
 
                 with self._dialogo_que_elige(ANA), patch(
                     "pos_uniformes.database.connection.get_session", return_value=_Ctx()
-                ), patch("pos_uniformes.services.monedero_service.resumen_cliente", return_value=resumen):
+                ), patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente", return_value=resumen):
                     w._btn_cliente.click()
                 self.assertEqual(w._cliente["codigo"], "CLI-000007")
                 self.assertEqual(w._compute_totals(), antes)

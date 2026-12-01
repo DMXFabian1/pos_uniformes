@@ -181,7 +181,7 @@ class FolioVentaMixin:
                     session.commit()
                     saldo = None
                     if r.cambio.cliente_id and r.cuenta.a_favor > 0:
-                        from pos_uniformes.services import monedero_service as mon
+                        from pos_uniformes.services.fidelizacion import monedero_service as mon
 
                         saldo = mon.resumen_cliente(session, int(r.cambio.cliente_id)).disponible
                     hecho["texto"] = self._build_cambio_text(r, saldo)

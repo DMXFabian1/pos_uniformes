@@ -170,7 +170,7 @@ class AbonosFaltantesTests(unittest.TestCase):
         self.enviar = unittest.mock.MagicMock()
 
     def _vuelta(self, ahora, repuestos):
-        with patch("pos_uniformes.services.monedero_service.acreditar_faltantes", return_value=repuestos) as af, \
+        with patch("pos_uniformes.services.fidelizacion.monedero_service.acreditar_faltantes", return_value=repuestos) as af, \
              patch.object(al, "encolar", return_value=True) as enc, \
              patch.object(al, "enviar_pendientes", return_value=1):
             al._abonos_faltantes(self.s, self.enviar, ahora=ahora)
@@ -195,6 +195,6 @@ class AbonosFaltantesTests(unittest.TestCase):
         af.assert_called_once()
 
     def test_si_falla_no_tumba_la_vuelta(self) -> None:
-        with patch("pos_uniformes.services.monedero_service.acreditar_faltantes", side_effect=RuntimeError("x")):
+        with patch("pos_uniformes.services.fidelizacion.monedero_service.acreditar_faltantes", side_effect=RuntimeError("x")):
             self.assertEqual(al._abonos_faltantes(self.s, self.enviar, ahora=datetime(2026, 11, 11, 10, 0)), 0)
         self.s.rollback.assert_called_once()

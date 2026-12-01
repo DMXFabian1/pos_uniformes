@@ -2514,7 +2514,7 @@ class Monedero(Base):
 
     El saldo NO se guarda aquí: se deriva de `monedero_movimiento`. Esta fila
     existe para el estado (activo/bloqueado/cerrado) y para bloquearla con
-    SELECT ... FOR UPDATE durante un canje. Ver services/monedero_service.py.
+    SELECT ... FOR UPDATE durante un canje. Ver services/fidelizacion/monedero_service.py.
     """
 
     __tablename__ = "monedero"

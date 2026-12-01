@@ -27,7 +27,7 @@ from pathlib import Path
 
 from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 from pos_uniformes.services.libreta import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import (

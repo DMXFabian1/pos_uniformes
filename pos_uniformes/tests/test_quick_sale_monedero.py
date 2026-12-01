@@ -122,7 +122,7 @@ class CanjeTest(_Base):
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), cashback)) as reg, \
-             patch("pos_uniformes.services.monedero_service.resumen_cliente",
+             patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("21.07"))), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route, \
              patch(f"{_MOD}.route_tickets") as route_cola, \
@@ -155,7 +155,7 @@ class CanjeTest(_Base):
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), None)), \
-             patch("pos_uniformes.services.monedero_service.resumen_cliente",
+             patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0"))), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
             w._cobrar_con_monedero(False, True)
@@ -241,7 +241,7 @@ class ConfirmacionInciertaTest(_Base):
              patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero", **reg_kw) as reg, \
-             patch("pos_uniformes.services.monedero_service.resumen_cliente",
+             patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0.42"))), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
@@ -301,7 +301,7 @@ class ConfirmacionInciertaTest(_Base):
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(MagicMock())), \
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=self._venta_ok()), \
-             patch("pos_uniformes.services.monedero_service.resumen_cliente",
+             patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    side_effect=OperationalError("saldo", {}, Exception("down"))), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
@@ -402,7 +402,7 @@ class TicketVigenciaMonederoTest(_Base):
             return w._build_venta_text(**kw)
 
     def test_el_texto_sale_de_la_regla(self):
-        from pos_uniformes.services import monedero_service as mon
+        from pos_uniformes.services.fidelizacion import monedero_service as mon
 
         self.assertEqual(mon.MESES_VIGENCIA, 12)
         self.assertEqual(mon.texto_vigencia_ticket(), "Tu Monedero vence 12 meses después de cada compra")

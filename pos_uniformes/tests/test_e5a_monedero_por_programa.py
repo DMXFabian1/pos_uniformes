@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.models import ConfiguracionNegocio, Membresia, MonederoConfig, MonederoMovimiento
 from pos_uniformes.services.libreta import libreta_service as lib
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services.fidelizacion import admin_programas_service as aps
 from pos_uniformes.services.fidelizacion import membresia_service as ms
 from pos_uniformes.services.fidelizacion import subida_leal_service as leal

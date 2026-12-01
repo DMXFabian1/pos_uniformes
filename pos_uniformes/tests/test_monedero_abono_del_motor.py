@@ -40,7 +40,7 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pos_uniformes.services import beneficios_servidor as srv
-from pos_uniformes.services import monedero_service as mon
+from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import ClienteCtx, EntradaVenta, LineaEntrada, Rebaja
 from pos_uniformes.services.beneficios.fotografia import fotografia
