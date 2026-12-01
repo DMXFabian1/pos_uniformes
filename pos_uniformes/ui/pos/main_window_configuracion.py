@@ -133,7 +133,7 @@ from pos_uniformes.services.configuracion.settings_employee_action_service impor
     toggle_settings_employee,
     update_settings_employee,
 )
-from pos_uniformes.services.supplier_service import SupplierService
+from pos_uniformes.services.compras.supplier_service import SupplierService
 from pos_uniformes.services.user_service import UserService
 from pos_uniformes.ui.dialogs.settings_dialogs import (
     build_backup_settings_dialog,
