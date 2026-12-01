@@ -192,6 +192,18 @@ logger = logging.getLogger(__name__)
 SATELLITE_SEARCH_DEBOUNCE_MS = 300
 SATELLITE_QUOTE_VALIDITY_DAYS = 7
 
+
+def _anotar_rebajas(session, rows: list[dict]) -> None:
+    """Oferta y Liquidación en lo que enseña el kiosko (Daniel, 2026-12-01):
+    cada fila del catálogo lleva su rebaja vigente (`rebaja_service.anotar_filas`).
+    Si no se pueden leer, el catálogo sigue con el precio normal."""
+    try:
+        from pos_uniformes.services.rebaja_service import anotar_vigentes
+
+        anotar_vigentes(session, rows)
+    except Exception:  # noqa: BLE001 — sin rebajas, el catálogo sigue
+        logger.warning("No se pudieron leer las rebajas para el catálogo del kiosko", exc_info=True)
+
 try:
     from PyQt6.QtWidgets import QScroller as _QScroller
     _SCROLLER_GESTURE = _QScroller.ScrollerGestureType.LeftMouseButtonGesture
@@ -601,6 +613,7 @@ class QuoteSatelliteWindow(
                 if probe_database_host():
                     with get_session() as session:
                         rows = load_catalog_snapshot_rows(session)
+                        _anotar_rebajas(session, rows)
                         # Las fotos de los modelos, al disco de este kiosko:
                         # solo las que falten (por hash), en este mismo hilo
                         # de fondo. La cuadrícula las lee de ahí (2026-10-20).
@@ -2138,6 +2151,7 @@ class QuoteSatelliteWindow(
 
     def _refresh_catalog_snapshot(self, session) -> None:
         self.catalog_snapshot_rows = load_catalog_snapshot_rows(session)
+        _anotar_rebajas(session, self.catalog_snapshot_rows)
         self._rebuild_sku_index()
         try:
             from pos_uniformes.services import foto_local_cache_service as foto_cache

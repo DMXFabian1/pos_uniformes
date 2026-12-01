@@ -199,6 +199,67 @@ def hay_liquidacion(items: Iterable[Mapping]) -> bool:
     return any(str(it.get(LLAVE) or "") == LIQUIDACION for it in items)
 
 
+# ─── En el kiosko: lo que se muestra (Daniel, 2026-12-01) ───────────────
+#
+# El kiosko pinta el precio desde las filas del catálogo (`catalog_snapshot_rows`,
+# que también se guardan en su disco para trabajar sin red). Al cargarlas se les
+# anota la rebaja vigente en `LLAVE_FILA`, con valores de texto para que viajen
+# al JSON del catálogo guardado. Al mostrarla se vuelve a revisar: una oferta
+# guardada que ya venció, o un precio normal que quedó igual o abajo, no se
+# enseña (gana el normal, como al cobrar).
+
+LLAVE_FILA = "rebaja"
+
+
+def anotar_filas(filas: Iterable[dict], vigentes: Mapping[str, RebajaVigente]) -> int:
+    """Pone (o quita) la rebaja vigente en cada fila del catálogo. Devuelve
+    cuántas quedaron rebajadas."""
+    n = 0
+    for fila in filas:
+        rebaja = vigentes.get(str(fila.get("sku") or "").upper())
+        if rebaja is None:
+            fila.pop(LLAVE_FILA, None)
+            continue
+        fila[LLAVE_FILA] = {
+            "tipo": rebaja.tipo,
+            "precio": str(rebaja.precio),
+            "hasta": rebaja.hasta.isoformat() if rebaja.hasta else None,
+        }
+        n += 1
+    return n
+
+
+def rebaja_de_fila(fila: Mapping, *, hoy: date | None = None) -> RebajaVigente | None:
+    """La rebaja anotada en la fila, si sigue vigente hoy y baja el precio."""
+    datos = fila.get(LLAVE_FILA)
+    if not isinstance(datos, Mapping) or str(datos.get("tipo") or "") not in TIPOS:
+        return None
+    try:
+        precio = Decimal(str(datos.get("precio")))
+        normal = Decimal(str(fila.get("precio_venta") or "0"))
+        hasta = date.fromisoformat(str(datos["hasta"])) if datos.get("hasta") else None
+    except (ArithmeticError, ValueError, TypeError):
+        return None
+    if precio <= 0 or precio >= normal or not es_vigente(True, hasta, hoy or date.today()):
+        return None
+    return RebajaVigente(
+        sku=str(fila.get("sku") or "").upper(), tipo=str(datos["tipo"]), precio=precio, precio_antes=normal, hasta=hasta
+    )
+
+
+def texto_precio_kiosko(fila: Mapping, *, hoy: date | None = None) -> str:
+    """«$149 · antes $249» si está rebajada; si no, «$249.00» como siempre."""
+    rebaja = rebaja_de_fila(fila, hoy=hoy)
+    if rebaja is None:
+        return f"${Decimal(str(fila.get('precio_venta') or '0')).quantize(_CENT)}"
+    return f"{fmt_corto(rebaja.precio)} · antes {fmt_corto(rebaja.precio_antes)}"
+
+
+def aviso_consulta_kiosko(rebaja: RebajaVigente) -> str:
+    """El letrero de Consultar: «Liquidación · antes $249»."""
+    return f"{rebaja.etiqueta} · antes {fmt_corto(rebaja.precio_antes)}"
+
+
 # ─── Con la base ────────────────────────────────────────────────────────
 
 
@@ -222,6 +283,11 @@ def vigentes_por_sku(session, *, hoy: date | None = None) -> dict[str, RebajaVig
             sku=str(sku).upper(), tipo=r.tipo, precio=Decimal(str(r.precio)), precio_antes=normal, hasta=r.hasta
         )
     return resultado
+
+
+def anotar_vigentes(session, filas: Iterable[dict], *, hoy: date | None = None) -> int:
+    """Anota en las filas del catálogo del kiosko sus rebajas vigentes (ver `anotar_filas`)."""
+    return anotar_filas(filas, vigentes_por_sku(session, hoy=hoy))
 
 
 def _ahora() -> datetime:

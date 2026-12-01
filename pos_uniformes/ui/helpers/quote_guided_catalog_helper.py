@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 
+from pos_uniformes.services.rebaja_service import texto_precio_kiosko
 from pos_uniformes.ui.helpers.categorias_catalogo import REGULAR_CATEGORY_EXCLUSION_SET
 from pos_uniformes.utils.text_normalization import normalize_text_unicode
 
@@ -468,7 +469,6 @@ def _to_grouped_product_card(
     *,
     mode_key: str = "school",
 ) -> GuidedCatalogProductCard:
-    price = Decimal(str(representative.get("precio_venta") or "0")).quantize(Decimal("0.01"))
     unique_sizes = []
     seen_sizes: set[str] = set()
     for row in family_rows:
@@ -496,7 +496,8 @@ def _to_grouped_product_card(
         title=str(representative.get("producto_nombre_base") or representative.get("producto_nombre") or "Producto"),
         subtitle=subtitle,
         meta_label="",
-        price_label=f"${price}",
+        # Con Oferta o Liquidación: «$149 · antes $249» (2026-12-01).
+        price_label=texto_precio_kiosko(representative),
         gender_key=_classify_gender(representative.get("producto_genero")),
         tipo_pieza=str(representative.get("tipo_pieza_nombre") or ""),
         producto_id=int(representative.get("producto_id") or 0),
@@ -519,18 +520,18 @@ def _build_variant_options(
 
 
 def _to_variant_option(row: dict[str, object]) -> GuidedCatalogVariantOption:
-    price = Decimal(str(row.get("precio_venta") or "0")).quantize(Decimal("0.01"))
     size_label = str(row.get("talla") or "").strip()
     label_parts: list[str] = []
     if size_label:
         label_parts.append(f"Talla {size_label}")
-    label_parts.append(f"${price}")
+    precio_texto = texto_precio_kiosko(row)
+    label_parts.append(precio_texto)
     label = " · ".join(label_parts) or str(row.get("sku") or "")
     return GuidedCatalogVariantOption(
         sku=str(row.get("sku") or ""),
         label=label,
         detail_label=label,
-        price_label=f"${price}",
+        price_label=precio_texto,
     )
 
 
@@ -555,7 +556,6 @@ def _resolve_selected_sku(
 
 
 def _to_product_card(row: dict[str, object]) -> GuidedCatalogProductCard:
-    price = Decimal(str(row.get("precio_venta") or "0")).quantize(Decimal("0.01"))
     size_label = str(row.get("talla") or "").strip()
     color_label = _display_color_label(row.get("color"))
     subtitle_parts: list[str] = []
@@ -570,7 +570,7 @@ def _to_product_card(row: dict[str, object]) -> GuidedCatalogProductCard:
         title=str(row.get("producto_nombre_base") or row.get("producto_nombre") or "Producto"),
         subtitle=subtitle,
         meta_label="",
-        price_label=f"${price}",
+        price_label=texto_precio_kiosko(row),
         gender_key=_classify_gender(row.get("producto_genero")),
     )
 
