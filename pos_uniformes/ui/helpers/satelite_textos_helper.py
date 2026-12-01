@@ -64,7 +64,7 @@ def _build_snapshot_ticket_text(snapshot: QuoteDetailSnapshot) -> str:
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_details = sorted(
         snapshot.detail_rows,
         key=lambda d: _tariff_product_sort_key(getattr(d, "tipo_pieza", "") or ""),
@@ -153,7 +153,7 @@ def _build_cart_ticket_text(
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_cart = sorted(
         cart,
         key=lambda item: _tariff_product_sort_key(
@@ -242,7 +242,7 @@ def _build_sale_ticket_text(
     lines.append(tk_mid())
     lines.append(tk_center("PIEZAS"))
     lines.append(tk_mid())
-    from pos_uniformes.services.school_tariff_service import _tariff_product_sort_key
+    from pos_uniformes.services.escuelas.school_tariff_service import _tariff_product_sort_key
     sorted_cart = sorted(
         cart,
         key=lambda item: _tariff_product_sort_key(

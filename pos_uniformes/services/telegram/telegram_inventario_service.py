@@ -121,7 +121,7 @@ def contar(session: Session) -> str:
 
 def escuela(session: Session, texto: str) -> str:
     """Cómo va una escuela: contada, surtida, vendida y sentida."""
-    from pos_uniformes.services import escuela_estado_service as ee
+    from pos_uniformes.services.escuelas import escuela_estado_service as ee
 
     texto = (texto or "").strip()
     if not texto:

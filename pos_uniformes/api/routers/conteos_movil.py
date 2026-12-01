@@ -194,7 +194,7 @@ def escuelas(current: tuple = Depends(get_current_employee), db: Session = Depen
 
     Es lo mismo que enseña el mapa del panel, pero para el celular: no se
     calcula aquí nada, lo arma `escuela_estado_service`."""
-    from pos_uniformes.services import escuela_estado_service as ee
+    from pos_uniformes.services.escuelas import escuela_estado_service as ee
 
     orden = {"rojo": 0, "ambar": 1, "verde": 2}
     filas = [

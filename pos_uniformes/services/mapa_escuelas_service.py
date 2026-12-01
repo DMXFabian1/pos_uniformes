@@ -51,7 +51,7 @@ def preparar(destino: Path | None = None, *, estados=None, calcular=None) -> Pat
     html = destino / NOMBRE
     shutil.copyfile(origen, html)
 
-    from pos_uniformes.services import escuela_estado_service as svc
+    from pos_uniformes.services.escuelas import escuela_estado_service as svc
 
     js = destino / "estados_pos.js"
     try:
@@ -66,7 +66,7 @@ def preparar(destino: Path | None = None, *, estados=None, calcular=None) -> Pat
 
 def _calcular() -> dict:
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import escuela_estado_service as svc
+    from pos_uniformes.services.escuelas import escuela_estado_service as svc
 
     with get_session() as session:
         return svc.estados_de_todas(session)

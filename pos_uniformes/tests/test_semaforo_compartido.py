@@ -66,7 +66,7 @@ class NadieLoDecidePorSuCuentaTest(unittest.TestCase):
         self.assertIn("ESC_COLOR[e.salud]", fuente)
 
     def test_el_estado_de_escuela_no_repite_la_regla(self):
-        fuente = self._fuente("services", "escuela_estado_service.py")
+        fuente = self._fuente("services", "escuelas", "escuela_estado_service.py")
         self.assertIn("conteo_mapa_service.semaforo", fuente)
         self.assertNotIn('return "ambar"', fuente, "la regla se volvió a copiar")
 
