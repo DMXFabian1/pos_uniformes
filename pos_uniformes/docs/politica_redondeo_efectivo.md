@@ -137,3 +137,5 @@ Solo avanzar a codigo cuando exista una decision explicita sobre:
 - presentacion en caja
 - presentacion en ticket
 - impacto en corte de caja
+
+Related: [Venta confirmada y nota final](subflujo_caja_venta_confirmada.md), [Ticket de venta](subflujo_ticket_venta.md)

@@ -41,7 +41,7 @@ Un solo script, sobre el mismo servicio que la pantalla (`copiar_escuela_service
    ```
    - **Valores de catálogo:** usar **exactamente** los que existen. Si sale `NO EXISTE` con parecidos (escuela incluida), preguntar a Daniel. **Nunca** crear uno nuevo por escribirlo distinto. Ante casi-duplicados (`Basico`/`Básico`), usar el de la mayoría y mencionarlo.
    - **Patrón:** nombre sin escuela más común (el POS agrega la escuela), marca, categoría, atributo, género y escudo dominantes. Juego de tallas más común.
-   - **Precios:** los que da el motor en la sección 4 (el más común en la caja para esa pieza, nivel y talla; si no hay, el del modelo), confirmados contra `Gestor_de_Inventarios/reglas_precios_v1.md` (gana la excepción de la escuela si la hay). La regla 5/9 **solo se sugiere** («¿$289?»); un precio que ya es el de las demás escuelas no se discute (corbata $70, camiseta $52). Nunca bajar precios. $0 no pasa.
+   - **Precios:** los que da el motor en la sección 4 (el más común en la caja para esa pieza, nivel y talla; si no hay, el del modelo), confirmados contra `Gestor_de_Inventarios/guias/reglas_precios_v1.md` (gana la excepción de la escuela si la hay). La regla 5/9 **solo se sugiere** («¿$289?»); un precio que ya es el de las demás escuelas no se discute (corbata $70, camiseta $52). Nunca bajar precios. $0 no pasa.
    - **Ya tiene / Le falta:** la sección 4 dice qué piezas tienen las demás escuelas del nivel y esta no («lo tienen 41 de 44»).
    - **Lo que ya existe en la escuela:** no duplicar.
 2. Escribir el spec JSON en el scratchpad. El formato está en el docstring de `aplicar_alta.py`. Cambios del motor:

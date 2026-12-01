@@ -97,8 +97,8 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
 - **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).
   Si no contesta, la búsqueda sigue con la base o el caché.
 - **Precios**: la fuente de verdad es la base de la caja. Las reglas y guías por
-  familia están en `Gestor_de_Inventarios/` y tienen copia aquí
-  (`reglas_precios_v1.md`, `guia_rapida_*`).
+  familia están solo en
+  [`Gestor_de_Inventarios/guias/`](../../Gestor_de_Inventarios/guias/README.md).
 
 - **Errores y logs**: cada programa escribe su log (POS en `data/logs/pos.log`,
   kiosko en `logs/kiosko.log`, bot en el suyo). Los `except` que ignoran un
@@ -137,3 +137,5 @@ Ver [protocolo_cambios.md](protocolo_cambios.md). En corto:
 3. No mezclar un refactor con un cambio de comportamiento.
 4. Si cambia el esquema, va una migración Alembic. Nunca se corre contra la caja
    sin confirmarlo antes con Daniel.
+
+Related: [Protocolo de cambios seguros](protocolo_cambios.md), [Arquitectura de impresión](arquitectura_impresion.md), [Satélite: consulta y caché local](satelite_consulta_y_cache_local.md), [Docs históricos](_historico/README.md)

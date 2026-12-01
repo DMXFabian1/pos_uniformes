@@ -280,3 +280,5 @@ Orden recomendado:
 3. preparar copia externa
 4. documentar recuperacion
 5. opcionalmente, mostrar estado del ultimo respaldo en Configuracion
+
+Related: [Checklist de operación](../CHECKLIST_OPERACION.md)

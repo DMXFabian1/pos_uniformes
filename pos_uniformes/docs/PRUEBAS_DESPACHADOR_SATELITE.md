@@ -154,3 +154,5 @@ Por cada tipo (ticket / etiqueta / conteo / pedido):
 - ¿Algún caso quedó en **Error**? Copiar el mensaje del panel.
 
 Con esas notas ajustamos lo que haga falta y luego mergeamos a `main`.
+
+Related: [Arquitectura de impresión](arquitectura_impresion.md)

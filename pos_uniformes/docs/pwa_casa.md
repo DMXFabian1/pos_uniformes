@@ -128,3 +128,5 @@ POS_PWA_MODO=casa TZ=America/Mexico_City \
 ```
 
 `api_server.py` no sirve para esto: arrancar con `uvicorn`.
+
+Related: [Arquitectura del POS](ARQUITECTURA.md), [Estrategia de respaldos automáticos](estrategia_respaldos_automaticos.md)

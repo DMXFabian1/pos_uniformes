@@ -7,7 +7,7 @@ Repositorio principal del POS en Python con soporte de trabajo diario desde macO
 - **Rama viva:** `chore/reorganizacion-repo`. De ahí actualiza la tienda y de ahí salen las ramas de trabajo. `main` se quedó en julio de 2026.
 - **Mapa del código:** [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md), con los programas, las capas, las carpetas y las pruebas.
 - **Cómo hacer un cambio sin romper nada:** [docs/protocolo_cambios.md](./docs/protocolo_cambios.md).
-- **Documentación viva:** el vault de Obsidian, fuera del repo. Lo viejo de `docs/` está en [docs/_historico/](./docs/_historico/).
+- **Documentación viva:** el vault de Obsidian, fuera del repo. Índice de los documentos técnicos: [docs/README.md](./docs/README.md); lo viejo está en [docs/_historico/](./docs/_historico/README.md).
 - **Pruebas:** desde esta carpeta, `python -m pytest tests --fast -q` (segundos) o `python -m pytest tests -n 6 --dist load -q` (todo). El CI corre `--fast` en cada push y PR a la rama viva.
 
 ## Objetivo de portabilidad

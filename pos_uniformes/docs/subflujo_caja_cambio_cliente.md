@@ -55,3 +55,5 @@ Definir el comportamiento esperado cuando se intenta enlazar o escanear un clien
 - cancelar el reemplazo
 - confirmar el reemplazo
 - revisar descuento visible antes y despues
+
+Related: [Cliente y descuento](subflujo_caja_cliente_descuento.md)

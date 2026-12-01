@@ -363,3 +363,5 @@ No deberia incluir todavia:
 - kiosko
 - app movil
 - reglas administrativas complejas
+
+Related: [Empleadas, atribución y comisiones](empleadas_y_comisiones.md), [Venta confirmada y nota final](subflujo_caja_venta_confirmada.md)

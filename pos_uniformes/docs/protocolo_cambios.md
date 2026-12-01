@@ -121,3 +121,5 @@ Hay que pausar y revisar si:
 - el archivo a mover no tiene comportamiento claro
 - una prueba nueva obliga a reescribir demasiadas rutas a la vez
 - la herramienta de edicion deja cambios parciales o inestables
+
+Related: [Arquitectura del POS](ARQUITECTURA.md)

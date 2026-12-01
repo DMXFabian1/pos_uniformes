@@ -65,3 +65,5 @@ Debe incluir, segun el caso:
 - revisar observacion guardada
 - revisar historial de promo manual si aplica
 - provocar validacion de stock y revisar el mensaje
+
+Related: [Ticket de venta](subflujo_ticket_venta.md), [Origen de la venta](subflujo_caja_origen_venta.md), [Política de redondeo de efectivo](politica_redondeo_efectivo.md)

@@ -79,3 +79,5 @@ No cubre:
 - autorizar promo manual menor al descuento del cliente
 - autorizar promo manual mayor al descuento del cliente
 - confirmar que el total aplica solo un beneficio
+
+Related: [Cambio de cliente con carrito](subflujo_caja_cambio_cliente.md), [Promo manual fallida o cancelada](subflujo_caja_promo_manual_cancelada.md)

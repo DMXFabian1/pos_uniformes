@@ -235,3 +235,4 @@ Eso cubre la mayor parte del catalogo legacy sin saturar la interfaz.
   - `Uniformes`
   - `Ropa general`
 
+Related: [Reglas de precios](../../Gestor_de_Inventarios/guias/reglas_precios_v1.md), [Conteo por SKU](conteo_por_sku_y_recordatorios.md)
