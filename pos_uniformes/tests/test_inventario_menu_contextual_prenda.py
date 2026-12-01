@@ -53,6 +53,8 @@ class MenuContextualPorPrendaTests(unittest.TestCase):
         catalogo = [{**f, "variante_activo": f["variante_id"] != 3} for f in filas]
         window._load_catalog_snapshot_rows = Mock(return_value=catalogo)
         window.catalog_filtered_rows = catalogo
+        # Ese catálogo ya está al día: que no lo rehaga antes de leer (2026-12-01).
+        window._pendientes.quitar("catalogo")
         window._refresh_inventory_overview = Mock()
         window.current_role = rol
         window._refresh_inventory_table()

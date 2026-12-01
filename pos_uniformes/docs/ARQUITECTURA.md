@@ -84,6 +84,11 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   `trabajo`. Solo la PC con impresoras los imprime (`services/trabajo_dispatcher.py`
   y `ui/helpers/trabajo_print_handlers.py`), con LISTEN/NOTIFY en el canal
   `trabajo_nuevo`. Detalle en [arquitectura_impresion.md](arquitectura_impresion.md).
+- **El ↻ del POS principal** (`MainWindow.refresh_all`) corre después de casi
+  cada acción. Lo que nadie ve no se rehace ahí: queda pendiente
+  (`ui/helpers/refresco_pendiente.py`) y se rehace la primera vez que algo lo
+  lee. Desde 2026-12-01 así va el catálogo oculto: antes de leerlo, sus lectores
+  llaman `_asegura_catalogo()`.
 - **Avisos en vivo**: anuncios entre PCs por el canal `anuncio`
   (`ui/helpers/anuncio_listener.py`).
 - **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).

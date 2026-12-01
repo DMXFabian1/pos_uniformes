@@ -801,6 +801,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         }
         window.catalog_filtered_rows = []
         window.catalog_rows = []
+        # El catálogo ya está al día: que no lo rehaga antes de leer (2026-12-01).
+        window._pendientes.quitar("catalogo")
         window.inventory_table.setRowCount(1)
         window.inventory_table.setColumnCount(1)
         first_item = QTableWidgetItem("SKU-101")
