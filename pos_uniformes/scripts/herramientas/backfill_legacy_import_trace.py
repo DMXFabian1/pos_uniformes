@@ -10,7 +10,7 @@ import sys
 from sqlalchemy import func, select
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import (
@@ -50,7 +50,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def _latest_import_report() -> str | None:
-    base_dir = Path(__file__).resolve().parents[1] / "exports" / "imports"
+    base_dir = Path(__file__).resolve().parents[2] / "exports" / "imports"
     candidates = sorted(base_dir.glob("*/legacy_catalog_import_summary.json"))
     if not candidates:
         return None

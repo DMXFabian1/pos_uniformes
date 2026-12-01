@@ -7,8 +7,8 @@ Detecta:
   4. Productos activos sin variantes activas
 
 Uso:
-    python3 pos_uniformes/scripts/auditar_catalogo.py
-    python3 pos_uniformes/scripts/auditar_catalogo.py --json   # salida JSON
+    python3 pos_uniformes/scripts/herramientas/auditar_catalogo.py
+    python3 pos_uniformes/scripts/herramientas/auditar_catalogo.py --json   # salida JSON
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def colores_en_nombre(nombre: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 def _get_connection():
-    env_path = Path(__file__).resolve().parent.parent / "pos_uniformes.env"
+    env_path = Path(__file__).resolve().parents[2] / "pos_uniformes.env"
     env: dict[str, str] = {}
     if env_path.exists():
         for line in env_path.read_text().splitlines():

@@ -15,10 +15,10 @@ Al partir la escuela por nivel el 20-sep quedaron tres cosas a medias:
 
 Uso:
     # Solo enseña lo que haría:
-    python -m pos_uniformes.scripts.arreglar_alvaro_obregon
+    python -m pos_uniformes.scripts.herramientas.arreglar_alvaro_obregon
 
     # Lo hace:
-    python -m pos_uniformes.scripts.arreglar_alvaro_obregon --aplicar
+    python -m pos_uniformes.scripts.herramientas.arreglar_alvaro_obregon --aplicar
 
 Todo se resuelve **por nombre**, no por id: los ids de la Mac no tienen por qué
 ser los de la tienda. Si algo no está como se espera, lo dice y no toca nada.

@@ -16,8 +16,8 @@ solo la corre contra la base que diga la configuración (o `--env-file`).
   SOLO con el sí de Daniel después de ver la corrida sin `--aplicar`.
 
 Uso (desde pos_uniformes/):
-    python scripts/limpiar_valores_catalogo.py --env-file "<ruta del .env de la caja>"
-    python scripts/limpiar_valores_catalogo.py --env-file "<...>" --aplicar --admin admin
+    python scripts/herramientas/limpiar_valores_catalogo.py --env-file "<ruta del .env de la caja>"
+    python scripts/herramientas/limpiar_valores_catalogo.py --env-file "<...>" --aplicar --admin admin
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import sys
 import warnings
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = Path(__file__).resolve().parents[3]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 warnings.filterwarnings("ignore", category=DeprecationWarning)

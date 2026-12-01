@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 # Asegurar que el paquete pos_uniformes sea importable
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import BodegaCaja, BodegaUbicacion

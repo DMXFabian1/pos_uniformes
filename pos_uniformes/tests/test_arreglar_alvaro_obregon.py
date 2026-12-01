@@ -24,7 +24,7 @@ from pos_uniformes.database.models import (
     TipoPrenda,
     Variante,
 )
-from pos_uniformes.scripts import arreglar_alvaro_obregon as arr
+from pos_uniformes.scripts.herramientas import arreglar_alvaro_obregon as arr
 
 
 class _Base(unittest.TestCase):

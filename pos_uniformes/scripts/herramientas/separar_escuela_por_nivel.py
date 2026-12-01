@@ -8,7 +8,7 @@ la configuración de conteo, y si una jornada de conteo traía tallas de los
 dos planteles, la parte en dos (como se hizo con Práxedis el 14/09).
 
 Uso:
-  python -m pos_uniformes.scripts.separar_escuela_por_nivel --escuela 43 --nivel Primaria \\
+  python -m pos_uniformes.scripts.herramientas.separar_escuela_por_nivel --escuela 43 --nivel Primaria \\
       --nombre "Álvaro Obregón (El Carretón)" [--renombrar-vieja "Álvaro Obregón Preescolar"] [--aplicar]
 """
 
