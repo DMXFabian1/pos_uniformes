@@ -12,8 +12,8 @@ rem reportes\ultimo_update.log (para mandarlo con enviar_reporte.bat)
 if not exist reportes mkdir reportes
 if not defined POS_UPDATE_LOGGING (
     set POS_UPDATE_LOGGING=1
-    rem Solo estetica: letras verdes sobre negro, no cambia ningun paso.
-    color 0A
+    rem Solo estetica: letras cian sobre negro, no cambia ningun paso.
+    color 0B
     rem Portada animada en arte ASCII antes de empezar: scripts\portada_animada.py
     rem Va aqui, fuera del log, porque necesita la consola. Si falla, sigue.
     .venv\Scripts\python.exe scripts\portada_animada.py 2>nul

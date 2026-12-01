@@ -73,11 +73,12 @@ class CuadrosTests(unittest.TestCase):
         self.assertIn("\x1b[48;2;150;110;20m", fila)
         self.assertIn("\x1b[49m", fila)
 
-    def test_todo_es_verde(self) -> None:
-        for fila in pa.cuadro_hacker(4.0, 80, 30):
-            for ch, (r, g, b) in fila:
-                if ch != " ":
-                    self.assertGreaterEqual(g, max(r, b), ch)
+    def test_el_letrero_es_neon_cian_y_magenta(self) -> None:
+        c = pa.cuadro_hacker(6.0, 100, 40, date(2026, 12, 1))
+        bloques = {col for fila in c for ch, col in fila if ch == "█"}
+        self.assertIn(pa.CIAN, bloques)                              # arriba
+        self.assertIn(pa.MAGENTA, bloques)                           # abajo
+        self.assertIn(pa.AMARILLO, set(c.fondo.values()))            # la cinta amarilla
 
     def test_la_portada_fija_se_ve_en_la_consola_de_windows(self) -> None:
         # `type` la muestra tal cual: va en la página de códigos de la consola

@@ -15,9 +15,9 @@ rem =====================================================
 setlocal
 cd /d "%~dp0.."
 
-rem Solo estetica: letras verdes y la portada en arte ASCII
+rem Solo estetica: letras cian y la portada en arte ASCII
 rem (scripts\banner_actualizacion.txt). No cambia ningun paso.
-color 0A
+color 0B
 type scripts\banner_actualizacion.txt
 echo.
 echo   root@maximoda:~# git fetch  ::  buscando actualizaciones

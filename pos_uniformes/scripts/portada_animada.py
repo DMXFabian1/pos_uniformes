@@ -8,8 +8,9 @@ git, la base ni los kioskos, y pase lo que pase sale con código 0 para que el
 .bat siga igual que siempre. (Dany, 2026-12-01: «quiero algo así», un árbol de
 Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».)
 
-- Verde de monitor viejo: lluvia de caracteres tipo Matrix, MAXIMODA que se
-  descifra de entre los caracteres y unas líneas que se teclean solas.
+- Neón cyberpunk: lluvia de caracteres cian y magenta, piso de rejilla que
+  corre hacia el horizonte, MAXIMODA que se descifra con glitch y colores
+  desfasados, cinta amarilla y unas líneas que se teclean solas.
 - En temporada navideña (1 de diciembre al 6 de enero), antes sale el árbol a
   colores como en el video: se arma solo (ramas, guirnalda, esferas, luces y
   estrella), gira con luz de un lado, sobre un disco de nieve y bajo estrellas.
@@ -458,9 +459,6 @@ _GRANDE = {
 # ───────────────────────────────────────────────────────────── rollo hacker
 
 GLIFOS = "01<>/\\|{}[]$#%&*+=?!ABCDEF0123456789ZXKQ"
-FOSFORO: Color = (0, 255, 70)
-FOSFORO_VIVO: Color = (150, 255, 170)
-CABEZA: Color = (215, 255, 220)
 
 # Cuándo pasa cada cosa (segundos desde que empieza su parte).
 T_DESCIFRAR = 1.2       # antes, solo lluvia
@@ -479,25 +477,6 @@ def _glifo(*n: int) -> str:
     return GLIFOS[_hash(*n) % len(GLIFOS)]
 
 
-def _lluvia(c: Cuadro, t: float, fuerza: float = 1.0) -> None:
-    """Lluvia de caracteres tipo Matrix: cada columna con su velocidad y su estela."""
-    alto, ancho = len(c), len(c[0])
-    for x in range(ancho):
-        h = _hash(x, 99)
-        if h % 5 == 0:
-            continue                                      # columnas vacías, para que respire
-        v = 7 + h % 14
-        largo = 6 + (h >> 5) % 16
-        cabeza = int((h % 97) + t * v) % (alto + largo)
-        for k in range(largo):
-            y = cabeza - k
-            if not 0 <= y < alto:
-                continue
-            f = (1 - k / largo) * fuerza
-            color = CABEZA if k == 0 and fuerza >= 1 else _escala(FOSFORO, 0.15 + 0.85 * f)
-            c[y][x] = (_glifo(x, y, int(t * 12) + k), _escala(color, fuerza if k == 0 else 1.0))
-
-
 def _limpiar(c: Cuadro, x0: int, y0: int, x1: int, y1: int) -> None:
     for y in range(max(0, y0), min(len(c), y1)):
         for x in range(max(0, x0), min(len(c[0]), x1)):
@@ -514,38 +493,119 @@ def lineas_terminal(hoy: date) -> list[str]:
     ]
 
 
+# Neón cyberpunk (Dany: «dale más toque cyberpunk» al letrero).
+CIAN: Color = (0, 240, 255)
+MAGENTA: Color = (255, 40, 200)
+AMARILLO: Color = (252, 238, 10)
+MORADO: Color = (110, 30, 160)
+BLANCO_NEON: Color = (235, 245, 255)
+
+
+def _lluvia_neon(c: Cuadro, t: float, fuerza: float) -> None:
+    """La lluvia de caracteres, en columnas cian y magenta."""
+    alto, ancho = len(c), len(c[0])
+    for x in range(ancho):
+        h = _hash(x, 99)
+        if h % 4 == 0:
+            continue
+        tono = CIAN if h % 3 else MAGENTA
+        v = 6 + h % 12
+        largo = 5 + (h >> 5) % 14
+        cabeza = int((h % 97) + t * v) % (alto + largo)
+        for k in range(largo):
+            y = cabeza - k
+            if 0 <= y < alto:
+                f = (1 - k / largo) * fuerza * (0.75 if y % 2 else 1.0)   # líneas de escaneo
+                color = BLANCO_NEON if k == 0 and fuerza >= 1 else _escala(tono, 0.12 + 0.88 * f)
+                c[y][x] = (_glifo(x, y, int(t * 12) + k), color)
+
+
+def _piso_neon(c: Cuadro, t: float) -> None:
+    """Piso de rejilla que corre hacia quien mira, con el horizonte en magenta."""
+    alto, ancho = len(c), len(c[0])
+    horizonte = int(alto * 0.74)
+    cx = ancho / 2
+    for y in range(horizonte + 1, alto):
+        prof = (y - horizonte) / (alto - horizonte)       # 0 en el horizonte, 1 al frente
+        for x in range(ancho):
+            c[y][x] = VACIO                               # bajo el horizonte no llueve
+            dx = (x - cx) / (prof * ancho * 0.13 + 0.8)
+            if abs(dx - round(dx)) < 0.06 * (1 + prof):
+                ch = "|" if abs(x - cx) < 2 else "/" if x < cx else "\\"
+                c[y][x] = (ch, _escala(CIAN, 0.2 + 0.5 * prof))
+    for k in range(6):                                    # las líneas que se acercan
+        d = ((k + t * 1.2) % 6) / 6
+        y = horizonte + 1 + int(d * d * (alto - horizonte - 1))
+        if horizonte < y < alto:
+            _texto(c, 0, y, "-" * ancho, _escala(MAGENTA, 0.25 + 0.6 * d))
+    _texto(c, 0, horizonte, "_" * ancho, _escala(MAGENTA, 0.9))
+
+
+def _marco(c: Cuadro, x0: int, y0: int, x1: int, y1: int, t: float) -> None:
+    """Esquinas de HUD alrededor del letrero, con etiquetas."""
+    largo = 5
+    for (x, y, dx, dy) in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+        for k in range(largo):
+            _poner(c, x + dx * k, y, ("=", CIAN))
+        for k in range(1, 3):
+            _poner(c, x, y + dy * k, ("|", CIAN))
+        _poner(c, x, y, ("+", BLANCO_NEON))
+    _texto(c, x0 + 7, y0, "[ NET://MAXIMODA.POS ]", MAGENTA)
+    estado = "SYS.OK" if int(t * 2) % 2 else "SYS.OK_"
+    _texto(c, x1 - 6 - len(estado), y1, estado, AMARILLO)
+    _texto(c, x0 + 7, y1, f"0x{_hash(int(t * 4)) & 0xFFFF:04X}  //  SECTOR 7", _escala(CIAN, 0.7))
+
+
 def cuadro_hacker(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """Lluvia → MAXIMODA se descifra de entre los caracteres → líneas que se teclean."""
+    """Lluvia de neón → MAXIMODA se descifra con glitch → líneas que se teclean."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _lluvia(c, t, fuerza=1.0 if t < T_DESCIFRAR else 0.45)
+    _lluvia_neon(c, t, fuerza=1.0 if t < T_DESCIFRAR else 0.35)
     if t < T_DESCIFRAR:
         return c
+    _piso_neon(c, t)
 
     filas = filas_letrero()
     w = len(filas[0])
     x0 = max(0, (ancho - w) // 2)
-    y0 = max(1, alto // 2 - 7)
+    y0 = max(3, alto // 2 - 9)
     lineas = lineas_terminal(hoy)
-    _limpiar(c, x0 - 3, y0 - 1, x0 + w + 3, y0 + 10 + len(lineas))
+    _limpiar(c, x0 - 4, y0 - 2, x0 + w + 4, y0 + 10 + len(lineas))
+    _marco(c, x0 - 4, y0 - 2, x0 + w + 3, y0 + 9 + len(lineas), t)
 
     avance = min(1.0, (t - T_DESCIFRAR) / (T_TECLEAR - T_DESCIFRAR - 0.3))
-    glitch = int(t * 10) % 9 == 0 and t > T_TECLEAR       # de vez en cuando la imagen «salta»
+    golpe = _hash(int(t * 12), 3) % 11 == 0               # de vez en cuando, glitch fuerte
+    parpadeo = _hash(int(t * 15), 5) % 17 == 0            # el neón «tiembla»
     for j, fila in enumerate(filas):
-        corrido = (1 if j % 2 else -1) if glitch and j in (1, 4) else 0
+        corte = (_hash(int(t * 12), j) % 7 - 3) if golpe and j in (1, 2, 4) else 0
+        degradado = _mezcla(CIAN, MAGENTA, j / (len(filas) - 2))   # la última fila es solo sombra
         for i, ch in enumerate(fila):
             if ch == " ":
                 continue
             umbral = (_hash(i, j, 7) % 1000) / 1000
-            if umbral < avance:
-                celda = (ch, FOSFORO_VIVO if ch == "█" else _escala(FOSFORO, 0.6))
+            x, y = x0 + i + corte, y0 + j
+            if umbral >= avance:
+                _poner(c, x, y, (_glifo(i, j, int(t * 20)), _escala(MAGENTA if (i + j) % 2 else CIAN, 0.55)))
+                continue
+            if ch == "█":
+                color = _escala(degradado, 0.55 if parpadeo else 1.0)
+                if golpe and corte:
+                    color = AMARILLO
+                # Aberración de color: copias corridas en cian y magenta, como pantalla rota.
+                if golpe or avance < 1:
+                    for desfase, tinte in ((-1, CIAN), (1, MAGENTA)):
+                        if 0 <= x + desfase < ancho and c[y][x + desfase][0] == " ":
+                            c[y][x + desfase] = ("▓", _escala(tinte, 0.5))
             else:
-                celda = (_glifo(i, j, int(t * 20)), _escala(FOSFORO, 0.55))
-            _poner(c, x0 + i + corrido, y0 + j, celda)
+                color = MORADO                            # la sombra de las letras
+            _poner(c, x, y, (ch, color))
 
-    sub = "[ S I S T E M A   D E   P U N T O   D E   V E N T A ]"
+    sub = " S I S T E M A   D E   P U N T O   D E   V E N T A "
     if avance >= 1:
-        _texto(c, (ancho - len(sub)) // 2, y0 + 7, sub, FOSFORO)
+        sx = (ancho - len(sub)) // 2
+        for k, ch in enumerate(sub):                      # cinta amarilla con letras negras
+            _poner(c, sx + k, y0 + 7, (ch, (10, 10, 10)))
+            c.fondo[(sx + k, y0 + 7)] = AMARILLO
 
     if t >= T_TECLEAR:
         letras = int((t - T_TECLEAR) * 80)                # 80 letras por segundo
@@ -554,11 +614,18 @@ def cuadro_hacker(t: float, ancho: int, alto: int, hoy: date | None = None) -> C
             if letras <= 0:
                 break
             visible = linea[:letras]
-            color = FOSFORO_VIVO if linea.startswith("[>]") else FOSFORO
-            _texto(c, x0, y, visible, color)
+            if linea.startswith("[>]"):
+                _texto(c, x0, y, visible, (10, 10, 10))
+                for k in range(len(visible)):
+                    c.fondo[(x0 + k, y)] = MAGENTA
+            elif linea.startswith("root"):
+                _texto(c, x0, y, visible, CIAN)
+            else:
+                _texto(c, x0, y, visible[:3], MAGENTA)
+                _texto(c, x0 + 3, y, visible[3:], BLANCO_NEON)
             if letras < len(linea) or linea is lineas[-1]:
                 if int(t * 3) % 2 == 0:                   # cursor que parpadea
-                    _poner(c, x0 + len(visible), y, ("_", FOSFORO_VIVO))
+                    _poner(c, x0 + len(visible), y, ("█", AMARILLO))
             letras -= len(linea)
             y += 1
     return c
