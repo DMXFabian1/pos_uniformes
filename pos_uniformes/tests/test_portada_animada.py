@@ -300,5 +300,58 @@ class NuncaDetieneNadaTests(unittest.TestCase):
             self.assertFalse(linea.lstrip().startswith("if"), bat)
 
 
+class AcompanarElBuildTests(unittest.TestCase):
+    """`--mientras`: el comando corre igual, con o sin portada, y su código es el que sale."""
+
+    def setUp(self) -> None:
+        import tempfile
+
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, self.dir, True)
+        self.log = self.dir / "ultimo_update.log"
+
+    def correr(self, codigo: int) -> tuple[int, str]:
+        import sys
+
+        guion = ("print('Build del kiosko...'); print('1066 INFO: algo de PyInstaller'); "
+                 f"print('Listo.'); raise SystemExit({codigo})")
+        with patch("sys.stdout", new=io.StringIO()) as out:
+            rc = pa.main(["--mientras", str(self.log), "--", sys.executable, "-c", guion])
+        return rc, out.getvalue()
+
+    def test_devuelve_el_codigo_del_comando_y_guarda_su_texto(self) -> None:
+        for codigo in (0, 3):
+            rc, pantalla = self.correr(codigo)
+            self.assertEqual(rc, codigo)
+            texto = self.log.read_text(encoding="utf-8")
+            self.assertIn("1066 INFO: algo de PyInstaller", texto)
+            self.assertIn("Listo.", pantalla)              # sin consola, el texto se ve como antes
+
+    def test_si_el_comando_no_existe_no_dice_que_salio_bien(self) -> None:
+        with patch("sys.stdout", new=io.StringIO()):
+            self.assertNotEqual(pa.main(["--mientras", str(self.log), "--", str(self.dir / "no_existe.exe")]), 0)
+
+    def test_el_paso_es_lo_que_dice_el_actualizador_no_el_ruido_de_pyinstaller(self) -> None:
+        texto = ("Trayendo lo nuevo del repositorio...\nBuild del kiosko (unos minutos)...\n"
+                 "1066 INFO: setup plugin alembic\n1505 WARNING: Failed to collect\n"
+                 " 'C:\\\\Users\\\\Pc\\\\pos_uniformes',\n7145 INFO: Building Analysis\n")
+        paso, ultima = pa.paso_de_log(texto)
+        self.assertEqual(paso, "Build del kiosko (unos minutos)...")
+        self.assertEqual(ultima, "7145 INFO: Building Analysis")
+
+    def test_la_barra_cabe_en_la_ventana(self) -> None:
+        for ancho in (60, 110, 160):
+            arriba, abajo = pa.barra_de_estado("x" * 300, "y" * 300, 125.0, ancho, 1.0)
+            self.assertEqual((len(arriba), len(abajo)), (ancho, ancho))
+            self.assertIn("02:05", arriba)
+
+    def test_abrir_pos_envuelve_el_build_despues_del_pull(self) -> None:
+        texto = (SCRIPTS / "abrir_pos.bat").read_text(encoding="utf-8")
+        linea = next(l for l in texto.splitlines() if "--mientras" in l)
+        self.assertIn("actualizar_seguro.bat --al-abrir", linea)
+        # cmd lee el .bat por posición y el pull lo puede cambiar: lo nuevo va después del pull.
+        self.assertGreater(texto.index("--mientras"), texto.index("git pull"))
+
+
 if __name__ == "__main__":
     unittest.main()
