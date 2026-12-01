@@ -280,7 +280,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
             self.assertTrue(callable(getattr(corte_caja_dialog, nombre, None)), nombre)
         # 2026-11-12: CajaService (Caja antigua del POS) se retiró; el corte
         # del kiosko nunca dependió de él.
-        import pos_uniformes.services.corte_caja_service  # noqa: F401
+        import pos_uniformes.services.cortes.corte_caja_service  # noqa: F401
         import pos_uniformes.services.retiros_service  # noqa: F401
 
     def test_el_dialogo_de_corte_nombra_el_servicio_que_usa(self) -> None:

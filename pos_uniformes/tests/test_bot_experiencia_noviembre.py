@@ -57,13 +57,13 @@ class ComandoDesconocidoTests(unittest.TestCase):
 
 class ArgumentosQueSeIgnorabanTests(unittest.TestCase):
     def test_nocorte_manana_no_cancela_hoy(self):
-        with patch("pos_uniformes.services.corte_propuesta_service.cancelar") as cancelar:
+        with patch("pos_uniformes.services.cortes.corte_propuesta_service.cancelar") as cancelar:
             r = bot.atender_texto("/nocorte mañana", session_factory=_nunca_abre)
         cancelar.assert_not_called()
         self.assertIn("No cancelé nada", r)
 
     def test_nocorte_solo_si_cancela(self):
-        with patch("pos_uniformes.services.corte_propuesta_service.cancelar", return_value=True) as cancelar:
+        with patch("pos_uniformes.services.cortes.corte_propuesta_service.cancelar", return_value=True) as cancelar:
             bot.atender_texto("/nocorte", session_factory=_nunca_abre)
         cancelar.assert_called_once()
 

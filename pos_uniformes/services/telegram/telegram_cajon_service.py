@@ -69,7 +69,7 @@ def filas_del_periodo(session) -> list[Fila]:
     """Lo que salió (o no) del cajón en el periodo abierto, para revisarlo."""
     from datetime import datetime
 
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         estado_caja,
         pagos_registrados_del_periodo,
     )
@@ -126,7 +126,7 @@ def texto_y_botones(session) -> tuple[str, str]:
     try:
         from datetime import datetime
 
-        from pos_uniformes.services.corte_caja_service import inicio_periodo
+        from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
         from pos_uniformes.services.entradas_service import entradas_del_periodo
 
         for e in entradas_del_periodo(session, inicio_periodo(session), datetime.now().astimezone()):
@@ -159,7 +159,7 @@ def es_del_cajon(dato: str) -> bool:
 
 def atender(dato: str, *, session_factory) -> tuple[str, str, str]:
     """Un botón: deja ese pago/retiro dentro o fuera del cajón."""
-    from pos_uniformes.services.corte_caja_service import marcar_fuera_del_cajon
+    from pos_uniformes.services.cortes.corte_caja_service import marcar_fuera_del_cajon
 
     partes = str(dato or "")[len(PREFIJO):].split(":")
     if len(partes) not in (2, 3) or partes[0] not in ("pago", "retiro"):

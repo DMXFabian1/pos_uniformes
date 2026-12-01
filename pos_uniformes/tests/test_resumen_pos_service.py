@@ -157,7 +157,7 @@ class CargarTests(unittest.TestCase):
 
         from sqlalchemy.exc import OperationalError, ProgrammingError
 
-        from pos_uniformes.services import corte_caja_service as cc
+        from pos_uniformes.services.cortes import corte_caja_service as cc
 
         self._anotar(HOY, "venta", "300")
         self._anotar(HOY - timedelta(days=2), "venta", "500")

@@ -13,7 +13,7 @@ import logging
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services.corte_caja_service import EstadoCaja
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja
 from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 
@@ -323,7 +323,7 @@ def _con_ajuste(corte) -> bool:
 
 def pagos_previos_del_periodo(session, resultado) -> list:
     """Pagos del periodo que NO registró este corte (ya se pagaron antes)."""
-    from pos_uniformes.services.corte_caja_service import pagos_registrados_del_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import pagos_registrados_del_periodo
 
     nuevos = {id(p) for p in resultado.pagos} | {getattr(p, "id", None) for p in resultado.pagos}
     return [

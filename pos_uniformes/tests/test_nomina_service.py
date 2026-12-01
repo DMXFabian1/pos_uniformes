@@ -8,7 +8,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services import nomina_service as nomina
-from pos_uniformes.services.corte_caja_service import ParametrosCaja
+from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja
 from pos_uniformes.services.calendario_empleadas_service import FALTA, HorarioEmpleada
 from pos_uniformes.services.nomina_service import AvisoPago, ResumenEncargado, calcular_pago, puede_pagar, texto_resumen_encargado
 

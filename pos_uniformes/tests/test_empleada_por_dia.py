@@ -16,7 +16,7 @@ from pos_uniformes.services.calendario_empleadas_service import (
     fecha_proximo_pago,
     quienes_descansan,
 )
-from pos_uniformes.services.corte_caja_service import ParametrosCaja
+from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja
 from pos_uniformes.services.nomina_service import calcular_pago
 
 PARAMS = ParametrosCaja(Decimal("11160"), Decimal("1300.00"), Decimal("2.00"), Decimal("216.67"))

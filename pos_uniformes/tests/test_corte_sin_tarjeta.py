@@ -67,17 +67,17 @@ class RespetarLoGuardadoTests(unittest.TestCase):
     distintas de la misma caja."""
 
     def _hacer(self, sin_tarjeta, guardado):
-        from pos_uniformes.services import corte_remoto_service as cr
+        from pos_uniformes.services.cortes import corte_remoto_service as cr
 
         estado = SimpleNamespace(
             resumen=SimpleNamespace(operaciones=0, efectivo=Decimal("0")),
         )
         with patch.object(cr, "__name__", cr.__name__), \
-             patch("pos_uniformes.services.corte_caja_service.cargar_parametros",
+             patch("pos_uniformes.services.cortes.corte_caja_service.cargar_parametros",
                    return_value=SimpleNamespace(ocultar_tarjeta=guardado)), \
-             patch("pos_uniformes.services.corte_caja_service.estado_caja",
+             patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja",
                    return_value=estado), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy",
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy",
                    return_value=[]), \
              patch("pos_uniformes.services.libreta.libreta_service.marcar_privadas_del_periodo") as marcar:
             cr.hacer_corte_y_avisar(object(), creado_por="VEND-1", sin_tarjeta=sin_tarjeta)
@@ -88,7 +88,7 @@ class RespetarLoGuardadoTests(unittest.TestCase):
         lo que importa es que None no significa False."""
         import inspect
 
-        from pos_uniformes.services import corte_remoto_service as cr
+        from pos_uniformes.services.cortes import corte_remoto_service as cr
 
         fuente = inspect.getsource(cr.hacer_corte_y_avisar)
         self.assertIn("if sin_tarjeta is None:", fuente)
@@ -100,7 +100,7 @@ class RespetarLoGuardadoTests(unittest.TestCase):
     def test_la_firma_acepta_los_tres_estados(self) -> None:
         import inspect
 
-        from pos_uniformes.services import corte_remoto_service as cr
+        from pos_uniformes.services.cortes import corte_remoto_service as cr
 
         firma = inspect.signature(cr.hacer_corte_y_avisar)
         self.assertIsNone(firma.parameters["sin_tarjeta"].default)

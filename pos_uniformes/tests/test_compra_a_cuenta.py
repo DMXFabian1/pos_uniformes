@@ -154,7 +154,7 @@ class RegistrarTests(unittest.TestCase):
     def _corte(self):
         from datetime import datetime
 
-        from pos_uniformes.services import corte_caja_service as cc
+        from pos_uniformes.services.cortes import corte_caja_service as cc
         from pos_uniformes.services import retiros_service as rs
 
         desde, hasta = datetime(2000, 1, 1), datetime(2100, 1, 1)

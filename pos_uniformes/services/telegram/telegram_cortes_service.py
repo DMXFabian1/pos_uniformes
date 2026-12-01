@@ -479,7 +479,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
         # de la tarde (Daniel, 2026-10-08).
         import json
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram.telegram_corte_botones_service import (
             botones_de_propuesta,
         )

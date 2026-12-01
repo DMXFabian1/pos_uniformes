@@ -9,13 +9,13 @@ from unittest.mock import MagicMock, patch
 
 from pos_uniformes.scripts import corte_automatico as script
 from pos_uniformes.scripts import resumen_diario_telegram as rd
-from pos_uniformes.services import (
+from pos_uniformes.services.cortes import (
     corte_caja_service,
     corte_propuesta_service,
     corte_remoto_service,
 )
 from pos_uniformes.services.telegram import telegram_service
-from pos_uniformes.services.corte_remoto_service import ResultadoCorte
+from pos_uniformes.services.cortes.corte_remoto_service import ResultadoCorte
 
 
 @contextmanager

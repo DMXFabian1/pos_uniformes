@@ -702,7 +702,7 @@ _RUTAS_DE_LA_MAQUINA = (
     # intentos equivocados del QR de descuento (2026-11-16)
     ("pos_uniformes.services.ventas.descuento_qr_service", "ruta_intentos"),
     # la propuesta del corte de la tarde (y su mensaje) (2026-11-20)
-    ("pos_uniformes.services.corte_propuesta_service", "ruta_estado"),
+    ("pos_uniformes.services.cortes.corte_propuesta_service", "ruta_estado"),
 )
 
 

@@ -1272,7 +1272,7 @@ class CalendarioEncargadoDialog(QDialog):
 
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
+            from pos_uniformes.services.cortes.corte_caja_service import estado_caja, pagos_que_tocan_hoy
 
             with get_session() as session:
                 estado = estado_caja(session)

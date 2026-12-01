@@ -60,7 +60,7 @@ class TextosDelBotTests(unittest.TestCase):
         self.assertEqual(_primera(r), "📝 PENDIENTES · vie 20 nov")
 
     def test_nocorte(self) -> None:
-        with patch("pos_uniformes.services.corte_propuesta_service.cancelar", return_value=True):
+        with patch("pos_uniformes.services.cortes.corte_propuesta_service.cancelar", return_value=True):
             r = bot.atender_texto("/nocorte", session_factory=_sesion, hoy=date(2026, 11, 20))
         self.assertEqual(_primera(r), "🧾 SIN CORTE HOY · vie 20 nov")
         self.assertIn("no se hace el corte", r)

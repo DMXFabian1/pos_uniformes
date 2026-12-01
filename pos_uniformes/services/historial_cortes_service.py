@@ -123,7 +123,7 @@ def datos_para_reimprimir(session, corte, *, para_encargado: bool = False) -> Da
 
     `para_encargado=True` deja fuera los movimientos privados del dueño: ese
     papel se queda en la tienda."""
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         operaciones_del_periodo,
         pagos_registrados_del_periodo,
         resumir_periodo,
@@ -229,7 +229,7 @@ def tarjeta_del_mes(session, desde: date, hasta: date) -> Decimal:
     corte lo sabe: hay que ir a las ventas."""
     from datetime import datetime, time as _time
 
-    from pos_uniformes.services.corte_caja_service import operaciones_del_periodo, resumir_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import operaciones_del_periodo, resumir_periodo
 
     inicio = datetime.combine(desde, _time.min).astimezone()
     fin = datetime.combine(hasta, _time.max).astimezone()
@@ -265,7 +265,7 @@ def borrar_corte(session, corte_id: int, *, creado_por: str) -> dict:
     que los contenga. Devuelve un resumen para el aviso.
     """
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.corte_caja_service import guardar_parametros
+    from pos_uniformes.services.cortes.corte_caja_service import guardar_parametros
 
     if str(creado_por or "").strip().upper() != "VEND-1":
         raise SinPermiso("Solo Daniel puede borrar cortes.")
@@ -290,7 +290,7 @@ def borrar_corte(session, corte_id: int, *, creado_por: str) -> dict:
 
 
 def _etiqueta(desde, hasta) -> str:
-    from pos_uniformes.services.corte_caja_service import _etiqueta_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import _etiqueta_periodo
 
     return _etiqueta_periodo(desde, hasta)
 

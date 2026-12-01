@@ -188,7 +188,7 @@ def _retirar_propuesta_si_es_corte(alerta) -> None:
     if not str(alerta.texto or "").startswith(_ENCABEZADOS_DE_CORTE):
         return
     try:
-        from pos_uniformes.services import corte_propuesta_service as cps
+        from pos_uniformes.services.cortes import corte_propuesta_service as cps
 
         cps.retirar_si_corte_despues(alerta.created_at or datetime.now().astimezone())
     except Exception as exc:  # noqa: BLE001 — nunca detiene la cola
@@ -579,7 +579,7 @@ class Vigilante:
         # demasiado (2026-10-10). Este aviso queda para cuando la tarea de la
         # propuesta no corrió.
         try:
-            from pos_uniformes.services import corte_propuesta_service as prop
+            from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
             p = prop.leer()
             if p.hay and p.fecha == hoy:
@@ -611,7 +611,7 @@ class Vigilante:
             return []
         if ahora < datetime.combine(hoy, hora_cierre(hoy)) + timedelta(minutes=MINUTOS_CORTE_FALLIDO):
             return []
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         p = prop.leer()
         self.dia_corte_fallido_avisado = hoy

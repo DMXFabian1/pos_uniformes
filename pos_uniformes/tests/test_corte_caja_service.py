@@ -8,8 +8,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import corte_caja_service as caja
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ParametrosCaja, ResumenPeriodo, diferencia, resumir_periodo
+from pos_uniformes.services.cortes import corte_caja_service as caja
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ParametrosCaja, ResumenPeriodo, diferencia, resumir_periodo
 
 
 def _op(tipo, monto, tarjeta=False, piezas=1):

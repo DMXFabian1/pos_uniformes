@@ -24,7 +24,7 @@ class ResultadoCorte:
 
 def texto_estado_actual(session, ahora: datetime | None = None) -> str:
     """Qué hay en caja ahora mismo (para /estado)."""
-    from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja, pagos_que_tocan_hoy
     from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 
     ahora = ahora or datetime.now().astimezone()
@@ -58,7 +58,7 @@ def cifras_de_propuesta(session, ahora: datetime | None = None):
     La hacían tres —el texto, los botones y la pantalla de cantidades— y tres
     copias de una resta de dinero es una que algún día va a decir otra cosa.
     """
-    from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja, pagos_que_tocan_hoy
 
     ahora = ahora or datetime.now().astimezone()
     e = estado_caja(session, ahora)
@@ -83,7 +83,7 @@ def tarjeta_del_periodo(session, ahora: datetime | None = None) -> Decimal:
     Se ofrece como cantidad para bajarle a la venta porque es lo que Daniel
     baja casi siempre: no entró al cajón, así que la cifra del papel no debe
     contarlo (07/10)."""
-    from pos_uniformes.services.corte_caja_service import estado_caja
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja
 
     ahora = ahora or datetime.now().astimezone()
     return Decimal(estado_caja(session, ahora).resumen.tarjeta or 0)
@@ -92,7 +92,7 @@ def tarjeta_del_periodo(session, ahora: datetime | None = None) -> Decimal:
 def texto_propuesta_corte(session, ahora: datetime | None = None) -> str:
     """Lo que llega al celular a la hora del corte: qué hay y qué pasaría si
     lo haces. Nada se guarda ni se imprime hasta que Daniel conteste."""
-    from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja, pagos_que_tocan_hoy
     from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 
     ahora = ahora or datetime.now().astimezone()
@@ -212,14 +212,14 @@ def hacer_corte_y_avisar(
     `otros`: una salida de último momento que no quedó apuntada.
     `nota`: por qué. Los tres faltaban desde el celular (2026-10-04)."""
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         estado_caja,
         operaciones_del_periodo,
         pagos_que_tocan_hoy,
     )
     from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
-    from pos_uniformes.services.corte_ticket_texto_service import (
+    from pos_uniformes.services.cortes.corte_ticket_texto_service import (
         contar_tarjeta,
         lineas_pago_dueno,
         pagos_previos_del_periodo,
@@ -228,7 +228,7 @@ def hacer_corte_y_avisar(
 
     ahora = ahora or datetime.now().astimezone()
     if sin_tarjeta is None:
-        from pos_uniformes.services.corte_caja_service import cargar_parametros
+        from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros
 
         try:
             sin_tarjeta = bool(getattr(cargar_parametros(session), "ocultar_tarjeta", False))
@@ -238,7 +238,7 @@ def hacer_corte_y_avisar(
     avisos = pagos_que_tocan_hoy(session, ahora.date())
     if not estado.resumen.hubo_movimiento and not avisos:
         return ResultadoCorte(False, "Sin corte: no hay ventas ni pagos desde el último corte.")
-    from pos_uniformes.services.corte_caja_service import ultimo_corte
+    from pos_uniformes.services.cortes.corte_caja_service import ultimo_corte
 
     previo = ultimo_corte(session)
     if (previo is not None and previo.fecha == ahora.date() and "segundo" not in (nota or "").lower()
@@ -302,7 +302,7 @@ def hacer_corte_y_avisar(
     # guardado (commit de arriba), pero el papel NO sale: antes salía sin
     # retiros ni entradas, como si no hubiera habido (revisión de deuda,
     # 2026-11-12). El mensaje lo dice y se reimprime desde 🧾 Cortes.
-    from pos_uniformes.services.corte_caja_service import datos_ticket_encargado
+    from pos_uniformes.services.cortes.corte_caja_service import datos_ticket_encargado
     from pos_uniformes.services.entradas_service import entradas_del_periodo
     from pos_uniformes.services.retiros_service import retiros_del_periodo
 

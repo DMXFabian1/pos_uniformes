@@ -206,7 +206,7 @@ class BarridoConLimiteTests(_ConArchivo):
 
 class PropuestaRetiradaSeOlvidaTests(_ConArchivo):
     def test_retirar_la_propuesta_la_quita_de_la_lista(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as cps
+        from pos_uniformes.services.cortes import corte_propuesta_service as cps
         from pos_uniformes.services.telegram import telegram_service
 
         with patch.object(cps, "ruta_estado", return_value=Path(self._dir.name) / "corte.json"):

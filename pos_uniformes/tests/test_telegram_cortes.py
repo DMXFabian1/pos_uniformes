@@ -490,7 +490,7 @@ class HacerElCorteDesdeLaPantallaDeCortesTests(unittest.TestCase):
         corte, no dos que algún día dirán cosas distintas."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "texto_propuesta_corte", return_value="¿Hacemos el corte?"), \
              patch.object(crs, "cifras_de_propuesta",
@@ -506,7 +506,7 @@ class HacerElCorteDesdeLaPantallaDeCortesTests(unittest.TestCase):
         """La propuesta de la tarde no trae «volver» porque llega sola."""
         from unittest.mock import patch
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         with patch.object(crs, "texto_propuesta_corte", return_value="x"), \
              patch.object(crs, "cifras_de_propuesta",

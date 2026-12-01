@@ -160,7 +160,7 @@ def cifras(rows: list, *, ajuste: Decimal = Decimal("0.00"), cobrables: list | N
     pestaña y en el ritmo de «se va a acabar». Lo único que no pasó es que su
     dinero entrara al cajón, y eso es lo único que se le quita. Como sale de
     los conteos en bloque o no sale, «operaciones >= ventas» se mantiene."""
-    from pos_uniformes.services.corte_caja_service import resumir_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
     from pos_uniformes.services.libreta.libreta_service import TIPOS_OPERACION, clave_operacion
 
     r = resumir_periodo(list(rows if cobrables is None else cobrables))
@@ -221,7 +221,7 @@ def cobrado_por_dia(rows: list, desde: date, hasta: date, *, cobrables: list | N
     la diferencia de los cambios y sin apartados, más el ajuste del dueño de
     ese día (`ajustes`, de `ajustes_por_dia`; vacío en modo real). Las
     piezas, de `rows`."""
-    from pos_uniformes.services.corte_caja_service import resumir_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
 
     por_dia: dict[date, list] = defaultdict(list)
     for x in rows:
@@ -249,7 +249,7 @@ def ajustes_por_dia(session, desde, hasta) -> dict[date, Decimal]:
     from sqlalchemy.exc import ProgrammingError
 
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.corte_caja_service import DUENO_CODE
+    from pos_uniformes.services.cortes.corte_caja_service import DUENO_CODE
 
     stmt = select(LibretaCorte.hasta, LibretaCorte.monto_final - LibretaCorte.monto_esperado).where(
         LibretaCorte.creado_por == DUENO_CODE,
@@ -393,7 +393,7 @@ class Tablero:
 def cargar(session, clave: str, ancla: date, *, manual: tuple[date, date] | None = None,
            real: bool = False, hoy: date | None = None, ahora: datetime | None = None) -> Tablero:
     from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
-    from pos_uniformes.services.corte_caja_service import ajustes_en_rango, sin_compras_a_cuenta_tolerante
+    from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango, sin_compras_a_cuenta_tolerante
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     hoy = hoy or date.today()

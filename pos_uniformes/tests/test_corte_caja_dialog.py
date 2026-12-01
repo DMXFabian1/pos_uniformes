@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
+from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
 from pos_uniformes.ui.dialogs.corte_caja_dialog import texto_estado_caja, texto_previa_corte_encargado, texto_ticket_corte, texto_ticket_corte_encargado
 
 

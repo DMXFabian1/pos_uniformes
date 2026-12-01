@@ -116,7 +116,7 @@ def _venta(session, hoy: date, ahora: datetime) -> list[str]:
 
 
 def _corte(session, hoy: date) -> list[str]:
-    from pos_uniformes.services.corte_caja_service import ultimo_corte
+    from pos_uniformes.services.cortes.corte_caja_service import ultimo_corte
 
     corte = ultimo_corte(session)
     if corte is None:

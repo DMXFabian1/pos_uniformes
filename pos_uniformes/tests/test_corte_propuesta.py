@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import corte_propuesta_service as prop
+from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
 
 class EstadoTests(unittest.TestCase):
@@ -110,7 +110,8 @@ class ScriptTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         from pos_uniformes.scripts import corte_automatico as script
-        from pos_uniformes.services import corte_caja_service, corte_remoto_service, horario_tienda_service
+        from pos_uniformes.services import horario_tienda_service
+        from pos_uniformes.services.cortes import corte_caja_service, corte_remoto_service
 
         @contextmanager
         def _sesion():
@@ -219,7 +220,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from decimal import Decimal
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
@@ -236,7 +237,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
@@ -253,7 +254,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from contextlib import contextmanager
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager
@@ -270,7 +271,7 @@ class CorteConModificacionesTests(unittest.TestCase):
         from decimal import Decimal
         from unittest.mock import MagicMock
 
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram import telegram_bot_service as bot
 
         @contextmanager

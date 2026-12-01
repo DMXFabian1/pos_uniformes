@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from pos_uniformes.services import corte_caja_service as ccs
+from pos_uniformes.services.cortes import corte_caja_service as ccs
 
 AHORA = datetime(2026, 11, 12, 18, 0, tzinfo=timezone.utc)
 

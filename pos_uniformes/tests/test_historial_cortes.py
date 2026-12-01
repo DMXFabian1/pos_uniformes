@@ -132,7 +132,7 @@ class BorrarCorteTests(unittest.TestCase):
         LibretaCorte.__table__.create(engine)
         CajaParametros.__table__.create(engine)
         self.session = sessionmaker(bind=engine)()
-        from pos_uniformes.services.corte_caja_service import guardar_parametros
+        from pos_uniformes.services.cortes.corte_caja_service import guardar_parametros
 
         guardar_parametros(self.session, reactivo_actual=Decimal("11500.00"))
         # a: 07/09 → 08/09 18:00 ; b: 08/09 18:00 → 09/09 12:00 (reactivo subió a 11500) ; c: 09/09 12:00 → 09/09 12:05 (doble)
@@ -152,7 +152,7 @@ class BorrarCorteTests(unittest.TestCase):
             borrar_corte(self.session, self.c.id, creado_por="ENC-1")
 
     def test_borrar_el_ultimo_restaura_reactivo(self) -> None:
-        from pos_uniformes.services.corte_caja_service import cargar_parametros, ultimo_corte
+        from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros, ultimo_corte
 
         r = borrar_corte(self.session, self.c.id, creado_por="VEND-1")
         self.assertTrue(r["era_ultimo"])

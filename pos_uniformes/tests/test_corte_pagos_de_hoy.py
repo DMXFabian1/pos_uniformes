@@ -52,7 +52,7 @@ class _CorteBase(unittest.TestCase):
             patch("pos_uniformes.database.connection.get_session", _sesion),
             patch("pos_uniformes.ui.dialogs.corte_caja_dialog.QDialog.exec", lambda self_: QDialog.DialogCode.Accepted),
             patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets", lambda *a, **k: None),
-            patch("pos_uniformes.services.corte_caja_service._avisar_corte", lambda *a, **k: None),
+            patch("pos_uniformes.services.cortes.corte_caja_service._avisar_corte", lambda *a, **k: None),
         ]
         for p in self._parches:
             p.start()

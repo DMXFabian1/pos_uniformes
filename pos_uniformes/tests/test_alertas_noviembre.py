@@ -74,7 +74,7 @@ class CorteQueNoSeHizoTests(unittest.TestCase):
     def _correr(self, *, cancelado=False, corte=False):
         propuesta = SimpleNamespace(hay=True, fecha=date(2026, 9, 7), cancelado=cancelado)
         v = al.Vigilante()
-        with self.factory() as s, patch("pos_uniformes.services.corte_propuesta_service.leer", return_value=propuesta):
+        with self.factory() as s, patch("pos_uniformes.services.cortes.corte_propuesta_service.leer", return_value=propuesta):
             v.revisar(s, datetime(2026, 9, 7, 10, 0))
             _venta(s, datetime(2026, 9, 7, 12, 0))
             if corte:
