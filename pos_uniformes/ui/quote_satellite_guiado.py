@@ -216,6 +216,25 @@ class FlujoGuiadoMixin:
         steps_layout.addLayout(_steps_header)
         steps_layout.addWidget(self.guided_path_label)
 
+        self._build_guided_route_step(steps_layout)
+        self._build_guided_level_step(steps_layout)
+        self._build_guided_school_step(steps_layout)
+        self._build_guided_gender_step(steps_layout)
+        self._build_guided_profile_step(steps_layout)
+        self._build_guided_bucket_step(steps_layout)
+        self._build_guided_piece_step(steps_layout)
+        self._build_guided_products_step(steps_layout)
+
+        # Footer removido (2026-07-11): "Limpiar pasos" y "Piezas generales" ya
+        # no se usan — la ruta se elige en el paso 1 y la navegación de escuelas
+        # ahora es por páginas (paso 3). Los botones siguen creados por si se
+        # retoman, pero no se muestran.
+
+        steps_box.setLayout(steps_layout)
+        return steps_box
+
+    def _build_guided_route_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 1: la ruta (escuela, básicos o ropa) y la cuadrícula de Ropa. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 1 — Ruta
         mode_title = QLabel("1. Elige una ruta")
         mode_title.setObjectName("guidedStepTitle")
@@ -242,6 +261,8 @@ class FlujoGuiadoMixin:
         self.guided_ropa_widget.modelo_elegido.connect(self._handle_guided_product_selected)
         steps_layout.addWidget(self.guided_ropa_widget)
 
+    def _build_guided_level_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 2: el nivel. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 2 — Nivel
         self.guided_level_section = QWidget()
         level_layout = QVBoxLayout()
@@ -261,6 +282,8 @@ class FlujoGuiadoMixin:
         self.guided_level_section.setLayout(level_layout)
         steps_layout.addWidget(self.guided_level_section)
 
+    def _build_guided_school_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 3: la escuela, con su paginador. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 3 — Escuela
         self.guided_school_section = QWidget()
         school_layout = QVBoxLayout()
@@ -321,6 +344,8 @@ class FlujoGuiadoMixin:
         self.guided_school_section.setLayout(school_layout)
         steps_layout.addWidget(self.guided_school_section, 1)
 
+    def _build_guided_gender_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 4: el tipo de uniforme. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 4 — Tipo de uniforme
         self.guided_gender_section = QWidget()
         gender_section_layout = QVBoxLayout()
@@ -340,6 +365,8 @@ class FlujoGuiadoMixin:
         self.guided_gender_section.setLayout(gender_section_layout)
         steps_layout.addWidget(self.guided_gender_section)
 
+    def _build_guided_profile_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 5a: el perfil oficial. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 5a — Perfil oficial
         self.guided_profile_section = QWidget()
         profile_section_layout = QVBoxLayout()
@@ -359,6 +386,8 @@ class FlujoGuiadoMixin:
         self.guided_profile_section.setLayout(profile_section_layout)
         steps_layout.addWidget(self.guided_profile_section)
 
+    def _build_guided_bucket_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 5b: el grupo (básicos o extras). Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 5b — Grupo (básicos/extras)
         self.guided_bucket_section = QWidget()
         bucket_section_layout = QVBoxLayout()
@@ -378,6 +407,8 @@ class FlujoGuiadoMixin:
         self.guided_bucket_section.setLayout(bucket_section_layout)
         steps_layout.addWidget(self.guided_bucket_section)
 
+    def _build_guided_piece_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 6: el tipo de pieza. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 6 — Tipo de pieza
         self.guided_piece_section = QWidget()
         piece_section_layout = QVBoxLayout()
@@ -398,6 +429,8 @@ class FlujoGuiadoMixin:
         self.guided_piece_section.setLayout(piece_section_layout)
         steps_layout.addWidget(self.guided_piece_section)
 
+    def _build_guided_products_step(self, steps_layout: QVBoxLayout) -> None:
+        """Paso 7: los modelos sugeridos, con su paginador. Parte de `_build_guided_steps_card` (2026-12-01)."""
         # Paso 7 — Modelos sugeridos
         self.guided_products_section = QWidget()
         products_section_layout = QVBoxLayout()
@@ -456,14 +489,6 @@ class FlujoGuiadoMixin:
 
         self.guided_products_section.setLayout(products_section_layout)
         steps_layout.addWidget(self.guided_products_section, 1)
-
-        # Footer removido (2026-07-11): "Limpiar pasos" y "Piezas generales" ya
-        # no se usan — la ruta se elige en el paso 1 y la navegación de escuelas
-        # ahora es por páginas (paso 3). Los botones siguen creados por si se
-        # retoman, pero no se muestran.
-
-        steps_box.setLayout(steps_layout)
-        return steps_box
 
     def _build_guided_detail_card(self) -> QFrame:
         """Construye el card de producto seleccionado (ícono + variantes + acciones)."""
