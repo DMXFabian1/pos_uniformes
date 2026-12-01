@@ -866,7 +866,7 @@ class ExportDeAnaliticaDesdeLaLibretaTests(unittest.TestCase):
         self.addCleanup(_cerrar, ventana)
         with tempfile.TemporaryDirectory() as carpeta, patch.object(
             MainWindow, "_analytics_export_dir", staticmethod(lambda: Path(carpeta))
-        ), patch("pos_uniformes.ui.main_window.QMessageBox") as caja:
+        ), patch("pos_uniformes.ui.main_window_analisis.QMessageBox") as caja:
             ventana._handle_export_analytics()
             caja.critical.assert_not_called()
             generados = {p.name for p in Path(carpeta).rglob("*.json")}
