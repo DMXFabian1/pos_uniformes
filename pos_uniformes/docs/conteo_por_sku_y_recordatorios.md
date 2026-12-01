@@ -109,3 +109,5 @@ Esta regla puede volverse configurable despues si operacion lo necesita.
 
 - `2026-04-11`: idea aprobada conceptualmente y anotada en hoja de ruta
 - implementacion pospuesta para una iteracion futura
+
+Related: [Plantillas por patrón](plantillas_por_patron.md)

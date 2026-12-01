@@ -56,3 +56,5 @@ Definir el comportamiento esperado cuando el usuario intenta aplicar una promo m
 - intentar cambiar a otra promo y cancelar
 - intentar cambiar a otra promo y fallar codigo
 - volver a cero y confirmar que la promo se limpia
+
+Related: [Cliente y descuento](subflujo_caja_cliente_descuento.md)

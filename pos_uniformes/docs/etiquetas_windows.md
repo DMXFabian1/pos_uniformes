@@ -35,3 +35,5 @@
 
 - Impresora de etiquetas validada: Brother QL-800 con driver oficial instalado.
 - `pywin32` instalado en la `.venv`
+
+Related: [Arquitectura de impresión](arquitectura_impresion.md), [Instalación en Windows](../WINDOWS_SETUP.md)

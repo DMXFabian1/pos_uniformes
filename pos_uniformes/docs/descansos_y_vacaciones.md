@@ -180,3 +180,5 @@ Probadas arriba, abajo y arriba en `pos_uniformes_test` y en **`pos_uniformes_co
 1. `alembic downgrade c8d9e0f1a2b3`. Se niega si ya hay datos nuevos: respaldarlos primero.
 2. Volver al commit anterior y reconstruir el satélite.
 3. Si algo quedó mal, restaurar el respaldo del paso 1 del despliegue.
+
+Related: [Empleadas, atribución y comisiones](empleadas_y_comisiones.md)

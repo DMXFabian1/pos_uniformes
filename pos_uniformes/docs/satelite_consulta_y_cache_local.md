@@ -126,3 +126,5 @@ El satelite se empaqueta con PyInstaller. `seed_favorites_from_bundle()` copia f
 - `2026-06/07`: Venta Rapida (gate QR empleada, tickets venta/apartado, promo 3pz, etiquetas Ctrl+S)
 - `2026-07-03`: `TicketPrintQueue` (cola de impresion segura), excepthook global (`utils/satellite_excepthook.py`, loguea a `satellite_errors.log`), Meilisearch auto-arranque
 - `2026-07-05`: version `2026.07.05` lista para bundle (hiddenimports nuevos en el spec)
+
+Related: [Arquitectura de impresión](arquitectura_impresion.md), [Arquitectura del POS](ARQUITECTURA.md)

@@ -51,3 +51,5 @@ Convenciones de las notas:
 | Chaleco | 40 | 167 | 269–300 | 38–44% |
 
 Precios de venta tomados de `Gestor_de_Inventarios/data/productos.db`.
+
+Related: [Guías y reglas de precios](../../Gestor_de_Inventarios/guias/README.md)

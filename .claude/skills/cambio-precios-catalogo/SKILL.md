@@ -9,7 +9,7 @@ La **caja** (PostgreSQL de la PC de la tienda) es la fuente de verdad. Todo lo d
 
 ## 0. Antes de empezar
 
-- Confirmar que la rama tiene las reglas más recientes: `git log -3 --format='%h %cs %s' -- Gestor_de_Inventarios/reglas_precios_v1.md`. Si Daniel menciona un cambio que no aparece ahí, avisar: puede haber quedado en otra rama, como pasó con `docs/costos-proveedores` en noviembre de 2026.
+- Confirmar que la rama tiene las reglas más recientes: `git log -3 --format='%h %cs %s' -- Gestor_de_Inventarios/guias/reglas_precios_v1.md`. Si Daniel menciona un cambio que no aparece ahí, avisar: puede haber quedado en otra rama, como pasó con `docs/costos-proveedores` en noviembre de 2026.
 - La copia buena de reglas, guías y generadores es la de **`Gestor_de_Inventarios/`**. Lo que está en `_archivo/` no se toca.
 
 ## 1. Entender el cambio y mostrar el "antes"
@@ -19,7 +19,7 @@ La **caja** (PostgreSQL de la PC de la tienda) es la fuente de verdad. Todo lo d
   ```bash
   sqlite3 Gestor_de_Inventarios/data/productos.db "select sku,nombre,talla,precio from productos where escuela_id=? and tipo_pieza=?"
   ```
-- Revisar la sección de `Gestor_de_Inventarios/reglas_precios_v1.md` que aplica (escalera normal o excepción).
+- Revisar la sección de `Gestor_de_Inventarios/guias/reglas_precios_v1.md` que aplica (escalera normal o excepción).
 - **Regla de oro:** nunca bajar precios. Si el objetivo es menor al actual, avisar y pedir confirmación explícita. Cuando Daniel lo pide («Sí, a $79»), su frase **tal cual** va en `bajar_autorizado` **del renglón que baja** (una cita autoriza solo la talla de la que habló).
 - La tabla `SKU | prenda | talla | antes | después | costo | margen` la da la vista previa del script (paso 2). **Esperar el OK de Daniel** antes de `--aplicar`.
 
@@ -89,11 +89,11 @@ La vista previa ya dice, por SKU, si está en `Gestor_de_Inventarios/data/produc
 
 | Qué | Dónde |
 |---|---|
-| Reglas | `Gestor_de_Inventarios/reglas_precios_v1.md`; copiar después a `pos_uniformes/docs/reglas_precios_v1.md` |
-| Guía rápida de la familia | `Gestor_de_Inventarios/guia_rapida_<familia>_compacta.md`; copiar a `pos_uniformes/docs/` |
+| Reglas | `Gestor_de_Inventarios/guias/reglas_precios_v1.md` (es la única copia) |
+| Guía rápida de la familia | `Gestor_de_Inventarios/guias/guia_rapida_<familia>_compacta.md` (es la única copia) |
 | Generadores con precios escritos en el código | `Gestor_de_Inventarios/generadores/generar_tarifarios{,_html}.py` (y su copia en `pos_uniformes/scripts/`), solo si la excepción tiene que aparecer en esos tarifarios |
 
-Al 10-nov-2026 las copias de `pos_uniformes/docs/` y `pos_uniformes/scripts/` **ya diferían** de las de `Gestor_de_Inventarios/`. Al copiar, revisar con `diff` y no pisar algo que solo exista en la copia.
+Desde el 2026-12-01 reglas y guías viven solo en `Gestor_de_Inventarios/guias/`; ya no se copian a `pos_uniformes/docs/`. Las copias viejas de `docs/` que diferían quedaron en `_archivo/precios_divergentes_docs/` (ver su README): si un cambio toca una de esas familias, revisar ahí lo que solo existía en la copia. La copia de los generadores en `pos_uniformes/scripts/` sigue aparte: al copiar, revisar con `diff` y no pisar algo que solo exista en la copia.
 Una excepción se anota con la fecha, por ejemplo: `` - `Escuela` Nivel: 2pz `650` en linea completa (2026-11-10); 3pz sigue la escalera … ``.
 
 ## 5. Regenerar los tarifarios

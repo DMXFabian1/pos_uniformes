@@ -256,3 +256,5 @@ Por ahora:
 - no integrar analitica de empleados dentro del tablero actual
 - dejar el modulo documentado como iniciativa futura
 - abrirlo despues del cierre de estabilizacion y del pulido general de `Fase 5`
+
+Related: [Origen de la venta](subflujo_caja_origen_venta.md), [Descansos y vacaciones](descansos_y_vacaciones.md)

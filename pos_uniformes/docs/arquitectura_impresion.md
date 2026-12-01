@@ -70,3 +70,5 @@ Pruebas de extremo a extremo: ver [`PRUEBAS_DESPACHADOR_SATELITE.md`](PRUEBAS_DE
 
 - El autodetect de impresoras Brother ahora solo importa en la PC **Servidor**.
   Si ahí falla, falta agregar un **selector manual de impresora** como respaldo.
+
+Related: [Pruebas del despachador al satélite](PRUEBAS_DESPACHADOR_SATELITE.md), [Etiquetas en Windows](etiquetas_windows.md), [Ticket de venta](subflujo_ticket_venta.md)
