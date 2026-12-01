@@ -91,16 +91,16 @@ La vista previa ya dice, por SKU, si está en `Gestor_de_Inventarios/data/produc
 |---|---|
 | Reglas | `Gestor_de_Inventarios/reglas_precios_v1.md`; copiar después a `pos_uniformes/docs/reglas_precios_v1.md` |
 | Guía rápida de la familia | `Gestor_de_Inventarios/guia_rapida_<familia>_compacta.md`; copiar a `pos_uniformes/docs/` |
-| Generadores con precios escritos en el código | `Gestor_de_Inventarios/generar_tarifarios{,_html}.py` (y su copia en `pos_uniformes/scripts/`), solo si la excepción tiene que aparecer en esos tarifarios |
+| Generadores con precios escritos en el código | `Gestor_de_Inventarios/generadores/generar_tarifarios{,_html}.py` (y su copia en `pos_uniformes/scripts/`), solo si la excepción tiene que aparecer en esos tarifarios |
 
 Al 10-nov-2026 las copias de `pos_uniformes/docs/` y `pos_uniformes/scripts/` **ya diferían** de las de `Gestor_de_Inventarios/`. Al copiar, revisar con `diff` y no pisar algo que solo exista en la copia.
 Una excepción se anota con la fecha, por ejemplo: `` - `Escuela` Nivel: 2pz `650` en linea completa (2026-11-10); 3pz sigue la escalera … ``.
 
 ## 5. Regenerar los tarifarios
 
-- Los generadores `Gestor_de_Inventarios/generar_tarifarios_db.py` y `generar_tarifario_escuelas_db.py` **leen los precios directo de la caja** (solo lectura, requieren `POS_UNIFORMES_DB_HOST`). Después del paso 2 basta con correrlos:
+- Los generadores `Gestor_de_Inventarios/generadores/generar_tarifarios_db.py` y `generar_tarifario_escuelas_db.py` **leen los precios directo de la caja** (solo lectura, requieren `POS_UNIFORMES_DB_HOST`). Después del paso 2 basta con correrlos:
   ```bash
-  cd Gestor_de_Inventarios && python3 generar_tarifarios_db.py
+  cd Gestor_de_Inventarios && python3 generadores/generar_tarifarios_db.py
   ```
 - Los generadores con precios escritos en el código (`generar_tarifarios.py`, `generar_tarifarios_html.py`) solo se corren si se editaron en el paso 4.
 - Los reportes y respaldos viejos no se tocan.

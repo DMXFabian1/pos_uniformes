@@ -25,7 +25,7 @@ ROWALT  = "EDF4FC"
 GRAY    = "F5F5F5"
 NOTE    = "666666"
 
-OUTPUT = Path(__file__).parent / "tarifarios"
+OUTPUT = Path(__file__).resolve().parent.parent / "tarifarios"
 OUTPUT.mkdir(exist_ok=True)
 
 # ── Helpers XML ─────────────────────────────────────────────────────────────
