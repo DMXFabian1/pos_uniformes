@@ -61,6 +61,10 @@ if "%BEHIND%"=="0" (
     goto :revisar_publicado
 )
 
+rem Solo estetica: portada animada en arte ASCII (scripts\portada_animada.py).
+rem Nunca detiene nada: si falla o no hay consola, sigue de largo.
+.venv\Scripts\python.exe scripts\portada_animada.py 2>nul
+type scripts\banner_actualizacion.txt
 echo.
 echo   +-- Hay %BEHIND% actualizacion(es). Esto es lo que trae:
 git --no-pager log --no-merges -n 25 --format="      * %%s" HEAD..@{u}
