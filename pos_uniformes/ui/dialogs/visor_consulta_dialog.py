@@ -278,7 +278,6 @@ class VisorWhatsapp(_Visor):
     clave = "whatsapp"
 
     def __init__(self, url: str, parent: QWidget | None = None) -> None:
-        from PyQt6.QtWebEngineCore import QWebEnginePage
         from PyQt6.QtWebEngineWidgets import QWebEngineView
 
         super().__init__("💬 WhatsApp", parent)
@@ -288,20 +287,72 @@ class VisorWhatsapp(_Visor):
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
         self.detalle.setText(PASO_PEGAR_WHATSAPP)
         self.vista = QWebEngineView(self)
-        self.vista.setPage(QWebEnginePage(_perfil_whatsapp(), self.vista))
+        self.vista.setPage(_PaginaWhatsapp(_perfil_whatsapp(), self.vista))
         self.cuerpo.addWidget(self.vista)
-        self.vista.load(QUrl(url))
+        self._cargada = False
+        self.vista.loadFinished.connect(self._al_cargar)
+        # Cambiar de chat sin recargar y pegar la credencial sola (2026-12-01):
+        # ver ui/helpers/whatsapp_chat_helper.py.
+        from pos_uniformes.ui.helpers.whatsapp_chat_helper import LlevarAlChat
+
+        self.llevar = LlevarAlChat(
+            correr_js=lambda js, al_terminar: self.vista.page().runJavaScript(js, al_terminar),
+            cargar=lambda destino: self.vista.load(QUrl(destino)),
+            pegar=self._pegar,
+            hay_imagen=lambda: not QApplication.clipboard().image().isNull(),
+            al_pegar=lambda: self.detalle.setText(PASO_ENVIAR_WHATSAPP),
+            parent=self,
+        )
+        self.vista.loadStarted.connect(self.llevar.empezo_a_cargar)
+        self.llevar.ir(url, ya_cargada=False)
+
+    def _al_cargar(self, ok: bool) -> None:
+        if ok:
+            self._cargada = True
+
+    def _pegar(self) -> None:
+        from PyQt6.QtWebEngineCore import QWebEnginePage
+
+        self.vista.setFocus()
+        self.vista.page().triggerAction(QWebEnginePage.WebAction.Paste)
 
     def abrir_chat(self, url: str) -> None:
-        self.vista.load(QUrl(url))
+        self.detalle.setText(PASO_PEGAR_WHATSAPP)
         self.traer_al_frente()
+        self.llevar.ir(url, ya_cargada=self._cargada)
 
     def closeEvent(self, event) -> None:  # noqa: N802
+        self.llevar.detener()
         event.ignore()
         self.hide()
 
 
 PASO_PEGAR_WHATSAPP = "Pega la credencial con Ctrl+V y da Enviar"
+PASO_ENVIAR_WHATSAPP = "La credencial ya está pegada: revisa y da Enviar"
+
+
+def navegacion_permitida(esquema: str, host: str, principal: bool, *, abrir_afuera) -> bool:
+    if esquema in ("about", "data", "blob"):
+        return True
+    if esquema == "https" and (not principal or host == "whatsapp.com" or host.endswith((".whatsapp.com", ".whatsapp.net"))):
+        return True
+    if esquema in ("http", "https"):
+        abrir_afuera()
+    return False  # whatsapp:// y demás: nunca la app de escritorio
+
+
+def _PaginaWhatsapp(perfil, padre):
+    """La página de WhatsApp: solo navega dentro de web.whatsapp.com.
+
+    Un enlace `whatsapp://` abriría la app de escritorio (Daniel: «nunca la
+    app de escritorio»); otro sitio se abre en el navegador."""
+    from PyQt6.QtWebEngineCore import QWebEnginePage
+
+    class _Pagina(QWebEnginePage):
+        def acceptNavigationRequest(self, url, tipo, principal):  # noqa: N802
+            return navegacion_permitida(url.scheme(), url.host(), principal, abrir_afuera=lambda: QDesktopServices.openUrl(url))
+
+    return _Pagina(perfil, padre)
 
 
 def mostrar_whatsapp(url: str, parent: QWidget | None = None) -> VisorWhatsapp:
