@@ -307,13 +307,13 @@ def otras_impresoras_de_tickets(tipo=None) -> list[dict]:
     siempre, sin selector."""
     nombre = str(getattr(tipo, "value", tipo) or "TICKET").upper()
     try:
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         if not probe_database_host(0.5):
             return []
         from pos_uniformes.database.connection import get_session
         from pos_uniformes.services.satelite_registry_service import otras_impresoras
-        from pos_uniformes.services.satellite_identity_service import get_satellite_id
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
         with get_session() as session:
             return otras_impresoras(session, nombre, get_satellite_id())

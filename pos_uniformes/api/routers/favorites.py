@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from pos_uniformes.api.dependencies import get_current_employee
-from pos_uniformes.services.satellite_favorites_service import load_favorites, toggle_favorite
+from pos_uniformes.services.kiosko.satellite_favorites_service import load_favorites, toggle_favorite
 
 router = APIRouter(prefix="/api/v1/favorites", tags=["favorites"])
 

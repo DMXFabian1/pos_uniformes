@@ -1535,7 +1535,7 @@ class LibretaDelKioskoMixin:
             filtrar_operaciones,
             listar_operaciones,
         )
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         # La ventana depende del periodo; "hoy" y "semana" comparten la de la
         # semana (hoy se filtra en memoria; la meta la necesita completa).

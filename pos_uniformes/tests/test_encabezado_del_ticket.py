@@ -105,7 +105,7 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
     #: Todo lo que arma un ticket para el CLIENTE.
     ARCHIVOS = (
         "services/ventas/sale_ticket_text_service.py",
-        "services/quote_text_service.py",
+        "services/kiosko/quote_text_service.py",
         "services/school_tariff_text_service.py",
         "services/layaway_receipt_text_service.py",
         "ui/views/quick_sale_view.py",

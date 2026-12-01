@@ -90,7 +90,7 @@ class DondeSeVeTests(unittest.TestCase):
 
     def test_carrito_del_kiosko_ticket_y_libreta(self) -> None:
         """El carrito guarda `sale_name`; de ahí salen ticket, Libreta y demanda."""
-        from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
+        from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
 
         base = dict(sku="SKU1", product_name="Short Deportivo", school_name="General",
                     garment_type_name="-", piece_type_name="Short", size_label="Unitalla",

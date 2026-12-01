@@ -85,7 +85,7 @@ class ColaDeVentasDanadaTests(_ColaTemporal):
         (self.carpeta / "libreta_pendiente.json").write_text("{roto", encoding="utf-8")
         session = MagicMock()
         with patch("pos_uniformes.services.alertas_service.encolar") as encolar, \
-                patch("pos_uniformes.services.satellite_identity_service.get_satellite_name",
+                patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_name",
                       return_value="CAJA-2"):
             self.assertEqual(cola.drenar_pendientes(session), 0)
             encolar.assert_called_once()

@@ -576,7 +576,7 @@ class CalendarioEmpleadasDialog(QDialog):
             self._combo.addItem(f"{employee_code} — {employee_name}", employee_code)
 
     def _recargar(self) -> None:
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         self._online = probe_database_host(0.5)
         self.estado_conexion.setVisible(not self._online)

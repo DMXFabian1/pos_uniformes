@@ -102,7 +102,7 @@ class ColaPorVentaTests(unittest.TestCase):
         mensajes = []
         with patch("pos_uniformes.services.alertas_service.encolar",
                    side_effect=lambda s, t, botones="": mensajes.append(t) or True), \
-                patch("pos_uniformes.services.satellite_identity_service.get_satellite_name",
+                patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_name",
                       return_value="Entrada"):
             cola._avisar_a_daniel(self.s, [dict(_venta("255.00"), intentos=5, ultimo_error="boom")])
         self.assertEqual(len(mensajes), 1)

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import satellite_identity_service as ident
+from pos_uniformes.services.kiosko import satellite_identity_service as ident
 
 
 class IdentidadDeLaMaquinaTests(unittest.TestCase):

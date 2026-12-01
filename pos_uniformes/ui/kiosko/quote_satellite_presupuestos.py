@@ -37,11 +37,11 @@ from pos_uniformes.services.offline_quote_storage_service import (
     get_offline_quote,
     list_offline_quotes,
 )
-from pos_uniformes.services.quote_action_service import cancel_quote, emit_quote
-from pos_uniformes.services.quote_detail_service import load_quote_detail_snapshot
-from pos_uniformes.services.quote_editor_service import load_quote_editor_snapshot
-from pos_uniformes.services.quote_snapshot_service import build_quote_history_input_rows, load_quote_snapshot_rows
-from pos_uniformes.services.quote_whatsapp_service import build_quote_whatsapp_view
+from pos_uniformes.services.kiosko.quote_action_service import cancel_quote, emit_quote
+from pos_uniformes.services.kiosko.quote_detail_service import load_quote_detail_snapshot
+from pos_uniformes.services.kiosko.quote_editor_service import load_quote_editor_snapshot
+from pos_uniformes.services.kiosko.quote_snapshot_service import build_quote_history_input_rows, load_quote_snapshot_rows
+from pos_uniformes.services.kiosko.quote_whatsapp_service import build_quote_whatsapp_view
 from pos_uniformes.ui.dialogs.printable_text_dialog import open_printable_text_dialog
 from pos_uniformes.ui.helpers.quote_cart_view_helper import build_quote_cart_view
 from pos_uniformes.ui.helpers.quote_detail_helper import (

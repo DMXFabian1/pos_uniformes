@@ -300,7 +300,7 @@ class EsperarALaPrincipalTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        from pos_uniformes.services import satellite_startup_service as sss
+        from pos_uniformes.services.kiosko import satellite_startup_service as sss
 
         self.sss = sss
         self.dormido = []

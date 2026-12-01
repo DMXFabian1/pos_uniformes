@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.services import satelite_registry_service as reg
-from pos_uniformes.services import satellite_identity_service as ident
+from pos_uniformes.services.kiosko import satellite_identity_service as ident
 
-_IDENT_MOD = "pos_uniformes.services.satellite_identity_service.satellite_data_dir"
+_IDENT_MOD = "pos_uniformes.services.kiosko.satellite_identity_service.satellite_data_dir"
 
 
 class IdentityTests(unittest.TestCase):

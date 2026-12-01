@@ -141,7 +141,7 @@ def _avisar_rescates(session) -> None:
         return
     try:
         from pos_uniformes.services.alertas_service import encolar
-        from pos_uniformes.services.satellite_identity_service import get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
 
         pc = get_satellite_name()
         for nombre in nombres:
@@ -412,7 +412,7 @@ def _avisar_a_daniel(session, ventas: list[dict]) -> None:
     """Por Telegram (la cola de alertas): una venta que no sube no se calla."""
     try:
         from pos_uniformes.services.alertas_service import encolar
-        from pos_uniformes.services.satellite_identity_service import get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
 
         pc = get_satellite_name()
         for v in ventas:

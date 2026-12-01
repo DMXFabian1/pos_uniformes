@@ -48,7 +48,7 @@ class AdminDialogTabsTests(unittest.TestCase):
             with patch.object(admin, "_prompt_pin", return_value=True), patch.object(
                 admin.QDialog, "exec", _fake_exec
             ), patch(
-                "pos_uniformes.services.satellite_identity_service.satellite_data_dir",
+                "pos_uniformes.services.kiosko.satellite_identity_service.satellite_data_dir",
                 return_value=Path(ident_dir),
             ):
                 admin.open_satellite_admin_dialog(None)

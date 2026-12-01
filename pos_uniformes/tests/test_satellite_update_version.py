@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import satellite_update_service as upd
+from pos_uniformes.services.kiosko import satellite_update_service as upd
 
 
 class VersionLocalTests(unittest.TestCase):

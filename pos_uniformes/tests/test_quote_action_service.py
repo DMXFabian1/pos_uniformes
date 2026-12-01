@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, MagicMock
 
-from pos_uniformes.services.quote_action_service import cancel_quote, convert_quote_to_cart, emit_quote
+from pos_uniformes.services.kiosko.quote_action_service import cancel_quote, convert_quote_to_cart, emit_quote
 
 
 def _make_session(quote, user, *, user_id=7):
@@ -22,7 +22,7 @@ def _fake_service(*, quote, emit_spy=None, cancel_spy=None):
 class EmitQuoteTests(unittest.TestCase):
     def _patch(self, fake_svc):
         return patch(
-            "pos_uniformes.services.quote_action_service._resolve_quote_action_dependencies",
+            "pos_uniformes.services.kiosko.quote_action_service._resolve_quote_action_dependencies",
             return_value=(fake_svc, object()),
         )
 
@@ -95,7 +95,7 @@ class EmitQuoteTests(unittest.TestCase):
 class CancelQuoteTests(unittest.TestCase):
     def _patch(self, fake_svc):
         return patch(
-            "pos_uniformes.services.quote_action_service._resolve_quote_action_dependencies",
+            "pos_uniformes.services.kiosko.quote_action_service._resolve_quote_action_dependencies",
             return_value=(fake_svc, object()),
         )
 
@@ -168,7 +168,7 @@ class CancelQuoteTests(unittest.TestCase):
 class ConvertQuoteToCartTests(unittest.TestCase):
     def _patch(self, fake_svc):
         return patch(
-            "pos_uniformes.services.quote_action_service._resolve_quote_action_dependencies",
+            "pos_uniformes.services.kiosko.quote_action_service._resolve_quote_action_dependencies",
             return_value=(fake_svc, object()),
         )
 

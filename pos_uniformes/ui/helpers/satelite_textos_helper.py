@@ -14,7 +14,7 @@ import textwrap
 import unicodedata
 from decimal import Decimal
 
-from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
+from pos_uniformes.services.kiosko.quote_detail_service import QuoteDetailSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def _encabezado_del_negocio() -> list[str]:
 
 
 def _build_snapshot_ticket_text(snapshot: QuoteDetailSnapshot) -> str:
-    from pos_uniformes.services.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
+    from pos_uniformes.services.kiosko.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as _W,
         tk_bot, tk_center, tk_dbl, tk_field, tk_fmt,
@@ -120,7 +120,7 @@ def _build_cart_ticket_text(
     validity_date: object,
     notes: str,
 ) -> str:
-    from pos_uniformes.services.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
+    from pos_uniformes.services.kiosko.quote_text_service import DEFAULT_QUOTE_TERMS_LINES
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as _W,
         tk_bot, tk_center, tk_dbl, tk_field, tk_fmt,

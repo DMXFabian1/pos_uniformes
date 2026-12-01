@@ -638,7 +638,7 @@ class MonederoVentaMixin:
 
         origen = None
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             origen = get_satellite_id()
         except Exception:  # noqa: BLE001

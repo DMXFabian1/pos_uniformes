@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.quote_client_creation_feedback_service import build_quote_client_created_feedback
+from pos_uniformes.services.kiosko.quote_client_creation_feedback_service import build_quote_client_created_feedback
 
 
 class QuoteClientCreationFeedbackServiceTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class QuoteClientCreationFeedbackServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.quote_client_creation_feedback_service.BusinessSettingsService.get_or_create",
+            "pos_uniformes.services.kiosko.quote_client_creation_feedback_service.BusinessSettingsService.get_or_create",
             return_value=config,
         ):
             feedback = build_quote_client_created_feedback(

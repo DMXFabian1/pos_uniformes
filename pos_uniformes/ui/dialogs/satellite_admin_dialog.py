@@ -39,7 +39,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.satellite_startup_service import probe_database_host
+from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
     load_ticket_print_settings,
     save_ticket_print_settings,
@@ -149,7 +149,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
     # — Este satélite (identidad) —
     este_box = QGroupBox("Este satélite")
     try:
-        from pos_uniformes.services.satellite_identity_service import (
+        from pos_uniformes.services.kiosko.satellite_identity_service import (
             get_satellite_id,
             get_satellite_name,
         )
@@ -237,7 +237,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             # Cada PC dice con su latido qué versión trae: se ve quién ya tomó
             # la actualización y quién se quedó atrás (2026-11-06).
             try:
-                from pos_uniformes.services.satellite_update_service import version_remota
+                from pos_uniformes.services.kiosko.satellite_update_service import version_remota
 
                 publicada = version_remota()
             except Exception:  # noqa: BLE001
@@ -267,7 +267,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         """Mismas reglas que el ✏️ Cambiar del buzón: un solo camino (2026-10-15)."""
         from pos_uniformes.database.connection import get_session
         from pos_uniformes.services import buzon_service as bz
-        from pos_uniformes.services.satellite_identity_service import (
+        from pos_uniformes.services.kiosko.satellite_identity_service import (
             get_satellite_id,
             get_satellite_name,
             set_satellite_name,
@@ -1909,7 +1909,7 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     # Precios —que no se usan desde aquí— bajaron a «Mantenimiento», y el buzón
     # dejó de ser una página con un solo botón: va en la cabecera.
     try:
-        from pos_uniformes.services.satellite_identity_service import get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
 
         nombre_pc = (get_satellite_name() or "").strip() or "Esta PC"
     except Exception:  # noqa: BLE001

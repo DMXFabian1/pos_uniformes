@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
 from pos_uniformes.ui.helpers.quote_kiosk_lookup_helper import (
     build_quote_kiosk_lookup_view,
     build_quote_kiosk_recent_scan_rows,

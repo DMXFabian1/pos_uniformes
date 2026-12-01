@@ -507,7 +507,7 @@ class BuzonDialog(QDialog):
         self._ejecutar = ejecutar
         self._en_hilo = en_hilo
         if guardar_nombre_local is ...:
-            from pos_uniformes.services.satellite_identity_service import set_satellite_name
+            from pos_uniformes.services.kiosko.satellite_identity_service import set_satellite_name
 
             guardar_nombre_local = set_satellite_name
         self._guardar_nombre_local = guardar_nombre_local
@@ -957,7 +957,7 @@ class BuzonDialog(QDialog):
     @staticmethod
     def _identificador() -> str | None:
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001

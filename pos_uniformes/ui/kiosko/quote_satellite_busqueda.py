@@ -338,7 +338,7 @@ class BusquedaDelKioskoMixin:
         """
         try:
             from pos_uniformes.services import demanda_service
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             empleada = ""
             if getattr(self, "quick_sale_widget", None) is not None:

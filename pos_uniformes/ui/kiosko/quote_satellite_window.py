@@ -91,18 +91,18 @@ from pos_uniformes.services.catalog_local_cache_service import (
 from pos_uniformes.services.catalog_school_link_service import list_all_active_links
 from pos_uniformes.services.school_links_cache_service import load_school_links_cache, save_school_links_cache
 from pos_uniformes.ui.dialogs.school_product_link_dialog import prompt_school_product_link_admin
-from pos_uniformes.services.satellite_favorites_service import load_favorites, seed_favorites_from_bundle, toggle_favorite
+from pos_uniformes.services.kiosko.satellite_favorites_service import load_favorites, seed_favorites_from_bundle, toggle_favorite
 from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 from pos_uniformes.services.pin_dueno_service import refrescar_copia_local as refrescar_copia_pin_dueno
 from pos_uniformes.services.client_service import ClientService
 from pos_uniformes.services.offline_quote_storage_service import save_offline_quote
-from pos_uniformes.services.quote_client_creation_feedback_service import build_quote_client_created_feedback
+from pos_uniformes.services.kiosko.quote_client_creation_feedback_service import build_quote_client_created_feedback
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
-from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
-from pos_uniformes.services.quote_editor_service import QuoteSavePayload, save_quote_from_editor
-from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
+from pos_uniformes.services.kiosko.quote_detail_service import QuoteDetailSnapshot
+from pos_uniformes.services.kiosko.quote_editor_service import QuoteSavePayload, save_quote_from_editor
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
 from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_edit
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
@@ -597,7 +597,7 @@ class QuoteSatelliteWindow(
             anuncios_ok = False
             acuses_subidos: list = []
             try:
-                from pos_uniformes.services.satellite_startup_service import probe_database_host
+                from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
                 if probe_database_host():
                     with get_session() as session:
                         rows = load_catalog_snapshot_rows(session)
@@ -629,7 +629,7 @@ class QuoteSatelliteWindow(
                             from pos_uniformes.services.anuncio_local_cache_service import (
                                 save_anuncios_cache,
                             )
-                            from pos_uniformes.services.satellite_identity_service import (
+                            from pos_uniformes.services.kiosko.satellite_identity_service import (
                                 get_satellite_id,
                                 get_satellite_name,
                             )
@@ -1853,13 +1853,13 @@ class QuoteSatelliteWindow(
 
         def _worker() -> None:
             try:
-                from pos_uniformes.services.satellite_startup_service import (
+                from pos_uniformes.services.kiosko.satellite_startup_service import (
                     probe_database_host,
                 )
 
                 if not probe_database_host():
                     return
-                from pos_uniformes.services.satellite_update_service import (
+                from pos_uniformes.services.kiosko.satellite_update_service import (
                     estado_actualizacion,
                 )
 
@@ -1873,8 +1873,8 @@ class QuoteSatelliteWindow(
 
     def buscar_actualizaciones_interactivo(self, parent=None) -> None:
         """Botón del admin: busca ahora y reporta el resultado con diálogos."""
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
-        from pos_uniformes.services.satellite_update_service import estado_actualizacion
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_update_service import estado_actualizacion
 
         parent = parent or self
         if not probe_database_host():
@@ -1900,7 +1900,7 @@ class QuoteSatelliteWindow(
 
     def _ofrecer_actualizacion(self, remota: str, parent=None) -> None:
         from pos_uniformes.services.satelite_registry_service import version_legible
-        from pos_uniformes.services.satellite_update_service import version_local
+        from pos_uniformes.services.kiosko.satellite_update_service import version_local
 
         # Actualizar cierra el programa: con una venta a medias no se ofrece
         # (2026-11-06). Si lo pidieron desde Administración, se dice por qué;
@@ -1949,7 +1949,7 @@ class QuoteSatelliteWindow(
         timer.start()
 
     def _aplicar_actualizacion(self, parent=None) -> None:
-        from pos_uniformes.services.satellite_update_service import lanzar_actualizador
+        from pos_uniformes.services.kiosko.satellite_update_service import lanzar_actualizador
 
         if not lanzar_actualizador():
             QMessageBox.warning(
@@ -2348,7 +2348,7 @@ class QuoteSatelliteWindow(
 
         def _worker() -> None:
             try:
-                from pos_uniformes.services.satellite_startup_service import probe_database_host
+                from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
                 if not probe_database_host():
                     # Se apagó la PC principal: al modo local sin esperar los
@@ -2363,7 +2363,7 @@ class QuoteSatelliteWindow(
                 self._latidos_sin_base = 0
                 if not self.db_en_linea:
                     self._latido_con_base.emit()
-                from pos_uniformes.services.satellite_identity_service import (
+                from pos_uniformes.services.kiosko.satellite_identity_service import (
                     get_satellite_id,
                     get_satellite_name,
                 )

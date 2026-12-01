@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.quote_kiosk_lookup_service import (
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import (
     QuoteKioskLookupSnapshot,
     load_quote_kiosk_lookup_snapshot,
 )

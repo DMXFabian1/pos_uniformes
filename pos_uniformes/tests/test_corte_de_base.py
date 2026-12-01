@@ -153,7 +153,7 @@ class LatidoAvisaTests(unittest.TestCase):
                 self._t()
 
         with patch("threading.Thread", _Inline), patch(
-            "pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=contesta
+            "pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host", return_value=contesta
         ), patch("pos_uniformes.ui.kiosko.quote_satellite_window.get_session", side_effect=RuntimeError("sin base")):
             QuoteSatelliteWindow._enviar_heartbeat(ventana)
         return ventana

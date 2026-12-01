@@ -36,7 +36,7 @@ from pos_uniformes.database.models import Empleada
 from pos_uniformes.services.libreta_service import (
     TERMINAL_COMMISSION_PERCENT as _TERMINAL_COMMISSION,
 )
-from pos_uniformes.services.quote_kiosk_lookup_service import (
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import (
     QuoteKioskLookupSnapshot,
     load_quote_kiosk_lookup_snapshot,
 )
@@ -1588,7 +1588,7 @@ class QuickSaleWidget(
     @staticmethod
     def _origen_satelite() -> str | None:
         try:
-            from pos_uniformes.services.satellite_identity_service import get_satellite_id
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_id
 
             return get_satellite_id()
         except Exception:  # noqa: BLE001
@@ -2137,7 +2137,7 @@ class QuickSaleWidget(
 
         def _worker() -> None:
             try:
-                from pos_uniformes.services.satellite_startup_service import (
+                from pos_uniformes.services.kiosko.satellite_startup_service import (
                     probe_database_host,
                 )
 
