@@ -260,7 +260,7 @@ class ConteoConJornadaTests(unittest.TestCase):
     def test_una_jornada_de_una_sola_prenda_carga_solo_esa_prenda(self) -> None:
         # Daniel (2026-09-20): "hay piezas del básico que eligen de manera individual y aparecen todas".
         from pos_uniformes.services.inventario.conteo_jornada_service import abrir_jornada, ref
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed_basicos
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed_basicos
 
         from pos_uniformes.database.models import Escuela
 

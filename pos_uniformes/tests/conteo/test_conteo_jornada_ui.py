@@ -209,7 +209,7 @@ class RevisionDialogTests(unittest.TestCase):
 
         from pos_uniformes.database.models import LibretaVenta
         from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
         self._dialogos = []
         self.engine = create_engine("sqlite:///:memory:")
@@ -261,7 +261,7 @@ class RevisionDialogTests(unittest.TestCase):
     def _otra_por_revisar(self) -> int:
         """Otra jornada terminada y sin revisar (de otra escuela)."""
         from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
         s = self.factory()
         e = _seed(s, "Dos", productos=1, tallas=("10",))
@@ -584,7 +584,7 @@ class RevisionDialogTests(unittest.TestCase):
 
         from pos_uniformes.database.models import LibretaVenta
         from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
         s = self.factory()
         e = _seed(s, "Tres")
@@ -1213,7 +1213,7 @@ class SelectorConFechaTests(unittest.TestCase):
         Base.metadata.create_all(engine)
         self.factory = lambda: Session(engine)
         s = self.factory()
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
         a = _seed(s, "Alfa")
         b = _seed(s, "Beta")
@@ -1304,7 +1304,7 @@ class SelectorBasicosPorPrendaTests(unittest.TestCase):
     """Básicos: tipo → todas o una sola prenda, cada una con su última fecha."""
 
     def setUp(self) -> None:
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed, _seed_basicos
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed, _seed_basicos
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)

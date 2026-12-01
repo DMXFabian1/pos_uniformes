@@ -14,7 +14,7 @@ from pos_uniformes.api.dependencies import get_current_employee, get_db
 from pos_uniformes.api.main import app
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import BodegaUbicacion, Empleada, Variante
-from pos_uniformes.tests.test_conteo_jornada_service import _seed
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
 _TIENDA = patch("pos_uniformes.api.routers.movil._modo_servidor", return_value="tienda")
 

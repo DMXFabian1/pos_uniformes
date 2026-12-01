@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Variante
 from pos_uniformes.services.inventario import conteo_mapa_service as m
-from pos_uniformes.tests.test_conteo_jornada_service import _seed, _seed_basicos
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed, _seed_basicos
 
 
 class MapaTests(unittest.TestCase):

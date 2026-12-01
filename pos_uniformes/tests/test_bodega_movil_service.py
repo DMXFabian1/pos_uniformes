@@ -18,7 +18,7 @@ from pos_uniformes.database.models import (
     Variante,
 )
 from pos_uniformes.services.inventario import bodega_movil_service as bm
-from pos_uniformes.tests.test_conteo_jornada_service import _seed
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
 
 class BodegaMovilTests(unittest.TestCase):
