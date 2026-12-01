@@ -23,8 +23,8 @@ from datetime import datetime as _dt
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import backup_service as bs
-from pos_uniformes.services import respaldo_estado_service as est
+from pos_uniformes.services.respaldos import backup_service as bs
+from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
 #: Más que el mínimo creíble (50 KB): el caso que antes se colaba.
 GRANDE = b"PGDMP" + b"x" * (200 * 1024)
@@ -456,7 +456,7 @@ class ErrorOriginalTests(_Base):
         return patch.object(Path, "unlink", unlink)
 
     def test_ctrl_c_sigue_siendo_ctrl_c_aunque_no_se_pueda_borrar_el_temporal(self) -> None:
-        with self._unlink_que_falla(), self.assertLogs("pos_uniformes.services.backup_service", "WARNING") as log:
+        with self._unlink_que_falla(), self.assertLogs("pos_uniformes.services.respaldos.backup_service", "WARNING") as log:
             with self.assertRaises(KeyboardInterrupt) as ctx:
                 self._correr(_PgFalso(contenido=GRANDE, excepcion=KeyboardInterrupt()))
         notas = " ".join(getattr(ctx.exception, "__notes__", []))

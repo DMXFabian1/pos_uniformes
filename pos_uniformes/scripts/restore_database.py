@@ -9,7 +9,7 @@ import sys
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pos_uniformes.services.backup_service import restore_backup
+from pos_uniformes.services.respaldos.backup_service import restore_backup
 
 
 def parse_args() -> argparse.Namespace:

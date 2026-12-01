@@ -172,7 +172,7 @@ def _impresion(session, ahora) -> list[str]:
 
 
 def _respaldo() -> list[str]:
-    from pos_uniformes.services import respaldo_estado_service as est
+    from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
     estado = est.leer_estado()
     # `texto_resumen` ya trae su propia marca; aquí manda la del renglón.

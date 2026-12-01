@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.backup_service import (
+from pos_uniformes.services.respaldos.backup_service import (
     AutomaticBackupStatus,
     automatic_backup_status_path,
     read_automatic_backup_status,
@@ -22,7 +22,7 @@ class BackupServiceTests(unittest.TestCase):
             backup_path.write_text("dump", encoding="utf-8")
 
             with patch(
-                "pos_uniformes.services.backup_service.create_backup",
+                "pos_uniformes.services.respaldos.backup_service.create_backup",
                 return_value=(backup_path, [output_dir / "old.dump"]),
             ):
                 _, deleted_files, status = run_automatic_backup(
@@ -51,7 +51,7 @@ class BackupServiceTests(unittest.TestCase):
             backup_path.write_text("dump", encoding="utf-8")
 
             with patch(
-                "pos_uniformes.services.backup_service.create_backup",
+                "pos_uniformes.services.respaldos.backup_service.create_backup",
                 return_value=(backup_path, []),
             ):
                 _, _, status = run_automatic_backup(
@@ -77,10 +77,10 @@ class BackupServiceTests(unittest.TestCase):
             backup_path.write_text("dump", encoding="utf-8")
 
             with patch(
-                "pos_uniformes.services.backup_service.create_backup",
+                "pos_uniformes.services.respaldos.backup_service.create_backup",
                 return_value=(backup_path, []),
             ), patch(
-                "pos_uniformes.services.backup_service.copy_backup_to_external",
+                "pos_uniformes.services.respaldos.backup_service.copy_backup_to_external",
                 side_effect=PermissionError("sin permiso en carpeta externa"),
             ):
                 _, _, status = run_automatic_backup(
@@ -114,7 +114,7 @@ class BackupServiceTests(unittest.TestCase):
             )
 
             with patch(
-                "pos_uniformes.services.backup_service.create_backup",
+                "pos_uniformes.services.respaldos.backup_service.create_backup",
                 side_effect=RuntimeError("pg_dump no disponible"),
             ):
                 with self.assertRaises(RuntimeError):

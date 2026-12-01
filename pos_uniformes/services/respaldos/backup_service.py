@@ -48,7 +48,7 @@ class AutomaticBackupStatus:
 
 
 def backup_output_dir() -> Path:
-    return Path(__file__).resolve().parents[1] / "backups" / "database"
+    return Path(__file__).resolve().parents[2] / "backups" / "database"
 
 
 def configured_external_backup_dir() -> Path | None:

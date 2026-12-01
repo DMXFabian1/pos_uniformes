@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.respaldo_estado_service import HORA_RESPALDO
+from pos_uniformes.services.respaldos.respaldo_estado_service import HORA_RESPALDO
 from pos_uniformes.ui.helpers.settings_clients_helper import CLIENTES_ADMIN_COLUMNAS
 from pos_uniformes.ui.styles import clientes_styles
 

@@ -29,7 +29,7 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pos_uniformes.services import respaldo_estado_service as est  # noqa: E402
+from pos_uniformes.services.respaldos import respaldo_estado_service as est  # noqa: E402
 
 RETENCION_DIAS = 14
 FORMATO = "custom"  # .dump: es el que `revisar_respaldos.bat` sabe restaurar
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     antes = est.leer_estado(carpeta)
     venia_mal = bool(antes.error) or not antes.al_dia
 
-    from pos_uniformes.services.backup_service import run_automatic_backup
+    from pos_uniformes.services.respaldos.backup_service import run_automatic_backup
 
     try:
         archivo, borrados, _status = run_automatic_backup(

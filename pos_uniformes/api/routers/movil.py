@@ -288,7 +288,7 @@ def inicio(
     if base["modo"] == "casa":
         # Hora de la tienda de la copia que se está leyendo (al final: si la
         # consulta fallara, no estorba a lo de arriba).
-        from pos_uniformes.services.frescura_copia_service import datos_de
+        from pos_uniformes.services.respaldos.frescura_copia_service import datos_de
 
         base["datos_de"] = datos_de(db)
     return base
@@ -307,8 +307,8 @@ def actualizar(
     aparte de entrar y salir. En la tienda no existe (404)."""
     if _modo_servidor() != "casa":
         raise HTTPException(status_code=404, detail="Not Found")
-    from pos_uniformes.services.frescura_copia_service import datos_de
-    from pos_uniformes.services.pedir_copia_service import pedir_copia
+    from pos_uniformes.services.respaldos.frescura_copia_service import datos_de
+    from pos_uniformes.services.respaldos.pedir_copia_service import pedir_copia
 
     return {"estado": pedir_copia(), "datos_de": datos_de(db)}
 

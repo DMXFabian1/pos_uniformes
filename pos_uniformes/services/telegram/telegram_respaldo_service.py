@@ -66,7 +66,7 @@ def _correr_respaldo() -> tuple[bool, str]:
     import sys
     from pathlib import Path
 
-    from pos_uniformes.services import respaldo_estado_service as est
+    from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
     raiz = Path(__file__).resolve().parents[3]
     try:

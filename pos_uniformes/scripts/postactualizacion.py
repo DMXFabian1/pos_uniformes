@@ -35,7 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pos_uniformes.services.respaldo_estado_service import HORA_RESPALDO
+from pos_uniformes.services.respaldos.respaldo_estado_service import HORA_RESPALDO
 
 #: Después del respaldo, para que el respaldo se lleve la base de antes.
 HORA_MONEDEROS = "13:15"

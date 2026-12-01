@@ -493,7 +493,7 @@ def _migraciones_pendientes() -> bool:
 
 
 def _respaldar() -> Path:
-    from pos_uniformes.services.backup_service import create_backup
+    from pos_uniformes.services.respaldos.backup_service import create_backup
 
     # El mismo formato y la misma carpeta que el respaldo de cada noche.
     archivo, _borrados = create_backup(dump_format="custom", retention_days=14)

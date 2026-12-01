@@ -41,7 +41,7 @@ from pos_uniformes.database.models import (
     Usuario,
 )
 from pos_uniformes.services.auth_service import AuthService
-from pos_uniformes.services.backup_service import (
+from pos_uniformes.services.respaldos.backup_service import (
     read_automatic_backup_status,
     backup_output_dir,
     format_size,

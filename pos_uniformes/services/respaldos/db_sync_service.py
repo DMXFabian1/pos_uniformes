@@ -24,7 +24,7 @@ _DEFAULT_TIMEOUT = 3
 def _load_env() -> dict[str, str]:
     """Carga las variables de conexión desde el .env del proyecto."""
     env_candidates = [
-        Path(__file__).resolve().parent.parent / "pos_uniformes.env",
+        Path(__file__).resolve().parents[2] / "pos_uniformes.env",
     ]
     for p in env_candidates:
         if p.exists():

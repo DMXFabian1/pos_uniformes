@@ -29,7 +29,7 @@ class _Base(unittest.TestCase):
         self.hoy = date(2026, 10, 2)
         self.medio_dia = datetime.combine(self.hoy, datetime.min.time()).replace(hour=12).astimezone()
         # El respaldo mira el disco de la máquina; se fija para no depender de él.
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         parche = patch.object(
             est, "leer_estado",

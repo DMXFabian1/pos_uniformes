@@ -105,7 +105,7 @@ def leer_estado(output_dir: Path | None = None) -> EstadoRespaldo:
     o alguien borró los dumps a mano), así que el que manda es el dump que
     todavía existe en el disco.
     """
-    from pos_uniformes.services.backup_service import (
+    from pos_uniformes.services.respaldos.backup_service import (
         backup_output_dir,
         list_backups,
         read_automatic_backup_status,

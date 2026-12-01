@@ -14,7 +14,7 @@ from __future__ import annotations
 import unittest
 
 from pos_uniformes.scripts import postactualizacion as post
-from pos_uniformes.services import respaldo_estado_service as est
+from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
 #: La PC prende ~09:00 y se apaga desde las 16:24. Con margen a los dos lados.
 ABRE, APAGA_MAS_TEMPRANO = "10:00", "16:00"

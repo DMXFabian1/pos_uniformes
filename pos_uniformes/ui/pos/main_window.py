@@ -93,7 +93,7 @@ from pos_uniformes.services.analitica.analytics_top_clients_service import load_
 from pos_uniformes.services.analitica.analytics_top_products_service import load_analytics_top_product_snapshot_rows
 from pos_uniformes.services.analitica.analytics_stock_service import load_analytics_stock_snapshot_rows
 from pos_uniformes.services.auth_service import AuthService
-from pos_uniformes.services.backup_service import (
+from pos_uniformes.services.respaldos.backup_service import (
     AutomaticBackupStatus,
     read_automatic_backup_status,
     backup_output_dir,
