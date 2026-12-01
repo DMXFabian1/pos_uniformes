@@ -9,8 +9,8 @@ git, la base ni los kioskos, y pase lo que pase sale con código 0 para que el
 Navidad en 3D hecho de letras que gira, con nieve y luces.)
 
 - En temporada navideña (1 de diciembre al 6 de enero) sale un árbol hecho con
-  las letras de UNIFORMES que gira, con luces que parpadean y nieve.
-- El resto del año, la palabra UNIFORMES con una ola de color y estrellas.
+  las letras de MAXIMODA que gira, con luces que parpadean y nieve.
+- El resto del año, la palabra MAXIMODA con una ola de color y estrellas.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -34,7 +34,7 @@ Celda = tuple[str, Color]
 Cuadro = list[list[Celda]]
 
 VACIO: Celda = (" ", (0, 0, 0))
-LETRAS = "UNIFORMES"
+LETRAS = "MAXIMODA"                 # el nombre de la tienda
 FPS = 25
 
 # Paleta
@@ -196,7 +196,7 @@ def cuadro_arbol(t: float, ancho: int, alto: int, puntos: list[Punto]) -> Cuadro
     grados = math.degrees(giro) % 360
     _texto(c, ancho - 10, 0, f"t {t:5.2f}s", TEXTO_HUD)
     base = alto - 4
-    _texto(c, 1, base, "pos.uniformes  -  2026", TEXTO_HUD)
+    _texto(c, 1, base, "maximoda  -  uniformes  -  2026", TEXTO_HUD)
     _texto(c, 1, base + 1, f"rotacion {grados:6.1f}    luces {luces_on:3d}", TEXTO_HUD)
     _texto(c, 1, base + 2, f"letras {len(puntos):,}", TEXTO_HUD)
     _texto(c, 1, base + 3, "> actualizando el POS...", (97, 214, 214))
@@ -208,6 +208,9 @@ def cuadro_arbol(t: float, ancho: int, alto: int, puntos: list[Punto]) -> Cuadro
 # ───────────────────────────────────────────────────────────── el resto del año
 
 _GRANDE = {
+    "A": ["    _    ", "   / \\   ", "  / _ \\  ", " / ___ \\ ", "/_/   \\_\\"],
+    "X": ["__  __", "\\ \\/ /", " \\  / ", " /  \\ ", "/_/\\_\\"],
+    "D": [" ____  ", "|  _ \\ ", "| | | |", "| |_| |", "|____/ "],
     "U": [" _   _ ", "| | | |", "| | | |", "| |_| |", " \\___/ "],
     "N": [" _   _ ", "| \\ | |", "|  \\| |", "| |\\  |", "|_| \\_|"],
     "I": [" ___ ", "|_ _|", " | | ", " | | ", "|___|"],

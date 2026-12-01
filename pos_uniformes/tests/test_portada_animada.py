@@ -30,12 +30,13 @@ class CuadrosTests(unittest.TestCase):
         self.assertEqual((len(c), len(c[0])), (25, 80))
         texto = "\n".join("".join(ch for ch, _ in fila) for fila in c)
         self.assertIn("actualizando el POS", texto)
-        self.assertTrue(any(ch in "UNIFORMES" for ch in texto))
+        self.assertTrue(any(ch in "MAXIMODA" for ch in texto))
 
     def test_el_letrero_se_escribe_completo(self) -> None:
         c = pa.cuadro_letrero(3.0, 80, 25)
         texto = "\n".join("".join(ch for ch, _ in fila) for fila in c)
         self.assertIn("P U N T O", texto)
+        self.assertIn("/_/   \\_\\", texto)                   # la A de MAXIMODA
 
     def test_a_ansi_respeta_las_filas(self) -> None:
         c = pa.cuadro_letrero(0.5, 40, 20)
