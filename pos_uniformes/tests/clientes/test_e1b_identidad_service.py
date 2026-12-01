@@ -30,7 +30,7 @@ from pos_uniformes.services.clientes import identidad_service as ids
 from pos_uniformes.utils.config import settings
 from tests.base_por_trabajador import es_base_de_prueba_local
 
-_RAIZ_PAQUETE = Path(__file__).resolve().parents[1]
+_RAIZ_PAQUETE = Path(__file__).resolve().parents[2]
 
 
 def _url_local():

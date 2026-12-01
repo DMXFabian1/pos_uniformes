@@ -36,5 +36,5 @@ class LaTareaPuedeArrancarElScriptTests(unittest.TestCase):
     def test_el_bat_reenvia_los_argumentos_tal_cual(self) -> None:
         """Si alguien cambia el .bat para filtrar, esto deja de importar; si lo
         deja igual, el script TIENE que aceptar lo que la tarea manda."""
-        bat = Path(__file__).resolve().parents[1].joinpath("scripts/respaldo_diario.bat").read_text(encoding="utf-8")
+        bat = Path(__file__).resolve().parents[2].joinpath("scripts/respaldo_diario.bat").read_text(encoding="utf-8")
         self.assertIn("%*", bat)

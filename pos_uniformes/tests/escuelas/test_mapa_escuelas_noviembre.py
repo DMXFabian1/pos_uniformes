@@ -14,7 +14,7 @@ from pathlib import Path
 
 from pos_uniformes.services.escuelas import escuela_estado_service as svc
 
-MAPAS = Path(__file__).resolve().parents[2] / "mapas_escuelas"
+MAPAS = Path(__file__).resolve().parents[3] / "mapas_escuelas"
 
 
 class _Ultimo:
@@ -119,7 +119,7 @@ class MosaicosQueSiCarganTests(unittest.TestCase):
 
 class ElPanelLoEscribeTests(unittest.TestCase):
     def test_el_generador_del_panel_escribe_el_estado_del_mapa(self) -> None:
-        fuente = (Path(__file__).resolve().parents[1] / "scripts" / "generar_panel_uniformes.py").read_text(encoding="utf-8")
+        fuente = (Path(__file__).resolve().parents[2] / "scripts" / "generar_panel_uniformes.py").read_text(encoding="utf-8")
         self.assertIn("escribir_estados_para_mapa(estados, carpeta_mapa / \"estados_pos.js\")", fuente)
 
 

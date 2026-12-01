@@ -11,7 +11,7 @@ from __future__ import annotations
 import unittest
 from decimal import Decimal as D
 
-from tests.test_compra_a_cuenta_columnas import _Base
+from tests.apartados.test_compra_a_cuenta_columnas import _Base
 from pos_uniformes.services.nomina import prestamos_service as pr
 
 

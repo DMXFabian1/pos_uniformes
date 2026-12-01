@@ -247,7 +247,7 @@ class GeneradorNoEscribeSQLDePiezasTest(unittest.TestCase):
     def setUp(self) -> None:
         from pathlib import Path
 
-        ruta = Path(__file__).resolve().parent.parent / "scripts" / "generar_panel_uniformes.py"
+        ruta = Path(__file__).resolve().parents[2] / "scripts" / "generar_panel_uniformes.py"
         self.fuente = ruta.read_text(encoding="utf-8")
 
     def test_el_generador_ya_no_escribe_SQL(self):

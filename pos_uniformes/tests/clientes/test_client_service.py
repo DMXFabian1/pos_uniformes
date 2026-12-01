@@ -16,7 +16,7 @@ from sqlalchemy import select
 from pos_uniformes.database.models import ClienteEvento, ClienteTipo, RolUsuario, TipoCliente
 from pos_uniformes.services.clientes.client_service import ClientService
 from pos_uniformes.services.clientes import identidad_service as ids
-from pos_uniformes.tests.test_e1b_identidad_service import _EnTransaccion
+from pos_uniformes.tests.clientes.test_e1b_identidad_service import _EnTransaccion
 
 ADMIN = SimpleNamespace(id=None, rol=RolUsuario.ADMIN, activo=True)
 

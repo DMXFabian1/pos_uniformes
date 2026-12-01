@@ -21,7 +21,7 @@ from pos_uniformes.services import copiar_escuela_service as ce
 from pos_uniformes.ui.dialogs import nueva_prenda_dialog as npd
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import ACCION_USAR, Eleccion
 from pos_uniformes.ui.styles import nueva_prenda_styles as nps_estilos
-from tests.test_nueva_prenda_dialog import AREA_100, AREA_125, _Base, _procesar
+from tests.escuelas.test_nueva_prenda_dialog import AREA_100, AREA_125, _Base, _procesar
 
 ORIGEN = "Ignacio Allende"
 JARAL = "Ignacio Allende (Jaral)"

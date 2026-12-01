@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QMessageBox  # noqa: E402
 from pos_uniformes.ui.helpers import avisos_bonitos as ab  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
-_RAIZ = Path(__file__).resolve().parent.parent
+_RAIZ = Path(__file__).resolve().parents[2]
 
 
 class TextoTests(unittest.TestCase):
