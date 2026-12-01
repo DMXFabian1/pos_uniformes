@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.settings_whatsapp_template_service import (
+from pos_uniformes.services.configuracion.settings_whatsapp_template_service import (
     build_default_settings_whatsapp_templates,
     build_settings_whatsapp_template_map,
     render_settings_whatsapp_template,

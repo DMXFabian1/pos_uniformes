@@ -12,7 +12,7 @@ from typing import Callable
 
 from pos_uniformes.database.models import Cliente, ClienteTipo
 from pos_uniformes.services.clientes import admin_service, identidad_service
-from pos_uniformes.services.settings_client_action_service import SettingsClientActionResult
+from pos_uniformes.services.configuracion.settings_client_action_service import SettingsClientActionResult
 
 
 def tipos_para_combo(session) -> list[tuple[str, str]]:

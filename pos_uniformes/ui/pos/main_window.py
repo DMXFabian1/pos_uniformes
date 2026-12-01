@@ -102,7 +102,7 @@ from pos_uniformes.services.backup_service import (
 )
 from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
 from pos_uniformes.services.business_settings_service import BusinessSettingsInput, BusinessSettingsService
-from pos_uniformes.services.settings_business_action_service import (
+from pos_uniformes.services.configuracion.settings_business_action_service import (
     load_settings_business_form_snapshot,
     save_settings_business_payload,
 )
@@ -159,13 +159,13 @@ from pos_uniformes.services.search_filter_service import (
     compile_search_terms,
     row_matches_search,
 )
-from pos_uniformes.services.settings_backup_action_service import (
+from pos_uniformes.services.configuracion.settings_backup_action_service import (
     create_settings_backup,
     open_settings_backup_folder,
     restore_settings_backup,
 )
-from pos_uniformes.services.settings_client_action_service import generate_settings_client_qr
-from pos_uniformes.services.settings_cliente_admin_actions import (
+from pos_uniformes.services.configuracion.settings_client_action_service import generate_settings_client_qr
+from pos_uniformes.services.configuracion.settings_cliente_admin_actions import (
     alternar_estado,
     cargar_ficha,
     crear_cliente,
@@ -181,22 +181,22 @@ from pos_uniformes.ui.dialogs.cliente_admin_dialogs import prompt_cliente_ficha,
 from pos_uniformes.ui.dialogs.cliente_ficha_dialog import ORIGEN_ETIQUETAS, construir_ficha_dialog, etiqueta_origen
 from pos_uniformes.services.clientes import admin_service
 from pos_uniformes.services.clientes.ficha_service import cargar_ficha as cargar_ficha_cliente
-from pos_uniformes.services.settings_marketing_action_service import (
+from pos_uniformes.services.configuracion.settings_marketing_action_service import (
     load_settings_marketing_history_rows,
 )
-from pos_uniformes.services.settings_supplier_action_service import (
+from pos_uniformes.services.configuracion.settings_supplier_action_service import (
     create_settings_supplier,
     load_settings_supplier_prompt_snapshot,
     toggle_settings_supplier,
     update_settings_supplier,
 )
-from pos_uniformes.services.settings_whatsapp_template_service import (
+from pos_uniformes.services.configuracion.settings_whatsapp_template_service import (
     build_default_settings_whatsapp_templates,
     build_settings_whatsapp_template_map,
     render_settings_whatsapp_template,
     resolve_settings_whatsapp_templates,
 )
-from pos_uniformes.services.settings_user_action_service import (
+from pos_uniformes.services.configuracion.settings_user_action_service import (
     change_settings_user_password,
     change_settings_user_role,
     create_settings_user,
@@ -204,7 +204,7 @@ from pos_uniformes.services.settings_user_action_service import (
     toggle_settings_user,
     update_settings_user,
 )
-from pos_uniformes.services.settings_employee_action_service import (
+from pos_uniformes.services.configuracion.settings_employee_action_service import (
     create_settings_employee,
     generate_settings_employee_card,
     generate_settings_employee_qr,

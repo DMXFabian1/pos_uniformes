@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.settings_supplier_action_service import (
+from pos_uniformes.services.configuracion.settings_supplier_action_service import (
     SettingsSupplierActionResult,
     SettingsSupplierPromptSnapshot,
     create_settings_supplier,
@@ -20,7 +20,7 @@ class SettingsSupplierActionServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda model, item_id: supplier if item_id == 4 else None)
 
         with patch(
-            "pos_uniformes.services.settings_supplier_action_service._resolve_settings_supplier_model",
+            "pos_uniformes.services.configuracion.settings_supplier_action_service._resolve_settings_supplier_model",
             return_value=object(),
         ):
             snapshot = load_settings_supplier_prompt_snapshot(session, supplier_id=4)
@@ -41,10 +41,10 @@ class SettingsSupplierActionServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.settings_supplier_action_service._resolve_settings_supplier_action_dependencies",
+            "pos_uniformes.services.configuracion.settings_supplier_action_service._resolve_settings_supplier_action_dependencies",
             return_value=(fake_service, object()),
         ), patch(
-            "pos_uniformes.services.settings_supplier_action_service._resolve_settings_supplier_update_dependencies",
+            "pos_uniformes.services.configuracion.settings_supplier_action_service._resolve_settings_supplier_update_dependencies",
             return_value=(fake_service, object(), object()),
         ):
             create_result = create_settings_supplier(

@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Cliente, NivelLealtad, RolUsuario, TipoCliente, Usuario
 from pos_uniformes.services.clientes import identidad_service as ids
-from pos_uniformes.services.settings_client_action_service import create_settings_client, update_settings_client
+from pos_uniformes.services.configuracion.settings_client_action_service import create_settings_client, update_settings_client
 from pos_uniformes.ui.dialogs import settings_prompt_dialogs as prompts
 from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.config import settings
@@ -224,7 +224,7 @@ class AccionesDeConfiguracionTests(_Qt):
     def test_tipo_clave_del_formulario_llega_a_tipo_cliente_id(self) -> None:
         """2026-11-12: el `tipo_clave` del combo nuevo se guarda en el tipo que manda."""
         from pos_uniformes.database.models import ClienteTipo
-        from pos_uniformes.services.settings_client_action_service import load_settings_client_prompt_snapshot
+        from pos_uniformes.services.configuracion.settings_client_action_service import load_settings_client_prompt_snapshot
 
         payload = {"nombre": "Cliente tipo", "tipo_cliente": "PROFESOR", "tipo_clave": "DOCENTE",
                    "descuento_preferente": "0.00", "telefono": "9988776644", "notas": ""}

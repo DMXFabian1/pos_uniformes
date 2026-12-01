@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.models import Cliente, ClienteEvento, NivelLealtad, RolUsuario, TipoCliente, Usuario
 from pos_uniformes.services.clientes import admin_service as adm
 from pos_uniformes.services.clientes import identidad_service as ids
-from pos_uniformes.services import settings_cliente_admin_actions as acciones
+from pos_uniformes.services.configuracion import settings_cliente_admin_actions as acciones
 from pos_uniformes.ui.dialogs import cliente_admin_dialogs as dialogos
 from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.config import settings

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.settings_user_action_service import (
+from pos_uniformes.services.configuracion.settings_user_action_service import (
     SettingsUserActionResult,
     SettingsUserPromptSnapshot,
     change_settings_user_password,
@@ -22,7 +22,7 @@ class SettingsUserActionServiceTests(unittest.TestCase):
         session = SimpleNamespace(get=lambda model, item_id: user if item_id == 7 else None)
 
         with patch(
-            "pos_uniformes.services.settings_user_action_service._resolve_settings_user_model",
+            "pos_uniformes.services.configuracion.settings_user_action_service._resolve_settings_user_model",
             return_value=object(),
         ):
             snapshot = load_settings_user_prompt_snapshot(session, user_id=7)
@@ -43,7 +43,7 @@ class SettingsUserActionServiceTests(unittest.TestCase):
         fake_service = SimpleNamespace(create_user=lambda **kwargs: created_user)
 
         with patch(
-            "pos_uniformes.services.settings_user_action_service._resolve_settings_user_action_dependencies",
+            "pos_uniformes.services.configuracion.settings_user_action_service._resolve_settings_user_action_dependencies",
             return_value=(fake_service, object()),
         ):
             result = create_settings_user(
@@ -72,7 +72,7 @@ class SettingsUserActionServiceTests(unittest.TestCase):
         fake_role = SimpleNamespace(value="CAJERO")
 
         with patch(
-            "pos_uniformes.services.settings_user_action_service._resolve_settings_user_action_dependencies",
+            "pos_uniformes.services.configuracion.settings_user_action_service._resolve_settings_user_action_dependencies",
             return_value=(fake_service, object()),
         ):
             toggle_result = toggle_settings_user(session, admin_user_id=1, user_id=7)

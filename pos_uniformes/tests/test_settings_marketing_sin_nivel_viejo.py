@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import QApplication, QDoubleSpinBox, QLabel, QPushButton, Q
 
 from pos_uniformes.database.models import RolUsuario
 from pos_uniformes.services.business_settings_service import BusinessSettingsInput, BusinessSettingsService
-from pos_uniformes.services.settings_business_action_service import SettingsBusinessFormSnapshot
+from pos_uniformes.services.configuracion.settings_business_action_service import SettingsBusinessFormSnapshot
 from pos_uniformes.ui.dialogs.settings_dialogs import build_marketing_settings_dialog
 
 CAMPOS_RETIRADOS = (

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.settings_backup_action_service import (
+from pos_uniformes.services.configuracion.settings_backup_action_service import (
     SettingsBackupCreateResult,
     create_settings_backup,
     open_settings_backup_folder,
@@ -18,7 +18,7 @@ class SettingsBackupActionServiceTests(unittest.TestCase):
         backup_file = Path("/tmp/demo.dump")
         deleted = [Path("/tmp/old.dump")]
         with patch(
-            "pos_uniformes.services.settings_backup_action_service.create_backup",
+            "pos_uniformes.services.configuracion.settings_backup_action_service.create_backup",
             return_value=(backup_file, deleted),
         ) as create_backup_mock:
             result = create_settings_backup(dump_format="custom", retention_days=3)
@@ -39,7 +39,7 @@ class SettingsBackupActionServiceTests(unittest.TestCase):
             target_dir = Path(temp_dir) / "backups"
             opened: list[Path] = []
             with patch(
-                "pos_uniformes.services.settings_backup_action_service.backup_output_dir",
+                "pos_uniformes.services.configuracion.settings_backup_action_service.backup_output_dir",
                 return_value=target_dir,
             ):
                 result = open_settings_backup_folder(open_path=opened.append)
@@ -51,7 +51,7 @@ class SettingsBackupActionServiceTests(unittest.TestCase):
 
     def test_restore_settings_backup_disposes_before_restore(self) -> None:
         events: list[str] = []
-        with patch("pos_uniformes.services.settings_backup_action_service.restore_backup") as restore_backup_mock:
+        with patch("pos_uniformes.services.configuracion.settings_backup_action_service.restore_backup") as restore_backup_mock:
             result = restore_settings_backup(
                 Path("/tmp/demo.dump"),
                 dispose_database=lambda: events.append("disposed"),
