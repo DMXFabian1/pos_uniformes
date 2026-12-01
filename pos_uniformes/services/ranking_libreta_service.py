@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from pos_uniformes.services.libreta_service import (
+from pos_uniformes.services.libreta.libreta_service import (
     TIPOS_OPERACION,
     clave_operacion,
     cuenta_como_operacion,
@@ -109,7 +109,7 @@ def calcular(rows) -> list[FilaRanking]:
 
 def cargar(session, desde: date, hasta: date) -> list[FilaRanking]:
     """Ranking del rango de días (inclusive, hora local de la tienda)."""
-    from pos_uniformes.services.libreta_service import listar_operaciones, ventana_rango
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones, ventana_rango
 
     inicio, fin = ventana_rango(desde, hasta)
     return calcular(listar_operaciones(session, desde=inicio, hasta=fin))

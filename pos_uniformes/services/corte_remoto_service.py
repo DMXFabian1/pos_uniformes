@@ -25,7 +25,7 @@ class ResultadoCorte:
 def texto_estado_actual(session, ahora: datetime | None = None) -> str:
     """Qué hay en caja ahora mismo (para /estado)."""
     from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
-    from pos_uniformes.services.libreta_service import texto_operaciones
+    from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 
     ahora = ahora or datetime.now().astimezone()
     e = estado_caja(session, ahora)
@@ -93,7 +93,7 @@ def texto_propuesta_corte(session, ahora: datetime | None = None) -> str:
     """Lo que llega al celular a la hora del corte: qué hay y qué pasaría si
     lo haces. Nada se guarda ni se imprime hasta que Daniel conteste."""
     from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
-    from pos_uniformes.services.libreta_service import texto_operaciones
+    from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 
     ahora = ahora or datetime.now().astimezone()
     e = estado_caja(session, ahora)
@@ -218,7 +218,7 @@ def hacer_corte_y_avisar(
         operaciones_del_periodo,
         pagos_que_tocan_hoy,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
     from pos_uniformes.services.corte_ticket_texto_service import (
         contar_tarjeta,
         lineas_pago_dueno,
@@ -286,7 +286,7 @@ def hacer_corte_y_avisar(
         avisar=False,      # el mensaje de este corte ya es el aviso (2026-11-20)
     )
     if sin_tarjeta:
-        from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+        from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
         marcar_privadas_del_periodo(
             session, auto.estado.desde, auto.estado.hasta, creado_por=creado_por

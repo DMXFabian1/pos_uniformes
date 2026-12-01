@@ -337,7 +337,7 @@ class MonederoVentaMixin:
     def _base_cashback_legada(self, total: Decimal, canje: Decimal, tarjeta: bool = False) -> Decimal:
         """La cuenta de antes del motor (cobrado − saldo − rebajado − playeras 3pz)."""
         from pos_uniformes.services.beneficios.motor import base_monedero_con_comision, neto_con_comision
-        from pos_uniformes.services.libreta_service import TERMINAL_COMMISSION_PERCENT
+        from pos_uniformes.services.libreta.libreta_service import TERMINAL_COMMISSION_PERCENT
         from pos_uniformes.services.monedero_service import importe_elegible, parte_sin_saldo
         from pos_uniformes.services.sports_uniform_pricing_service import importe_playeras_promo_3pz
 
@@ -634,7 +634,7 @@ class MonederoVentaMixin:
         import uuid as _uuid
 
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.libreta_service import registrar_venta_con_monedero
+        from pos_uniformes.services.libreta.libreta_service import registrar_venta_con_monedero
 
         origen = None
         try:

@@ -44,8 +44,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtCore import QEvent
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 from pos_uniformes.utils import archivo_durable
 from tests.base_por_trabajador import es_base_de_prueba_local

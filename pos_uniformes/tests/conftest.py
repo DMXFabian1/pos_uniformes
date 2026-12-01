@@ -687,9 +687,9 @@ def _vigilante_sin_memoria_de_esta_maquina(tmp_path):
 #: el estado del bot). (módulo, función que devuelve la ruta).
 _RUTAS_DE_LA_MAQUINA = (
     # respaldo de operaciones cobradas sin anotar y cola de la Libreta
-    ("pos_uniformes.services.libreta_sin_anotar_service", "carpeta"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_queue_path"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_cortes_path"),
+    ("pos_uniformes.services.libreta.libreta_sin_anotar_service", "carpeta"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_queue_path"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_cortes_path"),
     # cachés del kiosko (los escriben hilos de fondo de las ventanas)
     ("pos_uniformes.services.catalog_local_cache_service", "_cache_path"),
     ("pos_uniformes.services.school_links_cache_service", "_links_cache_path"),
@@ -758,9 +758,9 @@ def _datos_de_la_maquina_fuera_del_alcance(tmp_path_factory):
 #: «cobrado sin anotar» que deja una prueba lo recuperaría la ventana de la
 #: siguiente (y al cerrarla preguntaría por él).
 _RUTAS_POR_PRUEBA = (
-    ("pos_uniformes.services.libreta_sin_anotar_service", "carpeta"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_queue_path"),
-    ("pos_uniformes.services.libreta_local_queue_service", "_cortes_path"),
+    ("pos_uniformes.services.libreta.libreta_sin_anotar_service", "carpeta"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_queue_path"),
+    ("pos_uniformes.services.libreta.libreta_local_queue_service", "_cortes_path"),
 )
 
 

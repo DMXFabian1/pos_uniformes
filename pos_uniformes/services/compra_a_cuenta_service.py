@@ -277,7 +277,7 @@ def registrar_venta_a_cuenta(session, *, entrada: dict, employee_code: str, nomb
     from sqlalchemy import select
 
     from pos_uniformes.database.models import CajaRetiro, LibretaVenta, PrestamoEmpleada
-    from pos_uniformes.services import libreta_local_queue_service as cola
+    from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
     if str(entrada.get("tipo", "venta")) != "venta" or not entrada.get("descuento_empleada"):
         raise pr.NoSePuede("Solo una venta con descuento de empleada se deja a cuenta.")

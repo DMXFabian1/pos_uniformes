@@ -66,7 +66,7 @@ def _payload_empleada(db: Session, codigo: str) -> dict:
         resumen_empleada,
     )
 
-    from pos_uniformes.services.libreta_presentacion_service import tiles_ciclo
+    from pos_uniformes.services.libreta.libreta_presentacion_service import tiles_ciclo
 
     hoy = date.today()
     horario = cargar_horario(db, codigo)
@@ -98,8 +98,8 @@ def _movimientos_empleada(db: Session, codigo: str, horario) -> list[dict]:
     dinero (regla de privacidad de la Libreta)."""
     from datetime import datetime, time, timedelta
 
-    from pos_uniformes.services.libreta_presentacion_service import texto_movimiento
-    from pos_uniformes.services.libreta_service import listar_operaciones
+    from pos_uniformes.services.libreta.libreta_presentacion_service import texto_movimiento
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     ahora = datetime.now().astimezone()
     hoy_cero = datetime.combine(date.today(), time.min).astimezone()
@@ -140,7 +140,7 @@ def _payload_cortes(db: Session) -> list[dict]:
     se retiró y el fondo que quedó. `monto` es siempre la cifra OFICIAL (la
     del dueño); el real que solo ve Daniel no sale al celular."""
     from pos_uniformes.services.historial_cortes_service import es_legacy, retirado
-    from pos_uniformes.services.libreta_service import listar_cortes
+    from pos_uniformes.services.libreta.libreta_service import listar_cortes
 
     filas = []
     nombres = nombres_por_codigo(db)
@@ -168,7 +168,7 @@ def _payload_dueno(db: Session) -> dict:
         comisiones_desde_ultimo_pago,
         fecha_proximo_pago,
     )
-    from pos_uniformes.services.libreta_service import (
+    from pos_uniformes.services.libreta.libreta_service import (
         clave_operacion,
         listar_operaciones,
         resumir_por_dia,
@@ -180,7 +180,7 @@ def _payload_dueno(db: Session) -> dict:
     desde, hasta = ventana_hoy()
     # «Hoy» es desde el último corte, como en la Libreta del kiosko: lo vendido
     # después del corte de ayer es dinero que se entrega hoy (2026-10-15).
-    from pos_uniformes.services.libreta_service import desde_el_corte, etiqueta_desde_el_corte, hora_local
+    from pos_uniformes.services.libreta.libreta_service import desde_el_corte, etiqueta_desde_el_corte, hora_local
 
     try:
         from pos_uniformes.services.corte_caja_service import inicio_periodo
@@ -224,7 +224,7 @@ def _payload_dueno(db: Session) -> dict:
     en_caja = sum((c.monto_en_caja for c in cortes_hoy), Decimal("0.00"))
     neto = sum((c.monto_neto_ventas for c in cortes_hoy), Decimal("0.00"))
     abonos = sum((c.monto_abonos for c in cortes_hoy), Decimal("0.00"))
-    from pos_uniformes.services.libreta_service import pagos_de
+    from pos_uniformes.services.libreta.libreta_service import pagos_de
 
     # Con monedero, por la terminal pasó solo el resto (no el total), y lo
     # pagado con saldo no es efectivo ni tarjeta.
@@ -912,7 +912,7 @@ def dueno_hacer_corte(
         operaciones_del_periodo,
         pagos_registrados_del_periodo,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
     from pos_uniformes.services.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
@@ -971,7 +971,7 @@ def dueno_hacer_corte(
     if body.ocultar_tarjeta:
         # Privados: desaparecen de todo lo que ve el encargado, no solo de
         # este papel.
-        from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+        from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
         ocultos = marcar_privadas_del_periodo(
             db, estado.desde, estado.hasta, creado_por=quien

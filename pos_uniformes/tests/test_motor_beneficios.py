@@ -26,7 +26,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import monedero_service as mon
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.beneficios import motivos as M

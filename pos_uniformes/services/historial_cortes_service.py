@@ -128,7 +128,7 @@ def datos_para_reimprimir(session, corte, *, para_encargado: bool = False) -> Da
         pagos_registrados_del_periodo,
         resumir_periodo,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada, sin_privados
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada, sin_privados
 
     desde, hasta = periodo_del_corte(session, corte)
     rows = operaciones_del_periodo(session, desde, hasta)

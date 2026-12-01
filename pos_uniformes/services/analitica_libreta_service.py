@@ -151,7 +151,7 @@ def enriquecer(filas: list[FilaVenta], catalogo: dict[str, dict]) -> list[FilaVe
 
 def filas_de_periodo(session, desde, hasta, *, incluir_privados: bool = True) -> list[FilaVenta]:
     """Todo junto: lee la Libreta del periodo y devuelve las filas enriquecidas."""
-    from pos_uniformes.services.libreta_service import listar_operaciones, sin_privados
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones, sin_privados
 
     rows = listar_operaciones(session, desde=desde, hasta=hasta, employee_code=None)
     if not incluir_privados:

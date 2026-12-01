@@ -10,7 +10,7 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_service as lib
 
 MX = timezone(timedelta(hours=-6))
 CORTE_14 = datetime(2026, 10, 14, 16, 56, 3, tzinfo=MX)

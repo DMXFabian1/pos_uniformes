@@ -1213,7 +1213,7 @@ class CalendarioEncargadoDialog(QDialog):
                 w.deleteLater()
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.libreta_service import listar_cortes
+            from pos_uniformes.services.libreta.libreta_service import listar_cortes
 
             with get_session() as session:
                 cortes = listar_cortes(session, limit=10)

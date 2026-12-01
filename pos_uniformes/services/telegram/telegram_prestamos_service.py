@@ -310,7 +310,7 @@ def _lo_que_se_llevo(prestamo, session: Session | None) -> str:
         return ""
     try:
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.libreta_service import describir_detalle
+        from pos_uniformes.services.libreta.libreta_service import describir_detalle
 
         venta = session.get(LibretaVenta, int(venta_id))
         return describir_detalle(list(venta.detalle or [])) if venta is not None else ""

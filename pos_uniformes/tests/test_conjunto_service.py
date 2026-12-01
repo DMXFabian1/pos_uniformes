@@ -171,7 +171,7 @@ class VentaTests(_Base):
         self.assertEqual(self._stock(self.p3, "16"), 9)
 
     def test_libreta_descuenta_una_vez_y_devuelve_todo(self) -> None:
-        from pos_uniformes.services import libreta_service as ls
+        from pos_uniformes.services.libreta import libreta_service as ls
         entry = LibretaVenta(employee_code="VEND-4", employee_name="Fanny", tipo="venta", piezas=2, comisiones=2, monto_total=900, monto_neto=900,
                              detalle=[{"sku": f"{self.cham.id}-10", "cantidad": 1}, {"sku": f"{self.p3.id}-12", "cantidad": 1}])
         self.s.add(entry); self.s.flush()

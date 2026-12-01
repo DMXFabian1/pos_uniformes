@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
 
 def _venta(monto="100.00", hora="2026-10-15T10:00:00.123456-06:00", code="VEND-4"):

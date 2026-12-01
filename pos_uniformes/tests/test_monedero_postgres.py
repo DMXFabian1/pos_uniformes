@@ -35,7 +35,7 @@ from pos_uniformes.database.models import (
     RolUsuario,
     Usuario,
 )
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import monedero_service as mon
 from pos_uniformes.tests._programa_de_prueba import inscribir
 

@@ -490,7 +490,7 @@ class LibretaCarritoTests(unittest.TestCase):
         with patch.object(widget, "_load_business_info", return_value=("MAXIMODA", "", "")), \
                 patch.object(widget, "_ask_venta_options", return_value=(False, False, False)), \
                 patch.object(widget, "_drenar_libreta_en_background"), \
-                patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion",
+                patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion",
                       side_effect=lambda op: registros.append(op)), \
                 patch(f"{_MOD}.route_tickets") as route:
             widget._on_ticket_venta()
@@ -826,7 +826,7 @@ class AnticipoApartadoTests(unittest.TestCase):
         w = self._make_widget()
         with patch.object(w, "_drenar_libreta_en_background"), \
                 patch.object(w, "_flash_scan_hint"), \
-                patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion") as enc:
+                patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc:
             w._registrar_en_libreta(
                 "apartado", cliente="Blanca", anticipo=Decimal("200"), anticipo_tarjeta=False
             )
@@ -844,7 +844,7 @@ class AnticipoApartadoTests(unittest.TestCase):
     def test_apartado_sin_anticipo_no_anota_abono(self) -> None:
         w = self._make_widget()
         with patch.object(w, "_drenar_libreta_en_background"), \
-                patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion") as enc:
+                patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc:
             w._registrar_en_libreta("apartado", cliente="Blanca")
         self.assertEqual(enc.call_count, 1)
 

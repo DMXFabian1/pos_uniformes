@@ -63,7 +63,7 @@ def combinar(afluencia: list, ventas_por_hora: dict[datetime, int]) -> list[Fila
 
 
 def ventas_por_hora(session, *, desde: datetime, hasta: datetime) -> dict[datetime, int]:
-    from pos_uniformes.services.libreta_service import clave_operacion_sql
+    from pos_uniformes.services.libreta.libreta_service import clave_operacion_sql
 
     stmt = select(LibretaVenta.created_at, clave_operacion_sql()).where(
         LibretaVenta.created_at >= desde,

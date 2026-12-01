@@ -79,7 +79,7 @@ class RespetarLoGuardadoTests(unittest.TestCase):
                    return_value=estado), \
              patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy",
                    return_value=[]), \
-             patch("pos_uniformes.services.libreta_service.marcar_privadas_del_periodo") as marcar:
+             patch("pos_uniformes.services.libreta.libreta_service.marcar_privadas_del_periodo") as marcar:
             cr.hacer_corte_y_avisar(object(), creado_por="VEND-1", sin_tarjeta=sin_tarjeta)
         return marcar
 

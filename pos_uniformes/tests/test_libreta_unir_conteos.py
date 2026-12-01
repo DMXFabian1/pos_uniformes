@@ -31,7 +31,7 @@ from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services import analitica_tablero_service as at
 from pos_uniformes.services import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
-from pos_uniformes.services import libreta_service as ls
+from pos_uniformes.services.libreta import libreta_service as ls
 from pos_uniformes.services import ranking_libreta_service as rk
 from pos_uniformes.services import resumen_pos_service as rp
 
@@ -213,7 +213,7 @@ class SqlTests(unittest.TestCase):
         self.s.commit()
 
     def unir(self) -> None:
-        from pos_uniformes.services.libreta_unir_service import unir
+        from pos_uniformes.services.libreta.libreta_unir_service import unir
 
         unir(self.s, 1639, 1640, actor="VEND-1")
         self.s.commit()

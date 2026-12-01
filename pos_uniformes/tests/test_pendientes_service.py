@@ -55,7 +55,7 @@ class PendientesDelDiaTests(unittest.TestCase):
             "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
             side_effect=lambda _s, code: horarios[code.upper()],
         ), patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=avisos), patch(
-            "pos_uniformes.services.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
+            "pos_uniformes.services.libreta.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
         ):
             pend = svc.pendientes_del_dia(session, HOY, ahora=datetime(2026, 9, 9, 15, 0))
         tipos = [(p.tipo, p.employee_code) for p in pend]
@@ -81,7 +81,7 @@ class PendientesDelDiaTests(unittest.TestCase):
             "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
             side_effect=lambda _s, code: horarios[code.upper()],
         ), patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), patch(
-            "pos_uniformes.services.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
+            "pos_uniformes.services.libreta.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
         ):
             temprano = svc.pendientes_del_dia(session, HOY, ahora=datetime(2026, 9, 9, 10, 0))
             tarde = svc.pendientes_del_dia(session, HOY, ahora=datetime(2026, 9, 9, 16, 0))
@@ -124,7 +124,7 @@ class PrestamoSinResponderTests(unittest.TestCase):
 
     def _pendientes(self, prestamos):
         with patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), \
-             patch("pos_uniformes.services.libreta_service.ventana_hoy",
+             patch("pos_uniformes.services.libreta.libreta_service.ventana_hoy",
                    return_value=(datetime(2026, 10, 4), datetime(2026, 10, 4, 23, 59))), \
              patch("pos_uniformes.services.prestamos_service.pendientes", return_value=prestamos):
             return svc.pendientes_del_dia(
@@ -170,7 +170,7 @@ class PrestamoSinResponderTests(unittest.TestCase):
         from pos_uniformes.services import pendientes_service as ps
 
         with patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), \
-             patch("pos_uniformes.services.libreta_service.ventana_hoy",
+             patch("pos_uniformes.services.libreta.libreta_service.ventana_hoy",
                    return_value=(datetime(2026, 10, 4), datetime(2026, 10, 4, 23, 59))), \
              patch("pos_uniformes.services.prestamos_service.pendientes",
                    side_effect=RuntimeError("no existe la tabla")):

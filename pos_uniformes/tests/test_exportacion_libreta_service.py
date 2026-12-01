@@ -70,7 +70,7 @@ class ExportacionLibretaTests(unittest.TestCase):
         self.assertEqual(detalle[1]["tipo"], "apartado")
 
     def test_la_anulada_no_sale(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         self._anotar("venta", "300")
         anulada = self._anotar("venta", "700")

@@ -100,7 +100,7 @@ def build_employee_activity_snapshot(
             amount=Decimal("0.00"),
         )
 
-    from pos_uniformes.services.libreta_service import clave_operacion, cuenta_como_operacion
+    from pos_uniformes.services.libreta.libreta_service import clave_operacion, cuenta_como_operacion
 
     last_sale_at: datetime | None = None
     #: Ventas unidas en una operación son 1 ticket (2026-11-13).
@@ -251,7 +251,7 @@ def load_employee_activity_snapshots(
     window_start, _ = local_day_window(reference_date - timedelta(days=lookback_days - 1))
 
     codes = {str(employee.codigo).upper() for employee in employees}
-    from pos_uniformes.services.libreta_service import predicado_operacion
+    from pos_uniformes.services.libreta.libreta_service import predicado_operacion
 
     sales_by_code: dict[str, list[LibretaVenta]] = {code: [] for code in codes}
     operaciones = session.scalars(

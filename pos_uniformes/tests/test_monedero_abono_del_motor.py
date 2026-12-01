@@ -560,7 +560,7 @@ class MayoristaSinLineasAbonoRealTests(_Base):
         """2026-11-12: el dueño corrige «pagó con tarjeta» después de cobrar
         (cambiar_pago_tarjeta no toca la fotografía). La elección de mayoreo
         no depende del medio de pago: el bot de faltantes sigue sin abonar."""
-        from pos_uniformes.services.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
 
         self._tasa("15")
         e = EntradaVenta(_tres_pz(), FECHA, cliente=MAYORISTA, modalidad_mayorista="descuento")

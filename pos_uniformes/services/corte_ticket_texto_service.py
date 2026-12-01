@@ -14,7 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 from pos_uniformes.services.corte_caja_service import EstadoCaja
-from pos_uniformes.services.libreta_service import texto_operaciones
+from pos_uniformes.services.libreta.libreta_service import texto_operaciones
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 
 logger = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ def _bloque_cuenta(lines, *, corte, venta, tarjeta, tarjeta_ops, pagos_restar, r
     if con_tarjeta:
         # Lo que LLEGA por la terminal (neto del 4.5%) es la cifra que manda
         # (Daniel 2026-09-14); lo cobrado no va en el papel.
-        from pos_uniformes.services.libreta_service import aplicar_comision_terminal
+        from pos_uniformes.services.libreta.libreta_service import aplicar_comision_terminal
 
         llega = Decimal(tarjeta_neto if tarjeta_neto is not None else aplicar_comision_terminal(tarjeta_monto)).quantize(Decimal("0.01"))
         cuantas = f" ({tarjeta_ops})" if tarjeta_ops else ""

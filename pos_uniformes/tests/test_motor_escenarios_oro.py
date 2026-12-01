@@ -34,8 +34,8 @@ from sqlalchemy import select
 
 from pos_uniformes.database.models import LibretaVenta, MonederoConfig, MonederoMovimiento
 from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import monedero_service as mon
 from pos_uniformes.services import rebaja_service as reb
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps

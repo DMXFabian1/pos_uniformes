@@ -407,7 +407,7 @@ class MonederosDialog(QDialog):
         self._btn_anular.setEnabled(bool(movs))
 
     def _anular(self) -> None:
-        from pos_uniformes.services.libreta_service import anular_operacion_con_monedero
+        from pos_uniformes.services.libreta.libreta_service import anular_operacion_con_monedero
 
         op_id = int(self._op_id.value())
         motivo, ok = QInputDialog.getText(self, "Anular venta", f"Motivo de la anulación de la operación #{op_id}:")

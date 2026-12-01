@@ -569,7 +569,7 @@ def esconder_tarjetas(session: Session, argumento: str, *, quien: str) -> str:
     """
     from pos_uniformes.database.models import LibretaCorte
     from pos_uniformes.services.historial_cortes_service import periodo_del_corte
-    from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+    from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
     crudo = (argumento or "").strip()
     if not crudo.isdigit():
@@ -606,7 +606,7 @@ def mostrar_tarjetas(session: Session, argumento: str, *, quien: str) -> str:
     escondía el periodo de otro corte sin camino de vuelta (2026-10-10)."""
     from pos_uniformes.database.models import LibretaCorte
     from pos_uniformes.services.historial_cortes_service import periodo_del_corte
-    from pos_uniformes.services.libreta_service import mostrar_tarjetas_del_periodo
+    from pos_uniformes.services.libreta.libreta_service import mostrar_tarjetas_del_periodo
 
     crudo = (argumento or "").strip()
     if not crudo.isdigit():

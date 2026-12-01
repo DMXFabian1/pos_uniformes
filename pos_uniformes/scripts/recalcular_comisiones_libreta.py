@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.connection import SessionLocal
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services.libreta_service import comisiones_de_items
+from pos_uniformes.services.libreta.libreta_service import comisiones_de_items
 
 
 def main() -> int:

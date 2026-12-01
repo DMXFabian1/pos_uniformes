@@ -30,7 +30,7 @@ from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
-from pos_uniformes.services import libreta_service as ls
+from pos_uniformes.services.libreta import libreta_service as ls
 from pos_uniformes.services import ranking_libreta_service as rk
 
 HOY = date(2026, 11, 12)
@@ -249,7 +249,7 @@ class LibretaOfflineTests(unittest.TestCase):
             "items": [{"nombre": "Playera", "cantidad": 1}], "monto_total": "200",
             "descuento_empleada": True,
         }
-        with patch("pos_uniformes.services.libreta_local_queue_service.pendientes", return_value=[entrada]):
+        with patch("pos_uniformes.services.libreta.libreta_local_queue_service.pendientes", return_value=[entrada]):
             (fila,) = QuoteSatelliteWindow._libreta_rows_locales(
                 datetime.combine(HOY, time.min), datetime.combine(HOY, time.max), None
             )
