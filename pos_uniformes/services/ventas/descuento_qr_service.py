@@ -156,7 +156,7 @@ def _codigos_publicos() -> tuple[str, ...]:
 
 
 def _verificar_por_omision(codigo: str, guardado: str) -> bool:
-    from pos_uniformes.services.auth_service import AuthService
+    from pos_uniformes.services.acceso.auth_service import AuthService
 
     return AuthService.verify_password(codigo, guardado)
 

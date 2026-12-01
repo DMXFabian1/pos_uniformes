@@ -611,7 +611,7 @@ def _desviar_copia_local_del_pin() -> None:
     import tempfile
     from pathlib import Path
 
-    from pos_uniformes.services import pin_dueno_service as pd
+    from pos_uniformes.services.acceso import pin_dueno_service as pd
 
     d = tempfile.mkdtemp(prefix="pin_dueno_")
     pd._ruta_local = lambda: Path(d) / "pin_dueno.json"

@@ -7,7 +7,7 @@ especial, cambios fuera de plazo, pagos del Calendario) pide su PIN con:
         return
 
 La regla (base o copia local, intentos, mensajes) vive en
-`services/pin_dueno_service.py`; aquí solo se pregunta.
+`services/acceso/pin_dueno_service.py`; aquí solo se pregunta.
 
 En pruebas se parchea `pedir_pin_dueno` de ESTE módulo (las puertas lo leen
 al momento de llamar), así ninguna prueba abre un diálogo de verdad.
@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services import pin_dueno_service as pin_svc
+from pos_uniformes.services.acceso import pin_dueno_service as pin_svc
 
 logger = logging.getLogger(__name__)
 

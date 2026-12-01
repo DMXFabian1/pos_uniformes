@@ -40,7 +40,7 @@ from pos_uniformes.database.models import (
     RolUsuario,
     Usuario,
 )
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.respaldos.backup_service import (
     read_automatic_backup_status,
     backup_output_dir,
@@ -134,7 +134,7 @@ from pos_uniformes.services.configuracion.settings_employee_action_service impor
     update_settings_employee,
 )
 from pos_uniformes.services.compras.supplier_service import SupplierService
-from pos_uniformes.services.user_service import UserService
+from pos_uniformes.services.acceso.user_service import UserService
 from pos_uniformes.ui.dialogs.settings_dialogs import (
     build_backup_settings_dialog,
     build_business_settings_dialog,

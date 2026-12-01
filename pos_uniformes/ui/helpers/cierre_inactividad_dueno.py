@@ -25,7 +25,7 @@ from typing import Callable
 from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QDialog
 
-from pos_uniformes.services.pin_dueno_service import MINUTOS_INACTIVIDAD, debe_cerrar_sesion
+from pos_uniformes.services.acceso.pin_dueno_service import MINUTOS_INACTIVIDAD, debe_cerrar_sesion
 
 logger = logging.getLogger(__name__)
 

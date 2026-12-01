@@ -11,8 +11,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services import pin_dueno_service as pd
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso import pin_dueno_service as pd
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
 PIN_INVENTADO = "4821"

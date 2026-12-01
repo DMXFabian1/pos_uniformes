@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.services.user_service import UserService
+from pos_uniformes.services.acceso.user_service import UserService
 
 
 # ---------------------------------------------------------------------------
@@ -71,9 +71,9 @@ class CreateUserTests(unittest.TestCase):
         admin = _make_admin()
         session = self._session_no_duplicate()
 
-        with patch("pos_uniformes.services.user_service.AuthService.hash_password", return_value="hash"), \
-             patch("pos_uniformes.services.user_service.select", return_value=MagicMock()), \
-             patch("pos_uniformes.services.user_service.Usuario", side_effect=lambda **kw: SimpleNamespace(**kw)):
+        with patch("pos_uniformes.services.acceso.user_service.AuthService.hash_password", return_value="hash"), \
+             patch("pos_uniformes.services.acceso.user_service.select", return_value=MagicMock()), \
+             patch("pos_uniformes.services.acceso.user_service.Usuario", side_effect=lambda **kw: SimpleNamespace(**kw)):
             user = UserService.create_user(
                 session, admin,
                 username="nuevocajero",
@@ -90,9 +90,9 @@ class CreateUserTests(unittest.TestCase):
         admin = _make_admin()
         session = self._session_no_duplicate()
 
-        with patch("pos_uniformes.services.user_service.AuthService.hash_password", return_value="hash"), \
-             patch("pos_uniformes.services.user_service.select", return_value=MagicMock()), \
-             patch("pos_uniformes.services.user_service.Usuario", side_effect=lambda **kw: SimpleNamespace(**kw)):
+        with patch("pos_uniformes.services.acceso.user_service.AuthService.hash_password", return_value="hash"), \
+             patch("pos_uniformes.services.acceso.user_service.select", return_value=MagicMock()), \
+             patch("pos_uniformes.services.acceso.user_service.Usuario", side_effect=lambda **kw: SimpleNamespace(**kw)):
             user = UserService.create_user(
                 session, admin,
                 username="  CAJERO01  ",
@@ -244,7 +244,7 @@ class ChangePasswordTests(unittest.TestCase):
         target = _make_cajero()
         session = MagicMock()
 
-        with patch("pos_uniformes.services.user_service.AuthService.hash_password", return_value="nuevo_hash"):
+        with patch("pos_uniformes.services.acceso.user_service.AuthService.hash_password", return_value="nuevo_hash"):
             result = UserService.change_password(session, admin, target, "nueva_clave")
 
         self.assertEqual(result.password_hash, "nuevo_hash")

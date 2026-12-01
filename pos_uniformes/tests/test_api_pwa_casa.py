@@ -30,7 +30,7 @@ from pos_uniformes.api.services.limite_login import LimiteLogin, limite_login
 from pos_uniformes.api.services.token_service import ALGORITHM, TokenService
 from pos_uniformes.database.connection import build_connect_args
 from pos_uniformes.database.models import Empleada
-from pos_uniformes.services.auth_service import AuthService
+from pos_uniformes.services.acceso.auth_service import AuthService
 from pos_uniformes.services.respaldos.frescura_copia_service import datos_de, hora_de_la_nota
 from pos_uniformes.services import version_base_service
 from pos_uniformes.utils import config, llave_api
