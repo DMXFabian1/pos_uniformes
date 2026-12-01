@@ -135,7 +135,7 @@ class CargarTests(unittest.TestCase):
         # Revisión 2026-11-12: ese dinero no entró al cajón; el corte y el
         # bot la quitan con sin_compras_a_cuenta, y el Resumen también.
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self._anotar(HOY, "venta", "300")
         a_cuenta = self._anotar(HOY, "venta", "500", descuento_empleada=True)

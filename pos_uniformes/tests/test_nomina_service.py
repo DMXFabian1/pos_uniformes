@@ -7,10 +7,10 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import nomina_service as nomina
+from pos_uniformes.services.nomina import nomina_service as nomina
 from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja
-from pos_uniformes.services.calendario_empleadas_service import FALTA, HorarioEmpleada
-from pos_uniformes.services.nomina_service import AvisoPago, ResumenEncargado, calcular_pago, puede_pagar, texto_resumen_encargado
+from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, HorarioEmpleada
+from pos_uniformes.services.nomina.nomina_service import AvisoPago, ResumenEncargado, calcular_pago, puede_pagar, texto_resumen_encargado
 
 PARAMS = ParametrosCaja(
     reactivo_actual=Decimal("11160.00"),
@@ -41,7 +41,7 @@ class CalcularPagoTests(unittest.TestCase):
     def test_falto_pero_vino_en_su_descanso_no_se_descuenta(self) -> None:
         # Regla de Daniel (2026-09-13): solo se descuenta si laboró menos de
         # sus días. Stayce descansa los sábados; faltó el martes y vino el sábado.
-        from pos_uniformes.services.calendario_empleadas_service import TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO
 
         h = HorarioEmpleada("VEND-4", descanso_weekday=5, fecha_ultimo_pago=date(2026, 9, 6))   # ciclo 7–13 sep
         h.eventos[date(2026, 9, 8)] = FALTA      # martes
@@ -58,7 +58,7 @@ class CalcularPagoTests(unittest.TestCase):
         self.assertEqual(d.total, Decimal("1083.33"))
 
     def test_el_dia_extra_solo_compensa_dentro_del_mismo_ciclo(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO
 
         h = HorarioEmpleada("VEND-4", descanso_weekday=5, fecha_ultimo_pago=date(2026, 9, 6))
         h.eventos[date(2026, 9, 8)] = FALTA
@@ -67,7 +67,7 @@ class CalcularPagoTests(unittest.TestCase):
         self.assertEqual(d.faltas, 1)
 
     def test_dos_faltas_y_un_sabado_trabajado_descuenta_una(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO
 
         h = HorarioEmpleada("VEND-4", descanso_weekday=5, fecha_ultimo_pago=date(2026, 9, 6))
         h.eventos[date(2026, 9, 8)] = FALTA
@@ -78,7 +78,7 @@ class CalcularPagoTests(unittest.TestCase):
 
     def test_el_descanso_movido_tambien_cuenta_como_dia_trabajado(self) -> None:
         # Marcó el martes como descanso; el sábado quedó "trabajo (descanso movido)".
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO
 
         h = HorarioEmpleada("VEND-4", descanso_weekday=5, fecha_ultimo_pago=date(2026, 9, 6))
         h.eventos[date(2026, 9, 8)] = DESCANSO
@@ -90,7 +90,7 @@ class CalcularPagoTests(unittest.TestCase):
         # Martes descanso (movido), el sábado trabajó por eso, y ADEMÁS faltó el
         # miércoles: laboró 5 de sus 6 días. El sábado no es "día de más", es
         # el que compensa el martes; la falta del miércoles sí se descuenta.
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO
 
         h = HorarioEmpleada("VEND-4", descanso_weekday=5, fecha_ultimo_pago=date(2026, 9, 6))
         h.eventos[date(2026, 9, 8)] = DESCANSO   # martes: descanso movido
@@ -181,7 +181,7 @@ class TextoEncargadoTests(unittest.TestCase):
         self.assertIn("Caro: sin fecha", texto)
 
     def test_cuando_pago_en_espanol(self) -> None:
-        from pos_uniformes.services.nomina_service import cuando_pago
+        from pos_uniformes.services.nomina.nomina_service import cuando_pago
 
         self.assertEqual(cuando_pago(AvisoPago("V", "Kat", date(2026, 9, 11), 2, 0, Decimal("0"))), "viernes 11/09")
         self.assertEqual(cuando_pago(AvisoPago("V", "Kat", date(2026, 9, 10), 1, 0, Decimal("0"))), "mañana")

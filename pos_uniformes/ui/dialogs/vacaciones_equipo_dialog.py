@@ -168,7 +168,7 @@ class VacacionesEquipoDialog(QDialog):
 
     # ── datos ──
     def recargar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         try:
             with self._F() as session:
@@ -259,8 +259,8 @@ class VacacionesEquipoDialog(QDialog):
         self._contar()
 
     def _contar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
-        from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+        from pos_uniformes.services.nomina import vacaciones_service as vs
+        from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
         sel = self._seleccion()
         if sel is None:
@@ -293,7 +293,7 @@ class VacacionesEquipoDialog(QDialog):
 
     # ── acciones ──
     def _hacer(self, fn, ok: str | None = None) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         try:
             with self._F() as session:
@@ -311,7 +311,7 @@ class VacacionesEquipoDialog(QDialog):
         self.recargar()
 
     def _guardar_expediente(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         code = self._code
         ingreso = self.ingreso.date().toPyDate()
@@ -327,7 +327,7 @@ class VacacionesEquipoDialog(QDialog):
         self._hacer(_fn, "Expediente guardado.")
 
     def _registrar(self) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         code, nombre, _e = self._seleccion()
         desde, hasta = self.desde.date().toPyDate(), self.hasta.date().toPyDate()
@@ -336,7 +336,7 @@ class VacacionesEquipoDialog(QDialog):
         ), f"Vacaciones de {nombre.split()[0]} registradas. Ya están en el calendario.")
 
     def _resolver(self, que: str) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         sid = self._solicitud_elegida()
         if sid is None:
@@ -356,7 +356,7 @@ class VacacionesEquipoDialog(QDialog):
 
     def _prima_pagada(self) -> None:
         from pos_uniformes.database.models import PrimaVacacional
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         sid = self._solicitud_elegida()
         if sid is None:
@@ -371,7 +371,7 @@ class VacacionesEquipoDialog(QDialog):
         self._hacer(_fn, "Prima marcada como pagada.")
 
     def _cambiar_autoservicio(self, marcado: bool) -> None:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         code = self._code
         self._hacer(lambda s: vs.habilitar_autoservicio(s, code, marcado, quien=self._quien))

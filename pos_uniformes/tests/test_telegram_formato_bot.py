@@ -87,7 +87,7 @@ class MenuTests(unittest.TestCase):
 
         dia = rd.DatosResumen(fecha=date(2026, 11, 20))
         with patch.object(rd, "recolectar", return_value=dia), \
-             patch("pos_uniformes.services.asistencia_service.asistencia_del_dia", return_value=[]), \
+             patch("pos_uniformes.services.nomina.asistencia_service.asistencia_del_dia", return_value=[]), \
              patch("pos_uniformes.services.telegram.telegram_mi_pago_service.aviso", return_value=""):
             texto = menu.cabecera(object(), hoy=date(2026, 11, 20))
         lineas = texto.splitlines()

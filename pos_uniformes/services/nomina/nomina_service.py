@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja, cargar_parametros
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     ENCARGADO_CODE,
     VACACIONES,
     HorarioEmpleada,
@@ -179,7 +179,7 @@ def pago_pendiente(session, employee_code: str, hoy: date | None = None) -> Deta
     oculta para el encargado: esconder dinero de Daniel no puede acabar en
     que la empleada cobre de menos."""
     hoy = hoy or date.today()
-    from pos_uniformes.services import prestamos_service
+    from pos_uniformes.services.nomina import prestamos_service
 
     horario = cargar_horario(session, employee_code)
     comisiones = comisiones_desde_ultimo_pago(session, employee_code, horario)
@@ -256,7 +256,7 @@ def registrar_pago_con_monto(session, employee_code: str, *, creado_por: str, fe
     )
     session.add(pago)
     if detalle.prestamos:
-        from pos_uniformes.services import prestamos_service
+        from pos_uniformes.services.nomina import prestamos_service
 
         session.flush()   # el pago necesita id para dejar el rastro
         prestamos_service.marcar_cobrados(
@@ -294,7 +294,7 @@ def deshacer_pago(session, pago_id: int, *, creado_por: str) -> dict:
     siguiente corte/pago vuelve a contar ese tramo completo.
     """
     from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario, EmpleadaPago
-    from pos_uniformes.services.calendario_empleadas_service import PAGO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import PAGO
 
     if str(creado_por or "").strip().upper() != "VEND-1":
         raise PermissionError("Solo Daniel puede deshacer pagos.")
@@ -317,7 +317,7 @@ def deshacer_pago(session, pago_id: int, *, creado_por: str) -> dict:
         ).all():
             session.delete(ev)
     # El préstamo que este pago había descontado vuelve a deberse.
-    from pos_uniformes.services.prestamos_service import regresar_cobrados
+    from pos_uniformes.services.nomina.prestamos_service import regresar_cobrados
 
     prestamo_regresado = regresar_cobrados(session, int(pago.id))
     resumen = {"employee_code": code, "employee_name": pago.employee_name, "fecha": pago.fecha, "total": pago.total,
@@ -350,7 +350,7 @@ def mover_fecha_pago(session, pago_id: int, nueva_fecha: date, *, creado_por: st
     todavía no llega, ni antes del periodo que cubrió.
     """
     from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario, EmpleadaPago
-    from pos_uniformes.services.calendario_empleadas_service import PAGO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import PAGO
 
     if str(creado_por or "").strip().upper() != "VEND-1":
         raise PermissionError("Solo Daniel puede cambiar la fecha de un pago.")
@@ -574,7 +574,7 @@ def _empleadas_activas(session) -> list:
 def avisos_de_pago(session, hoy: date | None = None, dias: int = 7) -> list[AvisoPago]:
     """Empleadas a las que les toca pago en los próximos `dias` (incluye hoy y
     atrasados), con lo que llevan acumulado. Ordenado por fecha de pago."""
-    from pos_uniformes.services import prestamos_service
+    from pos_uniformes.services.nomina import prestamos_service
 
     hoy = hoy or date.today()
     params = cargar_parametros(session)
@@ -619,7 +619,7 @@ class ResumenEncargado:
 def resumen_para_encargado(session, hoy: date | None = None) -> ResumenEncargado:
     """Lo que el encargado necesita ver al entrar: quién descansa hoy y
     mañana, y a quién le toca pago esta semana y cuánto."""
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horarios_todos
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horarios_todos
 
     hoy = hoy or date.today()
     horarios = cargar_horarios_todos(session)

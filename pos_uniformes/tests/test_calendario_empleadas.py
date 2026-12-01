@@ -11,7 +11,7 @@ import unittest
 from pos_uniformes.database import models as _m
 from datetime import date, timedelta
 
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     FALTA,
     PAGO,
@@ -135,7 +135,7 @@ class ResumenTests(unittest.TestCase):
         self.assertIn("faltan 4 días", texto)  # del mié 9 al dom 13
 
     def test_resumen_respeta_descanso_movido(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import proximo_descanso
+        from pos_uniformes.services.nomina.calendario_empleadas_service import proximo_descanso
 
         h = _horario()
         # Movió su jueves 10 al sábado 12 (intercambio o solicitud).
@@ -175,7 +175,7 @@ class AccesoDatosTests(unittest.TestCase):
         self.session.close()
 
     def test_horario_nuevo_tiene_defaults(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
         h = cargar_horario(self.session, "vend-2")
         self.assertEqual(h.employee_code, "VEND-2")
@@ -184,7 +184,7 @@ class AccesoDatosTests(unittest.TestCase):
         self.assertEqual(h.eventos, {})
 
     def test_guardar_marcar_y_pagar(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             cargar_horario,
             guardar_horario,
             marcar_dia,
@@ -217,7 +217,7 @@ class AccesoDatosTests(unittest.TestCase):
         from datetime import datetime, timedelta, timezone
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             comisiones_desde_ultimo_pago,
         )
 
@@ -274,7 +274,7 @@ class ChipsCalendarioCompartidoTests(unittest.TestCase):
         self.session.close()
 
     def test_descansos_pagos_y_faltas(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             chips_calendario_mes,
             guardar_horario,
             marcar_dia,
@@ -309,7 +309,7 @@ class AutoservicioDescansosTests(unittest.TestCase):
         return {"VEND-2": ana, "VEND-3": bere}
 
     def test_sin_anticipacion_se_rechaza(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             validar_solicitud_descanso,
         )
 
@@ -320,7 +320,7 @@ class AutoservicioDescansosTests(unittest.TestCase):
         self.assertIn("7 días", motivo)
 
     def test_cupo_ocupado_se_rechaza_y_sugiere(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             dias_libres_cercanos,
             validar_solicitud_descanso,
         )
@@ -345,7 +345,7 @@ class AutoservicioDescansosTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             aplicar_solicitud_descanso,
             cargar_horario,
         )
@@ -371,7 +371,7 @@ class AutoservicioDescansosTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             aplicar_intercambio,
             cargar_horario,
             validar_intercambio,
@@ -407,7 +407,7 @@ class AutoservicioDescansosTests(unittest.TestCase):
         session.close()
 
     def test_intercambio_sin_anticipacion_se_rechaza(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             validar_intercambio,
         )
 
@@ -443,7 +443,7 @@ class LimiteMensualTests(unittest.TestCase):
     def test_tercer_movimiento_del_mes_se_rechaza(self) -> None:
         from datetime import timedelta
 
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             aplicar_solicitud_descanso,
             cambios_del_mes,
         )
@@ -469,7 +469,7 @@ class LimiteMensualTests(unittest.TestCase):
     def test_intercambio_tambien_gasta_cuota(self) -> None:
         from datetime import timedelta
 
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             aplicar_intercambio,
             cambios_del_mes,
         )
@@ -492,7 +492,7 @@ class LimiteMensualTests(unittest.TestCase):
         self.assertEqual(cambios_del_mes(self.session, "VEND-3", hoy), 1)
 
     def test_marcas_del_dueno_no_gastan_cuota(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             cambios_del_mes,
             marcar_dia,
         )
@@ -526,12 +526,12 @@ class DescansoMovidoTests(unittest.TestCase):
         self.session.close()
 
     def _estado(self, dia: date) -> str:
-        from pos_uniformes.services.calendario_empleadas_service import cargar_horario, estado_del_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario, estado_del_dia
 
         return estado_del_dia(cargar_horario(self.session, "VEND-5"), dia)
 
     def test_descanso_en_otro_dia_mueve_el_fijo(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO, faltas_en_rango, marcar_dia, cargar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO, faltas_en_rango, marcar_dia, cargar_horario
 
         marcar_dia(self.session, "VEND-5", self.lunes, DESCANSO, nota="Daniel desde Telegram")
         self.assertEqual(self._estado(self.lunes), DESCANSO)
@@ -542,7 +542,7 @@ class DescansoMovidoTests(unittest.TestCase):
         self.assertEqual(descansos, [self.lunes])
 
     def test_quitar_ese_descanso_regresa_el_fijo(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO, marcar_dia, quitar_marca
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO, marcar_dia, quitar_marca
 
         marcar_dia(self.session, "VEND-5", self.lunes, DESCANSO)
         quitar_marca(self.session, "VEND-5", self.lunes)
@@ -550,21 +550,21 @@ class DescansoMovidoTests(unittest.TestCase):
         self.assertEqual(self._estado(self.jueves), DESCANSO)
 
     def test_descanso_en_su_dia_fijo_no_toca_nada(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, marcar_dia, cargar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, marcar_dia, cargar_horario
 
         marcar_dia(self.session, "VEND-5", self.jueves, DESCANSO)
         eventos = cargar_horario(self.session, "VEND-5").eventos
         self.assertEqual(list(eventos), [self.jueves])
 
     def test_una_falta_no_mueve_el_descanso(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, marcar_dia
 
         marcar_dia(self.session, "VEND-5", self.lunes, FALTA)
         self.assertEqual(self._estado(self.lunes), FALTA)
         self.assertEqual(self._estado(self.jueves), DESCANSO)
 
     def test_si_el_fijo_ya_tenia_marca_propia_se_respeta(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, marcar_dia
 
         # El jueves ya está marcado como falta (vino y se fue, lo que sea): no se pisa.
         marcar_dia(self.session, "VEND-5", self.jueves, FALTA)
@@ -573,7 +573,7 @@ class DescansoMovidoTests(unittest.TestCase):
 
     def test_por_dias_no_tiene_fijo_que_mover(self) -> None:
         from pos_uniformes.database.models import EmpleadaHorario
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, marcar_dia, cargar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, marcar_dia, cargar_horario
 
         self.session.add(EmpleadaHorario(employee_code="VEND-9", modo_pago="por_dia", dias_trabajo=[5, 6]))
         self.session.commit()
@@ -582,8 +582,8 @@ class DescansoMovidoTests(unittest.TestCase):
 
     def test_el_telegram_lo_hace_igual(self) -> None:
         from pos_uniformes.database.models import Empleada
-        from pos_uniformes.services import asistencia_service as asis
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO
+        from pos_uniformes.services.nomina import asistencia_service as asis
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO
 
         Empleada.__table__.create(self.session.get_bind())
         self.session.add(Empleada(codigo="VEND-5", nombre_completo="Fanny Ortiz", activo=True))

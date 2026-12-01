@@ -13,10 +13,10 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
-from pos_uniformes.services import calendario_empleadas_service as cal
+from pos_uniformes.services.nomina import calendario_empleadas_service as cal
 from pos_uniformes.services.telegram import telegram_bot_service as bot
 from pos_uniformes.services.telegram import telegram_menu_service as menu
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 _MARTES = 1
 

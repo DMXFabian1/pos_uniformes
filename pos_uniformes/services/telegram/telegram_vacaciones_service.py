@@ -46,7 +46,7 @@ def _pila(s) -> str:
 
 def texto_y_botones(session: Session, *, hoy=None) -> tuple[str, str]:
     from pos_uniformes.database.models import SolicitudVacaciones
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     pendientes = session.query(SolicitudVacaciones).filter(
         SolicitudVacaciones.estado == vs.PEDIDO).order_by(SolicitudVacaciones.desde).all()
@@ -71,7 +71,7 @@ def texto_y_botones(session: Session, *, hoy=None) -> tuple[str, str]:
 
 def detalle(session: Session, sid: int, *, hoy=None) -> tuple[str, list]:
     from pos_uniformes.database.models import PeriodoVacaciones, SolicitudVacaciones
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     hoy = hoy or date.today()
     s = session.get(SolicitudVacaciones, int(sid))
@@ -122,7 +122,7 @@ def detalle(session: Session, sid: int, *, hoy=None) -> tuple[str, list]:
 def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
     """Un botón: (aviso corto, texto nuevo, botones nuevos). Uno viejo encuentra
     la solicitud ya resuelta y no hace nada."""
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     accion = str(dato or "")[len(PREFIJO):]
     que, _, crudo = accion.partition(":")
@@ -180,7 +180,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
 
 def comando(session: Session, argumento: str, *, quien: str) -> str:
     """`/vacaciones no 12 temporada alta` rechaza con motivo."""
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     partes = (argumento or "").split(maxsplit=2)
     if not partes:
@@ -205,7 +205,7 @@ def comando(session: Session, argumento: str, *, quien: str) -> str:
 
 
 def primas(session: Session) -> tuple[str, str]:
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     pendientes = vs.primas_pendientes(session)
     if not pendientes:
@@ -232,8 +232,8 @@ def ingreso(session: Session, argumento: str, *, quien: str) -> str:
     """`/ingreso Fanny 2024-03-01` — la fecha VERIFICADA (no se adivina)."""
     from datetime import datetime
 
-    from pos_uniformes.services import vacaciones_service as vs
-    from pos_uniformes.services.asistencia_service import buscar_code
+    from pos_uniformes.services.nomina import vacaciones_service as vs
+    from pos_uniformes.services.nomina.asistencia_service import buscar_code
 
     partes = (argumento or "").rsplit(maxsplit=1)
     if len(partes) != 2:

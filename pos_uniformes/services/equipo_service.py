@@ -31,7 +31,7 @@ def listar_equipo(session) -> list[FichaEmpleada]:
     from sqlalchemy import func
 
     from pos_uniformes.database.models import Empleada, EmpleadaHorario, LibretaVenta
-    from pos_uniformes.services.calendario_empleadas_service import MODO_POR_DIA, WEEKDAY_NAMES
+    from pos_uniformes.services.nomina.calendario_empleadas_service import MODO_POR_DIA, WEEKDAY_NAMES
 
     horarios = {h.employee_code.upper(): h for h in session.scalars(select(EmpleadaHorario)).all()}
     ultimos = {

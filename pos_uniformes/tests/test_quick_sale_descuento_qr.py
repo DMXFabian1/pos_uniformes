@@ -334,7 +334,7 @@ class RespaldoSinMotorTests(_Kiosko):
         self.addCleanup(pila.close)
 
     def _empleada(self, w, *, nivel="20", tope="3000", usado="3000"):
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         w._discount_active = True
         w._compradora = inc.EstadoCompradora("VEND-3", "Ana", D(nivel), D(tope), D(usado))

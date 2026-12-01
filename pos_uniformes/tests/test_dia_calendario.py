@@ -16,14 +16,14 @@ from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
 from pos_uniformes.services import dia_calendario_service as svc
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     MODO_POR_DIA,
     PAGO,
     chips_calendario_mes,
     guardar_horario,
 )
-from pos_uniformes.services.nomina_service import DetallePago
+from pos_uniformes.services.nomina.nomina_service import DetallePago
 
 HOY = date(2026, 9, 9)  # miércoles
 
@@ -77,7 +77,7 @@ class ChipsPorDiaTests(unittest.TestCase):
 
     def test_las_faltas_tambien_salen_en_el_calendario(self) -> None:
         """Daniel las quiso visibles (2026-09-09): el encargado apunta y todos ven."""
-        from pos_uniformes.services.calendario_empleadas_service import FALTA, marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, marcar_dia
 
         with _factory()() as s:
             _seed(s)
@@ -87,7 +87,7 @@ class ChipsPorDiaTests(unittest.TestCase):
         self.assertIn((FALTA, "Fanny"), chips[date(2026, 9, 10)])
 
     def test_una_falta_no_se_confunde_con_descanso(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import FALTA, marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, marcar_dia
 
         with _factory()() as s:
             _seed(s)
@@ -100,7 +100,7 @@ class ChipsPorDiaTests(unittest.TestCase):
 
 class ResumenDiaTests(unittest.TestCase):
     def test_el_detalle_del_dia_lista_las_faltas(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import FALTA, marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, marcar_dia
 
         with _factory()() as s:
             _seed(s)
@@ -331,7 +331,7 @@ class OtrosMesesTests(unittest.TestCase):
             dlg = DiaCalendarioDialog(None, date(2026, 9, 2), session_factory=lambda: SimpleNamespace(close=lambda: None), hoy=HOY)
         vista = svc.VistaPagos(False, "Fanny", [svc.PagoVista("VEND-2", "Fanny López", _detalle("VEND-2"), date(2026, 9, 11), True)])
         with patch.object(svc, "vista_de_pagos", return_value=vista), patch(
-            "pos_uniformes.services.nomina_service.detalle_del_dia",
+            "pos_uniformes.services.nomina.nomina_service.detalle_del_dia",
             return_value=["⭐ 12 comisiones en 5 ventas", "Entró en el pago del viernes 4 de sep ($1,324.00)"],
         ) as detalle:
             dlg.scan_input.setText("EMP:VEND-2")

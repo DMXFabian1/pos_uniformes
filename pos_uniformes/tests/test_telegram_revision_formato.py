@@ -53,7 +53,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
         self.assertEqual(texto.splitlines()[0], heads[0])
 
     def test_prestamos(self) -> None:
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
         from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
         p = SimpleNamespace(employee_name="Ana López", employee_code="ana", monto=Decimal("500"))
@@ -67,7 +67,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
         self._uno(texto)
 
     def test_descansos(self) -> None:
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
         from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         s = SimpleNamespace(employee_name="Ana", employee_code="ana", fecha=date(2026, 11, 22))
@@ -79,7 +79,7 @@ class UnSoloEncabezadoAlDecidirTest(unittest.TestCase):
 
     def test_vacaciones(self) -> None:
         from pos_uniformes.services.telegram import telegram_vacaciones_service as vcs
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         s = SimpleNamespace(employee_name="Ana", employee_code="ana", desde=date(2026, 12, 1),
                             hasta=date(2026, 12, 5), prima_estimada=0)
@@ -204,7 +204,7 @@ class RecordatorioConEncabezadoArribaTest(unittest.TestCase):
 
     def test_descanso_y_fechada(self) -> None:
         from pos_uniformes.services import alertas_service as al
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
         from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
         ahora = datetime(2026, 11, 20, 18, 0, tzinfo=timezone.utc)

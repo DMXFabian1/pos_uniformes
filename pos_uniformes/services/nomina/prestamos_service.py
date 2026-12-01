@@ -48,7 +48,7 @@ def ganado_hasta_hoy(session: Session, employee_code: str, hoy=None) -> Decimal:
 
     Es lo mismo que cobraría si le pagaran hoy: su sueldo acumulado más
     comisiones, menos faltas."""
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     det = nom.pago_pendiente(session, employee_code, hoy)
     bruto = det.sueldo_base + det.monto_comisiones - det.descuento_faltas

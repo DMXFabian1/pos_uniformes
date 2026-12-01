@@ -23,7 +23,7 @@ from pos_uniformes.database.models import (
     PeriodoVacaciones,
     SolicitudVacaciones,
 )
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 
 def _con_autoservicio(session, code, **kw):

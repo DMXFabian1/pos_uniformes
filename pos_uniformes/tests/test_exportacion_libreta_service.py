@@ -116,7 +116,7 @@ class ExportacionLibretaTests(unittest.TestCase):
 
     def test_la_compra_a_cuenta_se_marca(self) -> None:
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self._anotar("venta", "300")
         a_cuenta = self._anotar("venta", "500", descuento_empleada=True)

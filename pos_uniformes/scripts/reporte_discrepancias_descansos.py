@@ -33,10 +33,10 @@ def _hay_columna(s, tabla: str, columna: str) -> bool:
 def reporte(session, *, hoy: date, semanas: int = 8) -> list[str]:
     from sqlalchemy import text
 
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         HorarioEmpleada, es_descanso_efectivo,
     )
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     salida: list[str] = []
     empleadas = {

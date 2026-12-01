@@ -339,7 +339,7 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
 
     # ----------------------------------------------------------------- datos
     def _rango(self) -> tuple[date, date]:
-        from pos_uniformes.services.nomina_service import rango_mes
+        from pos_uniformes.services.nomina.nomina_service import rango_mes
 
         y, m = self.mes_combo.currentData()
         return rango_mes(y, m)

@@ -21,7 +21,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
 TARJETA = "#fffdf9"
 BORDE = "#e6dccd"

@@ -984,7 +984,7 @@ def _no_si_es_compra_a_cuenta(session, entry: LibretaVenta) -> None:
     if getattr(entry, "id", None) is None:
         return
     from pos_uniformes.database.models import PrestamoEmpleada
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     compra = session.scalars(
         select(PrestamoEmpleada).where(
@@ -1040,7 +1040,7 @@ def hay_privados(rows: list) -> bool:
 def marcar_privado(session, operacion_id: int, *, privado: bool, creado_por: str):
     """Oculta (o vuelve a mostrar) un movimiento al encargado. Devuelve el
     registro; None si no existe."""
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if str(creado_por or "").strip().upper() != OWNER_CODE:
         raise SoloElDueno("Solo el dueño puede ocultar movimientos.")
@@ -1060,7 +1060,7 @@ def marcar_privado(session, operacion_id: int, *, privado: bool, creado_por: str
 def marcar_privadas_del_periodo(session, desde, hasta, *, creado_por: str) -> int:
     """Oculta de un golpe todos los cobros con tarjeta del periodo (la casilla
     del corte). Devuelve cuántos quedaron ocultos."""
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if str(creado_por or "").strip().upper() != OWNER_CODE:
         raise SoloElDueno("Solo el dueño puede ocultar movimientos.")
@@ -1084,7 +1084,7 @@ def mostrar_tarjetas_del_periodo(session, desde, hasta, *, creado_por: str) -> i
 
     Existe porque /sintarjeta con un número equivocado escondía el periodo
     de otro corte y desde el celular no había camino de vuelta (2026-10-10)."""
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if str(creado_por or "").strip().upper() != OWNER_CODE:
         raise SoloElDueno("Solo el dueño puede destapar movimientos.")
@@ -1161,9 +1161,9 @@ def reasignar_empleada(
     Deja constancia en la bitácora (quién, cuándo, de quién a quién y cuántas
     comisiones) en la MISMA transacción: o pasan las dos cosas o ninguna."""
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services import auditoria_ausencias_service
-    from pos_uniformes.services.calendario_empleadas_service import bloquear_empleadas, corte_vigente
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina import auditoria_ausencias_service
+    from pos_uniformes.services.nomina.calendario_empleadas_service import bloquear_empleadas, corte_vigente
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if str(actor or "").strip().upper() != OWNER_CODE:
         raise PermissionError("Solo Daniel puede reasignar ventas.")

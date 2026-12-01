@@ -14,7 +14,7 @@ from decimal import Decimal
 def main() -> int:
     from pos_uniformes.database.connection import get_session
     from pos_uniformes.database.models import PrestamoEmpleada
-    from pos_uniformes.services import nomina_service, prestamos_service
+    from pos_uniformes.services.nomina import nomina_service, prestamos_service
 
     with get_session() as session:
         try:

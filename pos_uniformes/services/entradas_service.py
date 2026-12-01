@@ -23,7 +23,7 @@ _CENT = Decimal("0.01")
 
 def registrar_entrada(session, *, monto, motivo: str, creado_por: str, momento: datetime | None = None):
     from pos_uniformes.database.models import CajaEntrada
-    from pos_uniformes.services.nomina_service import puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
     if not puede_pagar(creado_por):
         raise PermissionError("Solo el dueño o el encargado apuntan entradas al cajón.")
@@ -88,7 +88,7 @@ def total_entradas(session, desde: datetime | None, hasta: datetime) -> Decimal:
 def eliminar_entrada(session, entrada_id: int, *, creado_por: str) -> bool:
     """Para el «me equivoqué»: borra una entrada recién apuntada."""
     from pos_uniformes.database.models import CajaEntrada
-    from pos_uniformes.services.nomina_service import puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
     if not puede_pagar(creado_por):
         raise PermissionError("Solo el dueño o el encargado.")

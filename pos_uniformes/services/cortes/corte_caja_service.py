@@ -467,8 +467,8 @@ def pagos_que_tocan_hoy(session, hoy=None) -> list:
     """Empleadas cuyo pago cae hoy o ya se pasó y que no han cobrado hoy."""
     from datetime import date as _date
 
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario
-    from pos_uniformes.services.nomina_service import avisos_de_pago
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
+    from pos_uniformes.services.nomina.nomina_service import avisos_de_pago
 
     hoy = hoy or _date.today()
     pendientes = []
@@ -555,7 +555,7 @@ def cerrar_corte_automatico(
     salida de último momento que no quedó apuntada. Sin ellos, un corte hecho
     de lejos cuadraba contra un fondo que ya no era y sin contar ese gasto.
     """
-    from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+    from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
     ahora = ahora or datetime.now().astimezone()
     hoy = (ahora.astimezone() if ahora.tzinfo else ahora).date()

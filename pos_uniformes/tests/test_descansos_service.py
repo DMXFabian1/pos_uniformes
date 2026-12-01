@@ -28,8 +28,8 @@ from pos_uniformes.database.models import (
     EmpleadaHorario,
     SolicitudDescanso,
 )
-from pos_uniformes.services import descansos_service as ds
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina import descansos_service as ds
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     FALTA,
     PAGO,
@@ -329,7 +329,7 @@ class LibretaTests(_Base):
     def test_si_algo_falla_al_aprobar_no_queda_nada(self) -> None:
         s = self._pedir()
         self.s.commit()
-        from pos_uniformes.services import auditoria_ausencias_service as aud
+        from pos_uniformes.services.nomina import auditoria_ausencias_service as aud
 
         real = aud.registrar
 

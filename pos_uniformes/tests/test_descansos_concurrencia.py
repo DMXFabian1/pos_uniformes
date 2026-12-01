@@ -23,7 +23,7 @@ from pos_uniformes.database.models import (
     EmpleadaHorario,
     SolicitudDescanso,
 )
-from pos_uniformes.services import descansos_service as ds
+from pos_uniformes.services.nomina import descansos_service as ds
 
 CODES = ("TST-DA", "TST-DB")
 
@@ -43,7 +43,7 @@ class PedidosAlMismoTiempoTests(unittest.TestCase):
         self.dia = dia
         # Solo ellas dos cuentan para el cupo: los horarios que haya en la
         # base de prueba no tienen por qué estorbar.
-        from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
         self._parche = mock.patch.object(
             ds, "_horarios_frescos",

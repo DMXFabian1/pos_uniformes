@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services.nomina_service import rango_mes, resumir_pagos_por_empleada
+from pos_uniformes.services.nomina.nomina_service import rango_mes, resumir_pagos_por_empleada
 
 
 def _pago(code, nombre, fecha, total, comisiones=0, faltas=0, desde=None, prestamo="0"):
@@ -31,7 +31,7 @@ class PrestamoEnLaTablaTests(unittest.TestCase):
     """El préstamo descontado se ve en 💵 Pagos: por pago y en el total por empleada (2026-10-26)."""
 
     def test_columna_prestamo(self) -> None:
-        from pos_uniformes.services.nomina_service import resumir_pagos_por_empleada
+        from pos_uniformes.services.nomina.nomina_service import resumir_pagos_por_empleada
         from pos_uniformes.ui.dialogs.historial_pagos_dialog import COLUMNAS, filas_tabla
 
         pagos = [_pago("VEND-4", "Stayce", date(2026, 10, 18), "1436.00", 83, prestamo="30"),
@@ -75,7 +75,7 @@ class DeshacerPagoTests(unittest.TestCase):
         for t in (EmpleadaPago, EmpleadaHorario, EmpleadaEvento, _m.AuditoriaAusencias, _m.SolicitudDescanso, _m.PrestamoEmpleada):
             t.__table__.create(engine)
         self.session = sessionmaker(bind=engine)()
-        from pos_uniformes.services.calendario_empleadas_service import guardar_horario, registrar_pago
+        from pos_uniformes.services.nomina.calendario_empleadas_service import guardar_horario, registrar_pago
 
         guardar_horario(self.session, "VEND-7", descanso_weekday=None, ciclo_dias_pago=7, fecha_ultimo_pago=date(2026, 9, 2), actualizar_ultimo_pago=True)
         registrar_pago(self.session, "VEND-7", date(2026, 9, 2))
@@ -89,7 +89,7 @@ class DeshacerPagoTests(unittest.TestCase):
 
     def test_deshacer_regresa_todo(self) -> None:
         from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario, EmpleadaPago
-        from pos_uniformes.services.nomina_service import deshacer_pago
+        from pos_uniformes.services.nomina.nomina_service import deshacer_pago
 
         r = deshacer_pago(self.session, self.pago.id, creado_por="VEND-1")
         self.assertEqual(r["fecha_ultimo_pago"], date(2026, 9, 2))
@@ -99,7 +99,7 @@ class DeshacerPagoTests(unittest.TestCase):
         self.assertEqual(fechas, [date(2026, 9, 2)])  # la marca del 9 se fue, la del 2 sigue
 
     def test_solo_daniel(self) -> None:
-        from pos_uniformes.services.nomina_service import deshacer_pago
+        from pos_uniformes.services.nomina.nomina_service import deshacer_pago
 
         with self.assertRaises(PermissionError):
             deshacer_pago(self.session, self.pago.id, creado_por="ENC-1")

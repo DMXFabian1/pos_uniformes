@@ -13,7 +13,7 @@ from sqlalchemy.orm import sessionmaker
 from pos_uniformes.database.models import Empleada
 from pos_uniformes.services import pin_dueno_service as pd
 from pos_uniformes.services.auth_service import AuthService
-from pos_uniformes.services.nomina_service import OWNER_CODE
+from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
 PIN_INVENTADO = "5307"
 

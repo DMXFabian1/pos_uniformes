@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Empleada, EmpleadaHorario, SolicitudDescanso
-from pos_uniformes.services import descansos_service as ds
+from pos_uniformes.services.nomina import descansos_service as ds
 
 
 class LibretaDescansoTests(unittest.TestCase):

@@ -868,7 +868,7 @@ def _descansos(session, enviar) -> int:
     siguen esperando. El cambio de estado y el aviso se confirman juntos (lo
     hace `encolar`): si el aviso no entra a la cola, todo vuelve a intentarse
     en la siguiente vuelta en vez de perderse."""
-    from pos_uniformes.services import descansos_service, vacaciones_service
+    from pos_uniformes.services.nomina import descansos_service, vacaciones_service
 
     try:
         avisos = descansos_service.tarea_periodica(session)

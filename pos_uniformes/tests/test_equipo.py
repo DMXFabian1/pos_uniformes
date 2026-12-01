@@ -53,7 +53,7 @@ class EquipoServiceTests(unittest.TestCase):
         self.assertEqual(self.session.query(LibretaVenta).count(), 1)
 
     def test_por_dias_muestra_los_dias(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import guardar_horario
+        from pos_uniformes.services.nomina.calendario_empleadas_service import guardar_horario
 
         guardar_horario(self.session, "VEND-9", descanso_weekday=None, ciclo_dias_pago=7, modo_pago="por_dia", dias_trabajo=[6, 5])
         naye = [f for f in listar_equipo(self.session) if f.codigo == "VEND-9"][0]

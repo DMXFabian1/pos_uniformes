@@ -33,7 +33,7 @@ from unittest.mock import patch
 from sqlalchemy import select
 
 from pos_uniformes.database.models import LibretaVenta, MonederoConfig, MonederoMovimiento
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import monedero_service as mon

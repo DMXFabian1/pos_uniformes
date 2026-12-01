@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services import descansos_service as ds
+from pos_uniformes.services.nomina import descansos_service as ds
 from pos_uniformes.services.telegram import telegram_descansos_service as dsc
 
 MIERCOLES = date(2026, 10, 7)

@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     _NOTA_DESCANSO_MOVIDO,
     FALTA,
     TRABAJO,
@@ -572,7 +572,7 @@ def guardar_config(
 def cargar_datos(session, config: ConfigPagoDueno) -> DatosPagoDueno:
     """Horario y marcas del dueño, decisiones de días de más y pagos hechos."""
     from pos_uniformes.database.models import EmpleadaEvento, PagoDuenoDiaExtra, PagoDuenoRegistro
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
     code = config.employee_code
     horario = cargar_horario(session, code)
@@ -690,7 +690,7 @@ def deshacer_pago(session, fecha_programada: date, creado_por: str) -> bool:
 def falta_descanso(session) -> bool:
     """True si la cuenta está vigente y el dueño no tiene descanso fijo en su
     horario del calendario: Mi pago lo avisa (sin él no hay días de más)."""
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
     config = cargar_config(session)
     if config is None or not config.vigente:

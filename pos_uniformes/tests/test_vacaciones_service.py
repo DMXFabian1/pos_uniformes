@@ -22,8 +22,8 @@ from pos_uniformes.database.models import (
     PeriodoVacaciones,
     SolicitudVacaciones,
 )
-from pos_uniformes.services import descansos_service as ds
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import descansos_service as ds
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 
 def _con_autoservicio(session, code, **kw):
@@ -31,7 +31,7 @@ def _con_autoservicio(session, code, **kw):
     exp = vs.capturar_expediente(session, code, **kw)
     vs.habilitar_autoservicio(session, code, True, quien="VEND-1")
     return exp
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     VACACIONES,
     cargar_horario,
@@ -244,7 +244,7 @@ class NominaTests(_Base):
         self.assertEqual(estado_del_dia(h, LUNES), VACACIONES)
 
     def test_por_dia_se_le_pagan_los_dias_de_vacaciones(self) -> None:
-        from pos_uniformes.services.nomina_service import ParametrosCaja, calcular_pago
+        from pos_uniformes.services.nomina.nomina_service import ParametrosCaja, calcular_pago
 
         self.s.add(Empleada(codigo="VEND-6", nombre_completo="Nayeli", activo=True))
         self.s.add(EmpleadaHorario(employee_code="VEND-6", modo_pago="por_dia", dias_trabajo=[5, 6],
@@ -427,7 +427,7 @@ class RespuestaTests(_Base):
     def test_fallo_al_aprobar_no_deja_nada(self) -> None:
         from unittest import mock
 
-        from pos_uniformes.services import auditoria_ausencias_service as aud
+        from pos_uniformes.services.nomina import auditoria_ausencias_service as aud
 
         s = self._pedir()
         self.s.commit()

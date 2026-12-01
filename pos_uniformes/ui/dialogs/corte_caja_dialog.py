@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services.cortes.corte_caja_service import diferencia
-from pos_uniformes.services.nomina_service import OWNER_CODE
+from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 from pos_uniformes.services.cortes.corte_ticket_texto_service import (  # noqa: F401 — reexportados
@@ -534,7 +534,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
         with get_session() as session:
             # Primero los pagos marcados, con la hora del corte para que caigan
             # DENTRO del periodo que se cierra (mismo cuidado que el corte automático).
-            from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+            from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
             for aviso in _pagos_marcados():
                 registrar_pago_con_monto(
@@ -708,7 +708,7 @@ def confirmar_pago(parent: QWidget | None, *, employee_code: str, employee_name:
     from datetime import date as _date
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.nomina_service import pago_pendiente, registrar_pago_con_monto
+    from pos_uniformes.services.nomina.nomina_service import pago_pendiente, registrar_pago_con_monto
 
     fecha = fecha or _date.today()
     try:

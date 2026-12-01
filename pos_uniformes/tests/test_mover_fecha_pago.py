@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario, EmpleadaPago, LibretaVenta
-from pos_uniformes.services import nomina_service as nom
-from pos_uniformes.services.calendario_empleadas_service import PAGO
+from pos_uniformes.services.nomina import nomina_service as nom
+from pos_uniformes.services.nomina.calendario_empleadas_service import PAGO
 
 LUNES, DOMINGO = date(2026, 10, 19), date(2026, 10, 18)
 
@@ -59,7 +59,7 @@ class MoverFechaPagoTests(unittest.TestCase):
     def test_las_comisiones_ya_pagadas_no_se_vuelven_a_contar(self) -> None:
         # El siguiente ciclo arranca el lunes a las 00:00: las 20 del lunes se
         # cuentan ahí (y ya no en el pago), ni perdidas ni dobles.
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             _corte_de_comisiones, cargar_horario, comisiones_desde_ultimo_pago,
         )
 

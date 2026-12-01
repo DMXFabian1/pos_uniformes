@@ -51,12 +51,12 @@ def clasificar(*, estado_dia: str, movimientos: int, primera: datetime | None, c
 
     `confirmado_trabajo`: Daniel marcó "vino" en el calendario; vale aunque
     no haya vendido nada todavía."""
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO as C_DESCANSO
-    from pos_uniformes.services.calendario_empleadas_service import FALTA as C_FALTA
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO as C_DESCANSO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA as C_FALTA
 
     if estado_dia == C_FALTA:
         return FALTA
-    from pos_uniformes.services.calendario_empleadas_service import VACACIONES as C_VACACIONES
+    from pos_uniformes.services.nomina.calendario_empleadas_service import VACACIONES as C_VACACIONES
 
     if estado_dia in (C_DESCANSO, C_VACACIONES):
         return DESCANSO
@@ -69,10 +69,10 @@ def asistencia_del_dia(session, hoy: date | None = None) -> list[Asistencia]:
     from sqlalchemy import func, select
 
     from pos_uniformes.database.models import ConteoJornada, Empleada, LibretaVenta
-    from pos_uniformes.services.calendario_empleadas_service import TRABAJO as C_TRABAJO
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario, estado_del_dia
+    from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO as C_TRABAJO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario, estado_del_dia
     from pos_uniformes.services.libreta.libreta_service import ventana_hoy
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     hoy = hoy or date.today()
     desde, hasta = ventana_hoy(hoy)
@@ -251,13 +251,13 @@ def marcar(session, code: str, accion: str, hoy: date | None = None) -> str:
     'vino' → TRABAJO, 'falta' → FALTA, 'descanso' → DESCANSO. Devuelve el
     texto corto para confirmar en el celular."""
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO as C_DESCANSO
-    from pos_uniformes.services.calendario_empleadas_service import FALTA as C_FALTA
-    from pos_uniformes.services.calendario_empleadas_service import TRABAJO as C_TRABAJO
-    from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO as C_DESCANSO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA as C_FALTA
+    from pos_uniformes.services.nomina.calendario_empleadas_service import TRABAJO as C_TRABAJO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
     from sqlalchemy import select
 
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario, quitar_marca
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario, quitar_marca
 
     hoy = hoy or date.today()
     code = (code or "").strip().upper()
@@ -279,7 +279,7 @@ def buscar_code(session, nombre: str) -> str | None:
     from sqlalchemy import select
 
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     import unicodedata
 

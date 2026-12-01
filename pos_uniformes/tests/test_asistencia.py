@@ -17,8 +17,8 @@ from pos_uniformes.database.models import (
     EmpleadaHorario,
     LibretaVenta,
 )
-from pos_uniformes.services import asistencia_service as asis
-from pos_uniformes.services.calendario_empleadas_service import FALTA, guardar_horario, marcar_dia
+from pos_uniformes.services.nomina import asistencia_service as asis
+from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, guardar_horario, marcar_dia
 
 HOY = date(2026, 9, 12)   # sábado
 
@@ -42,7 +42,7 @@ def _venta(s, code, hora: str, nombre="x"):
 
 class ClasificarTests(unittest.TestCase):
     def test_falta_y_descanso_mandan_sobre_la_actividad(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO
+        from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO
 
         self.assertEqual(asis.clasificar(estado_dia=FALTA, movimientos=3, primera=None), asis.FALTA)
         self.assertEqual(asis.clasificar(estado_dia=DESCANSO, movimientos=0, primera=None), asis.DESCANSO)

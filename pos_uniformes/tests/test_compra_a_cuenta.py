@@ -22,8 +22,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
 from pos_uniformes.services import compra_a_cuenta_service as cac
-from pos_uniformes.services import incentivo_empleada_service as inc
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 SAB14 = date(2026, 11, 14)
 CRISTAL = inc.EstadoCompradora("VEND-3", "Cristal", D("20"), D("3000"), D("0"))

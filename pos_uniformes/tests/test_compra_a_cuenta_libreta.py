@@ -12,7 +12,7 @@ import unittest
 from decimal import Decimal as D
 
 from tests.test_compra_a_cuenta_columnas import _Base
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 
 class BorrarVentaACuentaTests(_Base):
