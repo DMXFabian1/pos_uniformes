@@ -80,7 +80,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window._invalidate_listing_snapshot_caches()
 
         with patch(
-            "pos_uniformes.ui.main_window.load_inventory_snapshot_rows",
+            "pos_uniformes.ui.main_window_inventario.load_inventory_snapshot_rows",
             return_value=[{"variante_id": 2, "sku": "SKU-002"}],
         ) as loader:
             first_rows = window._load_inventory_snapshot_rows(sentinel_session)
@@ -903,7 +903,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         ]
         window._selected_inventory_variant_ids = Mock(return_value=[12])
 
-        with patch("pos_uniformes.ui.main_window.prompt_inventory_count_data", return_value=None) as prompt_mock:
+        with patch("pos_uniformes.ui.main_window_inventario.prompt_inventory_count_data", return_value=None) as prompt_mock:
             result = window._prompt_inventory_count_data()
 
         self.assertIsNone(result)
@@ -1223,13 +1223,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=[inventory_row]), patch(
-            "pos_uniformes.ui.main_window.filter_visible_inventory_rows",
+            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
             return_value=[inventory_row],
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_table_row_views",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view],
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_summary_view",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1271,13 +1271,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window.filter_visible_inventory_rows",
+            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_table_row_views",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_summary_view",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1476,7 +1476,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window.inventory_variant_combo.addItem("SKU-022", 22)
         window.inventory_variant_combo.setCurrentIndex(0)
 
-        with patch("pos_uniformes.ui.main_window.prompt_inventory_context_action", return_value=None):
+        with patch("pos_uniformes.ui.main_window_inventario.prompt_inventory_context_action", return_value=None):
             pos = QPoint(0, window.inventory_table.rowViewportPosition(1))
             window._show_inventory_context_menu(pos)
 
@@ -1590,13 +1590,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window.filter_visible_inventory_rows",
+            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_table_row_views",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_summary_view",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"
@@ -1631,13 +1631,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         )
 
         with patch.object(window, "_load_inventory_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window.filter_visible_inventory_rows",
+            "pos_uniformes.ui.main_window_inventario.filter_visible_inventory_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_table_row_views",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_table_row_views",
             return_value=[table_row_view] * INVENTORY_PAGE_SIZE,
         ), patch(
-            "pos_uniformes.ui.main_window.build_inventory_summary_view",
+            "pos_uniformes.ui.main_window_inventario.build_inventory_summary_view",
             return_value=summary_view,
         ), patch.object(window, "_build_inventory_active_filters_summary", return_value="Sin filtros"), patch.object(
             window, "_sync_inventory_table_selection"

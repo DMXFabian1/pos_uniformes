@@ -1653,9 +1653,9 @@ def _get_session():
 
 
 def _tamano_pagina() -> int:
-    from pos_uniformes.ui import main_window
+    from pos_uniformes.ui import main_window_inventario
 
-    return int(main_window.INVENTORY_PAGE_SIZE)
+    return int(main_window_inventario.INVENTORY_PAGE_SIZE)
 
 
 def _indice(filas, variante_id: object) -> int | None:
