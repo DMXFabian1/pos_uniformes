@@ -23,6 +23,83 @@ class TemporadaTests(unittest.TestCase):
         self.assertFalse(pa.es_temporada_navidena(date(2026, 11, 30)))
 
 
+class PortadaDeHoyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        patcher = patch.dict("os.environ", {"POS_PORTADA": ""})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_cada_temporada_con_las_fechas_del_pos(self) -> None:
+        with patch("pos_uniformes.services.temporada_service.forzada", return_value=None):
+            self.assertEqual(pa.portada_de(date(2026, 10, 20)), pa.HALLOWEEN)
+            self.assertEqual(pa.portada_de(date(2026, 10, 31)), pa.HALLOWEEN)
+            self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.NORMAL)     # Día de Muertos: aún no tiene
+            self.assertEqual(pa.portada_de(date(2026, 12, 1)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2027, 1, 6)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.NORMAL)
+
+    def test_la_temporada_forzada_del_pos_tambien_cambia_la_portada(self) -> None:
+        from pos_uniformes.services import temporada_service as ts
+
+        halloween = next(t for t in ts.TEMPORADAS if t.nombre == "Halloween")
+        with patch.object(ts, "forzada", return_value=halloween):
+            self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.HALLOWEEN)
+
+    def test_si_no_se_puede_leer_el_pos_va_por_fecha(self) -> None:
+        with patch("pos_uniformes.services.temporada_service.forzada", side_effect=OSError("sin disco")):
+            self.assertEqual(pa.portada_de(date(2026, 10, 25)), pa.HALLOWEEN)
+            self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
+
+    def test_se_puede_pedir_una_para_verla(self) -> None:
+        with patch.dict("os.environ", {"POS_PORTADA": "halloween"}):
+            self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.HALLOWEEN)
+
+
+class HalloweenTests(unittest.TestCase):
+    hoy = date(2026, 10, 28)
+
+    def texto(self, c) -> str:
+        return "\n".join("".join(ch for ch, _ in f) for f in c)
+
+    def test_primero_el_rey_calabaza_y_luego_el_letrero(self) -> None:
+        cuerpo = pa.armar_espantapajaros()
+        escena = pa.cuadro(1.0, 100, 40, pa.HALLOWEEN, cuerpo, self.hoy)
+        self.assertIn("rey_calabaza", self.texto(escena))
+        self.assertIn("faltan 58 dias para navidad", self.texto(escena))
+        letrero = self.texto(pa.cuadro(pa.T_ARBOL + 5.0, 100, 40, pa.HALLOWEEN, cuerpo, self.hoy))
+        self.assertIn("F E L I Z   H A L L O W E E N", letrero)
+        self.assertIn("█████╗", letrero)
+        self.assertIn("ACCESO CONCEDIDO", letrero)
+
+    def test_se_incendia_y_el_fuego_sube(self) -> None:
+        cuerpo = pa.armar_espantapajaros()
+
+        def llamas(t: float) -> int:
+            c = pa.cuadro_rey_calabaza(t, 100, 40, cuerpo, self.hoy)
+            fuego = {pa._color_llama(v / 10)[1] for v in range(9)}
+            return sum(1 for fila in c for _, col in fila if col in fuego)
+
+        self.assertLess(llamas(1.0), 15)                           # antes del fuego, casi nada
+        self.assertGreater(llamas(pa.T_FUEGO + pa.T_LLAMAS), 3 * max(1, llamas(pa.T_FUEGO + 0.3)))
+
+    def test_la_calabaza_gira_y_la_cara_brilla_de_frente(self) -> None:
+        cuerpo = pa.armar_espantapajaros()
+        caras = []
+        for t in (0.0, 0.5, 1.0, 1.5, 2.0):
+            c = pa.cuadro_rey_calabaza(t, 100, 40, cuerpo, self.hoy)
+            caras.append(sum(1 for fila in c for ch, col in fila if ch == "█" and col[0] > 240 and col[1] > 140))
+        self.assertTrue(max(caras) > 10, caras)                    # de frente se ve la cara calada
+        self.assertTrue(min(caras) < max(caras) / 2, caras)        # y de espaldas no
+
+    def test_cabe_en_cualquier_ventana(self) -> None:
+        cuerpo = pa.armar_espantapajaros()
+        for ancho, alto in ((60, 20), (80, 25), (110, 42)):
+            for t in (0.0, 3.0, 6.4, 7.0, 11.0):
+                c = pa.cuadro(t, ancho, alto, pa.HALLOWEEN, cuerpo, self.hoy)
+                self.assertEqual((len(c), {len(f) for f in c}), (alto, {ancho}))
+
+
 class CuadrosTests(unittest.TestCase):
     def test_el_arbol_cabe_en_la_pantalla_y_trae_su_letrero(self) -> None:
         puntos = pa.armar_arbol()

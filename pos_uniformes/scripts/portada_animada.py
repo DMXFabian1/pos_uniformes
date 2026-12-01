@@ -16,6 +16,14 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   estrella), gira con luz de un lado, sobre un disco de nieve y bajo estrellas.
   Luego, un letrero navideño: MAXIMODA de bastón de dulce que cae letra por
   letra, guirnalda de luces, moño de FELIZ NAVIDAD y nieve. (Dany: «haz dos».)
+- En Halloween (20 al 31 de octubre), un homenaje a «El extraño mundo de Jack»:
+  un espantapájaros con cabeza de calabaza gira en su poste cada vez más rápido
+  y se incendia, frente a la luna llena y un cerro en espiral, con murciélagos
+  y tumbas. Luego, MAXIMODA que se enciende a tirones y escurre, con rayo,
+  araña y calabazas. Dibujos propios, sin personajes de la película.
+- Las fechas son las de las temporadas del POS (`services/temporada_service.py`),
+  y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
+  portada. `POS_PORTADA=navidad|halloween|normal` la fuerza para verla.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -33,6 +41,7 @@ import sys
 import time
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 
 Color = tuple[int, int, int]
 Celda = tuple[str, Color]
@@ -65,8 +74,52 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 # ───────────────────────────────────────────────────────────── qué toca hoy
 
+NAVIDAD, HALLOWEEN, NORMAL = "navidad", "halloween", "normal"
+
+#: Temporadas del POS (services/temporada_service.py) que tienen portada propia.
+_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN}
+
+
 def es_temporada_navidena(hoy: date) -> bool:
     return hoy.month == 12 or (hoy.month == 1 and hoy.day <= 6)
+
+
+def es_halloween(hoy: date) -> bool:
+    return hoy.month == 10 and hoy.day >= 20
+
+
+def _por_fecha(hoy: date) -> str:
+    """Respaldo si no se puede leer el calendario del POS."""
+    return NAVIDAD if es_temporada_navidena(hoy) else HALLOWEEN if es_halloween(hoy) else NORMAL
+
+
+def portada_de(hoy: date) -> str:
+    """Qué portada toca, con el mismo calendario que los adornos del POS.
+
+    1. `POS_PORTADA=navidad|halloween|normal`, para verla cuando sea.
+    2. La temporada forzada del POS (`scripts/probar_temporada.bat`), que vence sola.
+    3. Las fechas del POS (`TEMPORADAS`). Aquí no se consulta la base: es una
+       actualización y no debe esperar a nadie.
+    Si algo de eso falla, las fechas de siempre.
+    """
+    pedida = os.environ.get("POS_PORTADA", "").strip().lower()
+    if pedida in (NAVIDAD, HALLOWEEN, NORMAL):
+        return pedida
+    try:
+        raiz = str(Path(__file__).resolve().parents[2])
+        if raiz not in sys.path:
+            sys.path.append(raiz)
+        from pos_uniformes.services import temporada_service as ts
+
+        forzada = ts.forzada()
+        if forzada is not None:
+            return _PORTADA_DE_TEMPORADA.get(forzada.nombre, NORMAL)
+        hoy_ = [t for t in ts.TEMPORADAS if t.incluye(hoy)]
+        if not hoy_:
+            return NORMAL
+        return _PORTADA_DE_TEMPORADA.get(max(hoy_, key=lambda t: t.prioridad).nombre, NORMAL)
+    except Exception:  # noqa: BLE001 — sin el POS, por fecha
+        return _por_fecha(hoy)
 
 
 # ───────────────────────────────────────────────────────────── el árbol
@@ -722,14 +775,440 @@ def cuadro_letrero_navidad(t: float, ancho: int, alto: int, hoy: date | None = N
     return c
 
 
-def cuadro(t: float, ancho: int, alto: int, navidad: bool, puntos: list[Punto], hoy: date | None = None) -> Cuadro:
-    """El cuadro que toca: en diciembre, el árbol y luego el letrero navideño;
-    el resto del año, el letrero cyberpunk."""
-    if not navidad:
-        return cuadro_hacker(t, ancho, alto, hoy)
-    if t < T_ARBOL:
-        return cuadro_arbol(t, ancho, alto, puntos, datetime.now())
-    return cuadro_letrero_navidad(t - T_ARBOL, ancho, alto, hoy)
+# ───────────────────────────────────────────────────────────── Halloween
+
+# Homenaje a «El extraño mundo de Jack» (Dany: «muchas referencias… la escena
+# del rey calabaza girando mientras se incendia»). Todo es dibujo nuestro: un
+# espantapájaros con cabeza de calabaza que gira en su poste y se prende, el
+# cerro en espiral frente a la luna llena, murciélagos, tumbas y rayas de
+# traje. Ningún personaje ni dibujo de la película (el repo es público).
+NARANJA: Color = (255, 130, 20)
+NARANJA_OSCURO: Color = (95, 32, 4)
+MORADO_NOCHE: Color = (70, 30, 105)
+LUNA: Color = (238, 228, 172)
+VERDE_TALLO: Color = (110, 140, 40)
+T_FUEGO = 2.0           # cuando se prende el espantapájaros
+T_LLAMAS = 2.4          # lo que tarda el fuego en subir hasta la cabeza
+
+_CABEZA_Y, _CABEZA_RX, _CABEZA_RY = 0.70, 0.19, 0.155
+
+
+def armar_espantapajaros(semilla: int = 31) -> list[Punto]:
+    """Nube de puntos del cuerpo: poste, brazos con mangas, túnica rasgada a
+    rayas, paja y un moño de murciélago. La cabeza se dibuja aparte."""
+    rnd = random.Random(semilla)
+    pts: list[Punto] = []
+    for i in range(160):                                  # el poste
+        y = i / 160 * 0.56
+        a = rnd.random() * math.tau
+        pts.append(Punto(0.016 * math.cos(a), y, 0.016 * math.sin(a), "|", (115, 72, 36), "palo", 0, math.cos(a), 0, math.sin(a)))
+    for i in range(200):                                  # el travesaño de los brazos
+        x = -0.47 + 0.94 * i / 200
+        a = rnd.random() * math.tau
+        pts.append(Punto(x, 0.5 + 0.012 * math.sin(a), 0.012 * math.cos(a), "=", (115, 72, 36), "palo", 0, 0, math.sin(a), math.cos(a)))
+    for i in range(700):                                  # mangas rotas
+        x = rnd.uniform(-0.38, 0.38)
+        if abs(x) < 0.07:
+            continue
+        a = rnd.random() * math.tau
+        r = 0.05 + 0.012 * rnd.random()
+        pts.append(Punto(x, 0.5 + r * math.sin(a), r * math.cos(a), rnd.choice("()/\\"), (0, 0, 0), "trapo", 0, 0, math.sin(a), math.cos(a)))
+    for i in range(3600):                                 # la túnica: se abre hacia abajo y acaba en jirones
+        a = rnd.random() * math.tau
+        jiron = 0.11 + 0.10 * (_hash(int(a * 9), 5) % 100) / 100
+        y = rnd.uniform(jiron, 0.54)
+        r = 0.065 + (0.54 - y) * 0.42
+        x, z = r * math.cos(a), r * math.sin(a)
+        letra = rnd.choice("/\\)(") if y < jiron + 0.04 else "|"
+        pts.append(Punto(x, y, z, letra, (0, 0, 0), "trapo", 0, *_normal(x, z, 0.25)))
+    for i in range(160):                                  # paja en las manos y abajo
+        lado = 1 if i % 2 else -1
+        x = lado * rnd.uniform(0.37, 0.5)
+        y = 0.5 + rnd.uniform(-0.05, 0.05) - (abs(x) - 0.37) * rnd.uniform(-0.6, 0.6)
+        pts.append(Punto(x, y, rnd.uniform(-0.04, 0.04), rnd.choice("'\",/\\`"), (225, 190, 80), "paja", 0, lado, 0, 0))
+    for i, ch in enumerate("^v^"):                        # el moño de murciélago
+        pts.append(Punto(-0.03 + i * 0.03, 0.555, 0.085, ch, (235, 235, 240), "moño", 0, 0, 0, 1))
+    return pts
+
+
+def _cielo_noche(c: Cuadro, t: float) -> None:
+    alto, ancho = len(c), len(c[0])
+    for k in range(ancho * alto // 34):
+        h = _hash(k, 1031)
+        x, y = h % ancho, (h >> 8) % max(1, alto - 6)
+        b = 0.3 + 0.3 * math.sin(t * (1 + h % 3) + (h >> 16) % 7)
+        _poner(c, x, y, ("." if b < 0.5 else "+", _mezcla((120, 90, 160), (230, 220, 255), b)))
+
+
+def _luna(c: Cuadro, cx: int, cy: int, r: float) -> None:
+    """Luna llena con cráteres, pintada de fondo (lo de enfrente queda en silueta)."""
+    for y in range(int(cy - r) - 2, int(cy + r) + 3):
+        for x in range(int(cx - 2 * r) - 4, int(cx + 2 * r) + 5):
+            d = math.hypot((x - cx) / 2, y - cy) / r
+            if not (0 <= y < len(c) and 0 <= x < len(c[0])):
+                continue
+            if d <= 1:
+                crater = _hash(x // 3, y // 2, 9) % 7 == 0
+                tono = _escala(LUNA, 1 - 0.25 * d ** 3 - (0.12 if crater else 0))
+                c.fondo[(x, y)] = tono
+                c[y][x] = VACIO
+            elif d < 1.25 and c[y][x][0] == " ":
+                _poner(c, x, y, (".", _escala(LUNA, 0.5 * (1.25 - d) / 0.25)))
+
+
+def _cerro_espiral(c: Cuadro, x_punta: int, y_punta: int, radio: float) -> None:
+    """El cerro que sube desde la derecha y acaba enroscado en espiral."""
+    alto, ancho = len(c), len(c[0])
+    silueta, orilla = (34, 14, 50), (120, 70, 160)
+    for x in range(max(0, x_punta), ancho):
+        u = (x - x_punta) / max(1, ancho - x_punta)
+        tope = y_punta + (alto - 4 - y_punta) * 0.85 * u ** 1.3
+        y = int(tope)
+        if 0 <= y < alto:
+            c[y][x] = ("▄" if tope - y >= 0.5 else "█", orilla)
+        for yy in range(max(0, y + 1), alto):
+            c[yy][x] = ("█", silueta)
+    # La punta se enrosca: a la izquierda, arriba y de regreso, cada vez más delgada.
+    cx, cy = x_punta, y_punta - radio
+    a = 0.0
+    while a < math.tau * 1.2:
+        r = radio * (1 - a / (math.tau * 1.45))
+        grueso = 0.8 * (1 - a / (math.tau * 1.35)) + 0.2
+        px, py = cx - 2 * r * math.sin(a), cy + r * math.cos(a)
+        for dy in range(-1, 2):
+            for dx in range(-3, 4):
+                if (dx / 2) ** 2 + dy ** 2 <= grueso ** 2:
+                    _poner(c, int(round(px + dx)), int(round(py + dy)), ("█", orilla if dy < 0 and a < math.pi / 2 else silueta))
+        a += 0.03
+
+
+def _murcielagos(c: Cuadro, t: float, mx: int, my: int) -> None:
+    alto, ancho = len(c), len(c[0])
+    for k in range(7):
+        u = (t * 0.16 + k * 0.143) % 1                   # salen de la luna y cruzan
+        x = int(mx - u * (ancho * 0.95) + math.sin(t * 2 + k) * 3)
+        y = int(my - 3 + math.sin(u * math.tau * 1.5 + k) * 3 - u * 4 + (k % 3))
+        ala = "/^v^\\" if int(t * 9 + k) % 2 else "-^v^-"
+        for i, ch in enumerate(ala):
+            xx = x + i - 2
+            if 0 <= y < alto and 0 <= xx < ancho:
+                sobre_luna = (xx, y) in c.fondo
+                _poner(c, xx, y, (ch, (25, 10, 35) if sobre_luna else (150, 100, 185)))
+
+
+_LAPIDA = (" ___ ", "/   \\", "|RIP|", "|___|")
+_CRUZ = (" | ", "-+-", " | ", " | ")
+
+
+def _panteon(c: Cuadro, t: float) -> None:
+    """Suelo, tumbas a la izquierda y neblina que corre."""
+    alto, ancho = len(c), len(c[0])
+    piso = alto - 4
+    for x in range(ancho):
+        if c[piso][x][0] == " ":
+            _poner(c, x, piso, ("_,._"[_hash(x, 3) % 4], (70, 55, 80)))
+    for n, (x0, arte) in enumerate(((2, _LAPIDA), (9, _CRUZ), (14, _LAPIDA))):
+        for j, fila in enumerate(arte):
+            for i, ch in enumerate(fila):
+                if ch != " ":
+                    _poner(c, x0 + i, piso - len(arte) + 1 + j, (ch, (150, 145, 170) if ch != "R" and ch != "I" and ch != "P" else (200, 190, 210)))
+    for y in range(piso + 1, alto):
+        for x in range(ancho):
+            v = math.sin(x * 0.18 - t * 1.6 + y) + math.sin(x * 0.07 + t * 0.9)
+            if v > 0.6:
+                _poner(c, x, y, ("~" if v > 1.1 else "-", _escala((150, 130, 175), 0.35 + 0.25 * (v - 0.6))))
+
+
+def _faltan_para_navidad(hoy: date) -> str:
+    navidad = date(hoy.year, 12, 25)
+    if navidad < hoy:
+        navidad = date(hoy.year + 1, 12, 25)
+    return f"faltan {(navidad - hoy).days} dias para navidad"
+
+
+def _color_llama(vida: float) -> tuple[str, Color]:
+    """Del centro blanco-amarillo al humo: cómo se ve una lengua de fuego según su edad."""
+    if vida < 0.2:
+        return "#", (255, 240, 170)
+    if vida < 0.4:
+        return "*", (255, 195, 40)
+    if vida < 0.6:
+        return "+", (255, 115, 10)
+    if vida < 0.8:
+        return ":", (200, 40, 10)
+    return ".", (90, 70, 85)
+
+
+def cuadro_rey_calabaza(t: float, ancho: int, alto: int, cuerpo: list[Punto], hoy: date | None = None) -> Cuadro:
+    """El espantapájaros con cabeza de calabaza gira en su poste y se incendia."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _cielo_noche(c, t)
+    mx, my, mr = int(ancho * 0.8), int(alto * 0.3), max(4.0, alto * 0.2)
+    _luna(c, mx, my, mr)
+    _murcielagos(c, t, mx, my)
+    _cerro_espiral(c, int(ancho * 0.74), int(alto * 0.5), max(3.0, alto * 0.16))
+    _panteon(c, t)
+
+    piso = alto - 4
+    cx = int(ancho * 0.4)
+    esc_y = (alto - 6) / 0.9
+    esc_x = esc_y * 1.9
+    giro = 0.6 + 1.1 * t + 0.32 * t * t                  # cada vez más rápido
+    cs, sn = math.cos(giro), math.sin(giro)
+    inc = 0.12
+    fuego = min(1.0, max(0.0, (t - T_FUEGO) / T_LLAMAS))  # qué tanto ha subido
+    altura_fuego = -0.05 + fuego * 1.0 if t >= T_FUEGO else -1.0
+
+    def proyectar(x: float, y: float, z: float) -> tuple[int, int, float]:
+        xr = x * cs + z * sn
+        zr = -x * sn + z * cs
+        return int(round(cx + xr * esc_x)), int(round(piso - (y * math.cos(inc) - zr * math.sin(inc)) * esc_y)), zr
+
+    # La leña de abajo: lo primero que agarra fuego.
+    for i in range(-5, 6):
+        _poner(c, cx + i, piso, ("/\\"[(i + 5) % 2], (120, 75, 40)))
+        _poner(c, cx + i // 2, piso - 1, ("/\\"[(i + 5) % 2], (120, 75, 40)))
+
+    zbuf: dict[tuple[int, int], float] = {}
+    ardiendo: list[tuple[int, int]] = []
+    lx, ly, lz = 0.6, 0.45, 0.66                          # la luz de la luna, de la derecha
+    for p in cuerpo:
+        sx, sy, z = proyectar(p.x, p.y, p.z)
+        if not (0 <= sy < alto and 0 <= sx < ancho) or z <= zbuf.get((sx, sy), -9.0):
+            continue
+        nx = p.nx * cs + p.nz * sn
+        nz = -p.nx * sn + p.nz * cs
+        luz = 0.25 + 0.75 * max(0.0, nx * lx + p.ny * ly + nz * lz)
+        if p.tipo == "trapo":
+            raya = int(math.atan2(p.z, p.x) / math.tau * 12 + 12) % 2   # traje a rayas
+            base = (225, 220, 230) if raya else (70, 45, 95)
+            color = _escala(base, 0.35 + 0.65 * luz)
+        elif p.tipo == "moño":
+            color = p.color if z > 0 else _escala(p.color, 0.3)
+        else:
+            color = _escala(p.color, 0.4 + 0.6 * luz)
+        if p.y < altura_fuego:                            # lo que ya arde: brasa que parpadea
+            f = 0.5 + 0.5 * math.sin(t * 17 + p.x * 50 + p.y * 70)
+            color = _mezcla(_mezcla((60, 10, 0), (255, 110, 10), f), color, 0.15)
+            ardiendo.append((sx, sy))
+        zbuf[(sx, sy)] = z
+        c[sy][sx] = (p.letra, color)
+
+    # La cabeza: calabaza con gajos, tallo y cara calada que brilla por dentro.
+    hx, hy = proyectar(0, _CABEZA_Y, 0)[:2]
+    ry, rx = _CABEZA_RY * esc_y, _CABEZA_RX * esc_x
+    quemada = max(0.0, (altura_fuego - (_CABEZA_Y - _CABEZA_RY)) / (2 * _CABEZA_RY))
+    vela = 0.75 + 0.25 * math.sin(t * 11) * math.sin(t * 7.3)
+    rampa = ".:-=+*#%@"
+    for y in range(int(hy - ry) - 1, int(hy + ry) + 2):
+        for x in range(int(hx - rx) - 1, int(hx + rx) + 2):
+            u, v = (x - hx) / rx, (hy - y) / ry
+            d = u * u + v * v
+            if d > 1 or not (0 <= y < alto and 0 <= x < ancho):
+                continue
+            w = math.sqrt(1 - d)
+            xo, zo = u * cs - w * sn, u * sn + w * cs     # el punto, en el marco de la calabaza
+            phi = math.atan2(xo, zo)                      # 0: de frente
+            a, b = phi / (math.pi / 2), v
+            surco = abs(math.sin(5 * phi))                # 10 gajos
+            luz = (0.15 + 0.85 * max(0.0, u * 0.6 + v * 0.42 + w * 0.68)) * (0.45 + 0.55 * surco ** 0.6)
+            calado = False
+            if abs(a) < 1:
+                for ex in (-0.4, 0.4):                    # ojos de triángulo
+                    if 0.1 < b < 0.5 and abs(a - ex) < 0.22 * (0.5 - b) / 0.4:
+                        calado = True
+                if -0.02 < b < 0.12 and abs(a) < 0.1 * (0.12 - b) / 0.14:
+                    calado = True                         # la nariz
+                arriba_boca = -0.22 - 0.25 * a * a - (0.12 if abs(abs(a) - 0.25) < 0.08 else 0)
+                abajo_boca = -0.58 + 0.3 * a * a + (0.12 if abs(a) < 0.08 else 0)
+                if abs(a) < 0.72 and abajo_boca < b < arriba_boca:
+                    calado = True                         # la sonrisa con dientes
+            if calado:
+                brillo = min(1.0, vela + quemada)
+                color = _mezcla((255, 140, 0), (255, 250, 200), brillo * 0.8)
+                c[y][x] = ("█", color)
+                c.fondo[(x, y)] = (140, 60, 0)
+                continue
+            color = _mezcla(NARANJA_OSCURO, NARANJA, luz)
+            if quemada > 0:
+                f = 0.5 + 0.5 * math.sin(t * 15 + x * 1.7 + y * 2.3)
+                color = _mezcla(color, _mezcla((90, 15, 0), (255, 200, 60), f), min(0.8, quemada))
+            letra = rampa[min(len(rampa) - 1, int(luz * len(rampa)))]
+            if surco < 0.28 and w > 0.25:
+                letra = ")" if u > 0 else "("                 # la raya entre gajo y gajo
+            c[y][x] = (letra, color)
+    for k, ch in enumerate(("(", "|", ")")):              # el tallo
+        _poner(c, int(hx + math.sin(giro) * 2) - 1 + k, int(hy - ry) - 1, (ch, VERDE_TALLO))
+    _poner(c, int(hx + math.sin(giro) * 2) + 1, int(hy - ry) - 2, ("~", VERDE_TALLO))
+    cabeza: list[tuple[int, int]] = []
+    if quemada > 0:                                       # la cabeza también echa llamas
+        for k in range(30):
+            a = k / 30 * math.tau
+            if math.sin(a) > 0.3 or quemada > 0.4:        # primero por abajo, luego toda
+                cabeza.append((int(hx + math.cos(a) * rx * 0.9), int(hy + math.sin(a) * ry * 0.9)))
+
+    # Las llamas: cada lengua nace donde algo arde, sube, se enfría y se vuelve humo.
+    if t >= T_FUEGO:
+        ardiendo.extend((cx + i, piso - 1) for i in range(-5, 6))
+        for k in range(int(120 + 420 * fuego)):
+            h = _hash(k, 666)
+            periodo = 0.45 + (h % 50) / 100
+            edad = (t + (h >> 6) % 1000 / 1000 * periodo) % periodo
+            ronda = int((t + (h >> 6) % 1000 / 1000 * periodo) / periodo)
+            de = cabeza if cabeza and k % 5 < 2 else ardiendo
+            ex, ey = de[_hash(k, ronda) % len(de)]
+            vida = edad / periodo
+            subida = edad * (11 + h % 9) * esc_y / 36
+            x = int(round(ex + math.sin(t * 6 + ey * 0.5) * vida * 2.5 + (h % 3 - 1) * (1 - vida)))
+            y = int(round(ey - subida))
+            if not (0 <= y < alto and 0 <= x < ancho):
+                continue
+            ch, color = _color_llama(vida)
+            c[y][x] = (ch, color)
+            if vida < 0.2:
+                c.fondo[(x, y)] = _escala((90, 25, 0), 1 - vida / 0.2)
+        for k in range(14):                               # chispas que vuelan alto
+            h = _hash(k, int(t * 3), 99)
+            e = (t * 3) % 1
+            ex, ey = ardiendo[h % len(ardiendo)]
+            _poner(c, int(ex + ((h >> 5) % 9 - 4) * e * 3), int(ey - e * alto * 0.4), ("'" if h % 2 else ".", (255, 200, 90)))
+
+    # Letreros que flotan, como en el árbol.
+    for n, texto in enumerate(("dulce o truco", "rey calabaza", "buuu!", "pueblo de halloween", "noche de brujas")):
+        h = _hash(n, 13)
+        y = int(alto - 6 - ((t * 1.3 + h % 17) % (alto - 8)))
+        x = (h >> 5) % max(1, ancho - len(texto))
+        if c[y][x][0] == " " and (x, y) not in c.fondo:
+            _texto(c, x, y, texto, _escala((190, 140, 235), 0.45))
+
+    _texto(c, 1, 0, "// MAXIMODA_HALLOWEEN", NARANJA)
+    _texto(c, 1, 1, _faltan_para_navidad(hoy), TEXTO_HUD)
+    _texto(c, 1, 2, f"giro {math.degrees(giro) % 360:5.1f}   fuego {int(fuego * 100):3d}%", TEXTO_HUD)
+    _texto(c, 1, alto - 1, "py rey_calabaza.py", TEXTO_HUD)
+    fps = f"corriendo  -  {FPS} fps"
+    _texto(c, ancho - len(fps) - 1, alto - 1, fps, TEXTO_HUD)
+    return c
+
+
+def cuadro_letrero_halloween(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero de Halloween: rayo, MAXIMODA que se enciende a tirones y escurre,
+    murciélagos, araña, calabazas encendidas y la cinta de FELIZ HALLOWEEN."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _cielo_noche(c, t)
+    mx, my = ancho - 12, 5
+    _luna(c, mx, my, 3.5)
+    _murcielagos(c, t + 3, mx, my + 2)
+    _cerro_espiral(c, int(ancho * 0.84), alto - 8, 3.0)
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(5, alto // 2 - 9)
+    lineas = lineas_terminal(hoy)
+
+    if 0.08 < t < 0.2 or 0.32 < t < 0.38:                 # el rayo
+        for y in range(alto):
+            for x in range(ancho):
+                c.fondo.setdefault((x, y), (55, 35, 80))
+        x = ancho // 5
+        for y in range(0, y0 + 4):
+            x += (-1, 1)[_hash(y, 4) % 2]
+            _poner(c, x, y, ("/" if _hash(y, 4) % 2 == 0 else "\\", (255, 255, 255)))
+
+    for x in range(x0, x0 + w):                           # rayas de traje arriba
+        raya = ((x + int(t * 12)) // 2) % 2
+        _poner(c, x, y0 - 2, ("▀", (230, 228, 235) if raya else (40, 30, 55)))
+
+    inicio = 0
+    for k, letra in enumerate(LETRAS):                    # se encienden a tirones, como foco viejo
+        ancho_letra = len(_SOMBRA[letra][0])
+        prende = 0.25 + k * 0.09
+        parpadea = t < prende + 0.6 and _hash(k, int(t * 22)) % 3 == 0
+        if t >= prende and not parpadea:
+            for j in range(6):
+                for i, ch in enumerate(_SOMBRA[letra][j]):
+                    if ch == " ":
+                        continue
+                    color = _mezcla((255, 170, 30), (210, 45, 10), j / 4) if ch == "█" else (150, 70, 210)
+                    _poner(c, x0 + inicio + i, y0 + j, (ch, color))
+                    col = inicio + i
+                    if j == 4 and ch == "█" and _hash(col, 21) % 4 == 0:   # escurre como cera
+                        largo = min(2 + _hash(col, 8) % 3, max(0.0, (t - prende - 0.5) * 3))
+                        for d in range(1, int(largo) + 1):
+                            _poner(c, x0 + col, y0 + j + d, ("█" if d < int(largo) else "▀", (200, 50, 10)))
+        inicio += ancho_letra
+
+    # La araña que baja de su hilo junto al letrero.
+    ax = max(1, x0 - 4)
+    ay = 1 + int((1 - math.cos(t * 1.8)) * (y0 - 1) / 2)
+    for y in range(0, ay):
+        _poner(c, ax, y, ("|", (120, 120, 130)))
+    _texto(c, ax - 3, ay, "/\\oo/\\", (200, 200, 210))
+
+    if t > 1.4:                                           # la cinta
+        cinta = " ~^v^~  F E L I Z   H A L L O W E E N  ~^v^~ "
+        sx = (ancho - len(cinta)) // 2
+        for k, ch in enumerate(cinta):
+            _poner(c, sx + k, y0 + 8, (ch, (255, 150, 30)))
+            c.fondo[(sx + k, y0 + 8)] = (60, 15, 90)
+
+    for n in range(max(1, ancho // 14)):                  # calabazas en el suelo
+        x = 3 + n * 14 + _hash(n, 2) % 4
+        y = alto - 2
+        if x + 5 >= ancho:
+            break
+        vela = 0.7 + 0.3 * math.sin(t * 9 + n * 2)
+        _texto(c, x, y - 1, " _)_ ", VERDE_TALLO)
+        for i, ch in enumerate("(^w^)"):
+            if ch in "()":
+                _poner(c, x + i, y, (ch, NARANJA))
+            else:
+                _poner(c, x + i, y, (ch, _mezcla((255, 120, 0), (255, 240, 150), vela)))
+                c.fondo[(x + i, y)] = _escala((150, 60, 0), vela)
+    for k in range(4):                                    # y un copo perdido: la Navidad ya viene
+        h = _hash(k, 1225)
+        _poner(c, (h % ancho + int(math.sin(t + k) * 2)) % ancho, int(t * 2.5 + h % alto) % (alto - 3), ("*", (235, 240, 255)))
+
+    if t > 1.8:
+        letras = int((t - 1.8) * 80)
+        y = y0 + 10
+        _limpiar(c, x0 - 1, y, x0 + w, y + len(lineas))
+        for linea in lineas:
+            if letras <= 0:
+                break
+            visible = linea[:letras]
+            if linea.startswith("[>]"):
+                _texto(c, x0, y, visible, (255, 255, 255))
+                for k in range(len(visible)):
+                    c.fondo[(x0 + k, y)] = (190, 75, 0)
+            elif linea.startswith("root"):
+                _texto(c, x0, y, visible, NARANJA)
+            else:
+                _texto(c, x0, y, visible[:3], (170, 90, 230))
+                _texto(c, x0 + 3, y, visible[3:], (235, 228, 240))
+            if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+                _poner(c, x0 + len(visible), y, ("█", NARANJA))
+            letras -= len(linea)
+            y += 1
+    return c
+
+
+def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Punto], hoy: date | None = None) -> Cuadro:
+    """El cuadro que toca. En Navidad, el árbol y luego el letrero navideño; en
+    Halloween, el rey calabaza y luego su letrero; el resto del año, cyberpunk.
+    (`portada` acepta True/False por compatibilidad: True es Navidad.)"""
+    portada = NAVIDAD if portada is True else NORMAL if portada is False else portada
+    if portada == NAVIDAD:
+        if t < T_ARBOL:
+            return cuadro_arbol(t, ancho, alto, figura, datetime.now())
+        return cuadro_letrero_navidad(t - T_ARBOL, ancho, alto, hoy)
+    if portada == HALLOWEEN:
+        if t < T_ARBOL:
+            return cuadro_rey_calabaza(t, ancho, alto, figura, hoy)
+        return cuadro_letrero_halloween(t - T_ARBOL, ancho, alto, hoy)
+    return cuadro_hacker(t, ancho, alto, hoy)
 
 
 # ───────────────────────────────────────────────────────────── a la consola
@@ -795,16 +1274,16 @@ def animar(segundos: float, hoy: date | None = None) -> None:
         return                                            # ventana muy chica: mejor nada
     ancho = max(40, min(tam.columns - 1, 110))
     alto = max(20, min(tam.lines - 1, 42))
-    navidad = es_temporada_navidena(hoy)
-    puntos = armar_arbol() if navidad else []
-    if navidad:
-        segundos = T_ARBOL + 4.8                          # árbol y luego el letrero navideño
+    portada = portada_de(hoy)
+    figura = armar_arbol() if portada == NAVIDAD else armar_espantapajaros() if portada == HALLOWEEN else []
+    if portada != NORMAL:
+        segundos = T_ARBOL + 4.8                          # la escena y luego su letrero
     out = sys.stdout
     out.write("\x1b[?25l\x1b[2J")
     try:
         inicio = time.monotonic()
         while (t := time.monotonic() - inicio) < segundos:
-            out.write("\x1b[H" + a_ansi(cuadro(t, ancho, alto, navidad, puntos, hoy)) + "\x1b[0m")
+            out.write("\x1b[H" + a_ansi(cuadro(t, ancho, alto, portada, figura, hoy)) + "\x1b[0m")
             out.flush()
             if _tecla():
                 break
