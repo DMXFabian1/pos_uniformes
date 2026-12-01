@@ -25,7 +25,7 @@ from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.ui.dialogs import nueva_prenda_dialog as npd
 from pos_uniformes.ui.helpers import nueva_prenda_general as npg
 from tests._ayuda_mini_caja import MiniCaja
-from tests.test_alta_general import temporada
+from tests.escuelas.test_alta_general import temporada
 
 AREA_100 = QRect(0, 0, 1366, 728)
 AREA_125 = QRect(0, 0, 1093, 574)

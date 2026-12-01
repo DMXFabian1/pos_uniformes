@@ -24,7 +24,7 @@ from pos_uniformes.database.models import (  # noqa: E402
     Categoria, Escuela, LibretaCorte, LibretaVenta, Marca, Producto, Variante,
 )
 from pos_uniformes.services.analitica import analitica_tablero_service as tb  # noqa: E402
-from tests.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
+from tests.escuelas.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
 HOY = date(2026, 11, 7)   # sábado

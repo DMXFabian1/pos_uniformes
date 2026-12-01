@@ -10,7 +10,7 @@ from unittest import mock
 
 from pos_uniformes.services import mapa_escuelas_service as svc
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 
 
 class _Ultimo:

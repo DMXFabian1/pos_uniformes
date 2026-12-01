@@ -20,7 +20,7 @@ from pos_uniformes.services.inventario.inventario_ritmo_service import (
     repartir_conjuntos,
     ritmo_de_fila,
 )
-from tests.test_conjunto_service import _Base as _BaseConjuntos
+from tests.escuelas.test_conjunto_service import _Base as _BaseConjuntos
 
 
 class RitmoTests(unittest.TestCase):

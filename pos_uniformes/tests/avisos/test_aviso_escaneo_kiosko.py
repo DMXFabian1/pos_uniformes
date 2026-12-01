@@ -62,7 +62,7 @@ class AvisoDeEscaneoTests(unittest.TestCase):
 
     def test_borrar_el_kiosko_con_el_aviso_pendiente_no_tumba_el_proceso(self) -> None:
         """En un pytest aparte: si vuelve el error, aborta ese proceso, no este."""
-        aqui = Path(__file__).resolve().parent.parent
+        aqui = Path(__file__).resolve().parents[2]
         env = {k: v for k, v in os.environ.items()
                if not k.startswith("PYTEST_XDIST") and k != "PYTEST_CURRENT_TEST"}
         env["QT_QPA_PLATFORM"] = "offscreen"

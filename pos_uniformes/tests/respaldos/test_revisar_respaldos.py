@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from pos_uniformes.scripts import revisar_respaldos as rr
 
-_BAT = Path(__file__).resolve().parent.parent / "scripts" / "revisar_respaldos.bat"
+_BAT = Path(__file__).resolve().parents[2] / "scripts" / "revisar_respaldos.bat"
 
 
 class MirarTest(unittest.TestCase):

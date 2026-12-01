@@ -28,7 +28,7 @@ FLOW_GROUPS: "OrderedDict[str, dict[str, object]]" = OrderedDict(
                 ),
                 "tests": (
                     "pos_uniformes.tests.ventas.test_sale_client_sync_service",
-                    "pos_uniformes.tests.test_scanned_client_flow_service",
+                    "pos_uniformes.tests.clientes.test_scanned_client_flow_service",
                 ),
             },
         ),
