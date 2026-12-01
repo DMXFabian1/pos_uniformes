@@ -15,7 +15,13 @@ rem =====================================================
 setlocal
 cd /d "%~dp0.."
 
-echo Buscando actualizaciones...
+rem Solo estetica: letras cian y la portada en arte ASCII
+rem (scripts\banner_actualizacion.txt). No cambia ningun paso.
+color 0B
+type scripts\banner_actualizacion.txt
+echo.
+echo   root@maximoda:~# git fetch  ::  buscando actualizaciones
+echo.
 git fetch origin
 if errorlevel 1 (
     echo Sin internet o sin acceso al repositorio - se queda la version actual.
@@ -55,7 +61,16 @@ if "%BEHIND%"=="0" (
     goto :revisar_publicado
 )
 
-echo Hay %BEHIND% actualizacion(es). Aplicando...
+rem Solo estetica: portada animada en arte ASCII (scripts\portada_animada.py).
+rem Nunca detiene nada: si falla o no hay consola, sigue de largo.
+.venv\Scripts\python.exe scripts\portada_animada.py 2>nul
+type scripts\banner_actualizacion.txt
+echo.
+echo   [+] hay %BEHIND% actualizacion(es). esto es lo que trae:
+git --no-pager log --no-merges -n 25 --format="       > %%s" HEAD..@{u}
+echo.
+echo   root@maximoda:~# [1/2] trayendo lo nuevo
+echo.
 git pull
 if errorlevel 1 (
     echo *** Fallo el pull - abriendo la version actual. Manda reporte con enviar_reporte.bat ***
@@ -68,7 +83,10 @@ rem publicar), respaldo + migraciones, y al final se publica a los kioskos.
 rem Si algo falla antes de publicar, la base no se toca, el codigo regresa a
 rem lo que corren los kioskos y el POS abre con eso. Avisa por Telegram.
 :build
-echo Aplicando lo nuevo: build, respaldo, migraciones y publicacion (unos minutos)...
+echo.
+echo   root@maximoda:~# [2/2] build, respaldo, migraciones y publicacion
+echo   [i] unos minutos; puede pasar mucho texto rapido, es normal
+echo.
 call scripts\actualizar_seguro.bat --al-abrir
 if errorlevel 1 (
     echo *** La actualizacion no quedo - el POS abre con lo de antes. Arriba dice por que. ***
@@ -109,5 +127,7 @@ echo Los kioskos ya tienen lo de ahora ^(%PUBLICADO%^).
 :launch
 rem Siempre: si la infraestructura ya esta al dia no toca nada (es barato).
 call scripts\postactualizacion.bat
+echo.
+echo   root@maximoda:~# ./abrir_pos  ::  ACCESO CONCEDIDO
 start "" .venv\Scripts\pythonw.exe main.py
 exit /b 0
