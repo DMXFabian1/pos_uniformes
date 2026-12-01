@@ -61,7 +61,7 @@ class RebajaVentaMixin:
         renglón dice y E7 queda consistente. (Si la lista se recargó y ese
         pants ya está en Oferta, la pieza nueva se cobra al precio del
         renglón: eso ya pasaba antes y no es de la promo 3pz.)"""
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         pants = existente
         if pants is None:
@@ -73,7 +73,7 @@ class RebajaVentaMixin:
         """Si un pants base de la promo quedó rebajado, su playera regresa a
         su precio normal (con su propia rebaja, si la tiene). Devuelve los
         avisos para la empleada."""
-        from pos_uniformes.services import sports_uniform_pricing_service as spp
+        from pos_uniformes.services.deportivo import sports_uniform_pricing_service as spp
 
         avisos, regresadas = spp.quitar_promo_3pz_de_pants_rebajados(getattr(self, "_items", []) or [])
         for playera in regresadas:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from pos_uniformes.services.sports_uniform_pricing_service import PROMO_NAME_SUFFIX, THREE_PIECE_PLAYERA_PRICE
+from pos_uniformes.services.deportivo.sports_uniform_pricing_service import PROMO_NAME_SUFFIX, THREE_PIECE_PLAYERA_PRICE
 from pos_uniformes.ui.helpers.sale_sports_uniform_helper import (
     belongs_to_same_school,
     is_deportivo_playera_variant,

@@ -174,7 +174,7 @@ def roles_promo_3pz(detalle: list[dict], calculo: dict | None) -> list[str]:
     (`calculo.entrada.lineas`) lo trae siempre, ligado por `linea_uid`. La
     playera se reconoce por su nombre («… (promo 3pz)»). Sin ninguna de las
     dos marcas, el renglón no es de la promo."""
-    from pos_uniformes.services.sports_uniform_pricing_service import PROMO_NAME_SUFFIX
+    from pos_uniformes.services.deportivo.sports_uniform_pricing_service import PROMO_NAME_SUFFIX
 
     lineas = (((calculo or {}).get("entrada") or {}).get("lineas")) or []
     uids_3pz = {str(l.get("linea_uid")) for l in lineas if isinstance(l, dict) and l.get("promo_3pz")}
@@ -204,7 +204,7 @@ def playeras_sin_monedero(detalle: list[dict], calculo: dict | None, roles: list
       si se sabe con cuál cuenta se abonó (`playera_sin_monedero_segun_abono`);
       si no, por fecha: desde el 13/11/2026 la playera no gana."""
     from pos_uniformes.services.beneficios.motivos import TRES_PZ_PLAYERA_SIN_MONEDERO
-    from pos_uniformes.services.sports_uniform_pricing_service import playera_3pz_sin_monedero_en
+    from pos_uniformes.services.deportivo.sports_uniform_pricing_service import playera_3pz_sin_monedero_en
 
     motivos_por_uid: dict[str, set] = {}
     hay_foto = False

@@ -339,7 +339,7 @@ class MonederoVentaMixin:
         from pos_uniformes.services.beneficios.motor import base_monedero_con_comision, neto_con_comision
         from pos_uniformes.services.libreta.libreta_service import TERMINAL_COMMISSION_PERCENT
         from pos_uniformes.services.monedero_service import importe_elegible, parte_sin_saldo
-        from pos_uniformes.services.sports_uniform_pricing_service import importe_playeras_promo_3pz
+        from pos_uniformes.services.deportivo.sports_uniform_pricing_service import importe_playeras_promo_3pz
 
         pagado = importe_elegible(total, canje)
         # E7: lo que va en Oferta o Liquidación no suma Monedero; la playera
