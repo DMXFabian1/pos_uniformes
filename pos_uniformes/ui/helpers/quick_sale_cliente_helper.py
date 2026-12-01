@@ -56,9 +56,17 @@ class ClienteRapidoMixin:
         from pos_uniformes.services.clientes import credencial_whatsapp_service as cws
         from pos_uniformes.ui.dialogs.credencial_whatsapp_dialog import CredencialWhatsappDialog
 
-        try:
+        from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
+
+        def _preparar():
             with get_session() as session:
-                envio = cws.preparar(session, cliente_id, reenvio=reenvio)
+                return cws.preparar(session, cliente_id, reenvio=reenvio)
+
+        try:
+            # Generar la credencial abre un navegador escondido: tarda unos
+            # segundos en la PC de la tienda. En otro hilo, para que el kiosko
+            # no se quede sin responder (2026-12-01).
+            envio = correr_sin_congelar(padre, "Preparando la credencial…", _preparar)
         except cws.SinTelefonoParaWhatsappError as exc:
             QMessageBox.information(padre, "Credencial", f"{exc}\n\nCorrige su teléfono en el POS para poder mandarla.")
             return
