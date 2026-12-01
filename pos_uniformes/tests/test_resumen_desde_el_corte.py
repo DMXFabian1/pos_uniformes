@@ -22,7 +22,11 @@ class DesdeElCorteTests(unittest.TestCase):
         Base.metadata.create_all(engine)
         self.s = Session(engine)
         ahora = datetime.now().astimezone()
-        self.corte_ayer = ahora - timedelta(days=1)
+        # El corte de ayer a las 8 pm y la venta de hoy entre la medianoche y
+        # ahora: así ninguna venta cambia de día según la hora en que se corra
+        # la prueba (antes, de ~10:56 pm a medianoche, «corte + 64 min» caía hoy).
+        hoy_0 = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+        self.corte_ayer = hoy_0 - timedelta(hours=4)
         self.s.add(LibretaCorte(
             fecha=self.corte_ayer.date(), monto_final=Decimal("16852.00"), creado_por="VEND-1",
             created_at=self.corte_ayer, hasta=self.corte_ayer,
@@ -30,7 +34,7 @@ class DesdeElCorteTests(unittest.TestCase):
         self._venta(self.corte_ayer - timedelta(minutes=10), "299.00")   # ya se entregó
         self._venta(self.corte_ayer + timedelta(minutes=20), "190.00")   # después del corte
         self._venta(self.corte_ayer + timedelta(minutes=64), "942.00")
-        self._venta(ahora - timedelta(minutes=5), "149.00")              # hoy
+        self._venta(hoy_0 + (ahora - hoy_0) / 2, "149.00")              # hoy
         self.s.commit()
 
     def _venta(self, cuando, monto) -> None:

@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import QEvent, QRect
+from PyQt6.QtCore import QElapsedTimer, QEvent, QRect
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QCheckBox, QLabel, QMessageBox, QPushButton, QToolButton
 from sqlalchemy import create_engine, func, select
@@ -30,9 +30,22 @@ from pos_uniformes.services.catalog_service import CatalogService
 from pos_uniformes.ui.dialogs import nueva_prenda_dialog as npd
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import ACCION_CORREGIR, ACCION_CREAR, ACCION_USAR, Eleccion
 from pos_uniformes.ui.helpers import nueva_prenda_abrir
-from pos_uniformes.ui.helpers import nueva_prenda_tallas as npt
 from pos_uniformes.ui.styles import nueva_prenda_styles as nps_estilos
 from tests._ayuda_mini_caja import ESCALERAS, MiniCaja
+
+
+def _esperar_a(condicion, limite_ms: int = 10_000) -> bool:
+    """Corre el ciclo de eventos hasta que `condicion()` se cumpla (PyQt6 no
+    trae QTest.qWaitFor). Antes se esperaba «pausa + 100 ms» fijos y, con la
+    suite en paralelo, el temporizador a veces aún no disparaba (2026-12-01).
+    El límite solo evita colgarse si nunca llega."""
+    reloj = QElapsedTimer()
+    reloj.start()
+    while not condicion():
+        if reloj.elapsed() > limite_ms:
+            return False
+        QTest.qWait(5)
+    return True
 
 JARAL = "Ignacio Allende (Jaral)"
 #: Área libre de 1366×768 sin la barra de tareas de Windows, a 100 % y a 125 %.
@@ -143,8 +156,7 @@ class RecorridoTests(_Base):
 
         # [Imprimir etiquetas] manda las tallas creadas (tras la pausa del doble clic).
         ids = d.variantes_creadas()
-        QTest.qWait(npd.PAUSA_LISTO_MS + 100)
-        self.assertTrue(d.principal.isEnabled())
+        self.assertTrue(_esperar_a(d.principal.isEnabled))
         d.principal.click()
         _procesar()
         self.al_imprimir.assert_called_once_with(ids)
@@ -171,8 +183,7 @@ class RecorridoTests(_Base):
         self.s.expire_all()
         self.assertEqual(self.s.scalar(select(func.count()).select_from(Producto).where(
             Producto.nombre == "Pants Suelto Ignacio Allende (Jaral)")), 1)
-        QTest.qWait(npd.PAUSA_LISTO_MS + 100)
-        self.assertTrue(d.principal.isEnabled())
+        self.assertTrue(_esperar_a(d.principal.isEnabled))
 
     def test_cancelar_no_crea_nada(self) -> None:
         antes = self.foto()
@@ -329,8 +340,7 @@ class RecorridoTests(_Base):
         fila = d.tabla.filas["18"]
         fila.precio.setFocus()
         QTest.keyClicks(fila.precio, "305")
-        QTest.qWait(npt.REBOTE_PRECIO_MS + 150)
-        self.assertTrue(d.principal.isEnabled(), d.bloqueo.text())
+        self.assertTrue(_esperar_a(d.principal.isEnabled), d.bloqueo.text())
         self.assertEqual(d._talla("18").precio, D(305))
         self.assertEqual(fila.precio.text(), "305")
         d.principal.click()
