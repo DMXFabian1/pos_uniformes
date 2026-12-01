@@ -101,8 +101,8 @@ _QT_AL_CARGAR_PATTERN = re.compile(
 _TESTS_DIR = Path(__file__).resolve().parent
 _PAQUETE_DIR = _TESTS_DIR.parent
 _IMPORT_TEST_PATTERN = re.compile(
-    r"^\s*(?:from\s+(?:pos_uniformes\.)?tests\.(\w+)\s+import\b"
-    r"|import\s+(?:pos_uniformes\.)?tests\.(\w+))",
+    r"^\s*(?:from\s+(?:pos_uniformes\.)?tests\.((?:\w+\.)*\w+)\s+import\b"
+    r"|import\s+(?:pos_uniformes\.)?tests\.((?:\w+\.)*\w+))",
     re.MULTILINE,
 )
 _IMPORT_SERVICIO_PATTERN = re.compile(
@@ -197,7 +197,8 @@ def _classify(path_str: str) -> frozenset[str]:
         nombre = match.group(1) or match.group(2)
         if nombre == "conftest":  # este archivo: no es un ayudante de prueba
             continue
-        importado = _TESTS_DIR / f"{nombre}.py"
+        # `tests.telegram.test_x` vive en tests/telegram/test_x.py
+        importado = _TESTS_DIR.joinpath(*nombre.split(".")).with_suffix(".py")
         if importado.is_file():
             markers |= _classify(str(importado))
     resultado = frozenset(markers)

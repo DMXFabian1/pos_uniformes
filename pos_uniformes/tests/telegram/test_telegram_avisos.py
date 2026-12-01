@@ -867,7 +867,7 @@ class RevisionDeBugsTests(_BaseDB):
 
         codigo = (
             # El acuse salió de la ventana a su archivo el 2026-11-30.
-            Path(__file__).resolve().parents[1] / "ui" / "kiosko" / "quote_satellite_avisos.py"
+            Path(__file__).resolve().parents[2] / "ui" / "kiosko" / "quote_satellite_avisos.py"
         ).read_text(encoding="utf-8")
         self.assertIn("cerrado, faltan = asvc.cerrar_si_ya_lo_vieron", codigo)
         self.assertIn("faltan=faltan, cerrado=cerrado,", codigo)
@@ -934,7 +934,7 @@ class ComandosConBotonesTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = (
-            Path(__file__).resolve().parents[1] / "services" / "telegram" / "telegram_bot_service.py"
+            Path(__file__).resolve().parents[2] / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn("botones=botones or None", codigo)
 
