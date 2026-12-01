@@ -7,7 +7,7 @@
 2. «Cambiar forma de pago» en la Libreta corrige también el cashback que ya
    se abonó (antes solo recalculaba el neto). Nada se edita: se agrega un
    cashback por la diferencia o una reversa parcial, y nunca se deja el saldo
-   negativo.
+   negativo. Lo abonado antes del cambio no se toca.
 
 El caso real: Graciela, 30-nov, $1,484 con tarjeta → base $1,417.50.
 """
@@ -80,12 +80,16 @@ class CorregirFormaDePagoTest(_Tarjeta):
         self.assertEqual(r.movimiento.expira_at, original.expira_at)  # mismo vencimiento
         self.assertEqual(self._disponible(momento=DIC), D("74.20"))
 
-    def test_el_caso_de_graciela_antes_del_cambio(self):
-        """Venta del 30-nov cobrada como efectivo y corregida a tarjeta: se
-        queda con la regla de entonces (5 % sin comisión): $74.20 → $70.87."""
-        v, _ = self._venta_pago("1484", tarjeta=False, cuando=T0)
-        r = self._cambiar(v, True)
-        self.assertEqual((r.antes, r.despues, r.diferencia), (D("74.20"), D("70.87"), D("-3.33")))
+    def test_lo_abonado_antes_del_cambio_se_respeta(self):
+        """Daniel (2026-12-01): «la compra que generó ayer más monedero hay que
+        respetarla». Una venta de antes del cambio conserva su abono aunque
+        se le cambie la forma de pago (solo cambia el neto, como antes)."""
+        v, mov = self._venta_pago("1484", tarjeta=True, cuando=T0)  # $70.87, como Graciela
+        self.assertIsNone(self._cambiar(v, False))
+        self.assertIsNone(self._cambiar(v, True))
+        self.assertEqual(mon.cashback_vigente_de_venta(self.s, v.id), mov.monto)
+        self.assertEqual(self._disponible(), D("70.87"))
+        self.assertEqual(v.monto_neto, lib.neto_de_cobro(D("1484"), D("0"), True))
 
     def test_anular_despues_de_corregir_revierte_todo(self):
         v, _ = self._venta_pago("1484", tarjeta=False)

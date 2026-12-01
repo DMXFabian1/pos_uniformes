@@ -872,8 +872,9 @@ def reajustar_cashback_por_pago(
     - si le toca menos, una `reversa_cashback` por la diferencia, tomada de
       lo que le quede de ese cashback. Si ya lo gastó, se quita solo lo que
       queda (nunca saldo negativo) y se avisa en `no_quitado`.
-    Una venta anulada, sin cashback o sin cambio no hace nada (None o
-    diferencia 0). No hace commit: lo hace quien llama."""
+    Una venta anulada, sin cashback, sin cambio o de antes de
+    `DESDE_MITAD_CON_TARJETA` (lo abonado entonces se respeta) no hace nada
+    (None o diferencia 0). No hace commit: lo hace quien llama."""
     if libreta_venta is None or libreta_venta.id is None:
         return None
     original = _por_llave(session, _llave_venta("cashback", libreta_venta))
@@ -881,6 +882,10 @@ def reajustar_cashback_por_pago(
         return None
     if _por_llave(session, f"reversa:{original.id}") is not None:
         return None  # venta anulada: su cashback ya se revirtió
+    if not mitad_con_tarjeta_en(_con_zona(libreta_venta.created_at)):
+        # Daniel (2026-12-01): «la compra que generó ayer más monedero hay que
+        # respetarla». Lo abonado antes de estas reglas no se toca.
+        return None
     # La tasa del programa cuando se hizo la venta (la del abono pudo salir ya
     # a la mitad por tarjeta); si ya no se puede leer, la del abono.
     fecha_venta = _con_zona(libreta_venta.created_at) or _ahora(momento)
