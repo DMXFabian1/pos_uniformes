@@ -12,3 +12,4 @@ Nada de aquí se usa en producción; se conserva por si acaso.
 | `pos_uniformes_2026.03.18_source*.zip` | Snapshots de marzo 2026 (ya no se versionan, solo quedan en disco) |
 | `checador_precios/` | Esqueleto vacío de un proyecto que no arrancó (jun 2026) |
 | `tarifarios/` | Generador viejo Escolta/Maximoda; lo reemplazan los generadores de `Gestor_de_Inventarios/` |
+| `etiqueta_caja_preview.html`, `piezas_por_escuela.html` | Vistas previas sueltas de `pos_uniformes/`; nadie las abre ni las genera (salieron el 2026-12-01) |
