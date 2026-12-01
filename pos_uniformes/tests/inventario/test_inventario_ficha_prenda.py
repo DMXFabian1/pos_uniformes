@@ -25,7 +25,7 @@ from pos_uniformes.ui.helpers import inventario_pantalla as ip
 from pos_uniformes.ui.helpers.inventario_pantalla import LOTE, TALLA
 from pos_uniformes.ui.pos.main_window import MainWindow
 from tests._ayuda_mini_caja import MiniCaja
-from tests.test_inventario_tanda3_pantalla import _cerrar
+from tests.inventario.test_inventario_tanda3_pantalla import _cerrar
 
 AHORA = datetime.now(tz=timezone.utc)
 
