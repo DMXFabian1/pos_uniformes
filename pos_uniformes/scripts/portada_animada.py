@@ -2187,9 +2187,29 @@ def acompanar(cmd: list[str], log: Path, hoy: date | None = None) -> int:
         if salida:
             salida.close()
         return 1
-    if salida is None:                                  # sin log: el texto ya va a la pantalla
-        return proc.wait()
+    # Desde aquí el comando ya corre: pase lo que pase con la portada (una
+    # excepción, Ctrl+C), no se sale sin esperarlo, y sale su código. Si no,
+    # abrir_pos.bat abriría el POS con el build a medias.
+    try:
+        if salida is not None:                          # sin log: el texto ya va a la pantalla
+            _mirar(proc, log, salida, hoy)
+    except BaseException:  # noqa: BLE001
+        pass
+    finally:
+        if salida is not None:
+            try:
+                salida.close()
+            except Exception:  # noqa: BLE001
+                pass
+    while True:
+        try:
+            return proc.wait()
+        except KeyboardInterrupt:                       # el comando también lo recibió; que él decida
+            continue
 
+
+def _mirar(proc: subprocess.Popen, log: Path, salida, hoy: date | None) -> None:
+    """La portada (o el texto en vivo) mientras corre `proc`; al final, el resumen."""
     out = sys.stdout
     leido = 0
     texto = ""
@@ -2264,11 +2284,7 @@ def acompanar(cmd: list[str], log: Path, hoy: date | None = None) -> int:
                 time.sleep(0.2)
         except KeyboardInterrupt:
             continue
-    codigo = proc.returncode
-    try:
-        salida.close()
-    except Exception:  # noqa: BLE001
-        pass
+    codigo = proc.wait()
     if con_arte and texto:
         paso, _ = paso_de_log(texto)
         if codigo != 0:
@@ -2279,7 +2295,6 @@ def acompanar(cmd: list[str], log: Path, hoy: date | None = None) -> int:
             out.write("\n" + "\n".join("   " + r for r in finales[-6:]) + "\n")
             out.write(f"   (el detalle quedó en {log})\n\n")
         out.flush()
-    return codigo
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -327,6 +327,22 @@ class AcompanarElBuildTests(unittest.TestCase):
             self.assertIn("1066 INFO: algo de PyInstaller", texto)
             self.assertIn("Listo.", pantalla)              # sin consola, el texto se ve como antes
 
+    def test_si_la_portada_truena_espera_al_comando_y_da_su_codigo(self) -> None:
+        # Si saliera antes, abrir_pos.bat abriría el POS con el build a medias.
+        import sys
+        import time
+
+        marca = self.dir / "termino.txt"
+        guion = f"import time, pathlib; time.sleep(0.6); pathlib.Path({str(marca)!r}).write_text('ya'); raise SystemExit(5)"
+        for falla in (RuntimeError("la portada truena"), KeyboardInterrupt()):
+            marca.unlink(missing_ok=True)
+            inicio = time.monotonic()
+            with patch.object(pa, "_mirar", side_effect=falla), patch("sys.stdout", new=io.StringIO()):
+                rc = pa.main(["--mientras", str(self.log), "--", sys.executable, "-c", guion])
+            self.assertEqual(rc, 5)
+            self.assertTrue(marca.exists())
+            self.assertGreater(time.monotonic() - inicio, 0.5)
+
     def test_si_el_comando_no_existe_no_dice_que_salio_bien(self) -> None:
         with patch("sys.stdout", new=io.StringIO()):
             self.assertNotEqual(pa.main(["--mientras", str(self.log), "--", str(self.dir / "no_existe.exe")]), 0)
