@@ -116,7 +116,7 @@ def _pago_vista(session, emp, hoy: date) -> PagoVista:
 def vista_de_pagos(session, raw_scan: str, hoy: date | None = None) -> VistaPagos | None:
     """Qué pagos puede ver quien escaneó. None si el código no es un gafete activo."""
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+    from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
     from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR, puede_pagar
 
     hoy = hoy or date.today()

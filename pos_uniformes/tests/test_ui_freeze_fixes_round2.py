@@ -21,7 +21,7 @@ os.environ.setdefault("POS_UNIFORMES_DB_HOST", "localhost")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pos_uniformes.database.connection import build_connect_args
-from pos_uniformes.services.employee_activity_service import (
+from pos_uniformes.services.empleadas.employee_activity_service import (
     load_employee_activity_snapshots,
 )
 from pos_uniformes.utils.config import Settings, _to_timeout_ms
@@ -66,7 +66,7 @@ class BatchEmployeeActivityTests(unittest.TestCase):
     def _run(self, employees, ventas):
         session = MagicMock()
         session.scalars.return_value.all.return_value = ventas
-        svc = "pos_uniformes.services"
+        svc = "pos_uniformes.services.empleadas"
         with patch(
             f"{svc}.employee_identity_service.EmployeeIdentityService.has_pin",
             return_value=False,

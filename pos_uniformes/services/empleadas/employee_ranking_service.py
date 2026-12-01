@@ -41,7 +41,7 @@ def load_employee_ranking(
     end_date: date,
 ) -> tuple[EmployeeRankingRow, ...]:
     """Ranking de empleadas por monto en [start_date, end_date] inclusive."""
-    from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+    from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 
     window_start, _ = local_day_window(start_date)
     _, window_end = local_day_window(end_date)

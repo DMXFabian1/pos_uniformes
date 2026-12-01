@@ -12,15 +12,15 @@ from urllib.parse import quote
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from pos_uniformes.database.models import Empleada
-from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 from pos_uniformes.utils.headless_browser_helper import resolve_headless_browser_executable
 from pos_uniformes.utils.qr_generator import QrGenerator
 
 import logging
 logger = logging.getLogger(__name__)
 
-CARD_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "generated" / "employee_cards"
-TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "employee_card_template"
+CARD_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "generated" / "employee_cards"
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "assets" / "employee_card_template"
 TEMPLATE_HTML_PATH = TEMPLATE_DIR / "employee-card.html"
 TEMPLATE_CSS_PATH = TEMPLATE_DIR / "employee-card.css"
 CARD_SIZE = (1080, 1350)
@@ -87,11 +87,11 @@ class EmployeeCardService:
         except Exception:
             logger.debug("Error ignorado en default_logo_path", exc_info=True)
         candidates = [
-            Path(__file__).resolve().parents[1] / "assets" / "logo.png",
-            Path(__file__).resolve().parents[1] / "assets" / "logo.jpg",
-            Path(__file__).resolve().parents[1] / "assets" / "logo.jpeg",
-            Path(__file__).resolve().parents[1] / "assets" / "customer_card_template" / "brand" / "store-logo.PNG",
-            Path(__file__).resolve().parents[1] / "assets" / "customer_card_template" / "brand" / "store-logo.png",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.png",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.jpg",
+            Path(__file__).resolve().parents[2] / "assets" / "logo.jpeg",
+            Path(__file__).resolve().parents[2] / "assets" / "customer_card_template" / "brand" / "store-logo.PNG",
+            Path(__file__).resolve().parents[2] / "assets" / "customer_card_template" / "brand" / "store-logo.png",
         ]
         for candidate in candidates:
             if candidate.exists():

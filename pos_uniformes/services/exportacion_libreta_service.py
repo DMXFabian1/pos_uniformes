@@ -46,7 +46,7 @@ def filas_ventas(rows, a_cuenta: dict | None = None) -> list[dict[str, object]]:
     """Hoja 06_ventas: una fila por operación de la Libreta (puro).
 
     `a_cuenta`: {id de la venta: estado} de las compras a cuenta."""
-    from pos_uniformes.services.employee_sales_history_service import folio_de_operacion
+    from pos_uniformes.services.empleadas.employee_sales_history_service import folio_de_operacion
     from pos_uniformes.services.libreta.libreta_service import clave_operacion, cuenta_como_operacion
 
     a_cuenta = a_cuenta or {}
@@ -85,7 +85,7 @@ def filas_ventas(rows, a_cuenta: dict | None = None) -> list[dict[str, object]]:
 def filas_detalle(rows) -> list[dict[str, object]]:
     """Hoja 07_detalle_ventas: una fila por línea de producto (puro)."""
     from pos_uniformes.services.cambio_service import ENTRA
-    from pos_uniformes.services.employee_sales_history_service import folio_de_operacion
+    from pos_uniformes.services.empleadas.employee_sales_history_service import folio_de_operacion
 
     filas: list[dict[str, object]] = []
     for row in rows or []:

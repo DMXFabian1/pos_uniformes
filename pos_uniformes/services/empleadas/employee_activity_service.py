@@ -81,7 +81,7 @@ def build_employee_activity_snapshot(
     history_days = max(int(history_days or 7), 1)
     summary_days = max(int(summary_days or 1), 1)
     if visible_name_builder is None:
-        from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+        from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 
         visible_name_builder = EmployeeIdentityService.build_visible_employee_name
 
@@ -235,8 +235,8 @@ def load_employee_activity_snapshots(
     """Versión batch de load_employee_activity_snapshot: UNA sola query a la
     Libreta para todas las empleadas. La versión por-empleada dentro de un
     loop era un N+1 que congelaba la pestaña de Configuración."""
-    from pos_uniformes.services.employee_card_service import EmployeeCardService
-    from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+    from pos_uniformes.services.empleadas.employee_card_service import EmployeeCardService
+    from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
     from pos_uniformes.utils.qr_generator import QrGenerator
 
     employees = list(employees)

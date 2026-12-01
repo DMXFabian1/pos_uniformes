@@ -305,7 +305,7 @@ class DiaCalendarioDialog(QDialog):
 
     @staticmethod
     def _es_gafete_del_dueno(raw: str) -> bool:
-        from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+        from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
         from pos_uniformes.services.nomina_service import OWNER_CODE
 
         try:

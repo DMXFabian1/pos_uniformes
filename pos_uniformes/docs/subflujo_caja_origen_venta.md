@@ -328,7 +328,7 @@ La informacion necesaria para distinguir una venta libre de una venta directa de
 
 Servicios candidatos nuevos:
 
-- `services/employee_identity_service.py`
+- `services/empleadas/employee_identity_service.py`
 - `services/sale_origin_assignment_service.py`
 
 ## Riesgos a vigilar

@@ -144,14 +144,14 @@ def _resolve_settings_employee_model():
 
 def _resolve_settings_employee_action_dependencies():
     from pos_uniformes.database.models import Usuario
-    from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+    from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 
     return EmployeeIdentityService, Usuario
 
 
 def _resolve_settings_employee_update_dependencies():
     from pos_uniformes.database.models import Empleada, Usuario
-    from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+    from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 
     return EmployeeIdentityService, Usuario, Empleada
 
@@ -165,6 +165,6 @@ def _resolve_settings_employee_qr_dependencies():
 
 def _resolve_settings_employee_card_dependencies():
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.employee_card_service import EmployeeCardService
+    from pos_uniformes.services.empleadas.employee_card_service import EmployeeCardService
 
     return Empleada, EmployeeCardService

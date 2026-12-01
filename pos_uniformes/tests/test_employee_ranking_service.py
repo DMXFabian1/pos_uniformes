@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services.employee_ranking_service import (
+from pos_uniformes.services.empleadas.employee_ranking_service import (
     build_ranking_period_dates,
     load_employee_ranking,
 )
@@ -96,7 +96,7 @@ class EmployeeRankingServiceTests(unittest.TestCase):
 
         from unittest.mock import patch
         with patch(
-            "pos_uniformes.services.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
+            "pos_uniformes.services.empleadas.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
             side_effect=lambda name: name.split()[0],
         ):
             rows = load_employee_ranking(mock_session, start_date=date(2026, 5, 1), end_date=date(2026, 5, 31))
@@ -116,7 +116,7 @@ class EmployeeRankingServiceTests(unittest.TestCase):
 
         from unittest.mock import patch
         with patch(
-            "pos_uniformes.services.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
+            "pos_uniformes.services.empleadas.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
             side_effect=lambda name: name,
         ):
             rows = load_employee_ranking(mock_session, start_date=date(2026, 5, 1), end_date=date(2026, 5, 31))
@@ -133,7 +133,7 @@ class EmployeeRankingServiceTests(unittest.TestCase):
 
         from unittest.mock import patch
         with patch(
-            "pos_uniformes.services.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
+            "pos_uniformes.services.empleadas.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
             side_effect=lambda name: name,
         ):
             rows = load_employee_ranking(mock_session, start_date=date(2026, 5, 1), end_date=date(2026, 5, 31))
@@ -147,7 +147,7 @@ class ApartadoRankingTests(unittest.TestCase):
         from unittest.mock import patch
         mock_session = _mock_scalars(sales=sales, apartados=apartados, abonos=abonos, employees=employees)
         with patch(
-            "pos_uniformes.services.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
+            "pos_uniformes.services.empleadas.employee_identity_service.EmployeeIdentityService.build_visible_employee_name",
             side_effect=lambda name: name,
         ):
             return load_employee_ranking(mock_session, start_date=date(2026, 5, 1), end_date=date(2026, 5, 31))

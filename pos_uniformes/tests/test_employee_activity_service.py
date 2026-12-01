@@ -5,7 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.employee_activity_service import (
+from pos_uniformes.services.empleadas.employee_activity_service import (
     build_employee_activity_snapshot,
     build_employee_activity_state,
     build_employee_activity_sort_key,
@@ -270,7 +270,7 @@ class EmployeeActivityDesdeLaBaseTests(unittest.TestCase):
         from unittest.mock import patch
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.employee_activity_service import load_employee_activity_snapshots
+        from pos_uniformes.services.empleadas.employee_activity_service import load_employee_activity_snapshots
 
         hoy = date.today()
         momento = datetime.combine(hoy, datetime.min.time()).replace(hour=12).astimezone()
@@ -285,7 +285,7 @@ class EmployeeActivityDesdeLaBaseTests(unittest.TestCase):
             SimpleNamespace(id=1, codigo="VEND-1", nombre_completo="Lupita", activo=True),
             SimpleNamespace(id=2, codigo="VEND-2", nombre_completo="Andrea", activo=True),
         ]
-        svc = "pos_uniformes.services"
+        svc = "pos_uniformes.services.empleadas"
         with patch(f"{svc}.employee_identity_service.EmployeeIdentityService.has_pin", return_value=False), patch(
             "pos_uniformes.utils.qr_generator.QrGenerator.exists_for_employee", return_value=False
         ), patch(f"{svc}.employee_card_service.EmployeeCardService.exists_for_employee", return_value=False):
