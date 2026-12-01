@@ -390,7 +390,7 @@ class QuoteSatelliteWindow(
                 return
 
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.trabajo_dispatcher import TrabajoDispatcher
+            from pos_uniformes.services.trabajos.trabajo_dispatcher import TrabajoDispatcher
             from pos_uniformes.ui.helpers.trabajo_print_handlers import build_handlers
 
             from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
@@ -464,7 +464,7 @@ class QuoteSatelliteWindow(
     def _limpiar_trabajos_viejos(self) -> None:
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import trabajos_service as trabajos_svc
+            from pos_uniformes.services.trabajos import trabajos_service as trabajos_svc
 
             with get_session() as session:
                 n = trabajos_svc.limpiar_trabajos_viejos(session, dias=7)

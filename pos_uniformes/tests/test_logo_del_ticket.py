@@ -82,7 +82,7 @@ class LaPruebaDeImpresionTests(unittest.TestCase):
 
         with patch.object(prueba, "_imprimir_aqui") as aqui, \
              patch("pos_uniformes.database.connection.get_session") as ses, \
-             patch("pos_uniformes.services.trabajos_service.enviar_ticket",
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_ticket",
                    return_value=MagicMock(id=7)):
             ses.return_value.__enter__.return_value = MagicMock()
             self.assertEqual(prueba.main([]), 0)
@@ -94,7 +94,7 @@ class LaPruebaDeImpresionTests(unittest.TestCase):
         from pos_uniformes.scripts import probar_logo_ticket as prueba
 
         with patch.object(prueba, "_imprimir_aqui", return_value=0) as aqui, \
-             patch("pos_uniformes.services.trabajos_service.enviar_ticket") as encolar:
+             patch("pos_uniformes.services.trabajos.trabajos_service.enviar_ticket") as encolar:
             self.assertEqual(prueba.main(["--aqui"]), 0)
         aqui.assert_called_once()
         encolar.assert_not_called()

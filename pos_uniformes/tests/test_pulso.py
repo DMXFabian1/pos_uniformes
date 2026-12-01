@@ -157,7 +157,7 @@ class ImpresionEnElPulsoTests(unittest.TestCase):
     _AHORA = datetime(2026, 10, 5, 18, 0).astimezone()
 
     def _lineas(self, atorados):
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    return_value=atorados):
             return pul._impresion(object(), self._AHORA)
 
@@ -191,7 +191,7 @@ class ImpresionEnElPulsoTests(unittest.TestCase):
     def test_si_la_cola_no_se_puede_leer_el_pulso_sigue(self) -> None:
         """Un bloque caído no se lleva la vista entera."""
         lineas = [""]
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    side_effect=RuntimeError("sin base")):
             pul._bloque(object(), lineas, lambda: pul._impresion(object(), self._AHORA))
         self.assertIn("no se pudo leer", "\n".join(lineas))

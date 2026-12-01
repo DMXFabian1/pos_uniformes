@@ -25,7 +25,7 @@ class ImpresionAtoradaTests(unittest.TestCase):
     solo se veía abriendo /pulso."""
 
     def _revisar(self, v, atorados, hora=13):
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion", return_value=atorados):
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion", return_value=atorados):
             return v._impresion_atorada(MagicMock(), datetime(2026, 11, 7, hora, 0))
 
     def test_avisa_una_vez_y_dice_cuando_se_destapa(self):
@@ -47,7 +47,7 @@ class ImpresionAtoradaTests(unittest.TestCase):
 
     def test_base_sin_tabla_de_trabajos_no_es_error(self):
         sesion = MagicMock()
-        with patch("pos_uniformes.services.trabajos_service.esperando_impresion",
+        with patch("pos_uniformes.services.trabajos.trabajos_service.esperando_impresion",
                    side_effect=Exception("(sqlite3.OperationalError) no such table: trabajo")):
             self.assertEqual(al.Vigilante()._impresion_atorada(sesion, datetime(2026, 11, 7, 13, 0)), [])
 

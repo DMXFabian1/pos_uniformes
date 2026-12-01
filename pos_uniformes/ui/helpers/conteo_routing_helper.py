@@ -37,7 +37,7 @@ def maybe_route_conteo_to_satellite(
     from PyQt6.QtWidgets import QMessageBox
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import trabajos_service as svc
+    from pos_uniformes.services.trabajos import trabajos_service as svc
 
     try:
         _, origen = load_print_routing()

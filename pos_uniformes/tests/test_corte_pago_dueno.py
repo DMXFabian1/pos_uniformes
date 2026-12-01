@@ -202,7 +202,7 @@ class CorteRemotoTests(unittest.TestCase):
                 patch("pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.cortes.corte_ticket_texto_service.lineas_pago_dueno", return_value=lineas), \
-                patch("pos_uniformes.services.trabajos_service.enviar_corte") as enviar:
+                patch("pos_uniformes.services.trabajos.trabajos_service.enviar_corte") as enviar:
             resultado = crs.hacer_corte_y_avisar(MagicMock(), creado_por="VEND-1", ahora=hasta, sin_tarjeta=False)
         return resultado, enviar.call_args.args[1]
 

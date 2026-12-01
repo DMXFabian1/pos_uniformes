@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         return _imprimir_aqui(texto)
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
 
     with get_session() as session:
         trabajo = trabajos_service.enviar_ticket(

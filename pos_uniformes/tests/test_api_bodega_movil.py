@@ -84,7 +84,7 @@ class ApiBodegaMovilTests(unittest.TestCase):
         encoladas = []
         render = lambda db, vid, mode, requested_copies: SimpleNamespace(image_path=__file__, effective_copies=requested_copies, mode=mode)
         with patch("pos_uniformes.services.inventario.inventory_label_service.render_inventory_label", side_effect=render), patch(
-            "pos_uniformes.services.trabajos_service.enviar_etiqueta", side_effect=lambda db, img, **kw: encoladas.append(kw) or SimpleNamespace(id=1)
+            "pos_uniformes.services.trabajos.trabajos_service.enviar_etiqueta", side_effect=lambda db, img, **kw: encoladas.append(kw) or SimpleNamespace(id=1)
         ):
             r = self.client.post("/api/v1/movil/bodega/llego", json={
                 "items": [{"variante_id": v6, "cantidad": 3}, {"variante_id": v8, "cantidad": 2}, {"variante_id": v8, "cantidad": 0}],
@@ -94,7 +94,7 @@ class ApiBodegaMovilTests(unittest.TestCase):
         self.assertEqual(r.json()["etiquetas"], 5)
         self.assertEqual([(e["copies"], e["origen"], e["creado_por"]) for e in encoladas], [(3, "pwa", "VEND-1"), (2, "pwa", "VEND-1")])
         # sin la casilla, nada se encola
-        with patch("pos_uniformes.services.trabajos_service.enviar_etiqueta") as env:
+        with patch("pos_uniformes.services.trabajos.trabajos_service.enviar_etiqueta") as env:
             r = self.client.post("/api/v1/movil/bodega/llego", json={"items": [{"variante_id": v6, "cantidad": 1}]})
         self.assertEqual(r.json()["etiquetas"], 0); env.assert_not_called()
         # el dueño ve lo que ha llegado, agrupado por día + nota + quién

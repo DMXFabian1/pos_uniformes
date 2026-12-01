@@ -83,7 +83,7 @@ class LoQueDeVerdadImportaTests(_ConCache):
         from sqlalchemy.orm import Session
 
         from pos_uniformes.database.connection import Base
-        from pos_uniformes.services import trabajos_service as svc
+        from pos_uniformes.services.trabajos import trabajos_service as svc
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)
@@ -212,7 +212,7 @@ class ElCorteSoloDondeDanielQuiereTests(_ConCache):
         from sqlalchemy.orm import Session
 
         from pos_uniformes.database.connection import Base
-        from pos_uniformes.services import trabajos_service as svc
+        from pos_uniformes.services.trabajos import trabajos_service as svc
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)

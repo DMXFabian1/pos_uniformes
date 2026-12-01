@@ -29,8 +29,8 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services import trabajo_queue_view_service as view
-from pos_uniformes.services import trabajos_service as svc
+from pos_uniformes.services.trabajos import trabajo_queue_view_service as view
+from pos_uniformes.services.trabajos import trabajos_service as svc
 
 _COLUMNAS = [
     ("pendiente", "🕒  Por preparar"),

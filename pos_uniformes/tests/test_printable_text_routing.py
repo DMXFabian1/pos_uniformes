@@ -50,7 +50,7 @@ class PrintableTextRoutingTests(unittest.TestCase):
                 with patch(
                     "pos_uniformes.database.connection.get_session"
                 ) as gs, patch(
-                    "pos_uniformes.services.trabajos_service.enviar_tickets"
+                    "pos_uniformes.services.trabajos.trabajos_service.enviar_tickets"
                 ) as enviar, patch(
                     "pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog"
                 ) as otd, patch(

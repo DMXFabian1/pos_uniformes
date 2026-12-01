@@ -211,7 +211,7 @@ def hacer_corte_y_avisar(
     `fondo`: cuánto se deja en el cajón esa noche (si no, el de siempre).
     `otros`: una salida de último momento que no quedó apuntada.
     `nota`: por qué. Los tres faltaban desde el celular (2026-10-04)."""
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         estado_caja,

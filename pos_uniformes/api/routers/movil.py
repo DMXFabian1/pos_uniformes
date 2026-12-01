@@ -359,7 +359,7 @@ def imprimir_etiqueta(
     from sqlalchemy import func as sa_func, select
 
     from pos_uniformes.database.models import Variante
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     sku = body.sku.strip().upper()
@@ -665,7 +665,7 @@ def encargado_hacer_corte(
 ) -> dict:
     """Corte de un botón: registra los pagos que tocan hoy, cierra con la
     cifra calculada (el encargado no cuenta ni captura) y encola el ticket."""
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         datos_ticket_encargado,
@@ -904,7 +904,7 @@ def dueno_hacer_corte(
     """El corte del dueño, en el mismo orden que `hacer_corte_caja` de la PC:
     pagos de hoy marcados → entrada → casillas de lo que salió → cerrar →
     ticket simple a la impresora de la tienda."""
-    from pos_uniformes.services import trabajos_service
+    from pos_uniformes.services.trabajos import trabajos_service
     from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte,
         estado_caja,
