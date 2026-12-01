@@ -79,9 +79,9 @@ hiddenimports += [
     "pos_uniformes.ui.anuncio_overlay",
     "pos_uniformes.ui.helpers.anuncio_cartelera",
     "pos_uniformes.ui.helpers.anuncio_listener",
-    "pos_uniformes.services.anuncio_service",
-    "pos_uniformes.services.anuncio_local_cache_service",
-    "pos_uniformes.services.anuncio_image_service",
+    "pos_uniformes.services.avisos.anuncio_service",
+    "pos_uniformes.services.avisos.anuncio_local_cache_service",
+    "pos_uniformes.services.avisos.anuncio_image_service",
     "pos_uniformes.services.kiosko.satellite_identity_service",
     "pos_uniformes.services.satelite_registry_service",
     # Cámaras del DVR (imports lazy + QtMultimedia, que PyInstaller no ve):

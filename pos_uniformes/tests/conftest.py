@@ -693,7 +693,7 @@ _RUTAS_DE_LA_MAQUINA = (
     # cachés del kiosko (los escriben hilos de fondo de las ventanas)
     ("pos_uniformes.services.catalogo.catalog_local_cache_service", "_cache_path"),
     ("pos_uniformes.services.escuelas.school_links_cache_service", "_links_cache_path"),
-    ("pos_uniformes.services.anuncio_local_cache_service", "_dir"),
+    ("pos_uniformes.services.avisos.anuncio_local_cache_service", "_dir"),
     ("pos_uniformes.services.negocio.business_info_cache_service", "_cache_path"),
     # estado del bot y log de errores del satélite
     ("pos_uniformes.services.bot_conexion_service", "ruta_estado"),

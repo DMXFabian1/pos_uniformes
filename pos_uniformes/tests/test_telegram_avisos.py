@@ -14,7 +14,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services import anuncio_service as asvc
+from pos_uniformes.services.avisos import anuncio_service as asvc
 from pos_uniformes.services.telegram import telegram_avisos_service as av
 
 
@@ -245,7 +245,7 @@ class CacheTests(unittest.TestCase):
         from pathlib import Path
         from unittest.mock import patch
 
-        from pos_uniformes.services.anuncio_local_cache_service import (
+        from pos_uniformes.services.avisos.anuncio_local_cache_service import (
             load_anuncios_cache,
             save_anuncios_cache,
         )
@@ -257,7 +257,7 @@ class CacheTests(unittest.TestCase):
         filas = asvc.filas_para_cache(session)
         with tempfile.TemporaryDirectory() as tmp:
             with patch(
-                "pos_uniformes.services.anuncio_local_cache_service.satellite_data_dir",
+                "pos_uniformes.services.avisos.anuncio_local_cache_service.satellite_data_dir",
                 return_value=Path(tmp),
             ):
                 save_anuncios_cache(filas)
@@ -955,13 +955,13 @@ class ColaDeAcusesTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         parche = patch(
-            "pos_uniformes.services.acuse_local_queue_service.satellite_data_dir",
+            "pos_uniformes.services.avisos.acuse_local_queue_service.satellite_data_dir",
             return_value=Path(self._tmp.name),
         )
         parche.start()
         self.addCleanup(parche.stop)
 
-        from pos_uniformes.services import acuse_local_queue_service as cola
+        from pos_uniformes.services.avisos import acuse_local_queue_service as cola
 
         self.cola = cola
         self.engine = create_engine("sqlite:///:memory:")
