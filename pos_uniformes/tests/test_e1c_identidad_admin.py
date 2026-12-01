@@ -348,10 +348,10 @@ class PantallaTests(_Qt):
 
     def test_crear_usa_la_ficha_nueva(self) -> None:
         falso = SimpleNamespace(current_role=RolUsuario.ADMIN)
-        with patch("pos_uniformes.ui.main_window.get_session", return_value=self._ctx()), patch(
-            "pos_uniformes.ui.main_window.tipos_para_combo", return_value=[("GENERAL", "General")]
-        ), patch("pos_uniformes.ui.main_window.prompt_cliente_ficha", return_value=None) as prompt, patch(
-            "pos_uniformes.ui.main_window.crear_cliente"
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session", return_value=self._ctx()), patch(
+            "pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[("GENERAL", "General")]
+        ), patch("pos_uniformes.ui.main_window_configuracion.prompt_cliente_ficha", return_value=None) as prompt, patch(
+            "pos_uniformes.ui.main_window_configuracion.crear_cliente"
         ) as crear:
             MainWindow._handle_create_client(falso)
         self.assertEqual(prompt.call_args.kwargs["tipos"], [("GENERAL", "General")])
@@ -362,11 +362,11 @@ class PantallaTests(_Qt):
         crear = MagicMock(side_effect=ids.CoincidenciasPorConfirmarError([coincidencia]))
         falso = SimpleNamespace(current_role=RolUsuario.ADMIN, user_id=1, _render_client_card_safe=None,
                                 refresh_all=MagicMock())
-        with patch("pos_uniformes.ui.main_window.get_session", side_effect=lambda: self._ctx()), patch(
-            "pos_uniformes.ui.main_window.tipos_para_combo", return_value=[]
-        ), patch("pos_uniformes.ui.main_window.prompt_cliente_ficha", return_value={"nombre": "Ana"}), patch(
-            "pos_uniformes.ui.main_window.crear_cliente", crear
-        ), patch("pos_uniformes.ui.main_window.QMessageBox.warning") as aviso:
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session", side_effect=lambda: self._ctx()), patch(
+            "pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[]
+        ), patch("pos_uniformes.ui.main_window_configuracion.prompt_cliente_ficha", return_value={"nombre": "Ana"}), patch(
+            "pos_uniformes.ui.main_window_configuracion.crear_cliente", crear
+        ), patch("pos_uniformes.ui.main_window_configuracion.QMessageBox.warning") as aviso:
             MainWindow._handle_create_client(falso)
         crear.assert_called_once()
         self.assertNotIn("confirmar_telefono_compartido", crear.call_args.kwargs)
@@ -376,8 +376,8 @@ class PantallaTests(_Qt):
 
     def test_cambiar_estado_sin_motivo_no_hace_nada(self) -> None:
         falso = SimpleNamespace(current_role=RolUsuario.ADMIN, _selected_settings_client_id=lambda: 5)
-        with patch("pos_uniformes.ui.main_window.prompt_motivo", return_value=None), patch(
-            "pos_uniformes.ui.main_window.alternar_estado"
+        with patch("pos_uniformes.ui.main_window_configuracion.prompt_motivo", return_value=None), patch(
+            "pos_uniformes.ui.main_window_configuracion.alternar_estado"
         ) as alternar:
             MainWindow._handle_toggle_client(falso)
         alternar.assert_not_called()

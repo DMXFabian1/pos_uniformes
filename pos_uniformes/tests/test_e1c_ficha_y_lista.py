@@ -149,10 +149,10 @@ class ListaAdminTests(unittest.TestCase):
         falso = self._ventana()
         filas = [adm.FilaClienteAdmin(id=7, codigo="CLI-000007", nombre="Ana", telefono="6671234567", tipo="Docente",
                                       origen="", alta=None, activo=True, archivado=False, notas="")]
-        with patch("pos_uniformes.ui.main_window.admin_service.listar_para_admin", return_value=filas) as listar, patch(
-            "pos_uniformes.ui.main_window.tipos_para_combo", return_value=[("DOCENTE", "Docente")]
-        ), patch("pos_uniformes.ui.main_window.QrGenerator.exists_for_client", return_value=False), patch(
-            "pos_uniformes.ui.main_window.CustomerCardService.exists_for_client", return_value=True
+        with patch("pos_uniformes.ui.main_window_configuracion.admin_service.listar_para_admin", return_value=filas) as listar, patch(
+            "pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[("DOCENTE", "Docente")]
+        ), patch("pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_client", return_value=False), patch(
+            "pos_uniformes.ui.main_window_configuracion.CustomerCardService.exists_for_client", return_value=True
         ):
             falso.settings_clients_estado_combo.setCurrentIndex(1)
             MainWindow._refresh_settings_clients(falso, session=object())

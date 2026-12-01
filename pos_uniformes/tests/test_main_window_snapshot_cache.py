@@ -273,8 +273,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -325,8 +325,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -377,8 +377,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -423,8 +423,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshot",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
@@ -472,20 +472,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_today, employee_recent],
         ), patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshots",
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
             return_value={4: today_snapshot, 5: recent_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
             side_effect=[True, False],
         ), patch(
-            "pos_uniformes.ui.main_window.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -535,20 +535,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_today, employee_inactive],
         ), patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshots",
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
             return_value={4: today_snapshot, 5: inactive_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
             side_effect=[True, False],
         ), patch(
-            "pos_uniformes.ui.main_window.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -622,20 +622,20 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.list_employees",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.list_employees",
             return_value=[employee_inactive, employee_recent, employee_today],
         ), patch(
-            "pos_uniformes.ui.main_window.load_employee_activity_snapshots",
+            "pos_uniformes.ui.main_window_configuracion.load_employee_activity_snapshots",
             return_value={6: inactive_snapshot, 5: recent_snapshot, 4: today_snapshot},
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeIdentityService.has_pin",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeIdentityService.has_pin",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window.QrGenerator.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_employee",
             return_value=False,
         ), patch(
-            "pos_uniformes.ui.main_window.EmployeeCardService.exists_for_employee",
+            "pos_uniformes.ui.main_window_configuracion.EmployeeCardService.exists_for_employee",
             return_value=False,
         ):
             session = Mock()
@@ -674,8 +674,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             SimpleNamespace(sale_id=10, values=("10:30", "VTA-010", "Maria", 2, Decimal("199.00"))),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.list_employee_day_sale_rows",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.list_employee_day_sale_rows",
             return_value=rows,
         ):
             session = Mock()
@@ -713,8 +713,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ),
         )
 
-        with patch("pos_uniformes.ui.main_window.get_session") as get_session_mock, patch(
-            "pos_uniformes.ui.main_window.load_employee_sale_detail_snapshot",
+        with patch("pos_uniformes.ui.main_window_configuracion.get_session") as get_session_mock, patch(
+            "pos_uniformes.ui.main_window_configuracion.load_employee_sale_detail_snapshot",
             return_value=snapshot,
         ):
             session = Mock()
