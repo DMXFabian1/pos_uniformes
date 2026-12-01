@@ -29,17 +29,47 @@ class CuadrosTests(unittest.TestCase):
         c = pa.cuadro_arbol(1.0, 80, 25, puntos)
         self.assertEqual((len(c), len(c[0])), (25, 80))
         texto = "\n".join("".join(ch for ch, _ in fila) for fila in c)
-        self.assertIn("actualizando el POS", texto)
+        self.assertIn("root@maximoda", texto)
         self.assertTrue(any(ch in "MAXIMODA" for ch in texto))
 
-    def test_el_letrero_se_escribe_completo(self) -> None:
-        c = pa.cuadro_letrero(3.0, 80, 25)
-        texto = "\n".join("".join(ch for ch, _ in fila) for fila in c)
-        self.assertIn("P U N T O", texto)
-        self.assertIn("/_/   \\_\\", texto)                   # la A de MAXIMODA
+    def test_maximoda_se_descifra_y_al_final_se_lee_completa(self) -> None:
+        hoy = date(2026, 12, 1)
+
+        def texto(t: float) -> str:
+            return "\n".join("".join(ch for ch, _ in fila) for fila in pa.cuadro_hacker(t, 100, 40, hoy))
+
+        self.assertNotIn("█████╗", texto(0.5))           # al principio solo llueve
+        final = texto(6.0)
+        self.assertIn("█████╗", final)                    # la A de MAXIMODA
+        self.assertIn("P U N T O", final)
+        self.assertIn("ACCESO CONCEDIDO", final)
+        self.assertIn("01/12/2026", final)
+
+    def test_en_navidad_primero_el_arbol_y_luego_el_letrero(self) -> None:
+        puntos = pa.armar_arbol()
+        hoy = date(2026, 12, 1)
+        arbol = pa.cuadro(1.0, 100, 40, True, puntos, hoy)
+        self.assertIn("rotacion", "\n".join("".join(ch for ch, _ in f) for f in arbol))
+        despues = pa.cuadro(pa.T_ARBOL + 5.0, 100, 40, True, puntos, hoy)
+        self.assertIn("ACCESO CONCEDIDO", "\n".join("".join(ch for ch, _ in f) for f in despues))
+
+    def test_todo_es_verde(self) -> None:
+        for fila in pa.cuadro_hacker(4.0, 80, 30):
+            for ch, (r, g, b) in fila:
+                if ch != " ":
+                    self.assertGreaterEqual(g, max(r, b), ch)
+
+    def test_la_portada_fija_se_ve_en_la_consola_de_windows(self) -> None:
+        # `type` la muestra tal cual: va en la página de códigos de la consola
+        # (437/850, iguales para estos caracteres), no en UTF-8.
+        crudo = (SCRIPTS / "banner_actualizacion.txt").read_bytes()
+        texto = crudo.decode("cp850")
+        self.assertEqual(texto, crudo.decode("cp437"))
+        for fila in pa.filas_letrero():
+            self.assertIn(fila, texto)
 
     def test_a_ansi_respeta_las_filas(self) -> None:
-        c = pa.cuadro_letrero(0.5, 40, 20)
+        c = pa.cuadro_hacker(0.5, 40, 20)
         self.assertEqual(pa.a_ansi(c).count("\n"), 19)
 
 

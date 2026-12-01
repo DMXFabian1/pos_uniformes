@@ -12,8 +12,8 @@ rem reportes\ultimo_update.log (para mandarlo con enviar_reporte.bat)
 if not exist reportes mkdir reportes
 if not defined POS_UPDATE_LOGGING (
     set POS_UPDATE_LOGGING=1
-    rem Solo estetica: letras cian sobre negro, no cambia ningun paso.
-    color 0B
+    rem Solo estetica: letras verdes sobre negro, no cambia ningun paso.
+    color 0A
     rem Portada animada en arte ASCII antes de empezar: scripts\portada_animada.py
     rem Va aqui, fuera del log, porque necesita la consola. Si falla, sigue.
     .venv\Scripts\python.exe scripts\portada_animada.py 2>nul
@@ -24,9 +24,9 @@ if not defined POS_UPDATE_LOGGING (
 rem Portada en arte ASCII (solo se ve; ver scripts\banner_actualizacion.txt)
 type scripts\banner_actualizacion.txt
 echo.
-echo    Actualizacion del %date% %time%
+echo   [i] sesion del %date% %time%
 echo.
-echo   ==[ 1/3 ]========[ Trayendo lo nuevo del repositorio ]==================
+echo   root@maximoda:~# [1/3] trayendo lo nuevo del repositorio
 echo.
 rem Commit de antes, solo para listar despues que llego (no cambia nada).
 set ANTES=
@@ -35,13 +35,12 @@ git pull
 if errorlevel 1 goto :error
 echo.
 if defined ANTES (
-    echo   +-- Lo que trae esta actualizacion ------------------------------------+
-    git --no-pager log --no-merges -n 25 --format="      * %%s" %ANTES%..HEAD
-    echo   +----------------------------------------------------------------------+
+    echo   [+] lo que trae esta actualizacion:
+    git --no-pager log --no-merges -n 25 --format="       > %%s" %ANTES%..HEAD
 )
 
 echo.
-echo   ==[ 2/3 ]========[ Build, respaldo, migraciones y publicacion ]=========
+echo   root@maximoda:~# [2/3] build, respaldo, migraciones y publicacion
 echo.
 rem El orden y la vuelta atras viven en scripts\actualizar.py: primero el build
 rem (sin publicar), luego respaldo + migraciones, y al final se publica a los
@@ -51,7 +50,7 @@ call scripts\actualizar_seguro.bat
 if errorlevel 1 goto :error
 
 echo.
-echo   ==[ 3/3 ]========[ Tareas y servicios al dia ]==========================
+echo   root@maximoda:~# [3/3] tareas y servicios al dia
 echo.
 call scripts\postactualizacion.bat --pasos-unicos
 
@@ -59,9 +58,9 @@ echo.
 echo   +======================================================================+
 echo   ^|                                                                      ^|
 echo   ^|      _     ___  ____  _____  ___                                     ^|
-echo   ^|     ^| ^|   ^|_ _^|/ ___^|^|_   _^|/ _ \    Todo quedo al dia.              ^|
+echo   ^|     ^| ^|   ^|_ _^|/ ___^|^|_   _^|/ _ \    [OK] sistema al dia.            ^|
 echo   ^|     ^| ^|    ^| ^| \___ \  ^| ^| ^| ^| ^| ^|                                   ^|
-echo   ^|     ^| ^|___ ^| ^|  ___) ^| ^| ^| ^| ^|_^| ^|   Version publicada para kioskos: ^|
+echo   ^|     ^| ^|___ ^| ^|  ___) ^| ^| ^| ^| ^|_^| ^|   [^>] version en los kioskos:     ^|
 echo   ^|     ^|_____^|___^|^|____/  ^|_^|  \___/                                    ^|
 echo   ^|                                                                      ^|
 echo   +======================================================================+
@@ -78,7 +77,7 @@ exit /b 0
 echo.
 echo   +!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!+
 echo   !                                                                      !
-echo   !   *** ALGO FALLO - arriba dice que paso y como quedo todo. ***       !
+echo   !   [ERROR] ALGO FALLO - arriba dice que paso y como quedo todo.       !
 echo   !                                                                      !
 echo   !   Tambien llego por Telegram; el detalle esta en                     !
 echo   !   reportes\ultimo_update.log                                         !
