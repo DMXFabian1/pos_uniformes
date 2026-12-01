@@ -2728,16 +2728,22 @@ class LibretaDelKioskoMixin:
         )
         if confirmacion != QMessageBox.StandardButton.Yes:
             return
-        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.fidelizacion.monedero_service import texto_reajuste_pago
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta_y_monedero
 
         try:
             with get_session() as session:
-                cambiar_pago_tarjeta(session, int(entry_id), not era_tarjeta)
+                _entry, reajuste = cambiar_pago_tarjeta_y_monedero(session, int(entry_id), not era_tarjeta)
+                aviso = texto_reajuste_pago(reajuste)
+                no_quitado = reajuste.no_quitado if reajuste is not None else 0
         except Exception:  # noqa: BLE001
             logger.exception("Libreta: no se pudo cambiar la forma de pago")
             QMessageBox.warning(self, "Sin conexión", "No se pudo guardar. Intenta de nuevo.")
             return
-        self._set_status(f"Pago cambiado a {nuevo_modo}.")
+        # 2026-12-01: el Monedero de la venta se corrige junto con el pago.
+        self._set_status(f"Pago cambiado a {nuevo_modo}." + (f" {aviso}" if aviso else ""))
+        if no_quitado > 0:
+            QMessageBox.information(self, "Monedero", aviso)
         self._refresh_libreta_view()
 
     def _alternar_privado_libreta(self) -> None:

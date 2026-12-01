@@ -295,7 +295,7 @@ class TopeDeEmpleadaConQrTests(unittest.TestCase):
                   **self._empleada("10", "1000"))
         kiosko = calcular(e)
         foto = fotografia(e, kiosko)
-        self.assertEqual(foto["version_reglas"], "2026-11-19")
+        self.assertEqual(foto["version_reglas"], "2026-12-01")
         estado = inc.EstadoCompradora(codigo="VEND-2", nombre="", porcentaje=D("10"), tope=D("1000"), usado=D("0"))
         sesion = SimpleNamespace(scalar=lambda _c: date(2026, 11, 20))
         with patch.object(inc, "estado_compradora", return_value=estado):

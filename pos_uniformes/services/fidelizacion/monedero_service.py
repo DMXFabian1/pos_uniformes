@@ -32,7 +32,7 @@ import calendar
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
 
 from sqlalchemy import func, or_, select
@@ -371,6 +371,42 @@ def calcular_cashback(importe, tasa) -> Decimal:
     if tasa <= 0 or importe <= 0:
         return _CERO
     return (importe * tasa / Decimal("100")).quantize(_CENT, rounding=ROUND_DOWN)
+
+
+#: Desde cuándo con tarjeta se gana la mitad del % (Daniel, 2026-12-01). Las
+#: ventas de antes se quedan con la tasa con la que ganaron: si se vuelven a
+#: calcular (abono faltante, corrección de la forma de pago), no cambian.
+DESDE_MITAD_CON_TARJETA = date(2026, 12, 2)
+
+
+def mitad_con_tarjeta_en(momento: datetime | None) -> bool:
+    """¿La regla de la mitad con tarjeta aplica a una venta de `momento`? Sin fecha, sí."""
+    if not isinstance(momento, datetime):
+        return True
+    dia = (momento.astimezone() if momento.tzinfo else momento).date()
+    return dia >= DESDE_MITAD_CON_TARJETA
+
+
+def tasa_segun_pago(tasa, pago_tarjeta: bool, momento: datetime | None = None) -> Decimal:
+    """El % que se abona a una venta pagada toda con tarjeta o toda sin ella:
+    con tarjeta, la mitad del % del programa (Daniel, 2026-12-01, «La mitad
+    del % de su programa»). La misma cuenta que el motor
+    (`tasa_monedero_segun_pago`), para que el ticket y el abono digan lo mismo."""
+    tasa = _d(tasa)
+    if not pago_tarjeta or not mitad_con_tarjeta_en(momento):
+        return tasa
+    from pos_uniformes.services.beneficios.contrato import ReglasCtx
+    from pos_uniformes.services.beneficios.motor import tasa_monedero_segun_pago
+
+    return tasa_monedero_segun_pago(tasa, Decimal("1"), Decimal("1"), ReglasCtx.fraccion_monedero_tarjeta)
+
+
+def _tasa_de_la_venta(libreta_venta, tasa_programa) -> Decimal:
+    """La tasa del programa ajustada por cómo se pagó ESTA venta (lo pagado
+    con saldo no cuenta: si todo fue con saldo, no hay tarjeta de por medio)."""
+    pagado = importe_elegible(libreta_venta.monto_total, getattr(libreta_venta, "monto_monedero", None))
+    con_tarjeta = bool(getattr(libreta_venta, "pago_tarjeta", False)) and pagado > 0
+    return tasa_segun_pago(tasa_programa, con_tarjeta, _con_zona(getattr(libreta_venta, "created_at", None)))
 
 
 def _al_medio_peso_hacia_arriba(monto: Decimal) -> Decimal:
@@ -744,6 +780,7 @@ def acreditar_cashback(
     if tasa is None:
         return None
     base, con_tarjeta = base_cashback_de_venta(libreta_venta)
+    tasa = _tasa_de_la_venta(libreta_venta, tasa)  # 2026-12-01: la mitad con tarjeta
     monto = calcular_cashback(base, tasa)
     if monto <= 0:
         return None
@@ -770,6 +807,161 @@ def acreditar_cashback(
         origen=libreta_venta.origen,
         created_at=acreditado,
     )
+
+
+# ─── Corrección de la forma de pago ──────────────────────────────────────
+
+#: Prefijo de las llaves de los movimientos que corrigen el cashback cuando el
+#: dueño cambia la forma de pago de una venta ya abonada (2026-12-01).
+PREFIJO_REAJUSTE_PAGO = "reajuste_pago"
+
+
+@dataclass(frozen=True)
+class ReajustePago:
+    """Lo que pasó con el Monedero al corregir la forma de pago.
+
+    antes/despues: el cashback de la venta antes y después de corregir.
+    movimiento: el movimiento que lo corrigió (None si no hizo falta).
+    no_quitado: lo que no se le pudo quitar porque ya lo gastó (o venció)."""
+
+    antes: Decimal
+    despues: Decimal
+    movimiento: MonederoMovimiento | None
+    no_quitado: Decimal = _CERO
+
+    @property
+    def diferencia(self) -> Decimal:
+        return (self.despues - self.antes).quantize(_CENT)
+
+
+def _es_reajuste_pago(mov: MonederoMovimiento) -> bool:
+    return str(mov.idempotency_key or "").startswith(f"{PREFIJO_REAJUSTE_PAGO}:")
+
+
+def cashback_vigente_de_venta(session, libreta_venta_id: int) -> Decimal:
+    """El cashback que una venta deja hoy: lo abonado menos lo que se le quitó
+    al corregir la forma de pago. No resta lo gastado ni lo vencido (eso es
+    del cliente) ni la reversa por anulación."""
+    total = _CERO
+    for mov in movimientos_de_operacion(session, libreta_venta_id):
+        if mov.tipo == CASHBACK:
+            total += _d(mov.monto)
+        elif mov.tipo == REVERSA_CASHBACK and _es_reajuste_pago(mov):
+            total += _d(mov.monto)  # negativo
+    return total.quantize(_CENT)
+
+
+def reajustar_cashback_por_pago(
+    session,
+    libreta_venta: LibretaVenta,
+    *,
+    momento: datetime | None = None,
+) -> ReajustePago | None:
+    """Corrige el cashback de una venta cuando el dueño cambia su forma de
+    pago en la Libreta (Daniel, 2026-12-01: «estaría bien arreglar eso»).
+
+    Antes, «Cambiar forma de pago» recalculaba el neto pero dejaba el
+    Monedero como se abonó: una venta cobrada como efectivo y corregida a
+    tarjeta se quedaba con el cashback sin la comisión de la terminal
+    (regla B), y al revés.
+
+    Se recalcula con la misma cuenta del abono (`base_cashback_de_venta`, ya
+    con la forma de pago nueva) y la tasa con la que se abonó. Nada se edita:
+    - si le toca más, un `cashback` nuevo por la diferencia, ligado a la
+      venta y al abono original, con el mismo vencimiento;
+    - si le toca menos, una `reversa_cashback` por la diferencia, tomada de
+      lo que le quede de ese cashback. Si ya lo gastó, se quita solo lo que
+      queda (nunca saldo negativo) y se avisa en `no_quitado`.
+    Una venta anulada, sin cashback o sin cambio no hace nada (None o
+    diferencia 0). No hace commit: lo hace quien llama."""
+    if libreta_venta is None or libreta_venta.id is None:
+        return None
+    original = _por_llave(session, _llave_venta("cashback", libreta_venta))
+    if original is None or original.libreta_venta_id != libreta_venta.id:
+        return None
+    if _por_llave(session, f"reversa:{original.id}") is not None:
+        return None  # venta anulada: su cashback ya se revirtió
+    # La tasa del programa cuando se hizo la venta (la del abono pudo salir ya
+    # a la mitad por tarjeta); si ya no se puede leer, la del abono.
+    fecha_venta = _con_zona(libreta_venta.created_at) or _ahora(momento)
+    tasa_programa = tasa_para_cliente(session, libreta_venta.cliente_id, fecha_venta) if libreta_venta.cliente_id else None
+    if tasa_programa is None:
+        tasa_programa = _d(original.tasa_snapshot)
+    if tasa_programa <= 0:
+        return None
+    session.scalars(select(Monedero).where(Monedero.id == original.monedero_id).with_for_update()).first()
+    antes = cashback_vigente_de_venta(session, libreta_venta.id)
+    base, con_tarjeta = base_cashback_de_venta(libreta_venta)
+    tasa = _tasa_de_la_venta(libreta_venta, tasa_programa)
+    despues = calcular_cashback(base, tasa)
+    diferencia = (despues - antes).quantize(_CENT)
+    if diferencia == 0:
+        return ReajustePago(antes, despues, None)
+    momento = _ahora(momento)
+    previos = sum(1 for m in movimientos_de_operacion(session, libreta_venta.id) if _es_reajuste_pago(m))
+    llave = f"{PREFIJO_REAJUSTE_PAGO}:{original.id}:{previos + 1}"
+    forma = "tarjeta" if con_tarjeta or getattr(libreta_venta, "pago_tarjeta", False) else "efectivo"
+    motivo = (
+        f"Corrección: la venta {_ref_venta(libreta_venta)} se cambió a pago con {forma}. "
+        f"Cashback {tasa}% sobre ${base:,.2f} = ${despues:,.2f} (antes ${antes:,.2f})"
+    )
+    comunes = dict(
+        monedero_id=original.monedero_id,
+        libreta_venta_id=libreta_venta.id,
+        operacion_uuid=libreta_venta.operacion_uuid,
+        movimiento_relacionado_id=original.id,
+        idempotency_key=llave,
+        motivo=motivo,
+        employee_code=(libreta_venta.employee_code or None),
+        origen=libreta_venta.origen,
+        created_at=momento,
+    )
+    if diferencia > 0:
+        monedero = session.get(Monedero, original.monedero_id)
+        if monedero is None or monedero.estado != ACTIVO:
+            return ReajustePago(antes, antes, None)
+        mov = _nuevo_movimiento(
+            session,
+            tipo=CASHBACK,
+            monto=diferencia,
+            tasa_snapshot=tasa,
+            base_calculo=base,
+            expira_at=original.expira_at or vencimiento_de(momento),
+            **comunes,
+        )
+        return ReajustePago(antes, despues, mov)
+    # Le toca menos: se quita de lo que le queda de los abonos de ESTA venta.
+    quitar = -diferencia
+    creditos: list[CreditoRestante] = []
+    for mov in movimientos_de_operacion(session, libreta_venta.id):
+        if mov.tipo == CASHBACK:
+            mas, _gastado = _donde_quedo(session, mov)
+            creditos.extend(c for c in mas if c.expira_at is None or c.expira_at > momento)
+    disponible = sum((c.restante for c in creditos), _CERO).quantize(_CENT)
+    toma = min(quitar, disponible).quantize(_CENT)
+    no_quitado = (quitar - toma).quantize(_CENT)
+    if toma <= 0:
+        return ReajustePago(antes, antes, None, no_quitado)
+    reversa = _nuevo_movimiento(session, tipo=REVERSA_CASHBACK, monto=-toma, **comunes)
+    _aplicar(session, reversa, toma, creditos)
+    return ReajustePago(antes, (antes - toma).quantize(_CENT), reversa, no_quitado)
+
+
+def texto_reajuste_pago(reajuste: ReajustePago | None) -> str:
+    """Lo que se le dice al dueño después de cambiar la forma de pago."""
+    if reajuste is None or (reajuste.diferencia == 0 and reajuste.no_quitado <= 0):
+        return ""
+    texto = ""
+    if reajuste.diferencia > 0:
+        texto = f"Monedero de la clienta: +${reajuste.diferencia:,.2f} (queda en ${reajuste.despues:,.2f})."
+    elif reajuste.diferencia < 0:
+        texto = f"Monedero de la clienta: -${-reajuste.diferencia:,.2f} (queda en ${reajuste.despues:,.2f})."
+    if reajuste.no_quitado > 0:
+        texto += (
+            f" No se le quitaron ${reajuste.no_quitado:,.2f} porque ya los había usado; "
+            "si hace falta, haz un ajuste en Monederos."
+        )
+    return texto.strip()
 
 
 def canjear(

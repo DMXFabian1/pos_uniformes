@@ -437,12 +437,15 @@ class OroEmpleadaTests(unittest.TestCase):
 class OroSaldoYTarjetaTests(unittest.TestCase):
     def test_e12_saldo_y_tarjeta(self) -> None:
         """CAMBIA (regla B, 2026-11-12): con tarjeta el Monedero se gana sobre lo
-        que deja la terminal: $413 − $18.50 de comisión = $394.50 → 5 % = $19.72."""
+        que deja la terminal: $413 − $18.50 de comisión = $394.50.
+        CAMBIA (2026-12-01): con tarjeta, la mitad del % → 2.5 % = $9.86."""
         c = calcular(venta([_Fabrica().linea("PO1", "150", 3)], cliente=CLUB, saldo_a_usar=D("37.42"),
                            saldo_disponible=D("37.42"), pago_tarjeta=True))
         self.assertEqual((c.saldo_usado, c.monedero.base, c.monedero.abono, c.neto_tienda),
-                         (D("37.00"), D("394.50"), D("19.72"), D("394.50")))
+                         (D("37.00"), D("394.50"), D("9.86"), D("394.50")))
+        self.assertEqual(c.monedero.tasa, D("2.50"))
         self.assertIn(M.MONEDERO_SIN_COMISION, c.motivos_ticket)
+        self.assertIn(M.MONEDERO_MITAD_TARJETA, c.motivos_ticket)
         self.assertEqual(sum(l.base_monedero for l in c.lineas), c.monedero.base)
         self.assertEqual(c.pagos, (Pago("tarjeta", D("413.00")), Pago("monedero", D("37.00"))))
         self.assertEqual(sum(l.comision_linea for l in c.lineas), c.comision_tarjeta)
@@ -462,11 +465,12 @@ class OroSaldoYTarjetaTests(unittest.TestCase):
 
     def test_t4_una_sola_vez_sobre_el_total(self) -> None:
         """CAMBIA (T4): el kiosko hoy da $430.50 (por pieza); el motor, $430.00, como la Libreta.
-        CAMBIA (regla B): el Monedero se gana sobre esos $430, no sobre $450."""
+        CAMBIA (regla B): el Monedero se gana sobre esos $430, no sobre $450.
+        CAMBIA (2026-12-01): con tarjeta, a la mitad del % (Club 5 % → 2.5 %)."""
         c = calcular(venta([_Fabrica().linea("PO1", "150", 3)], cliente=CLUB, pago_tarjeta=True))
         self.assertEqual((c.total, c.neto_tienda), (D("450.00"), D("430.00")))
         self.assertEqual(c.neto_tienda, lib.neto_de_cobro(D("450"), D("0"), True))
-        self.assertEqual((c.monedero.base, c.monedero.abono), (D("430.00"), D("21.50")))
+        self.assertEqual((c.monedero.base, c.monedero.abono), (D("430.00"), D("10.75")))
         self.assertIn(M.COMISION_UNICA, c.motivos_ticket)
 
     def test_pago_mixto_comision_solo_a_la_tarjeta(self) -> None:
@@ -704,7 +708,7 @@ class FotografiaTests(unittest.TestCase):
         self.assertEqual(a_json(a), a_json(b))
         self.assertEqual(huella(a), huella(b))
         self.assertEqual(a["version_motor"], VERSION_MOTOR)
-        self.assertEqual(a["version_reglas"], "2026-11-19")
+        self.assertEqual(a["version_reglas"], "2026-12-01")
 
     def test_importes_como_texto_y_campos_de_d6(self) -> None:
         e = self._entrada()

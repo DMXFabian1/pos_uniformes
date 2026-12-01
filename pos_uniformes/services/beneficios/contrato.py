@@ -116,15 +116,20 @@ class Pago:
 
 @dataclass(frozen=True)
 class ReglasCtx:
-    # 2026-11-19: la pieza que gana el QR no gasta el tope de empleada.
-    # (2026-11-16: QR de descuento de temporada; antes "2026-11-12", regla B.)
-    version: str = "2026-11-19"
+    # 2026-12-01: con tarjeta el Monedero gana la mitad del % del programa.
+    # (2026-11-19: la pieza que gana el QR no gasta el tope de empleada;
+    # 2026-11-16: QR de descuento de temporada; "2026-11-12", regla B.)
+    version: str = "2026-12-01"
     pct_base_empleada: Decimal = Decimal("5")
     tope_pct_uniforme: Decimal = Decimal("10")
     categorias_no_uniforme: frozenset = frozenset(
         {"ropa casual", "temporada", "accesorio", "ropa interior", "deportivo casual"}
     )
     pct_comision_tarjeta: Decimal = Decimal("4.5")
+    # Daniel (2026-12-01: «La mitad del % de su programa»): lo cobrado con
+    # tarjeta gana esta fracción del % de Monedero (Club 5 % → 2.5 %), sobre
+    # la base ya sin la comisión de la terminal (regla B).
+    fraccion_monedero_tarjeta: Decimal = Decimal("0.5")
     pct_otra_persona: Decimal = Decimal("5")
     # QR de descuento de temporada (2026-11-16, `descuento_qr_service`).
     qr_categorias: frozenset = QR_CATEGORIAS_ROPA_NORMAL
@@ -245,6 +250,8 @@ def validar(entrada: EntradaVenta) -> None:
     if entrada.descuento_qr_pct is not None:
         if not isinstance(entrada.descuento_qr_pct, Decimal) or entrada.descuento_qr_pct not in QR_PORCENTAJES:
             raise EntradaInvalida("descuento_qr_pct debe ser 5, 10 o 15")
+    if not isinstance(r.fraccion_monedero_tarjeta, Decimal) or not (0 <= r.fraccion_monedero_tarjeta <= 1):
+        raise EntradaInvalida("fraccion_monedero_tarjeta debe ser un Decimal entre 0 y 1")
     _importe("qr_minimo_15", r.qr_minimo_15)
     try:
         datetime.fromisoformat(str(r.qr_vence))

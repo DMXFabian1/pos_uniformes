@@ -2,7 +2,8 @@
 que de verdad entra, ya sin la comisión de la terminal (4.5 %).
 
 Ejemplo de Daniel: $1,000 con tarjeta, Profesional 13 % → base $955 →
-abono $124.15. Los descuentos (Mayorista, empleada) no cambian. En un pago
+abono $124.15. Desde 2026-12-01 («La mitad del % de su programa») con
+tarjeta se gana la mitad del %: 6.5 % de $955 = $62.07. Los descuentos (Mayorista, empleada) no cambian. En un pago
 mixto (saldo + tarjeta) solo la parte con tarjeta paga comisión.
 
 Lo que se cuida: que el motor (ticket), el abono del servidor y el estimado
@@ -54,13 +55,15 @@ class MotorReglaBTests(unittest.TestCase):
     def test_ejemplo_de_daniel_1000_con_tarjeta(self):
         c = _venta([_linea("1000")], pago_tarjeta=True)
         self.assertEqual((c.total, c.comision_tarjeta), (D("1000.00"), D("45.00")))
-        self.assertEqual((c.monedero.base, c.monedero.abono), (D("955.00"), D("124.15")))
+        self.assertEqual((c.monedero.base, c.monedero.tasa, c.monedero.abono), (D("955.00"), D("6.50"), D("62.07")))
         self.assertIn(M.MONEDERO_SIN_COMISION, c.motivos_ticket)
+        self.assertIn(M.MONEDERO_MITAD_TARJETA, c.motivos_ticket)
 
     def test_en_efectivo_no_cambia(self):
         c = _venta([_linea("1000")])
-        self.assertEqual((c.monedero.base, c.monedero.abono), (D("1000.00"), D("130.00")))
+        self.assertEqual((c.monedero.base, c.monedero.tasa, c.monedero.abono), (D("1000.00"), D("13"), D("130.00")))
         self.assertNotIn(M.MONEDERO_SIN_COMISION, c.motivos_ticket)
+        self.assertNotIn(M.MONEDERO_MITAD_TARJETA, c.motivos_ticket)
 
     def test_el_total_y_el_neto_no_cambian(self):
         efectivo = _venta([_linea("1095")])
@@ -73,12 +76,14 @@ class MotorReglaBTests(unittest.TestCase):
     def test_mixto_saldo_y_tarjeta_solo_la_parte_con_tarjeta(self):
         c = _venta([_linea("1000")], pago_tarjeta=True, saldo_a_usar=D("300"), saldo_disponible=D("300"))
         self.assertEqual((c.saldo_usado, c.por_cobrar, c.comision_tarjeta), (D("300.00"), D("700.00"), D("31.50")))
-        self.assertEqual((c.monedero.base, c.monedero.abono), (D("668.50"), D("86.90")))
+        self.assertEqual((c.monedero.base, c.monedero.abono), (D("668.50"), D("43.45")))
 
     def test_mixto_efectivo_y_tarjeta(self):
         c = _venta([_linea("1000")], pagos=(Pago("efectivo", D("600.00")), Pago("tarjeta", D("400.00"))))
         self.assertEqual(c.comision_tarjeta, D("400.00") - lib.aplicar_comision_terminal(D("400")))
         self.assertEqual(c.monedero.base, D("1000.00") - c.comision_tarjeta)
+        # Solo los $400 con tarjeta ganan la mitad: 13 % × (1 − 0.4 × 0.5) = 10.4 %.
+        self.assertEqual(c.monedero.tasa, D("10.40"))
 
     def test_con_rebaja_la_comision_se_reparte(self):
         """La parte rebajada no gana Monedero; la comisión se reparte entre lo
@@ -100,7 +105,38 @@ class MotorReglaBTests(unittest.TestCase):
         self.assertIsNone(c.monedero)
 
     def test_version_de_reglas(self):
-        self.assertEqual(_venta([_linea("100")]).version_reglas, "2026-11-19")
+        self.assertEqual(_venta([_linea("100")]).version_reglas, "2026-12-01")
+
+    def test_club_con_tarjeta_gana_2_5(self):
+        """El caso de Graciela (30-nov): $1,484 con tarjeta → base $1,417.50 →
+        con la regla nueva, 2.5 % = $35.43 (antes $70.87)."""
+        c = _venta([_linea("1484")], cliente=CLUB, pago_tarjeta=True)
+        self.assertEqual((c.monedero.base, c.monedero.tasa, c.monedero.abono), (D("1417.50"), D("2.50"), D("35.43")))
+
+    def test_todo_con_saldo_no_hay_tarjeta(self):
+        c = _venta([_linea("100")], cliente=CLUB, pago_tarjeta=True, saldo_a_usar=D("100"), saldo_disponible=D("100"))
+        self.assertEqual(c.por_cobrar, D("0.00"))
+        self.assertNotIn(M.MONEDERO_MITAD_TARJETA, c.motivos_ticket)
+
+
+class TasaSegunPagoTests(unittest.TestCase):
+    def test_casos(self):
+        from pos_uniformes.services.beneficios.motor import tasa_monedero_segun_pago as t
+
+        self.assertEqual(t(D("5"), D("100"), D("100"), D("0.5")), D("2.50"))
+        self.assertEqual(t(D("5"), D("0"), D("100"), D("0.5")), D("5.00"))
+        self.assertEqual(t(D("5"), D("50"), D("100"), D("0.5")), D("3.75"))
+        self.assertEqual(t(D("2.25"), D("1"), D("1"), D("0.5")), D("1.12"))  # truncado
+        self.assertEqual(t(D("5"), D("100"), D("100"), D("1")), D("5.00"))   # fracción 1 = como antes
+        self.assertEqual(t(D("0"), D("100"), D("100"), D("0.5")), D("0.00"))
+
+    def test_desde_cuando(self):
+        antes = datetime(2026, 12, 1, 18, 0, tzinfo=timezone.utc)
+        despues = datetime(2026, 12, 2, 18, 0, tzinfo=timezone.utc)
+        self.assertEqual(mon.tasa_segun_pago(D("5"), True, antes), D("5"))
+        self.assertEqual(mon.tasa_segun_pago(D("5"), True, despues), D("2.50"))
+        self.assertEqual(mon.tasa_segun_pago(D("5"), False, despues), D("5"))
+        self.assertEqual(mon.tasa_segun_pago(D("5"), True), D("2.50"))
 
 
 class BaseConComisionTests(unittest.TestCase):
@@ -117,15 +153,15 @@ class ServidorIgualAlMotorTests(unittest.TestCase):
     el motor: lo que dice el ticket es lo que se abona."""
 
     def _servidor(self, total, saldo="0", tarjeta=True, tasa="13"):
-        row = SimpleNamespace(monto_total=D(total), monto_monedero=D(saldo), pago_tarjeta=tarjeta)
+        row = SimpleNamespace(monto_total=D(total), monto_monedero=D(saldo), pago_tarjeta=tarjeta, created_at=None)
         base = mon.importe_elegible(row.monto_total, row.monto_monedero)
         base, _ = mon.base_sin_comision_tarjeta(row, base)
-        return base, mon.calcular_cashback(base, D(tasa))
+        return base, mon.calcular_cashback(base, mon._tasa_de_la_venta(row, D(tasa)))
 
     def test_ejemplo_de_daniel(self):
-        self.assertEqual(self._servidor("1000"), (D("955.00"), D("124.15")))
+        self.assertEqual(self._servidor("1000"), (D("955.00"), D("62.07")))
         self.assertEqual(self._servidor("1000", tarjeta=False), (D("1000.00"), D("130.00")))
-        self.assertEqual(self._servidor("1000", saldo="300"), (D("668.50"), D("86.90")))
+        self.assertEqual(self._servidor("1000", saldo="300"), (D("668.50"), D("43.45")))
 
     def test_iguales_en_mil_ventas(self):
         rng = random.Random(12)
@@ -166,12 +202,12 @@ class KioskoReglaBTests(unittest.TestCase):
     def test_estimado_con_y_sin_tarjeta(self):
         w = self._widget()
         self.assertEqual(w._cashback_estimado(D("1000"), D("0")), D("130.00"))
-        self.assertEqual(w._cashback_estimado(D("1000"), D("0"), True), D("124.15"))
-        self.assertEqual(w._cashback_estimado(D("1000"), D("300"), True), D("86.90"))
+        self.assertEqual(w._cashback_estimado(D("1000"), D("0"), True), D("62.07"))
+        self.assertEqual(w._cashback_estimado(D("1000"), D("300"), True), D("43.45"))
 
     def test_la_cola_lleva_el_estimado_con_tarjeta(self):
         w = self._widget()
-        self.assertEqual(w._datos_cliente_para_cola("venta", D("1000"), True)["cashback_estimado"], "124.15")
+        self.assertEqual(w._datos_cliente_para_cola("venta", D("1000"), True)["cashback_estimado"], "62.07")
         self.assertEqual(w._datos_cliente_para_cola("venta", D("1000"))["cashback_estimado"], "130.00")
 
     def test_ticket_dice_sobre_cuanto_con_tarjeta(self):
@@ -180,10 +216,10 @@ class KioskoReglaBTests(unittest.TestCase):
 
         w = self._widget()
         info = w._monedero_para_ticket(D("1000"), True)
-        self.assertEqual((info["cashback"], info["base_tarjeta"]), (D("124.15"), D("955.00")))
+        self.assertEqual((info["cashback"], info["base_tarjeta"]), (D("62.07"), D("955.00")))
         texto = "\n".join(helper.lineas_ticket_monedero(info, tk_row))
-        self.assertIn("$124.15", texto)
-        self.assertIn(tk_row("  13 % sobre:", "$955.00 (tarjeta)"), texto)
+        self.assertIn("$62.07", texto)
+        self.assertIn(tk_row("  6.5 % sobre:", "$955.00 (tarjeta)"), texto)
         # En efectivo no sale el renglón.
         info = w._monedero_para_ticket(D("1000"), False)
         self.assertNotIn("base_tarjeta", info)
@@ -194,7 +230,7 @@ class KioskoReglaBTests(unittest.TestCase):
         w._pintar_cliente_bar()
         texto = w._cliente_label.text()
         self.assertIn("Gana <b>$130.00</b>", texto)
-        self.assertIn("con tarjeta $124.15", texto)
+        self.assertIn("con tarjeta $62.07", texto)
 
 
 if __name__ == "__main__":
