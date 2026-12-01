@@ -1314,7 +1314,7 @@ class QuickSaleWidget(
     def _round_total(total: Decimal) -> Decimal:
         # Delegado al servicio compartido: la regla de redondeo de la tienda
         # vive en UN solo lugar (antes esto era una copia que podía divergir).
-        from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+        from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
         return resolve_sale_rounding(total).collected_total
 
@@ -3617,7 +3617,7 @@ class QuickSaleWidget(
             # y la dirección partida. Estaba escrito aparte aquí, y por eso
             # el kiosko imprimía el nombre a secas con la dirección saliéndose
             # del papel (Daniel, 2026-10-09).
-            from pos_uniformes.services.sale_ticket_text_service import (
+            from pos_uniformes.services.ventas.sale_ticket_text_service import (
                 encabezado_de_ticket,
             )
 
@@ -3715,7 +3715,7 @@ class QuickSaleWidget(
         if not folio:
             return
         try:
-            from pos_uniformes.services import folio_venta_service as fv
+            from pos_uniformes.services.ventas import folio_venta_service as fv
 
             corto = fv.folio_corto(folio)
             lines.append("")
@@ -3781,7 +3781,7 @@ class QuickSaleWidget(
             (total * self._MIN_LAYAWAY_PERCENT / Decimal("100")).quantize(Decimal("0.01"))
         )
 
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             encabezado_de_ticket,
         )
 

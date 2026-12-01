@@ -177,7 +177,7 @@ class ElLogoNoDependeDeLaMaquinaQueArmaTests(unittest.TestCase):
         from decimal import Decimal
         from types import SimpleNamespace
 
-        from pos_uniformes.services.sale_ticket_text_service import (
+        from pos_uniformes.services.ventas.sale_ticket_text_service import (
             build_sale_ticket_text,
         )
 

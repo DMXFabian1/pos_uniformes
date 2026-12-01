@@ -33,14 +33,14 @@ from pos_uniformes.database.models import (
 )
 from pos_uniformes.services.apartado_service import ApartadoItemInput, ApartadoService
 from pos_uniformes.services.layaway_pricing_service import resolve_layaway_client_discount_percent
-from pos_uniformes.services.sale_discount_service import normalize_discount_value
-from pos_uniformes.services.sale_selected_client_service import (
+from pos_uniformes.services.ventas.sale_discount_service import normalize_discount_value
+from pos_uniformes.services.ventas.sale_selected_client_service import (
     CLIENTE_LABEL,
     load_sale_selected_client_benefit,
     load_sale_selected_client_discount_percent,
     resolve_sale_selected_client_sync_state,
 )
-from pos_uniformes.services.venta_service import VentaService
+from pos_uniformes.services.ventas.venta_service import VentaService
 
 NIVELES = (None, NivelLealtad.BASICO, NivelLealtad.LEAL, NivelLealtad.PROFESOR, NivelLealtad.MAYORISTA)
 

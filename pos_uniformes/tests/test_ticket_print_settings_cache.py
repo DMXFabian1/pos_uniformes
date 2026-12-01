@@ -7,12 +7,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pos_uniformes.services.ticket_print_settings_cache_service import (
+from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
     falta_impresora_tickets,
     save_ticket_print_settings,
 )
 
-_SDD = "pos_uniformes.services.ticket_print_settings_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.ventas.ticket_print_settings_cache_service.satellite_data_dir"
 
 
 class FaltaImpresoraTicketsTests(unittest.TestCase):

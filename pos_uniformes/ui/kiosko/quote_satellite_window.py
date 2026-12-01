@@ -103,7 +103,7 @@ from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 from pos_uniformes.services.quote_detail_service import QuoteDetailSnapshot
 from pos_uniformes.services.quote_editor_service import QuoteSavePayload, save_quote_from_editor
 from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot
-from pos_uniformes.services.sale_selected_client_service import find_active_sale_client_by_code
+from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_edit
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
 from pos_uniformes.ui.helpers.quote_cart_view_helper import build_quote_cart_view
@@ -442,7 +442,7 @@ class QuoteSatelliteWindow(
     def _advertir_impresora_tickets_sin_elegir(self) -> None:
         """Avisa (una vez, al arrancar el servidor) si falta elegir impresora."""
         try:
-            from pos_uniformes.services.ticket_print_settings_cache_service import (
+            from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
                 falta_impresora_tickets,
             )
 

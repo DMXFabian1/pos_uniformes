@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.models import AlertaTelegram
 from pos_uniformes.services import beneficios_carrito as bc
-from pos_uniformes.services import descuento_qr_aviso_service as aviso
+from pos_uniformes.services.ventas import descuento_qr_aviso_service as aviso
 from pos_uniformes.services import libreta_service as lib
 from pos_uniformes.services.beneficios.fotografia import fotografia
 from pos_uniformes.services.beneficios.motor import calcular

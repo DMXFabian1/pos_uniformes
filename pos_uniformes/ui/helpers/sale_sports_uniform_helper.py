@@ -25,7 +25,7 @@ from pos_uniformes.services.playera_deportiva_service import (  # noqa: F401  (s
     is_deportivo_playera_variant,
     is_deportivo_two_piece_variant,
 )
-from pos_uniformes.services.venta_service import VentaService
+from pos_uniformes.services.ventas.venta_service import VentaService
 
 
 @dataclass(frozen=True)

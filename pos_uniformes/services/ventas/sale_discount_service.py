@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
 
 @dataclass(frozen=True)

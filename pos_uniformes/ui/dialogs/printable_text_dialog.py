@@ -60,7 +60,7 @@ def _load_print_preferences() -> tuple[str, int]:
     # El cache local (menu admin del satelite) siempre tiene prioridad.
     # La BD solo se usa si nunca se configuro una impresora local.
     try:
-        from pos_uniformes.services.ticket_print_settings_cache_service import load_ticket_print_settings
+        from pos_uniformes.services.ventas.ticket_print_settings_cache_service import load_ticket_print_settings
         cached_printer, cached_copies = load_ticket_print_settings()
         if cached_printer:
             return cached_printer, cached_copies

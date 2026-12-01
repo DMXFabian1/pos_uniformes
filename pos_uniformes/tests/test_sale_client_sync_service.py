@@ -3,8 +3,8 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.sale_client_sync_service import resolve_sale_client_sync_state
-from pos_uniformes.services.sale_discount_service import normalize_discount_value
+from pos_uniformes.services.ventas.sale_client_sync_service import resolve_sale_client_sync_state
+from pos_uniformes.services.ventas.sale_discount_service import normalize_discount_value
 
 
 class SaleClientSyncServiceTests(unittest.TestCase):

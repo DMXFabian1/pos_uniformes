@@ -35,7 +35,7 @@ def _seccion_retiros(retiros: list, lines: list[str], tk_top, tk_mid, tk_row, tk
 
 
 def _tk():
-    from pos_uniformes.services.ticket_texto import (
+    from pos_uniformes.services.ventas.ticket_texto import (
         TICKET_CHAR_WIDTH,
         tk_bot,
         tk_dbl,

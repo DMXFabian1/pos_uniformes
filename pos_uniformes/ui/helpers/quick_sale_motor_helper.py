@@ -44,7 +44,7 @@ def texto_si_el_motor_no_responde(calcular, *, pct_qr=None) -> str | None:
         "revisa que el total sea correcto y avísale a Daniel." + motivo
     )
     if pct_qr:
-        from pos_uniformes.services.descuento_qr_service import texto_aviso_sin_motor
+        from pos_uniformes.services.ventas.descuento_qr_service import texto_aviso_sin_motor
 
         texto += "\n\n" + texto_aviso_sin_motor(pct_qr, rechazado=rechazado)
     return texto

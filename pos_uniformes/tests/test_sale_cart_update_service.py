@@ -4,7 +4,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.sale_cart_update_service import (
+from pos_uniformes.services.ventas.sale_cart_update_service import (
     add_sale_cart_manual_line,
     add_sale_cart_variant,
     add_sale_cart_variants,

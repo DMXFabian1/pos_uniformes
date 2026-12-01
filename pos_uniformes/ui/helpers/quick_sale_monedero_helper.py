@@ -143,7 +143,7 @@ class MonederoVentaMixin:
         return bool(_RE_QR_CLIENTE.fullmatch(self._codigo_cliente_de(raw)))
 
     def _codigo_cliente_de(self, raw: str) -> str:
-        from pos_uniformes.services.sale_selected_client_service import normalize_scanned_client_code
+        from pos_uniformes.services.ventas.sale_selected_client_service import normalize_scanned_client_code
 
         return normalize_scanned_client_code(self._normalize_scan(raw))
 
@@ -159,7 +159,7 @@ class MonederoVentaMixin:
             from pos_uniformes.database.connection import get_session
             from pos_uniformes.database.models import Cliente
             from pos_uniformes.services import monedero_service as mon
-            from pos_uniformes.services.sale_selected_client_service import find_active_sale_client_by_code
+            from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 
             with get_session() as session:
                 cliente = (

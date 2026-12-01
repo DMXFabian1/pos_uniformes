@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import func, select
 
 from pos_uniformes.database.models import Cliente
-from pos_uniformes.services.sale_client_benefit_service import SaleClientBenefit
-from pos_uniformes.services.sale_client_sync_service import SaleClientSyncState, resolve_sale_client_sync_state
+from pos_uniformes.services.ventas.sale_client_benefit_service import SaleClientBenefit
+from pos_uniformes.services.ventas.sale_client_sync_service import SaleClientSyncState, resolve_sale_client_sync_state
 
 
 #: Etiqueta del cliente seleccionado en la Caja antigua. 2026-11-12: ya no

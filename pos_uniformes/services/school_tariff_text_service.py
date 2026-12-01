@@ -5,7 +5,7 @@ from __future__ import annotations
 import textwrap
 from decimal import Decimal
 
-from pos_uniformes.services.ticket_texto import (
+from pos_uniformes.services.ventas.ticket_texto import (
     TICKET_CHAR_WIDTH as _W,
     tk_bot,
     tk_center,
@@ -69,7 +69,7 @@ def build_school_tariff_text(
     # El mismo que los tickets. Antes llevaba nombre y teléfono y nada más:
     # la lista de precios es justo lo que el cliente se lleva a su casa, así
     # que la dirección hace más falta aquí que en ningún otro (2026-10-09).
-    from pos_uniformes.services.sale_ticket_text_service import encabezado_de_ticket
+    from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
 
     lines += encabezado_de_ticket(business_name, business_address, business_phone)
     lines.append("Lista de precios".center(_W))

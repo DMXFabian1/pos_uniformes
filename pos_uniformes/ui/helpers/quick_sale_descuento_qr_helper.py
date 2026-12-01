@@ -17,7 +17,7 @@ from decimal import Decimal
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout
 
-from pos_uniformes.services import descuento_qr_service as dqr
+from pos_uniformes.services.ventas import descuento_qr_service as dqr
 
 _logger = logging.getLogger(__name__)
 

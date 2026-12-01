@@ -30,9 +30,9 @@ No cubre:
 ## Archivos involucrados
 
 - `ui/pos/main_window.py`
-- `services/venta_service.py`
+- `services/ventas/venta_service.py`
 - `services/sale_note_service.py`
-- `services/sale_discount_service.py`
+- `services/ventas/sale_discount_service.py`
 - `services/manual_promo_service.py`
 - `services/loyalty_service.py`
 - `services/sale_loyalty_notice_service.py`

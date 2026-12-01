@@ -20,7 +20,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services.sale_stock_policy import allow_negative_sale_stock
+from pos_uniformes.services.ventas.sale_stock_policy import allow_negative_sale_stock
 
 
 @dataclass(frozen=True)

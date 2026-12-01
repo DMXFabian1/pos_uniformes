@@ -42,7 +42,7 @@ from pos_uniformes.services.beneficios.contrato import (
 from pos_uniformes.services.beneficios.fotografia import fotografia, huella
 from pos_uniformes.services.beneficios.motor import calcular
 from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
-from pos_uniformes.services.sale_rounding_service import resolve_sale_rounding
+from pos_uniformes.services.ventas.sale_rounding_service import resolve_sale_rounding
 
 D = Decimal
 FECHA = datetime(2026, 11, 11, 12, 0, tzinfo=timezone.utc)

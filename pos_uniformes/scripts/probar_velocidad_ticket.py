@@ -82,7 +82,7 @@ def ticket_largo(letra: str, que: str) -> str:
 
 
 def _impresora() -> str:
-    from pos_uniformes.services.ticket_print_settings_cache_service import (
+    from pos_uniformes.services.ventas.ticket_print_settings_cache_service import (
         load_ticket_print_settings,
     )
 

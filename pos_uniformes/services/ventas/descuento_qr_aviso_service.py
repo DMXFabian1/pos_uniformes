@@ -17,7 +17,7 @@ import logging
 from datetime import datetime
 from decimal import Decimal
 
-from pos_uniformes.services.descuento_qr_service import texto_pct
+from pos_uniformes.services.ventas.descuento_qr_service import texto_pct
 
 _logger = logging.getLogger(__name__)
 _CENT = Decimal("0.01")

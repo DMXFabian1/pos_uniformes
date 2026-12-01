@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.sale_discount_service import (
+from pos_uniformes.services.ventas.sale_discount_service import (
     build_sale_discount_breakdown,
     calculate_sale_pricing,
     calculate_sale_totals,

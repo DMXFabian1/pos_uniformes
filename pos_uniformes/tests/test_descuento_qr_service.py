@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
-from pos_uniformes.services import descuento_qr_service as qr
+from pos_uniformes.services.ventas import descuento_qr_service as qr
 from pos_uniformes.services.auth_service import AuthService
 from pos_uniformes.services.beneficios.contrato import ReglasCtx
 from pos_uniformes.services.manual_promo_service import (
