@@ -31,6 +31,10 @@ class PortadaDeHoyTests(unittest.TestCase):
 
     def test_cada_temporada_con_las_fechas_del_pos(self) -> None:
         with patch("pos_uniformes.services.calendario.temporada_service.forzada", return_value=None):
+            self.assertEqual(pa.portada_de(date(2027, 7, 14)), pa.NORMAL)
+            self.assertEqual(pa.portada_de(date(2027, 7, 15)), pa.CLASES)
+            self.assertEqual(pa.portada_de(date(2027, 9, 10)), pa.CLASES)
+            self.assertEqual(pa.portada_de(date(2027, 9, 11)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2026, 10, 20)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 10, 31)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.MUERTOS)
@@ -52,6 +56,7 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2026, 10, 25)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
             self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
+            self.assertEqual(pa.portada_de(date(2027, 8, 20)), pa.CLASES)
             self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
 
     def test_se_puede_pedir_una_para_verla(self) -> None:
@@ -156,6 +161,40 @@ class DiaDeMuertosTests(unittest.TestCase):
         for ancho, alto in ((60, 20), (80, 25), (150, 42)):
             for t in (0.0, 2.0, 6.4, 7.0, 11.0):
                 c = pa.cuadro(t, ancho, alto, pa.MUERTOS, [], self.hoy)
+                self.assertEqual((len(c), {len(f) for f in c}), (alto, {ancho}))
+
+
+class RegresoAClasesTests(unittest.TestCase):
+    hoy = date(2027, 8, 16)
+
+    def texto(self, c) -> str:
+        return "\n".join("".join(ch for ch, _ in f) for f in c)
+
+    def test_primero_el_pizarron_y_luego_el_cuaderno(self) -> None:
+        escena = self.texto(pa.cuadro(4.0, 100, 40, pa.CLASES, [], self.hoy))
+        self.assertIn("MAXIMODA_REGRESO_A_CLASES", escena)
+        self.assertIn("regreso a clases 2027", escena)
+        letrero = self.texto(pa.cuadro(pa.T_ARBOL + 4.5, 100, 40, pa.CLASES, [], self.hoy))
+        self.assertIn("R E G R E S O   A   C L A S E S", letrero)
+        self.assertIn("ACCESO CONCEDIDO", letrero)
+        self.assertIn("16/08/2027", letrero)
+
+    def test_el_gis_escribe_poco_a_poco(self) -> None:
+        def gis(t: float) -> int:
+            c = pa.cuadro_pizarron(t, 100, 40, self.hoy)
+            return sum(1 for fila in c[3:14] for ch, col in fila if ch != " " and min(col) > 180)
+        self.assertLess(gis(0.2), gis(3.0))
+
+    def test_el_camion_cruza_el_salon(self) -> None:
+        def donde(t: float) -> int:
+            c = pa.cuadro_pizarron(t, 100, 40, self.hoy)
+            return self.texto(c).split("\n")[-4].find("M A X I M O D A")
+        self.assertLess(donde(2.5), donde(4.0))
+
+    def test_cabe_en_cualquier_ventana(self) -> None:
+        for ancho, alto in ((60, 20), (80, 25), (150, 42)):
+            for t in (0.0, 2.0, 6.4, 7.0, 11.0):
+                c = pa.cuadro(t, ancho, alto, pa.CLASES, [], self.hoy)
                 self.assertEqual((len(c), {len(f) for f in c}), (alto, {ancho}))
 
 

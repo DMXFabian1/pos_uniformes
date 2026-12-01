@@ -26,9 +26,13 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   camino de velas que lleva a la puerta del Mictlán, con lluvia de pétalos y
   papel picado; luego MAXIMODA que se llena de flor, calaveritas y la
   cinta de DÍA DE MUERTOS. (Dany: «muchos pétalos y flores de cempasúchil».)
+- En Regreso a clases (15 de julio al 10 de septiembre), un pizarrón donde se
+  escribe MAXIMODA con gis, cuentas y dibujitos, aviones de papel y el camión
+  escolar que pasa; luego una hoja de cuaderno donde un lápiz escribe MAXIMODA,
+  con regla, dibujitos y la cinta de REGRESO A CLASES.
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
-  portada. `POS_PORTADA=navidad|halloween|muertos|normal` la fuerza para verla.
+  portada. `POS_PORTADA=navidad|halloween|muertos|clases|normal` la fuerza para verla.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -79,10 +83,11 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 # ───────────────────────────────────────────────────────────── qué toca hoy
 
-NAVIDAD, HALLOWEEN, MUERTOS, NORMAL = "navidad", "halloween", "muertos", "normal"
+NAVIDAD, HALLOWEEN, MUERTOS, CLASES, NORMAL = "navidad", "halloween", "muertos", "clases", "normal"
 
 #: Temporadas del POS (services/calendario/temporada_service.py) que tienen portada propia.
-_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS}
+_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS,
+                         "Regreso a clases": CLASES}
 
 
 def es_temporada_navidena(hoy: date) -> bool:
@@ -101,20 +106,22 @@ def _por_fecha(hoy: date) -> str:
     """Respaldo si no se puede leer el calendario del POS."""
     if es_temporada_navidena(hoy):
         return NAVIDAD
+    if (7, 15) <= (hoy.month, hoy.day) <= (9, 10):
+        return CLASES
     return HALLOWEEN if es_halloween(hoy) else MUERTOS if es_dia_de_muertos(hoy) else NORMAL
 
 
 def portada_de(hoy: date) -> str:
     """Qué portada toca, con el mismo calendario que los adornos del POS.
 
-    1. `POS_PORTADA=navidad|halloween|muertos|normal`, para verla cuando sea.
+    1. `POS_PORTADA=navidad|halloween|muertos|clases|normal`, para verla cuando sea.
     2. La temporada forzada del POS (`scripts/probar_temporada.bat`), que vence sola.
     3. Las fechas del POS (`TEMPORADAS`). Aquí no se consulta la base: es una
        actualización y no debe esperar a nadie.
     Si algo de eso falla, las fechas de siempre.
     """
     pedida = os.environ.get("POS_PORTADA", "").strip().lower()
-    if pedida in (NAVIDAD, HALLOWEEN, MUERTOS, NORMAL):
+    if pedida in (NAVIDAD, HALLOWEEN, MUERTOS, CLASES, NORMAL):
         return pedida
     try:
         raiz = str(Path(__file__).resolve().parents[2])
@@ -1754,6 +1761,252 @@ def cuadro_letrero_muertos(t: float, ancho: int, alto: int, hoy: date | None = N
     return c
 
 
+# ───────────────────────────────────────────────────────────── Regreso a clases
+
+# La temporada que de verdad mueve la tienda (15 de julio al 10 de septiembre).
+# Un pizarrón donde se escribe MAXIMODA con gis mientras pasa el camión escolar;
+# luego, una hoja de cuaderno donde el lápiz escribe el letrero.
+PIZARRON: Color = (28, 72, 48)
+GIS: Color = (232, 236, 226)
+MADERA: Color = (120, 78, 40)
+AMARILLO_CAMION: Color = (255, 190, 20)
+GRAFITO: Color = (70, 70, 82)
+T_GIS = 2.6             # lo que tarda en escribirse MAXIMODA en el pizarrón
+
+_CAMION = (
+    " ______________________________     ",
+    "|  [__] [__] [__] [__] [__] |  \\    ",
+    "|  M A X I M O D A          |___\\__ ",
+    "|___________________________|______|",
+    "  '-(@)-'          '-(@)-'  '-(@)-' ",
+)
+_AVION = ("__|__", "\\_|_/")
+# Un uniforme dibujado con gis: playera tipo polo y falda o short.
+_UNIFORME = (
+    "    ___     ___    ",
+    "   /   \\___/   \\   ",
+    "  /|    |=|    |\\  ",
+    " / |    |=|    | \\ ",
+    "/__|           |__\\",
+    "   |  MAXIMODA |   ",
+    "   |___________|   ",
+    "    \\         /    ",
+    "     \\_______/     ",
+    "     |   |   |     ",
+    "     |___|___|     ",
+)
+
+
+def _letras_de_gis(c: Cuadro, x0: int, y0: int, avance: float, color: Color, t: float) -> tuple[int, int]:
+    """MAXIMODA escrita columna por columna, con trazo de gis que se corta a ratos.
+    Devuelve dónde va el gis (para pintar el polvito)."""
+    filas = filas_letrero()
+    w = len(filas[0])
+    hasta = int(w * min(1.0, avance))
+    for j, fila in enumerate(filas):
+        for i, ch in enumerate(fila[:hasta]):
+            if ch == " ":
+                continue
+            h = _hash(i, j, 61)
+            if ch == "█":
+                letra = "█" if h % 7 else "▓"            # el gis no pinta parejo
+                _poner(c, x0 + i, y0 + j, (letra, _escala(color, 0.82 + (h % 20) / 100)))
+            else:
+                _poner(c, x0 + i, y0 + j, (ch, _escala(color, 0.55)))
+    fila_gis = int(2.5 + 2.5 * math.sin(t * 9))
+    return x0 + hasta, y0 + fila_gis
+
+
+def cuadro_pizarron(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: en el pizarrón se escribe MAXIMODA con gis, luego unas cuentas y
+    dibujitos; vuelan aviones de papel y abajo pasa el camión escolar."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    piso = alto - 7
+    for y in range(alto):                                 # pared y piso del salón
+        color = (52, 40, 58) if y < piso else (70, 52, 38)
+        for x in range(ancho):
+            c.fondo[(x, y)] = color
+    # El pizarrón con su marco de madera.
+    bx0, by0, bx1, by1 = 3, 2, ancho - 4, piso - 2
+    for y in range(by0, by1 + 1):
+        for x in range(bx0, bx1 + 1):
+            borde = y in (by0, by1) or x in (bx0, bx1)
+            # Lo mal borrado: barridas suaves del borrador.
+            barrida = 0.5 + 0.5 * math.sin(x * 0.09 + y * 0.6) * math.sin(x * 0.031 - y * 0.2)
+            c.fondo[(x, y)] = MADERA if borde else _mezcla(PIZARRON, (58, 98, 74), 0.18 * barrida)
+            c[y][x] = VACIO
+    for x in range(bx0 + 4, bx1 - 3):                     # la repisa con gises y borrador
+        c[by1 + 1][x] = ("▀", (150, 100, 55))
+    _texto(c, bx0 + 8, by1, "=", GIS)
+    _texto(c, bx0 + 11, by1, "=", (255, 200, 210))
+    _texto(c, bx1 - 14, by1, "[####]", (90, 90, 140))
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(bx0 + 2, (ancho - w) // 2)
+    y0 = by0 + 2
+    if t > 0.3:
+        gx, gy = _letras_de_gis(c, x0, y0, (t - 0.3) / T_GIS, GIS, t)
+        if t - 0.3 < T_GIS:                               # el gis y su polvito
+            _texto(c, gx, gy, "=", (250, 250, 245))
+            for k in range(5):
+                h = _hash(k, int(t * 20))
+                _poner(c, gx + h % 3 - 1, gy + 1 + (h >> 3) % 3, (".", _escala(GIS, 0.6)))
+
+    # Lo que se escribe después: cuentas y dibujitos de gis.
+    if t > T_GIS + 0.4:
+        renglones = ["regreso a clases " + str(hoy.year if hoy.month >= 7 else hoy.year),
+                     "1 + 1 = uniforme nuevo",
+                     "a b c d e f g ... z",
+                     "tarea: estrenar zapatos"]
+        letras = int((t - T_GIS - 0.4) * 40)
+        y = y0 + 8
+        for renglon in renglones:
+            if letras <= 0 or y > by1 - 2:
+                break
+            _texto(c, x0 + 2, y, renglon[:letras], _escala(GIS, 0.9))
+            letras -= len(renglon)
+            y += 1
+        # El uniforme de gis, que se va dibujando renglón por renglón.
+        ux = bx1 - len(_UNIFORME[0]) - 4
+        if ux > x0 + 38 and y0 + 8 + len(_UNIFORME) <= by1 - 1:
+            dibujado = int((t - T_GIS - 0.4) * 6)
+            for j, fila in enumerate(_UNIFORME[:dibujado]):
+                _texto(c, ux, y0 + 8 + j, fila, _escala(GIS, 0.92) if "MAXIMODA" not in fila else (255, 220, 120))
+        # Una manzanita y estrellas a un lado.
+        mx = x0 + 30
+        for j, fila in enumerate(("  ,(", " .--.", "(    )", " '--'")):
+            _texto(c, mx, y0 + 8 + j, fila, (240, 120, 120) if j else (140, 200, 120))
+        _texto(c, mx + 8, y0 + 9, "*  *", _escala(GIS, 0.7))
+
+    # Aviones de papel que cruzan el salón.
+    for k in range(3):
+        u = (t * 0.22 + k * 0.37) % 1.3 - 0.15
+        x = int(bx0 + u * (bx1 - bx0))
+        abajo = by0 + 15                                  # debajo de lo escrito
+        hueco = max(1, by1 - 2 - len(_AVION) - abajo)
+        y = int(abajo + (k * 5 + math.sin(t * 2 + k) * 2 + u * 4) % hueco)
+        if y + len(_AVION) > by1 - 1:
+            continue
+        for j, fila in enumerate(_AVION):
+            _texto(c, x, y + j, fila, (245, 245, 250))
+
+    # El camión escolar pasa por el piso, de izquierda a derecha.
+    largo = len(_CAMION[0])
+    cx = int(-largo + (t / 6.5) * (ancho + largo * 1.2))
+    for j, fila in enumerate(_CAMION):
+        for i, ch in enumerate(fila):
+            if ch == " ":
+                continue
+            color = AMARILLO_CAMION
+            if ch in "[]_" and j == 1:
+                color = (120, 190, 230)                   # ventanas
+            elif ch == "@":
+                color = (40, 40, 40)
+            elif j == 2 and ch.isalpha():
+                color = (30, 30, 30)
+            _poner(c, cx + i, piso + 1 + j, (ch, color))
+    for x in range(ancho):                                # las rayas del piso
+        if (x + int(t * 10)) % 6 == 0:
+            _poner(c, x, alto - 1, ("_", (110, 85, 60)))
+
+    # El reloj del salón, arriba del pizarrón, con la manecilla que corre.
+    rx = ancho // 2
+    _texto(c, rx - 2, 0, "(   )", (220, 220, 225))
+    _poner(c, rx, 0, ("|/-\\"[int(t * 4) % 4], (230, 60, 60)))
+
+    _texto(c, 1, 0, "// MAXIMODA_REGRESO_A_CLASES", AMARILLO_CAMION)
+    _texto(c, ancho - 18, 0, "py pizarron.py", TEXTO_HUD)
+    return c
+
+
+def cuadro_letrero_clases(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: hoja de cuaderno de rayas, MAXIMODA que escribe un lápiz,
+    regla, dibujitos y la cinta de REGRESO A CLASES."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    for y in range(alto):                                 # la hoja: renglones azules y margen rojo
+        color = (238, 236, 222) if y % 2 else (226, 230, 236)
+        for x in range(ancho):
+            c.fondo[(x, y)] = color
+        _poner(c, 7, y, ("│", (225, 80, 80)))
+    for y in range(1, alto - 2, 2):                       # el espiral del cuaderno
+        _texto(c, 1, y, "-O", (130, 130, 140))
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(9, (ancho - w) // 2)
+    y0 = max(3, alto // 2 - 9)
+    avance = min(1.0, t / 1.6)
+    hasta = int(w * avance)
+    for j, fila in enumerate(filas):
+        for i, ch in enumerate(fila[:hasta]):
+            if ch == " ":
+                continue
+            color = _mezcla((40, 90, 200), (220, 40, 60), j / 4) if ch == "█" else GRAFITO
+            _poner(c, x0 + i, y0 + j, (ch, color))
+    if avance < 1:                                        # el lápiz que va escribiendo
+        lx, ly = x0 + hasta, y0 + int(2.5 + 2.5 * math.sin(t * 10))
+        _texto(c, lx, ly, ">", GRAFITO)
+        _texto(c, lx + 1, ly, "=====", AMARILLO_CAMION)
+        _texto(c, lx + 6, ly, "]", (240, 140, 160))
+
+    # Dibujitos en las orillas: sol, estrellas y un corazón.
+    if ancho - w > 30:
+        for j, fila in enumerate(("\\ | /", "- O -", "/ | \\")):
+            _texto(c, ancho - 10, 2 + j, fila, (240, 170, 20))
+        _texto(c, 10, alto - 8, "<3", (220, 50, 80))
+        _texto(c, ancho - 14, alto - 9, "*  *", (60, 120, 220))
+
+    if t > 1.2:                                           # la cinta
+        cinta = " >>  R E G R E S O   A   C L A S E S  << "
+        sx = (ancho - len(cinta)) // 2
+        for k, ch in enumerate(cinta):
+            _poner(c, sx + k, y0 + 7, (ch, (255, 255, 255)))
+            c.fondo[(sx + k, y0 + 7)] = (40, 90, 200)
+
+    if t > 1.6:
+        lineas = lineas_terminal(hoy)
+        letras = int((t - 1.6) * 80)
+        y = y0 + 9
+        for linea in lineas:
+            if letras <= 0:
+                break
+            visible = linea[:letras]
+            if linea.startswith("[>]"):
+                _texto(c, x0, y, visible, (255, 255, 255))
+                for k in range(len(visible)):
+                    c.fondo[(x0 + k, y)] = (215, 45, 60)
+            elif linea.startswith("root"):
+                _texto(c, x0, y, visible, (40, 90, 200))
+            else:
+                _texto(c, x0, y, visible[:3], (215, 45, 60))
+                _texto(c, x0 + 3, y, visible[3:], GRAFITO)
+            if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+                _poner(c, x0 + len(visible), y, ("█", GRAFITO))
+            letras -= len(linea)
+            y += 1
+
+    # Un camión escolar dibujado que pasa arriba de la regla.
+    largo = len(_CAMION[0])
+    bx = int(ancho - (t / 4.8) * (ancho + largo * 0.6))
+    for j, fila in enumerate(_CAMION):
+        for i, ch in enumerate(fila):
+            if ch != " " and bx + i > 8:
+                _poner(c, bx + i, alto - 3 - len(_CAMION) + j, (ch, (215, 150, 0) if ch != "@" else GRAFITO))
+
+    # La regla abajo.
+    for x in range(9, ancho - 2):
+        n = x - 9
+        _poner(c, x, alto - 2, ("|" if n % 5 == 0 else "'", (120, 90, 40)))
+        c.fondo[(x, alto - 2)] = (245, 205, 90)
+        c.fondo[(x, alto - 1)] = (245, 205, 90)
+        if n % 10 == 0:
+            _texto(c, x, alto - 1, str(n // 10), (120, 90, 40))
+    return c
+
+
 def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Punto], hoy: date | None = None) -> Cuadro:
     """El cuadro que toca. En Navidad, el árbol y luego el letrero navideño; en
     Halloween, el rey calabaza y luego su letrero; el resto del año, cyberpunk.
@@ -1771,6 +2024,10 @@ def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Pu
         if t < T_ARBOL:
             return cuadro_cempasuchil(t, ancho, alto, hoy)
         return cuadro_letrero_muertos(t - T_ARBOL, ancho, alto, hoy)
+    if portada == CLASES:
+        if t < T_ARBOL:
+            return cuadro_pizarron(t, ancho, alto, hoy)
+        return cuadro_letrero_clases(t - T_ARBOL, ancho, alto, hoy)
     return cuadro_hacker(t, ancho, alto, hoy)
 
 
