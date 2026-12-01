@@ -192,8 +192,8 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
         )
         aplicada = Mock()
         window._apply_inventory_overview_view = aplicada
-        with patch("pos_uniformes.ui.main_window.get_session"), patch(
-            "pos_uniformes.ui.main_window.load_inventory_overview_snapshot", return_value=snapshot
+        with patch("pos_uniformes.ui.main_window_inventario.get_session"), patch(
+            "pos_uniformes.ui.main_window_inventario.load_inventory_overview_snapshot", return_value=snapshot
         ):
             window._refresh_inventory_overview()
         self.assertEqual(aplicada.call_args.args[0].stock_hint_label, "Talla 6 · Azul marino · Oferta $175")

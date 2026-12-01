@@ -17,6 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout
 
 from pos_uniformes.ui import main_window as main_window_module
+from pos_uniformes.ui import main_window_inventario as main_window_inventario_module
 from pos_uniformes.ui.main_window import MainWindow
 
 
@@ -96,7 +97,7 @@ class PrecioEnLoteTests(_ConQt):
             _create_modal_dialog=object(),
             _generate_inventory_batch_reference=object(),
         )
-        with patch.object(main_window_module, "prompt_inventory_bulk_price_data", return_value={"ok": 1}) as falso:
+        with patch.object(main_window_inventario_module, "prompt_inventory_bulk_price_data", return_value={"ok": 1}) as falso:
             self.assertEqual(MainWindow._prompt_inventory_bulk_price_data(ventana), {"ok": 1})
         falso.assert_called_once_with(
             selected_ids=[7],
@@ -151,7 +152,7 @@ class AjusteEnLoteTests(_ConQt):
             _generate_inventory_batch_reference=object(),
         )
         with patch.object(
-            main_window_module, "prompt_inventory_bulk_adjustment_data", return_value=None
+            main_window_inventario_module, "prompt_inventory_bulk_adjustment_data", return_value=None
         ) as falso:
             self.assertIsNone(MainWindow._prompt_inventory_bulk_adjustment_data(ventana))
         falso.assert_called_once_with(
@@ -231,7 +232,7 @@ class CorregirExistenciaTests(_ConQt):
             _set_combo_value=object(),
             _dialog_prefill_variant_id=object(),
         )
-        with patch.object(main_window_module, "prompt_inventory_adjustment_data", return_value=None) as falso:
+        with patch.object(main_window_inventario_module, "prompt_inventory_adjustment_data", return_value=None) as falso:
             self.assertIsNone(MainWindow._prompt_inventory_adjustment_data(ventana))
         falso.assert_called_once_with(
             create_modal_dialog=ventana._create_modal_dialog,

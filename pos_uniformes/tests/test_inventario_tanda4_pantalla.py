@@ -297,7 +297,7 @@ class InventarioTanda4PantallaTests(unittest.TestCase):
         self.assertEqual([modelo.index(r, 0).data() for r in range(modelo.rowCount())], ["Bata Jardín · Rosa"])
 
     def test_la_pagina_cuenta_prendas(self) -> None:
-        with patch("pos_uniformes.ui.main_window.INVENTORY_PAGE_SIZE", 2):
+        with patch("pos_uniformes.ui.main_window_inventario.INVENTORY_PAGE_SIZE", 2):
             window = self._ventana()
             pantalla = window.inventario_pantalla
             self.assertEqual(pantalla.prendas.modelo.rowCount(), 2)
@@ -312,7 +312,7 @@ class InventarioTanda4PantallaTests(unittest.TestCase):
             self.assertEqual(pantalla.paginas.text(), "Mostrando 1–2 de 3 prendas")
 
     def test_cambiar_de_pagina_suelta_la_prenda_elegida_y_no_revive(self) -> None:
-        with patch("pos_uniformes.ui.main_window.INVENTORY_PAGE_SIZE", 2):
+        with patch("pos_uniformes.ui.main_window_inventario.INVENTORY_PAGE_SIZE", 2):
             window = self._ventana()
             pantalla = window.inventario_pantalla
             arbol = pantalla.prendas
