@@ -4,7 +4,7 @@ from decimal import Decimal
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.layaway_pricing_service import (
+from pos_uniformes.services.apartados.layaway_pricing_service import (
     build_layaway_pricing,
     resolve_layaway_client_discount_percent,
     resolve_layaway_min_deposit,
@@ -24,7 +24,7 @@ class LayawayPricingServiceTests(unittest.TestCase):
         session = object()
 
         with patch(
-            "pos_uniformes.services.layaway_pricing_service.load_sale_selected_client_discount_percent",
+            "pos_uniformes.services.apartados.layaway_pricing_service.load_sale_selected_client_discount_percent",
             return_value=Decimal("12.50"),
         ):
             result = resolve_layaway_client_discount_percent(session, selected_client_id=7)

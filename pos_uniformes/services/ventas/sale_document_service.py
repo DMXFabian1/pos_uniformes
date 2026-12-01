@@ -42,6 +42,6 @@ def _resolve_sale_document_dependencies():
     from sqlalchemy import select
 
     from pos_uniformes.database.models import EstadoApartado, Venta
-    from pos_uniformes.services.apartado_service import ApartadoService
+    from pos_uniformes.services.apartados.apartado_service import ApartadoService
 
     return Venta, ApartadoService, EstadoApartado, select

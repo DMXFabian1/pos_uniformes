@@ -65,7 +65,7 @@ class CapasSinUiTests(unittest.TestCase):
                        "services/cortes/corte_remoto_service.py", "api/routers/movil.py",
                        "services/playera_deportiva_service.py", "services/catalogo/catalog_snapshot_service.py",
                        "services/inventario/bodega_service.py", "services/inventario/bodega_label_service.py",
-                       "services/layaway_receipt_text_service.py"):
+                       "services/apartados/layaway_receipt_text_service.py"):
             with self.subTest(modulo=modulo):
                 fuente = (_RAIZ / modulo).read_text(encoding="utf-8")
                 self.assertIsNone(_IMPORTA_UI.search(fuente))

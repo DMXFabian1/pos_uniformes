@@ -149,7 +149,7 @@ from pos_uniformes.services.inventario.inventory_label_service import (
 from pos_uniformes.services.inventario.inventario_busqueda_service import combinar_hits_meili
 from pos_uniformes.services.inventario.inventory_overview_service import load_inventory_overview_snapshot
 from pos_uniformes.services.inventario.inventory_snapshot_service import load_inventory_snapshot_rows
-from pos_uniformes.services.layaway_alerts_service import load_layaway_alerts_snapshot
+from pos_uniformes.services.apartados.layaway_alerts_service import load_layaway_alerts_snapshot
 from pos_uniformes.services.ventas.sale_discount_service import format_discount_label
 from pos_uniformes.services.search_filter_service import (
     CATALOG_SEARCH_ALIAS_MAP,
@@ -477,7 +477,7 @@ from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 # botones crear/abonar/editar/entregar/cancelar, comprobantes, WhatsApp y su
 # refresco). Daniel: «retira también apartados». Los apartados se hacen en
 # Venta Rápida del kiosko y quedan en la Libreta; la tabla `apartado`, sus
-# datos y los servicios de dominio (services/apartado_service.py y
+# datos y los servicios de dominio (services/apartados/apartado_service.py y
 # services/layaway_*) siguen intactos.
 #
 # 2026-11-13: la pestaña Presupuestos tampoco se oculta ya: se retiró (vista,

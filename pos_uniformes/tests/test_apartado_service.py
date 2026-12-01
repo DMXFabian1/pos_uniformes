@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.apartado_service import ApartadoItemInput, ApartadoService
+from pos_uniformes.services.apartados.apartado_service import ApartadoItemInput, ApartadoService
 
 
 def _build_variant(*, sku: str, price: str = "189.00") -> SimpleNamespace:
@@ -30,18 +30,18 @@ class ApartadoServiceTests(unittest.TestCase):
         with (
             patch.object(ApartadoService, "_validar_operador"),
             patch.object(ApartadoService, "_recalcular_estado"),
-            patch("pos_uniformes.services.apartado_service.Apartado", return_value=apartado),
+            patch("pos_uniformes.services.apartados.apartado_service.Apartado", return_value=apartado),
             patch(
-                "pos_uniformes.services.apartado_service.ApartadoDetalle",
+                "pos_uniformes.services.apartados.apartado_service.ApartadoDetalle",
                 side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
             ),
             patch.object(ApartadoService, "obtener_variante_por_sku", return_value=_build_variant(sku="PLY-001")),
-            patch("pos_uniformes.services.apartado_service.InventarioService.validar_stock_disponible"),
-            patch("pos_uniformes.services.apartado_service.InventarioService.registrar_reserva_apartado"),
-            patch("pos_uniformes.services.apartado_service.ApartadoAbono", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)),
-            patch("pos_uniformes.services.apartado_service.resolve_layaway_client_discount_percent", return_value=Decimal("0.00")),
-            patch("pos_uniformes.services.apartado_service.build_layaway_pricing", return_value=SimpleNamespace(subtotal=Decimal("100.00"), total=Decimal("100.00"))),
-            patch("pos_uniformes.services.apartado_service.resolve_layaway_min_deposit", return_value=Decimal("20.00")),
+            patch("pos_uniformes.services.apartados.apartado_service.InventarioService.validar_stock_disponible"),
+            patch("pos_uniformes.services.apartados.apartado_service.InventarioService.registrar_reserva_apartado"),
+            patch("pos_uniformes.services.apartados.apartado_service.ApartadoAbono", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)),
+            patch("pos_uniformes.services.apartados.apartado_service.resolve_layaway_client_discount_percent", return_value=Decimal("0.00")),
+            patch("pos_uniformes.services.apartados.apartado_service.build_layaway_pricing", return_value=SimpleNamespace(subtotal=Decimal("100.00"), total=Decimal("100.00"))),
+            patch("pos_uniformes.services.apartados.apartado_service.resolve_layaway_min_deposit", return_value=Decimal("20.00")),
         ):
             result = ApartadoService.crear_apartado(
                 session=SimpleNamespace(add=lambda _value: None, flush=lambda: None),
@@ -71,18 +71,18 @@ class ApartadoEmployeeAttributionTests(unittest.TestCase):
         return [
             patch.object(ApartadoService, "_validar_operador"),
             patch.object(ApartadoService, "_recalcular_estado"),
-            patch("pos_uniformes.services.apartado_service.Apartado", return_value=apartado),
+            patch("pos_uniformes.services.apartados.apartado_service.Apartado", return_value=apartado),
             patch(
-                "pos_uniformes.services.apartado_service.ApartadoDetalle",
+                "pos_uniformes.services.apartados.apartado_service.ApartadoDetalle",
                 side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
             ),
             patch.object(ApartadoService, "obtener_variante_por_sku", return_value=SimpleNamespace(sku="A01", precio_venta=Decimal("100.00"))),
-            patch("pos_uniformes.services.apartado_service.InventarioService.validar_stock_disponible"),
-            patch("pos_uniformes.services.apartado_service.InventarioService.registrar_reserva_apartado"),
-            patch("pos_uniformes.services.apartado_service.ApartadoAbono", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)),
-            patch("pos_uniformes.services.apartado_service.resolve_layaway_client_discount_percent", return_value=Decimal("0.00")),
-            patch("pos_uniformes.services.apartado_service.build_layaway_pricing", return_value=SimpleNamespace(subtotal=Decimal("100.00"), total=Decimal("100.00"))),
-            patch("pos_uniformes.services.apartado_service.resolve_layaway_min_deposit", return_value=Decimal("20.00")),
+            patch("pos_uniformes.services.apartados.apartado_service.InventarioService.validar_stock_disponible"),
+            patch("pos_uniformes.services.apartados.apartado_service.InventarioService.registrar_reserva_apartado"),
+            patch("pos_uniformes.services.apartados.apartado_service.ApartadoAbono", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)),
+            patch("pos_uniformes.services.apartados.apartado_service.resolve_layaway_client_discount_percent", return_value=Decimal("0.00")),
+            patch("pos_uniformes.services.apartados.apartado_service.build_layaway_pricing", return_value=SimpleNamespace(subtotal=Decimal("100.00"), total=Decimal("100.00"))),
+            patch("pos_uniformes.services.apartados.apartado_service.resolve_layaway_min_deposit", return_value=Decimal("20.00")),
         ]
 
     def test_crear_apartado_stores_seller_employee(self) -> None:
@@ -103,7 +103,7 @@ class ApartadoEmployeeAttributionTests(unittest.TestCase):
             return apartado
 
         patches = self._base_patches(apartado)
-        patches[2] = patch("pos_uniformes.services.apartado_service.Apartado", side_effect=capture_apartado)
+        patches[2] = patch("pos_uniformes.services.apartados.apartado_service.Apartado", side_effect=capture_apartado)
 
         abono_captured: dict = {}
 
@@ -111,7 +111,7 @@ class ApartadoEmployeeAttributionTests(unittest.TestCase):
             abono_captured.update(kwargs)
             return SimpleNamespace(**kwargs)
 
-        patches[7] = patch("pos_uniformes.services.apartado_service.ApartadoAbono", side_effect=capture_abono)
+        patches[7] = patch("pos_uniformes.services.apartados.apartado_service.ApartadoAbono", side_effect=capture_abono)
 
         with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10]:
             ApartadoService.crear_apartado(
@@ -148,7 +148,7 @@ class ApartadoEmployeeAttributionTests(unittest.TestCase):
         with (
             patch.object(ApartadoService, "_validar_operador"),
             patch.object(ApartadoService, "_recalcular_estado"),
-            patch("pos_uniformes.services.apartado_service.ApartadoAbono", side_effect=capture_abono),
+            patch("pos_uniformes.services.apartados.apartado_service.ApartadoAbono", side_effect=capture_abono),
         ):
             ApartadoService.registrar_abono(
                 session=SimpleNamespace(add=lambda _v: None),
