@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
-from pos_uniformes.services import nueva_prenda_service as np_service
+from pos_uniformes.services.prenda import nueva_prenda_service as np_service
 
 
 def _etiqueta(nombre: str, texto: str = "", *, envolver: bool = True) -> QLabel:

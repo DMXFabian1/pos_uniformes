@@ -13,7 +13,7 @@ Desde la ficha de Inventario, ya con la prenda elegida:
 Un solo botón vino por ventana; Cancelar no crea ni cambia nada. Nada se
 pinta en rojo mientras se teclea un precio: el aviso de que baja (o de que
 falta) sale al terminar de escribirlo (`editingFinished`) o al guardar. Las reglas
-viven en `services/alta_ficha_service.py` y `services/corregir_prenda_service.py`;
+viven en `services/alta_ficha_service.py` y `services/prenda/corregir_prenda_service.py`;
 aquí solo hay pantalla. Cada consulta abre y cierra su sesión.
 """
 
@@ -41,10 +41,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from pos_uniformes.database.models import Usuario
 from pos_uniformes.services import alta_ficha_service as af
-from pos_uniformes.services import alta_prenda_service as alta
+from pos_uniformes.services.prenda import alta_prenda_service as alta
 from pos_uniformes.services.catalogo import catalogo_valores_service as valores
-from pos_uniformes.services import corregir_prenda_service as cp
-from pos_uniformes.services import nueva_prenda_service as nps
+from pos_uniformes.services.prenda import corregir_prenda_service as cp
+from pos_uniformes.services.prenda import nueva_prenda_service as nps
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import (
     ACCION_CREAR,
     ACCION_DEJAR,

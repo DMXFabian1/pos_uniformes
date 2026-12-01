@@ -26,7 +26,7 @@ from pos_uniformes.database.models import (
     UniformePieza,
     Variante,
 )
-from pos_uniformes.services import alta_prenda_service as alta
+from pos_uniformes.services.prenda import alta_prenda_service as alta
 from pos_uniformes.services import copiar_escuela_service as ce
 from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import ESCALERAS, MiniCaja

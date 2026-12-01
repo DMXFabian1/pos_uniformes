@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services import nueva_prenda_service as nps
+from pos_uniformes.services.prenda import nueva_prenda_service as nps
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 ALTO_FILA = 32

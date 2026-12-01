@@ -22,7 +22,7 @@ from pos_uniformes.database.models import (
     Variante,
 )
 from pos_uniformes.services import alta_ficha_service as af
-from pos_uniformes.services import alta_prenda_service as alta
+from pos_uniformes.services.prenda import alta_prenda_service as alta
 from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import ESCALERAS, MiniCaja
 
