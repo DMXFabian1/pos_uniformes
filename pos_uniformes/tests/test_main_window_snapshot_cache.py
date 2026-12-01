@@ -55,7 +55,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window._invalidate_listing_snapshot_caches()
 
         with patch(
-            "pos_uniformes.ui.main_window.load_catalog_snapshot_rows",
+            "pos_uniformes.ui.main_window_catalogo.load_catalog_snapshot_rows",
             return_value=[{"variante_id": 1, "sku": "SKU-001"}],
         ) as loader:
             first_rows = window._load_catalog_snapshot_rows(sentinel_session)
@@ -1116,13 +1116,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         summary_view = SimpleNamespace(results_summary="1 resultado", active_filters_summary="Sin filtros")
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=snapshot_rows), patch(
-            "pos_uniformes.ui.main_window.filter_visible_catalog_rows",
+            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
             return_value=snapshot_rows,
         ) as filter_mock, patch(
-            "pos_uniformes.ui.main_window.build_catalog_table_row_views",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
             return_value=[],
         ), patch(
-            "pos_uniformes.ui.main_window.build_catalog_summary_view",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ):
             window._refresh_catalog()
@@ -1179,13 +1179,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         summary_view = SimpleNamespace(results_summary="1 resultado", active_filters_summary="Sin filtros")
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=[catalog_row]), patch(
-            "pos_uniformes.ui.main_window.filter_visible_catalog_rows",
+            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
             return_value=[catalog_row],
         ), patch(
-            "pos_uniformes.ui.main_window.build_catalog_table_row_views",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
             return_value=[table_row_view],
         ), patch(
-            "pos_uniformes.ui.main_window.build_catalog_summary_view",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ), patch("PyQt6.QtWidgets.QTableWidget.resizeColumnsToContents") as resize_mock:
             window._refresh_catalog()
@@ -1376,13 +1376,13 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
             ]
 
         with patch.object(window, "_load_catalog_snapshot_rows", return_value=filtered_rows), patch(
-            "pos_uniformes.ui.main_window.filter_visible_catalog_rows",
+            "pos_uniformes.ui.main_window_catalogo.filter_visible_catalog_rows",
             return_value=filtered_rows,
         ), patch(
-            "pos_uniformes.ui.main_window.build_catalog_table_row_views",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_table_row_views",
             side_effect=build_row_views,
         ), patch(
-            "pos_uniformes.ui.main_window.build_catalog_summary_view",
+            "pos_uniformes.ui.main_window_catalogo.build_catalog_summary_view",
             return_value=summary_view,
         ):
             window._refresh_catalog()
@@ -1502,7 +1502,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window = MainWindow(user_id=1)
         window.current_role = RolUsuario.ADMIN
 
-        with patch("pos_uniformes.ui.main_window.QMessageBox.warning") as warn_mock, \
+        with patch("pos_uniformes.ui.main_window_catalogo.QMessageBox.warning") as warn_mock, \
              patch.object(window, "_create_or_edit_presentation") as create_mock:
             window._handle_duplicate_variant()
 
@@ -1520,7 +1520,7 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
         window.catalog_table.setCurrentCell(0, 0)
         window.catalog_table.blockSignals(False)
 
-        with patch("pos_uniformes.ui.main_window.QMessageBox.warning") as warn_mock, \
+        with patch("pos_uniformes.ui.main_window_catalogo.QMessageBox.warning") as warn_mock, \
              patch.object(window, "_create_or_edit_presentation") as create_mock:
             window._handle_duplicate_variant()
 
