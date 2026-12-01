@@ -192,7 +192,7 @@ Faltan nombre del negocio, pie o impresora aunque la venta abre.
 
 ## Cobertura actual
 
-- `tests/test_sale_ticket_totals_service.py`
+- `tests/ventas/test_sale_ticket_totals_service.py`
   - usa descuento almacenado cuando existe
   - reconstruye descuento faltante
   - evita descuento negativo

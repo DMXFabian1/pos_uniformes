@@ -67,7 +67,7 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
 | `pwa/` | La Libreta móvil: HTML y JS estáticos que sirve la API |
 | `utils/` | Configuración (`config.py`), etiquetas, QR, escritura atómica de archivos y el excepthook de la GUI |
 | `scripts/` | Respaldos, actualizaciones, corte automático, bot, generadores de tarifarios, builds de Windows y el smoke `check_startup_health.py` |
-| `tests/` | Unas 590 pruebas; por carpeta de dominio (`telegram/`, `conteo/`, `libreta/`, `cortes/`, `inventario/`, `catalogo/`…). Ver «Pruebas» abajo |
+| `tests/` | Unas 590 pruebas; por carpeta de dominio (`telegram/`, `conteo/`, `libreta/`, `cortes/`, `inventario/`, `catalogo/`, `kiosko/`, `ajustes/`, `ventas/`, `analitica/`…). Ver «Pruebas» abajo |
 | `docs/` | Esta carpeta. Lo viejo está en `docs/_historico/` |
 
 ## Piezas que conviene conocer
@@ -110,7 +110,7 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   `POS_UNIFORMES_LOG_NIVEL` (desde 2026-11-30). Las acciones del kiosko que
   cambian algo (guardar, emitir o cancelar un presupuesto, borrar uno local,
   abrir, eliminar o reasignar una jornada de conteo) dejan `logger.info` con
-  quién lo hizo; `tests/test_kiosko_deja_rastro_de_acciones.py` lo cuida.
+  quién lo hizo; `tests/kiosko/test_kiosko_deja_rastro_de_acciones.py` lo cuida.
 
 ## Pruebas
 

@@ -35,19 +35,19 @@ if (Test-Path $zipPath) {
 }
 
 & $venvPython -m unittest `
-    tests.test_quote_action_service `
-    tests.test_quote_catalog_browser_helper `
-    tests.test_quote_cart_view_helper `
-    tests.test_quote_detail_helper `
-    tests.test_quote_editor_service `
-    tests.test_quote_feedback_helper `
-    tests.test_quote_kiosk_lookup_helper `
-    tests.test_quote_satellite_filter_helper `
-    tests.test_quote_snapshot_service `
-    tests.test_quote_text_service `
-    tests.test_quote_whatsapp_service `
+    tests.kiosko.test_quote_action_service `
+    tests.kiosko.test_quote_catalog_browser_helper `
+    tests.kiosko.test_quote_cart_view_helper `
+    tests.kiosko.test_quote_detail_helper `
+    tests.kiosko.test_quote_editor_service `
+    tests.kiosko.test_quote_feedback_helper `
+    tests.kiosko.test_quote_kiosk_lookup_helper `
+    tests.kiosko.test_quote_satellite_filter_helper `
+    tests.kiosko.test_quote_snapshot_service `
+    tests.kiosko.test_quote_text_service `
+    tests.kiosko.test_quote_whatsapp_service `
     tests.catalogo.test_catalog_local_cache_service `
-    tests.test_satellite_startup_service
+    tests.kiosko.test_satellite_startup_service
 if ($WithPrecheck) {
     & $venvPython (Join-Path $projectRoot "scripts\check_startup_health.py")
 }

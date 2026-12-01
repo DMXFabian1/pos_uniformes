@@ -8,7 +8,7 @@ from pathlib import Path
 from pos_uniformes.ui.helpers import satelite_pantalla_helper as pantalla
 from pos_uniformes.ui.kiosko import quote_satellite_window as ventana
 
-_RAIZ = Path(__file__).resolve().parents[1]
+_RAIZ = Path(__file__).resolve().parents[2]
 
 
 class AssetsDelKioskoTests(unittest.TestCase):

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from PyQt6.QtWidgets import QApplication
 
 from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
-from tests.test_quote_guided_catalog_helper import _row
+from tests.kiosko.test_quote_guided_catalog_helper import _row
 
 
 def _opcion(key: str, enabled: bool = True, group_label: str = "") -> SimpleNamespace:
