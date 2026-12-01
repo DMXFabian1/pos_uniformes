@@ -141,7 +141,7 @@ class PurosTests(unittest.TestCase):
         self.assertEqual(con.ticket_promedio, (Decimal("1750") / 3).quantize(Decimal("0.01")))
 
     def test_actividad_de_la_empleada(self) -> None:
-        from pos_uniformes.services.employee_activity_service import build_employee_activity_snapshot
+        from pos_uniformes.services.empleadas.employee_activity_service import build_employee_activity_snapshot
 
         emp = SimpleNamespace(id=4, codigo="VEND-4", nombre_completo="Fanny Ortiz", activo=True)
 

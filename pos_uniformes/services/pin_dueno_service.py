@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Callable
 
 from pos_uniformes.services.auth_service import PBKDF2_PREFIX, AuthService
-from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 from pos_uniformes.services.nomina_service import OWNER_CODE
 
 logger = logging.getLogger(__name__)

@@ -47,7 +47,7 @@ class ConsultaSkuDelKioskoMixin:
             return
         # El gafete de una empleada (QR EMP:VEND-N) no es un producto: en
         # esta pestaña se ignora sin buscarlo (pedido de Daniel 2026-09-05).
-        from pos_uniformes.services.employee_identity_service import (
+        from pos_uniformes.services.empleadas.employee_identity_service import (
             EmployeeIdentityService,
         )
 

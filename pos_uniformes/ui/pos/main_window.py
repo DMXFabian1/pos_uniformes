@@ -106,20 +106,20 @@ from pos_uniformes.services.settings_business_action_service import (
     load_settings_business_form_snapshot,
     save_settings_business_payload,
 )
-from pos_uniformes.services.employee_activity_service import (
+from pos_uniformes.services.empleadas.employee_activity_service import (
     build_employee_activity_empty_snapshot,
     build_employee_activity_state,
     build_employee_activity_sort_key,
     load_employee_activity_snapshot,
     load_employee_activity_snapshots,
 )
-from pos_uniformes.services.employee_sales_history_service import (
+from pos_uniformes.services.empleadas.employee_sales_history_service import (
     list_employee_day_sale_rows,
     load_employee_sale_detail_snapshot,
 )
-from pos_uniformes.services.employee_ranking_service import build_ranking_period_dates
+from pos_uniformes.services.empleadas.employee_ranking_service import build_ranking_period_dates
 from pos_uniformes.ui.helpers.settings_employee_ranking_helper import build_libreta_ranking_view
-from pos_uniformes.services.employee_identity_service import EmployeeIdentityService
+from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
 from pos_uniformes.services import conjunto_service
 from pos_uniformes.services import exportacion_libreta_service
 from pos_uniformes.services import resumen_pos_service
@@ -137,7 +137,7 @@ from pos_uniformes.services.customer_card_service import (
     CustomerCardRenderInput,
     CustomerCardService,
 )
-from pos_uniformes.services.employee_card_service import EmployeeCardService
+from pos_uniformes.services.empleadas.employee_card_service import EmployeeCardService
 from pos_uniformes.services.history_snapshot_service import (
     HistorySnapshotFilters,
     load_history_snapshot_rows,
