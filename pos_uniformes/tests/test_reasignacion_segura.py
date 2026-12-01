@@ -32,7 +32,7 @@ from pos_uniformes.services.calendario_empleadas_service import (
     cargar_horario,
     comisiones_desde_ultimo_pago,
 )
-from pos_uniformes.services.libreta_service import ReasignacionNoPermitida, reasignar_empleada
+from pos_uniformes.services.libreta.libreta_service import ReasignacionNoPermitida, reasignar_empleada
 
 DIA = date(2026, 11, 6)
 ORIGEN, DESTINO, INACTIVA = "VEND-3", "VEND-5", "VEND-7"

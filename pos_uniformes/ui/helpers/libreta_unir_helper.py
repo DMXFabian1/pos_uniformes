@@ -4,7 +4,7 @@ kiosko (Daniel, 2026-11-13). Solo con el gafete del dueño.
 La clienta compró, se imprimió el ticket y luego se llevó otra cosa: dos
 ventas que deben contar como UNA operación. Unir no anula ni borra nada: el
 dinero, las piezas y las comisiones no cambian. La lógica vive en
-`services/libreta_unir_service.py`; aquí solo el botón, la confirmación
+`services/libreta/libreta_unir_service.py`; aquí solo el botón, la confirmación
 (con «Cancelar» por defecto) y la marca «🔗 misma clienta» de la tabla.
 """
 
@@ -15,7 +15,7 @@ import logging
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import QMessageBox, QPushButton
 
-from pos_uniformes.services import libreta_unir_service as lu
+from pos_uniformes.services.libreta import libreta_unir_service as lu
 
 logger = logging.getLogger(__name__)
 

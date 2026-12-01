@@ -904,7 +904,7 @@ class LibretaDelKioskoMixin:
         self.libreta_emp_list.setVisible(not self._libreta_is_owner)
         self.libreta_table.setColumnHidden(6, not self._libreta_is_owner)
         if self._libreta_is_owner:
-            from pos_uniformes.services.libreta_meta_service import load_meta_semanal
+            from pos_uniformes.services.libreta.libreta_meta_service import load_meta_semanal
 
             self.libreta_meta_spin.setValue(load_meta_semanal())
         self.libreta_titular_label.setText(
@@ -1009,7 +1009,7 @@ class LibretaDelKioskoMixin:
     @staticmethod
     def _tiles_ciclo(datos: dict) -> list[tuple[str, str]]:
         """(valor, leyenda) por tile — el mismo texto que ve en el celular."""
-        from pos_uniformes.services.libreta_presentacion_service import tiles_ciclo
+        from pos_uniformes.services.libreta.libreta_presentacion_service import tiles_ciclo
 
         return tiles_ciclo(datos)
 
@@ -1445,7 +1445,7 @@ class LibretaDelKioskoMixin:
 
     def _libreta_ventana_actual(self):
         """(desde, hasta) según el periodo elegido."""
-        from pos_uniformes.services.libreta_service import (
+        from pos_uniformes.services.libreta.libreta_service import (
             ventana_rango,
             ventana_semana,
             ventana_semana_anterior,
@@ -1484,7 +1484,7 @@ class LibretaDelKioskoMixin:
     def _ventana_ciclo_actual(self):
         """Ventana "desde el último pago" de la empleada en contexto:
         la propia en modo empleada; la filtrada en el ranking, para el dueño."""
-        from pos_uniformes.services.libreta_service import ventana_ciclo, ventana_semana
+        from pos_uniformes.services.libreta.libreta_service import ventana_ciclo, ventana_semana
 
         code = (
             self._libreta_emp_filtro if self._libreta_is_owner else self._libreta_code
@@ -1518,7 +1518,7 @@ class LibretaDelKioskoMixin:
             desde = self.libreta_rango_desde.date().toPyDate().strftime("%d/%m")
             hasta = self.libreta_rango_hasta.date().toPyDate().strftime("%d/%m")
             return f"del {desde} al {hasta}"
-        from pos_uniformes.services.libreta_service import etiqueta_desde_el_corte
+        from pos_uniformes.services.libreta.libreta_service import etiqueta_desde_el_corte
 
         return etiqueta_desde_el_corte(getattr(self, "_libreta_inicio_corte", None))
 
@@ -1529,8 +1529,8 @@ class LibretaDelKioskoMixin:
         # pintar la Libreta, no al validar el gafete.
         self._libreta_prestamo_refrescar()
         self._libreta_descanso_refrescar()
-        from pos_uniformes.services import libreta_local_queue_service as libreta_cola
-        from pos_uniformes.services.libreta_service import (
+        from pos_uniformes.services.libreta import libreta_local_queue_service as libreta_cola
+        from pos_uniformes.services.libreta.libreta_service import (
             desde_el_corte,
             filtrar_operaciones,
             listar_operaciones,
@@ -1572,7 +1572,7 @@ class LibretaDelKioskoMixin:
                         try:
                             from pos_uniformes.services.corte_caja_service import inicio_periodo
 
-                            from pos_uniformes.services.libreta_service import hora_local
+                            from pos_uniformes.services.libreta.libreta_service import hora_local
 
                             self._libreta_inicio_corte = hora_local(inicio_periodo(session))
                         except Exception:  # noqa: BLE001 — sin el dato, el día de calendario
@@ -2530,7 +2530,7 @@ class LibretaDelKioskoMixin:
         """Barra de progreso de la empleada contra la meta semanal."""
         if self._libreta_is_owner:
             return
-        from pos_uniformes.services.libreta_meta_service import load_meta_semanal
+        from pos_uniformes.services.libreta.libreta_meta_service import load_meta_semanal
 
         meta = load_meta_semanal()
         if meta <= 0:
@@ -2550,7 +2550,7 @@ class LibretaDelKioskoMixin:
     def _guardar_meta_libreta(self) -> None:
         if not self._libreta_is_owner:
             return
-        from pos_uniformes.services.libreta_meta_service import save_meta_semanal
+        from pos_uniformes.services.libreta.libreta_meta_service import save_meta_semanal
 
         save_meta_semanal(int(self.libreta_meta_spin.value()))
         self._set_status("Meta semanal de la Libreta guardada.")
@@ -2563,7 +2563,7 @@ class LibretaDelKioskoMixin:
         if idx < 0 or idx >= len(rows):
             return
         row = rows[idx]
-        from pos_uniformes.services.libreta_service import lineas_detalle
+        from pos_uniformes.services.libreta.libreta_service import lineas_detalle
 
         con_precios = bool(self._libreta_is_owner)
         local_dt = (
@@ -2728,7 +2728,7 @@ class LibretaDelKioskoMixin:
         )
         if confirmacion != QMessageBox.StandardButton.Yes:
             return
-        from pos_uniformes.services.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
 
         try:
             with get_session() as session:
@@ -2786,7 +2786,7 @@ class LibretaDelKioskoMixin:
             QMessageBox.StandardButton.No,
         ) != QMessageBox.StandardButton.Yes:
             return
-        from pos_uniformes.services.libreta_service import SoloElDueno, marcar_privado
+        from pos_uniformes.services.libreta.libreta_service import SoloElDueno, marcar_privado
 
         try:
             with get_session() as session:
@@ -2837,7 +2837,7 @@ class LibretaDelKioskoMixin:
         if not eleccion:
             return
         nuevo_code, nuevo_nombre = eleccion
-        from pos_uniformes.services.libreta_service import ReasignacionNoPermitida, reasignar_empleada
+        from pos_uniformes.services.libreta.libreta_service import ReasignacionNoPermitida, reasignar_empleada
 
         try:
             with get_session() as session:
@@ -3025,7 +3025,7 @@ class LibretaDelKioskoMixin:
         )
         if confirmacion != QMessageBox.StandardButton.Yes:
             return
-        from pos_uniformes.services.libreta_service import borrar_desde_libreta
+        from pos_uniformes.services.libreta.libreta_service import borrar_desde_libreta
 
         try:
             with get_session() as session:
@@ -3134,7 +3134,7 @@ class LibretaDelKioskoMixin:
         from decimal import Decimal as _Dec
         from types import SimpleNamespace
 
-        from pos_uniformes.services import libreta_local_queue_service as libreta_cola
+        from pos_uniformes.services.libreta import libreta_local_queue_service as libreta_cola
 
         rows = []
         for entry in libreta_cola.pendientes():
@@ -3148,7 +3148,7 @@ class LibretaDelKioskoMixin:
             if not (desde <= created <= hasta):
                 continue
             items = list(entry.get("items", []))
-            from pos_uniformes.services.libreta_service import comisiones_de_operacion
+            from pos_uniformes.services.libreta.libreta_service import comisiones_de_operacion
 
             monto = _Dec(str(entry.get("monto_total", "0")))
             comisiones = entry.get("comisiones")
@@ -3186,7 +3186,7 @@ class LibretaDelKioskoMixin:
 
     def _llenar_libreta_lista(self, rows: list) -> None:
         """Movimientos de la empleada en lenguaje simple, sin dinero."""
-        from pos_uniformes.services.libreta_presentacion_service import texto_movimiento
+        from pos_uniformes.services.libreta.libreta_presentacion_service import texto_movimiento
 
         self.libreta_emp_list.clear()
         if not rows:
@@ -3206,7 +3206,7 @@ class LibretaDelKioskoMixin:
 
     def _pintar_libreta(self, rows: list, ranking_rows: list | None = None) -> None:
         self._libreta_last_pintura = (list(rows), ranking_rows)
-        from pos_uniformes.services.libreta_service import (
+        from pos_uniformes.services.libreta.libreta_service import (
             describir_detalle,
             pagos_de,
             resumir_por_dia,
@@ -3216,7 +3216,7 @@ class LibretaDelKioskoMixin:
         # Alineadas con las filas de la tabla MOVIMIENTOS (para poder borrar).
         self._libreta_rows_pintadas = list(rows)
 
-        from pos_uniformes.services.libreta_service import (
+        from pos_uniformes.services.libreta.libreta_service import (
             mensaje_libreta_empleada,
             texto_operaciones,
             totales_libreta,
@@ -3401,7 +3401,7 @@ class LibretaDelKioskoMixin:
 
         self.libreta_table.setRowCount(len(rows))
         # Ventas unidas en una operación (2026-11-13): «🔗 con 12:00 · …».
-        from pos_uniformes.services.libreta_unir_service import horas_de_las_otras
+        from pos_uniformes.services.libreta.libreta_unir_service import horas_de_las_otras
         from pos_uniformes.ui.helpers import libreta_unir_helper
 
         horas_unidas = horas_de_las_otras(self._libreta_rows_completas)

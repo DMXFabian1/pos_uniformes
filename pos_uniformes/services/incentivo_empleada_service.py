@@ -338,7 +338,7 @@ def tope(session) -> Decimal | None:
 
 
 def _ventana(mes: date) -> tuple[datetime, datetime]:
-    from pos_uniformes.services.libreta_service import ventana_rango
+    from pos_uniformes.services.libreta.libreta_service import ventana_rango
 
     return ventana_rango(date(mes.year, mes.month, 1), ultimo_dia(mes))
 

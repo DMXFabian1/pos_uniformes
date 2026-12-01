@@ -80,7 +80,7 @@ def _cliente(operacion) -> str:
 def build_employee_day_sale_rows(operaciones) -> tuple[EmployeeDaySaleRow, ...]:
     """Las operaciones del día de una empleada, en orden (puro). Solo lo que
     cuenta como operación, como el ranking."""
-    from pos_uniformes.services.libreta_service import cuenta_como_operacion
+    from pos_uniformes.services.libreta.libreta_service import cuenta_como_operacion
 
     rows: list[EmployeeDaySaleRow] = []
     for operacion in operaciones or ():
@@ -102,7 +102,7 @@ def build_employee_day_sale_rows(operaciones) -> tuple[EmployeeDaySaleRow, ...]:
 
 
 def list_employee_day_sale_rows(session, *, employee_code: str, target_day: date) -> tuple[EmployeeDaySaleRow, ...]:
-    from pos_uniformes.services.libreta_service import predicado_operacion
+    from pos_uniformes.services.libreta.libreta_service import predicado_operacion
 
     day_start, day_end = local_day_window(target_day)
     operaciones = session.scalars(

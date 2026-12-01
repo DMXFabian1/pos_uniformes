@@ -97,7 +97,7 @@ def carpeta() -> Path:
 
     Se resuelve a través del módulo de la cola para que haya UNA sola fuente
     de verdad del directorio de datos del kiosko empaquetado."""
-    from pos_uniformes.services import libreta_local_queue_service as cola
+    from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
     return cola._queue_path().parent / _SUBDIR
 

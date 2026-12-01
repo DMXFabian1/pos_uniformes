@@ -1005,7 +1005,7 @@ def _no_si_es_compra_a_cuenta(session, entry: LibretaVenta) -> None:
 def _borrar_operacion(session, entry: LibretaVenta, operacion_id: int) -> bool:
     # Si estaba unida con otra venta (2026-11-13), sale de su grupo antes:
     # el grupo no se queda apuntando a una venta borrada.
-    from pos_uniformes.services.libreta_unir_service import soltar_sin_permiso
+    from pos_uniformes.services.libreta.libreta_unir_service import soltar_sin_permiso
 
     soltar_sin_permiso(session, entry)
     try:
@@ -1234,7 +1234,7 @@ def reasignar_empleada(
     comisiones = int(entry.comisiones or 0)
     # Unida con otra venta de la empleada anterior (2026-11-13): un grupo es
     # de una sola empleada, así que al moverla sale de su grupo.
-    from pos_uniformes.services.libreta_unir_service import soltar_sin_permiso
+    from pos_uniformes.services.libreta.libreta_unir_service import soltar_sin_permiso
 
     soltar_sin_permiso(session, entry)
     entry.employee_code = code

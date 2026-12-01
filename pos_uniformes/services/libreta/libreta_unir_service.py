@@ -46,7 +46,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 
 from pos_uniformes.database.models import LibretaCorte, LibretaVenta
-from pos_uniformes.services.libreta_service import esta_unida  # noqa: F401 — se usa desde la pantalla
+from pos_uniformes.services.libreta.libreta_service import esta_unida  # noqa: F401 — se usa desde la pantalla
 
 #: Solo las ventas se unen (ver el docstring del módulo).
 TIPOS_QUE_SE_UNEN = ("venta",)

@@ -47,7 +47,7 @@ class _Base(unittest.TestCase):
         self.este = cac.opciones_de_pago(SAB14, 7)[0]
 
     def _venta(self, folio=FOLIO, monto="332"):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         return lib.registrar_operacion(
             self.s, employee_code="VEND-3", employee_name="Cristal", tipo="venta",

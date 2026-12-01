@@ -20,8 +20,8 @@ from unittest.mock import MagicMock, patch
 os.environ.setdefault("POS_UNIFORMES_DB_HOST", "localhost")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services import libreta_local_queue_service as cola
-from pos_uniformes.services.libreta_service import (
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta.libreta_service import (
     describir_detalle,
     registrar_operacion,
     resumir_por_empleada,
@@ -92,7 +92,7 @@ class LibretaServiceTests(unittest.TestCase):
         self.assertEqual(ana.monto_total, Decimal("150.00"))
 
     def test_resumir_por_dia_separa_ventas_apartados_y_abonos(self) -> None:
-        from pos_uniformes.services.libreta_service import resumir_por_dia
+        from pos_uniformes.services.libreta.libreta_service import resumir_por_dia
 
         lunes = datetime(2026, 8, 31, 10, 0, tzinfo=timezone.utc).astimezone()
         martes = datetime(2026, 9, 1, 16, 0, tzinfo=timezone.utc).astimezone()
@@ -133,7 +133,7 @@ class LibretaServiceTests(unittest.TestCase):
         self.assertEqual(lunes_corte.monto_en_caja, Decimal("500.00"))
 
     def test_comisiones_regla_3pz(self) -> None:
-        from pos_uniformes.services.libreta_service import comisiones_de_items
+        from pos_uniformes.services.libreta.libreta_service import comisiones_de_items
 
         items = [
             {"nombre": "Pants 3pz Deportivo", "cantidad": 2},  # 2 × 2 = 4
@@ -182,7 +182,7 @@ class LibretaQueueTests(unittest.TestCase):
             os.environ.get("TMPDIR", "/tmp")
         ) / f"libreta_test_{os.getpid()}_{id(self)}"
         self._patcher = patch(
-            "pos_uniformes.services.libreta_local_queue_service.satellite_data_dir",
+            "pos_uniformes.services.libreta.libreta_local_queue_service.satellite_data_dir",
             return_value=self._tmp,
         )
         self._patcher.start()
@@ -273,7 +273,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
     def test_venta_registra_en_libreta(self) -> None:
         widget = self._make_widget()
         with patch(
-            "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
         ) as encolar:
             self._run_venta(widget, encolar)
         encolar.assert_called_once()
@@ -289,7 +289,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
     def test_venta_con_tarjeta_registra_neto(self) -> None:
         widget = self._make_widget()
         with patch(
-            "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
         ) as encolar:
             self._run_venta(widget, encolar, card=True)
         entry = encolar.call_args.args[0]
@@ -305,7 +305,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         # "Sin piezas" y no imprime ni registra nada.
         widget = self._make_widget()
         with patch(
-            "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
         ) as encolar:
             self._run_venta(widget, encolar)
             self.assertEqual(widget._items, [])  # carrito vacío tras imprimir
@@ -324,7 +324,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         with patch.object(widget, "_load_business_info", return_value=("M", "", "")), \
                 patch.object(widget, "_ask_venta_options", return_value=(True, False, False)), \
                 patch(
-                    "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
                 ) as encolar, \
                 patch("pos_uniformes.ui.views.quick_sale_view.route_tickets"):
             widget._on_ticket_venta()
@@ -335,7 +335,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         with patch.object(widget, "_load_business_info", return_value=("M", "", "")), \
                 patch.object(widget, "_ask_venta_options", return_value=(False, False, False)), \
                 patch(
-                    "pos_uniformes.services.libreta_local_queue_service.encolar_operacion",
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion",
                     side_effect=OSError("disco lleno"),
                 ), \
                 patch("pos_uniformes.ui.views.quick_sale_view.route_tickets") as routed:
@@ -356,7 +356,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         widget = self._make_widget()
         with patch.object(widget, "_drenar_libreta_en_background"), \
                 patch(
-                    "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
                 ) as encolar:
             widget._registrar_abono("Ana Lopez", Decimal("200.00"), pago_tarjeta=False)
         entry = encolar.call_args.args[0]
@@ -370,7 +370,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         widget = self._make_widget()
         with patch.object(widget, "_drenar_libreta_en_background"), \
                 patch(
-                    "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
                 ) as encolar:
             widget._registrar_abono(None, Decimal("150.00"), pago_tarjeta=False)
         entry = encolar.call_args.args[0]
@@ -381,7 +381,7 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         widget = self._make_widget()
         with patch.object(widget, "_drenar_libreta_en_background"), \
                 patch(
-                    "pos_uniformes.services.libreta_local_queue_service.encolar_operacion"
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
                 ) as encolar:
             widget._registrar_abono("Ana", Decimal("500.00"), pago_tarjeta=True)
         entry = encolar.call_args.args[0]
@@ -396,7 +396,7 @@ class LibretaMetaServiceTests(unittest.TestCase):
             os.environ.get("TMPDIR", "/tmp")
         ) / f"libreta_meta_test_{os.getpid()}_{id(self)}"
         self._patcher = patch(
-            "pos_uniformes.services.libreta_meta_service.satellite_data_dir",
+            "pos_uniformes.services.libreta.libreta_meta_service.satellite_data_dir",
             return_value=self._tmp,
         )
         self._patcher.start()
@@ -405,12 +405,12 @@ class LibretaMetaServiceTests(unittest.TestCase):
         self._patcher.stop()
 
     def test_default_sin_meta(self) -> None:
-        from pos_uniformes.services.libreta_meta_service import load_meta_semanal
+        from pos_uniformes.services.libreta.libreta_meta_service import load_meta_semanal
 
         self.assertEqual(load_meta_semanal(), 0)
 
     def test_guardar_y_leer(self) -> None:
-        from pos_uniformes.services.libreta_meta_service import (
+        from pos_uniformes.services.libreta.libreta_meta_service import (
             load_meta_semanal,
             save_meta_semanal,
         )
@@ -421,7 +421,7 @@ class LibretaMetaServiceTests(unittest.TestCase):
         self.assertEqual(load_meta_semanal(), 0)
 
     def test_archivo_corrupto_sin_meta(self) -> None:
-        from pos_uniformes.services.libreta_meta_service import load_meta_semanal
+        from pos_uniformes.services.libreta.libreta_meta_service import load_meta_semanal
 
         path = self._tmp / "data" / "libreta_meta.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -431,7 +431,7 @@ class LibretaMetaServiceTests(unittest.TestCase):
 
 class FiltrarDeHoyTests(unittest.TestCase):
     def test_solo_deja_el_dia_pedido(self) -> None:
-        from pos_uniformes.services.libreta_service import filtrar_de_hoy
+        from pos_uniformes.services.libreta.libreta_service import filtrar_de_hoy
 
         lunes = datetime(2026, 8, 31, 10, 0, tzinfo=timezone.utc).astimezone()
         martes = datetime(2026, 9, 1, 16, 0, tzinfo=timezone.utc).astimezone()
@@ -462,7 +462,7 @@ class HistorialCortesTests(unittest.TestCase):
         self.session.close()
 
     def test_guardar_y_listar_solo_cifra_final(self) -> None:
-        from pos_uniformes.services.libreta_service import guardar_corte, listar_cortes
+        from pos_uniformes.services.libreta.libreta_service import guardar_corte, listar_cortes
 
         guardar_corte(
             self.session, fecha=date(2026, 9, 3), monto_final=Decimal("15000.00"),
@@ -491,7 +491,7 @@ class HistorialCortesTests(unittest.TestCase):
         from PyQt6.QtWidgets import QApplication, QLabel
 
         QApplication.instance() or QApplication([])
-        from pos_uniformes.services.libreta_service import guardar_corte
+        from pos_uniformes.services.libreta.libreta_service import guardar_corte
 
         guardar_corte(
             self.session, fecha=date(2026, 9, 4), monto_final=Decimal("17180.00"),
@@ -621,7 +621,7 @@ class LibretaListaAmigableTests(unittest.TestCase):
 
 class EliminarOperacionTests(unittest.TestCase):
     def test_elimina_existente(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         session = MagicMock()
         entry = object()
@@ -631,7 +631,7 @@ class EliminarOperacionTests(unittest.TestCase):
         session.delete.assert_called_once_with(entry)
 
     def test_con_movimientos_de_monedero_no_se_borra(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
         from pos_uniformes.services.monedero_service import OperacionConMonedero
 
         session = MagicMock()
@@ -642,7 +642,7 @@ class EliminarOperacionTests(unittest.TestCase):
         session.delete.assert_not_called()
 
     def test_inexistente_devuelve_false(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         session = MagicMock()
         session.get.return_value = None
@@ -692,7 +692,7 @@ class BorrarRegistroLibretaTests(unittest.TestCase):
         ), patch(
             "pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", return_value=ctx
         ), patch(
-            "pos_uniformes.services.libreta_service.borrar_desde_libreta",
+            "pos_uniformes.services.libreta.libreta_service.borrar_desde_libreta",
             return_value=(True, None),
         ) as eliminar:
             QuoteSatelliteWindow._borrar_registro_libreta(fake)
@@ -710,7 +710,7 @@ class BorrarRegistroLibretaTests(unittest.TestCase):
             "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.question",
             return_value=QMessageBox.StandardButton.No,
         ), patch(
-            "pos_uniformes.services.libreta_service.borrar_desde_libreta"
+            "pos_uniformes.services.libreta.libreta_service.borrar_desde_libreta"
         ) as eliminar:
             QuoteSatelliteWindow._borrar_registro_libreta(fake)
         eliminar.assert_not_called()
@@ -722,7 +722,7 @@ class BorrarRegistroLibretaTests(unittest.TestCase):
         fake = self._fake_owner([self._row(7)], current_row=0)
         fake._libreta_is_owner = False
         with patch(
-            "pos_uniformes.services.libreta_service.eliminar_operacion"
+            "pos_uniformes.services.libreta.libreta_service.eliminar_operacion"
         ) as eliminar:
             QuoteSatelliteWindow._borrar_registro_libreta(fake)
         eliminar.assert_not_called()
@@ -732,7 +732,7 @@ class LibretaPeriodosYFiltrosTests(unittest.TestCase):
     """Semana pasada, rango por calendario y filtros de la vista del dueño."""
 
     def test_ventana_semana_anterior_es_lunes_a_domingo_previos(self) -> None:
-        from pos_uniformes.services.libreta_service import ventana_semana_anterior
+        from pos_uniformes.services.libreta.libreta_service import ventana_semana_anterior
 
         # 2026-09-02 es miércoles → semana pasada: lun 24/ago a dom 30/ago
         inicio, fin = ventana_semana_anterior(date(2026, 9, 2))
@@ -741,14 +741,14 @@ class LibretaPeriodosYFiltrosTests(unittest.TestCase):
         self.assertEqual(inicio.weekday(), 0)
 
     def test_ventana_rango_corrige_fechas_volteadas(self) -> None:
-        from pos_uniformes.services.libreta_service import ventana_rango
+        from pos_uniformes.services.libreta.libreta_service import ventana_rango
 
         inicio, fin = ventana_rango(date(2026, 9, 10), date(2026, 9, 1))
         self.assertEqual(inicio.date(), date(2026, 9, 1))
         self.assertEqual(fin.date(), date(2026, 9, 10))
 
     def test_filtrar_operaciones(self) -> None:
-        from pos_uniformes.services.libreta_service import filtrar_operaciones
+        from pos_uniformes.services.libreta.libreta_service import filtrar_operaciones
 
         rows = [
             SimpleNamespace(tipo="venta", employee_code="VEND-2", pago_tarjeta=True),
@@ -762,7 +762,7 @@ class LibretaPeriodosYFiltrosTests(unittest.TestCase):
         self.assertEqual(len(combinado), 1)
 
     def test_lineas_detalle_respeta_privacidad(self) -> None:
-        from pos_uniformes.services.libreta_service import lineas_detalle
+        from pos_uniformes.services.libreta.libreta_service import lineas_detalle
 
         detalle = [
             {"nombre": "Pants", "talla": "6", "cantidad": 2,
@@ -912,8 +912,8 @@ class AjusteEnLibretaTests(unittest.TestCase):
             _pintar_afluencia_libreta=lambda *a, **k: None,
             _pintar_pendientes_libreta=lambda *a, **k: None,
         )
-        with patch("pos_uniformes.services.libreta_service.resumir_por_dia", return_value=[corte_dia]), patch(
-            "pos_uniformes.services.libreta_service.resumir_por_empleada", return_value=[]
+        with patch("pos_uniformes.services.libreta.libreta_service.resumir_por_dia", return_value=[corte_dia]), patch(
+            "pos_uniformes.services.libreta.libreta_service.resumir_por_empleada", return_value=[]
         ):
             QuoteSatelliteWindow._pintar_libreta(fake, [])
             cajon = cards[-1][0]
@@ -1006,7 +1006,7 @@ class VentanaCicloTests(unittest.TestCase):
     def test_ventana_arranca_el_dia_despues_del_pago(self) -> None:
         from datetime import date, timedelta
 
-        from pos_uniformes.services.libreta_service import ventana_ciclo
+        from pos_uniformes.services.libreta.libreta_service import ventana_ciclo
 
         ultimo_pago = date.today() - timedelta(days=5)
         inicio, fin = ventana_ciclo(ultimo_pago)
@@ -1016,7 +1016,7 @@ class VentanaCicloTests(unittest.TestCase):
     def test_sin_pago_registrado_cubre_90_dias(self) -> None:
         from datetime import date, timedelta
 
-        from pos_uniformes.services.libreta_service import ventana_ciclo
+        from pos_uniformes.services.libreta.libreta_service import ventana_ciclo
 
         inicio, _fin = ventana_ciclo(None)
         self.assertEqual(inicio.date(), date.today() - timedelta(days=90))
@@ -1130,7 +1130,7 @@ class ColaCortesOfflineTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             with patch(
-                "pos_uniformes.services.libreta_local_queue_service.satellite_data_dir",
+                "pos_uniformes.services.libreta.libreta_local_queue_service.satellite_data_dir",
                 return_value=Path(tmp),
             ):
                 cola.encolar_corte(
@@ -1161,7 +1161,7 @@ class ColaCortesOfflineTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             with patch(
-                "pos_uniformes.services.libreta_local_queue_service.satellite_data_dir",
+                "pos_uniformes.services.libreta.libreta_local_queue_service.satellite_data_dir",
                 return_value=Path(tmp),
             ):
                 cola.encolar_corte(
@@ -1169,7 +1169,7 @@ class ColaCortesOfflineTests(unittest.TestCase):
                 )
                 sesion_rota = MagicMock()
                 with patch(
-                    "pos_uniformes.services.libreta_service.guardar_corte",
+                    "pos_uniformes.services.libreta.libreta_service.guardar_corte",
                     side_effect=OSError("sin red"),
                 ):
                     subidos = cola.drenar_cortes(sesion_rota)
@@ -1612,7 +1612,7 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
 
         venta = LibretaVenta(
             employee_code="VEND-4", employee_name="Fanny", tipo="venta", piezas=1,
@@ -1637,7 +1637,7 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.libreta_service import (
+        from pos_uniformes.services.libreta.libreta_service import (
             aplicar_comision_terminal,
             cambiar_pago_tarjeta,
         )
@@ -1652,7 +1652,7 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         self.assertEqual(abono.monto_neto, aplicar_comision_terminal(Decimal("200.00")))
 
     def test_inexistente_devuelve_none(self) -> None:
-        from pos_uniformes.services.libreta_service import cambiar_pago_tarjeta
+        from pos_uniformes.services.libreta.libreta_service import cambiar_pago_tarjeta
 
         self.assertIsNone(cambiar_pago_tarjeta(self.session, 999, True))
 
@@ -1672,14 +1672,14 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         cm = MagicMock(); cm.__enter__ = lambda s: "sesion"; cm.__exit__ = lambda s, *a: False
         with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
                 patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", return_value=cm), \
-                patch("pos_uniformes.services.libreta_service.cambiar_pago_tarjeta") as cambiar:
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_called_once_with("sesion", 7, True)  # efectivo → tarjeta
         fake._refresh_libreta_view.assert_called_once()
 
         # Una empleada no puede.
         fake._libreta_is_owner = False
-        with patch("pos_uniformes.services.libreta_service.cambiar_pago_tarjeta") as cambiar:
+        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_not_called()
 
@@ -1799,7 +1799,7 @@ class ReasignarEmpleadaTests(unittest.TestCase):
 
     def test_mueve_codigo_y_nombre_sin_tocar_lo_demas(self) -> None:
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.libreta_service import reasignar_empleada
+        from pos_uniformes.services.libreta.libreta_service import reasignar_empleada
 
         cuando = datetime(2026, 9, 6, 11, 38)
         venta = LibretaVenta(
@@ -1821,7 +1821,7 @@ class ReasignarEmpleadaTests(unittest.TestCase):
         self.assertEqual(venta.created_at, cuando)
 
     def test_inexistente_o_sin_codigo(self) -> None:
-        from pos_uniformes.services.libreta_service import reasignar_empleada
+        from pos_uniformes.services.libreta.libreta_service import reasignar_empleada
 
         from pos_uniformes.database.models import LibretaVenta
 
@@ -1851,7 +1851,7 @@ class ReasignarEmpleadaTests(unittest.TestCase):
             _refresh_libreta_view=MagicMock(),
         )
         with patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session") as gs, \
-                patch("pos_uniformes.services.libreta_service.reasignar_empleada") as reas:
+                patch("pos_uniformes.services.libreta.libreta_service.reasignar_empleada") as reas:
             gs.return_value.__enter__.return_value = "sesion"
             QuoteSatelliteWindow._reasignar_libreta(fake)
         fake._elegir_empleada_libreta.assert_called_once_with("VEND-3")
@@ -1860,7 +1860,7 @@ class ReasignarEmpleadaTests(unittest.TestCase):
 
         # Cancelar el diálogo no guarda nada; una empleada no puede.
         fake._elegir_empleada_libreta = MagicMock(return_value=None)
-        with patch("pos_uniformes.services.libreta_service.reasignar_empleada") as reas:
+        with patch("pos_uniformes.services.libreta.libreta_service.reasignar_empleada") as reas:
             QuoteSatelliteWindow._reasignar_libreta(fake)
         reas.assert_not_called()
         fake._libreta_is_owner = False

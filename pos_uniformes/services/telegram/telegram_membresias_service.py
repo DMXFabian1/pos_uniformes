@@ -108,7 +108,7 @@ def _apartados(session: Session, cliente_id: int) -> tuple[int, Decimal, datetim
 
 def _sumar(session: Session, cliente_id: int, tipo: str) -> tuple[int, Decimal, datetime | None]:
     from pos_uniformes.database.models import LibretaVenta
-    from pos_uniformes.services.libreta_service import contar_operaciones_sql, predicado_operacion
+    from pos_uniformes.services.libreta.libreta_service import contar_operaciones_sql, predicado_operacion
 
     fila = session.execute(
         select(

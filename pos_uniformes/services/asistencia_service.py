@@ -71,7 +71,7 @@ def asistencia_del_dia(session, hoy: date | None = None) -> list[Asistencia]:
     from pos_uniformes.database.models import ConteoJornada, Empleada, LibretaVenta
     from pos_uniformes.services.calendario_empleadas_service import TRABAJO as C_TRABAJO
     from pos_uniformes.services.calendario_empleadas_service import cargar_horario, estado_del_dia
-    from pos_uniformes.services.libreta_service import ventana_hoy
+    from pos_uniformes.services.libreta.libreta_service import ventana_hoy
     from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
 
     hoy = hoy or date.today()

@@ -121,7 +121,7 @@ class CargarTests(unittest.TestCase):
         self.assertEqual(r.mes.cobrado, Decimal("900.00"))
 
     def test_la_operacion_anulada_ya_no_cuenta(self) -> None:
-        from pos_uniformes.services.libreta_service import eliminar_operacion
+        from pos_uniformes.services.libreta.libreta_service import eliminar_operacion
 
         self._anotar(HOY, "venta", "300")
         anulada = self._anotar(HOY, "venta", "700")

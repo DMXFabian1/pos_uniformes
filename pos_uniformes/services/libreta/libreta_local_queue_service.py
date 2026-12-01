@@ -277,7 +277,7 @@ def _cliente_id_de(session, entry: dict) -> int | None:
 
 
 def _subir(session, entry: dict):
-    from pos_uniformes.services.libreta_service import registrar_operacion
+    from pos_uniformes.services.libreta.libreta_service import registrar_operacion
 
     # El canje nunca viaja por la cola (requiere conexión). Si aparece uno,
     # algo está mal: que falle y avise en vez de subir dinero que no se cobró.
@@ -379,7 +379,7 @@ def _conciliar_respaldos(session) -> None:
     """Borra los respaldos de operaciones cobradas-sin-anotar cuyas entradas
     YA están en PostgreSQL (C1 · H-M2). Nunca tumba el drenado."""
     try:
-        from pos_uniformes.services import libreta_sin_anotar_service as sin_anotar
+        from pos_uniformes.services.libreta import libreta_sin_anotar_service as sin_anotar
 
         sin_anotar.conciliar_con_base(session)
     except Exception:  # noqa: BLE001
@@ -473,7 +473,7 @@ def drenar_cortes(session) -> int:
     from datetime import date as _date
     from decimal import Decimal as _Dec
 
-    from pos_uniformes.services.libreta_service import guardar_corte
+    from pos_uniformes.services.libreta.libreta_service import guardar_corte
 
     subidos = 0
     with _LOCK:

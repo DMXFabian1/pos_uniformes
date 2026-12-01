@@ -110,7 +110,7 @@ def resumir_periodo(rows: list) -> ResumenPeriodo:
     a la terminal, y el corte lo espera; por eso `movimientos` cuenta toda
     fila y un periodo con solo abonos sigue siendo `hubo_movimiento`. (Las compras a cuenta ya vienen
     quitadas por `sin_compras_a_cuenta`.)"""
-    from pos_uniformes.services.libreta_service import clave_operacion, cuenta_como_operacion, pagos_de
+    from pos_uniformes.services.libreta.libreta_service import clave_operacion, cuenta_como_operacion, pagos_de
 
     piezas = movimientos = num_abonos = 0
     #: Ventas unidas en una operación cuentan 1 (2026-11-13); su dinero y
@@ -497,13 +497,13 @@ class DatosTicketEncargado:
 
 
 def datos_ticket_encargado(session, desde: datetime | None, hasta: datetime) -> DatosTicketEncargado:
-    from pos_uniformes.services.libreta_service import resumir_por_empleada, sin_privados
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada, sin_privados
 
     rows = operaciones_del_periodo(session, desde, hasta)
     # Las comisiones y las piezas van completas: la empleada cobra lo que
     # trabajó. Lo que desaparece es el DINERO de los cobros privados.
     visibles = sin_privados(rows)
-    from pos_uniformes.services.libreta_service import pagos_de
+    from pos_uniformes.services.libreta.libreta_service import pagos_de
 
     # Con monedero, por la terminal pasó solo el resto (no el total).
     tarjeta = sum(

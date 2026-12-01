@@ -173,7 +173,7 @@ def base_sin_comision_tarjeta(libreta_venta, base) -> tuple[Decimal, bool]:
     if not getattr(libreta_venta, "pago_tarjeta", False) or base <= 0:
         return base, False
     from pos_uniformes.services.beneficios.motor import base_monedero_con_comision
-    from pos_uniformes.services.libreta_service import aplicar_comision_terminal
+    from pos_uniformes.services.libreta.libreta_service import aplicar_comision_terminal
 
     pagado = importe_elegible(libreta_venta.monto_total, getattr(libreta_venta, "monto_monedero", None))
     if pagado <= 0:

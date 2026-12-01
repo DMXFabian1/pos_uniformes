@@ -319,7 +319,7 @@ class LibretaTests(_ConCopiaLocal):
     def _escanea(self, fake) -> None:
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
-        with patch("pos_uniformes.services.libreta_meta_service.load_meta_semanal", return_value=0):
+        with patch("pos_uniformes.services.libreta.libreta_meta_service.load_meta_semanal", return_value=0):
             QuoteSatelliteWindow._on_libreta_gate_scan(fake)
 
     def test_sin_conexion_con_copia_y_pin_bueno_entra(self) -> None:
@@ -404,7 +404,7 @@ class LibretaEndurecimientoTests(_Qt):
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = self._fake()
-        with patch("pos_uniformes.services.libreta_meta_service.save_meta_semanal") as guardar, \
+        with patch("pos_uniformes.services.libreta.libreta_meta_service.save_meta_semanal") as guardar, \
                 patch("PyQt6.QtWidgets.QInputDialog.getInt") as pedir, \
                 patch("pos_uniformes.ui.dialogs.descuento_empleadas_dialog.abrir_descuento_empleadas") as desc:
             QuoteSatelliteWindow._guardar_meta_libreta(fake)

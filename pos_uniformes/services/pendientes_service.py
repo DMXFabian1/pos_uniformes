@@ -61,7 +61,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
         cargar_horario,
         estado_del_dia,
     )
-    from pos_uniformes.services.libreta_service import ventana_hoy
+    from pos_uniformes.services.libreta.libreta_service import ventana_hoy
     from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR, avisos_de_pago
 
     hoy = hoy or date.today()

@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import libreta_local_queue_service as cola
+from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
 VENTA = {"employee_code": "VEND-2", "tipo": "venta", "items": [], "monto_total": "0"}
 

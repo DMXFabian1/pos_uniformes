@@ -51,7 +51,7 @@ class TicketConRetiroTests(unittest.TestCase):
         ), patch(
             "pos_uniformes.services.corte_caja_service.datos_ticket_encargado", return_value=datos
         ), patch(
-            "pos_uniformes.services.libreta_service.marcar_privadas_del_periodo", return_value=2
+            "pos_uniformes.services.libreta.libreta_service.marcar_privadas_del_periodo", return_value=2
         ) as ocultar, patch(
             "pos_uniformes.services.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]
         ), patch(

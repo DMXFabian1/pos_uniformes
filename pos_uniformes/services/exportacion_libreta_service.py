@@ -47,7 +47,7 @@ def filas_ventas(rows, a_cuenta: dict | None = None) -> list[dict[str, object]]:
 
     `a_cuenta`: {id de la venta: estado} de las compras a cuenta."""
     from pos_uniformes.services.employee_sales_history_service import folio_de_operacion
-    from pos_uniformes.services.libreta_service import clave_operacion, cuenta_como_operacion
+    from pos_uniformes.services.libreta.libreta_service import clave_operacion, cuenta_como_operacion
 
     a_cuenta = a_cuenta or {}
     filas: list[dict[str, object]] = []

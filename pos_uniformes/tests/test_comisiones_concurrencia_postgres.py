@@ -31,7 +31,7 @@ from pos_uniformes.database.models import (
     EmpleadaPago,
     LibretaVenta,
 )
-from pos_uniformes.services import libreta_service as lib
+from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import nomina_service as nom
 from pos_uniformes.services.calendario_empleadas_service import (
     bloquear_empleadas,

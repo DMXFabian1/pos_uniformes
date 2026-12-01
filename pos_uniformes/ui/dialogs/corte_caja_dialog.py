@@ -164,7 +164,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
         operaciones_del_periodo,
         pagos_registrados_del_periodo,
     )
-    from pos_uniformes.services.libreta_service import resumir_por_empleada
+    from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
 
     try:
         with get_session() as session:
@@ -571,7 +571,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             if sin_tarjeta.isChecked():
                 # Privados: desaparecen de TODO lo que ve el encargado (su
                 # ticket, su pantalla y su celular), no solo de este papel.
-                from pos_uniformes.services.libreta_service import marcar_privadas_del_periodo
+                from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
                 ocultos = marcar_privadas_del_periodo(
                     session, estado.desde, estado.hasta, creado_por=creado_por

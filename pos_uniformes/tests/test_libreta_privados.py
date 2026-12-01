@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import libreta_service as L
+from pos_uniformes.services.libreta import libreta_service as L
 
 
 def _sesion():

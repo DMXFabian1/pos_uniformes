@@ -47,7 +47,7 @@ class _Qt(unittest.TestCase):
 class PurosDeLaPantallaTests(_Qt):
     def test_marca_en_la_tabla(self) -> None:
         filas = [_fila(1640, minutos=7, grupo=1639), _fila(1639, grupo=1639), _fila(1641, minutos=9)]
-        from pos_uniformes.services.libreta_unir_service import horas_de_las_otras
+        from pos_uniformes.services.libreta.libreta_unir_service import horas_de_las_otras
 
         horas = horas_de_las_otras(filas)
         self.assertEqual(horas, {1639: ["12:07"], 1640: ["12:00"]})
@@ -62,7 +62,7 @@ class PurosDeLaPantallaTests(_Qt):
 
     def test_dos_grupos_y_otra_empleada_en_medio_se_distinguen(self) -> None:
         """Fanny: 12:00+12:07 y 15:00+15:05; Stayce vende entre las 12:00 y 12:07."""
-        from pos_uniformes.services.libreta_unir_service import horas_de_las_otras
+        from pos_uniformes.services.libreta.libreta_unir_service import horas_de_las_otras
 
         filas = [
             _fila(1, grupo=1), _fila(2, minutos=3, code="VEND-6"), _fila(3, minutos=7, grupo=1),

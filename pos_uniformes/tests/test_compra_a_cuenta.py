@@ -113,7 +113,7 @@ class RegistrarTests(unittest.TestCase):
             self._registrar(este, "401")
 
     def _venta_empleada(self, folio, descuento=True):
-        from pos_uniformes.services import libreta_service as lib
+        from pos_uniformes.services.libreta import libreta_service as lib
 
         return lib.registrar_operacion(
             self.s, employee_code="VEND-3", employee_name="Cristal", tipo="venta",

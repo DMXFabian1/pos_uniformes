@@ -85,7 +85,7 @@ class DatosResumen:
     @property
     def periodo(self) -> str:
         """«desde el corte de ayer a las 16:56», o «hoy»."""
-        from pos_uniformes.services.libreta_service import etiqueta_desde_el_corte
+        from pos_uniformes.services.libreta.libreta_service import etiqueta_desde_el_corte
 
         return etiqueta_desde_el_corte(self.inicio_corte, self.fecha)
     afluencia_entradas: int | None = None
@@ -283,7 +283,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     """Lee todo lo del día. Cada bloque es defensivo: si una tabla no existe
     (base sin migrar) ese bloque se omite y el resto sale igual."""
     from pos_uniformes.services.corte_caja_service import resumir_periodo
-    from pos_uniformes.services.libreta_service import (
+    from pos_uniformes.services.libreta.libreta_service import (
         cuenta_como_operacion,
         listar_operaciones,
         resumir_por_empleada,
@@ -303,7 +303,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     if hoy == date.today():
         try:
             from pos_uniformes.services.corte_caja_service import inicio_periodo
-            from pos_uniformes.services.libreta_service import hora_local
+            from pos_uniformes.services.libreta.libreta_service import hora_local
 
             d.inicio_corte = hora_local(inicio_periodo(session))
         except Exception:  # noqa: BLE001 — sin el dato, el día de calendario
@@ -319,7 +319,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
         if d.inicio_corte is not None:
             desde = d.inicio_corte
 
-    from pos_uniformes.services.libreta_service import desde_el_corte
+    from pos_uniformes.services.libreta.libreta_service import desde_el_corte
 
     from pos_uniformes.services.corte_caja_service import sin_compras_a_cuenta
 
@@ -362,7 +362,7 @@ def _inicio_del_primer_corte_de_hoy(session, hoy: date):
     """Dónde empezó el periodo que cerró el primer corte de hoy (None si fue
     el primer corte de la historia: entonces se cuenta el día de calendario)."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.libreta_service import hora_local
+    from pos_uniformes.services.libreta.libreta_service import hora_local
 
     primero = session.query(LibretaCorte).filter(LibretaCorte.fecha == hoy).order_by(LibretaCorte.id).first()
     if primero is None or primero.desde is None:

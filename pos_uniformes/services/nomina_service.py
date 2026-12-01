@@ -481,7 +481,7 @@ def detalle_del_dia(session, employee_code: str, fecha: date, hoy: date | None =
     from sqlalchemy import func as sa_func
 
     from pos_uniformes.database.models import EmpleadaPago, LibretaVenta
-    from pos_uniformes.services.libreta_service import contar_operaciones_sql
+    from pos_uniformes.services.libreta.libreta_service import contar_operaciones_sql
 
     hoy = hoy or date.today()
     code = str(employee_code).strip().upper()

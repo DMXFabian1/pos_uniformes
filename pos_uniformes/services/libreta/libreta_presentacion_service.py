@@ -38,7 +38,7 @@ def tiles_ciclo(datos: dict) -> list[tuple[str, str]]:
 def texto_movimiento(row, *, con_dia: bool = False) -> str:
     """Un movimiento en lenguaje simple y SIN dinero (regla de privacidad).
     Las prendas van en su propio renglón para que se envuelvan."""
-    from pos_uniformes.services.libreta_service import describir_detalle
+    from pos_uniformes.services.libreta.libreta_service import describir_detalle
 
     local_dt = (
         row.created_at.astimezone()

@@ -75,7 +75,7 @@ class EscaneoTest(_Base):
     def test_la_cola_lleva_identidad_y_cliente(self):
         w = self._widget(online=False)
         w._identificar_cliente("CLI-000007", por_qr=True)
-        with patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion") as enc, \
+        with patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc, \
              patch.object(w, "_drenar_libreta_en_background"):
             w._registrar_y_vaciar("venta")
         entry = enc.call_args.args[0]
@@ -120,7 +120,7 @@ class CanjeTest(_Base):
         with patch.object(w, "_load_business_info", return_value=("MAXIMODA", "", "")), \
              patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero",
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), cashback)) as reg, \
              patch("pos_uniformes.services.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("21.07"))), \
@@ -153,7 +153,7 @@ class CanjeTest(_Base):
         session = MagicMock()
         with patch.object(w, "_load_business_info", return_value=("MAXIMODA", "", "")), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero",
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), None)), \
              patch("pos_uniformes.services.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0"))), \
@@ -171,7 +171,7 @@ class CanjeTest(_Base):
         with patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch.object(w, "_calculo_y_entrada", calculo_y_entrada), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero") as reg, \
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero") as reg, \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch(f"{_MOD}.route_tickets") as route:
             w._on_ticket_venta()
@@ -202,7 +202,7 @@ class CanjeTest(_Base):
         session = MagicMock()
         with patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero",
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    side_effect=OperationalError("x", {}, Exception("down"))), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch(f"{_MOD}.route_tickets") as route:
@@ -219,7 +219,7 @@ class CanjeTest(_Base):
         w._usar_saldo = True
         w.satellite._db_online = False
         with patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero") as reg, \
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero") as reg, \
              patch.object(helper.QMessageBox, "warning"):
             w._on_ticket_venta()
         reg.assert_not_called()
@@ -240,7 +240,7 @@ class ConfirmacionInciertaTest(_Base):
         with patch.object(w, "_load_business_info", return_value=("MAXIMODA", "", "")), \
              patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(session)), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero", **reg_kw) as reg, \
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero", **reg_kw) as reg, \
              patch("pos_uniformes.services.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0.42"))), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
@@ -299,7 +299,7 @@ class ConfirmacionInciertaTest(_Base):
         with patch.object(w, "_load_business_info", return_value=("MAXIMODA", "", "")), \
              patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
              patch("pos_uniformes.database.connection.get_session", self._session_ctx(MagicMock())), \
-             patch("pos_uniformes.services.libreta_service.registrar_venta_con_monedero",
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=self._venta_ok()), \
              patch("pos_uniformes.services.monedero_service.resumen_cliente",
                    side_effect=OperationalError("saldo", {}, Exception("down"))), \
@@ -534,7 +534,7 @@ class VentasIgualesSeguidasTest(_Base):
 
     def test_dos_ventas_iguales_se_anotan_las_dos(self):
         w = self._widget(online=False)
-        with patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion") as enc, \
+        with patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc, \
              patch.object(w, "_drenar_libreta_en_background"):
             w._registrar_y_vaciar("venta")
             w._items = _items()
@@ -546,7 +546,7 @@ class VentasIgualesSeguidasTest(_Base):
     def test_carrito_vacio_no_se_anota(self):
         w = self._widget(online=False)
         w._items = []
-        with patch("pos_uniformes.services.libreta_local_queue_service.encolar_operacion") as enc, \
+        with patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc, \
              patch.object(w, "_drenar_libreta_en_background"):
             w._registrar_en_libreta("venta")
         enc.assert_not_called()

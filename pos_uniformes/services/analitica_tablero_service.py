@@ -161,7 +161,7 @@ def cifras(rows: list, *, ajuste: Decimal = Decimal("0.00"), cobrables: list | N
     dinero entrara al cajón, y eso es lo único que se le quita. Como sale de
     los conteos en bloque o no sale, «operaciones >= ventas» se mantiene."""
     from pos_uniformes.services.corte_caja_service import resumir_periodo
-    from pos_uniformes.services.libreta_service import TIPOS_OPERACION, clave_operacion
+    from pos_uniformes.services.libreta.libreta_service import TIPOS_OPERACION, clave_operacion
 
     r = resumir_periodo(list(rows if cobrables is None else cobrables))
     rows = [x for x in rows if str(getattr(x, "tipo", "")) in ("venta", "apartado", "abono")]
@@ -319,7 +319,7 @@ def por_acabarse(vendidas_por_sku: dict[str, int], existencias: dict[str, dict],
 
 def vendidas_por_sku(session, *, hoy: date | None = None, dias: int = DIAS_DE_RITMO) -> dict[str, int]:
     """Piezas vendidas por SKU en la Libreta en los últimos `dias` días (una consulta)."""
-    from pos_uniformes.services.libreta_service import listar_operaciones
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones
     from pos_uniformes.services.analitica_libreta_service import desglosar
 
     hoy = hoy or date.today()
@@ -394,7 +394,7 @@ def cargar(session, clave: str, ancla: date, *, manual: tuple[date, date] | None
            real: bool = False, hoy: date | None = None, ahora: datetime | None = None) -> Tablero:
     from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
     from pos_uniformes.services.corte_caja_service import ajustes_en_rango, sin_compras_a_cuenta_tolerante
-    from pos_uniformes.services.libreta_service import listar_operaciones
+    from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     hoy = hoy or date.today()
     desde, hasta = rango(clave, ancla, manual)
