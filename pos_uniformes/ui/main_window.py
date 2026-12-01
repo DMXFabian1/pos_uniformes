@@ -361,6 +361,7 @@ from pos_uniformes.ui.helpers.inventory_table_row_helper import build_inventory_
 from pos_uniformes.ui.helpers.layaway_alerts_helper import build_layaway_alerts_view
 from pos_uniformes.ui.helpers.window_close_helper import build_main_window_close_decision
 from pos_uniformes.ui.helpers.size_option_sort_helper import sort_size_options
+from pos_uniformes.ui.helpers.refresco_pendiente import RefrescosPendientes
 from pos_uniformes.ui.helpers.snapshot_cache_helper import SnapshotCache
 from pos_uniformes.ui.helpers.settings_backup_helper import (
     build_settings_backup_error_view,
@@ -650,6 +651,7 @@ class MainWindow(QMainWindow):
         self._busy_feedback = BusyFeedbackController()
         self._force_close = False
         self.catalog_rows: list[dict[str, object]] = []
+        self._pendientes = RefrescosPendientes()
         self.catalog_filtered_rows: list[dict[str, object]] = []
         self.catalog_page_index = 0
         self.catalog_preserve_selection_on_refresh = True
@@ -3878,6 +3880,7 @@ class MainWindow(QMainWindow):
         return mensaje_talla_creada(fila, sku)
 
     def _handle_catalog_selection(self) -> None:
+        self._asegura_catalogo()
         row = resolve_catalog_row(self.catalog_rows, self.catalog_table.currentRow())
         if row is None:
             self.products_selection_label.setText(build_empty_catalog_selection_view().selection_label)
@@ -4339,7 +4342,11 @@ class MainWindow(QMainWindow):
                 self._refresh_permissions()
                 self._refresh_summary(session)
                 self._refresh_combos(session)
-                self._refresh_catalog(session)
+                if self._catalogo_oculto():
+                    # Nadie lo ve: se rehace cuando algo lee sus datos (2026-12-01).
+                    self._pendientes.marcar("catalogo")
+                else:
+                    self._refresh_catalog(session)
                 self._refresh_inventory_table(session)
                 self._refresh_analytics(session)
                 self._refresh_history(session)
@@ -4619,7 +4626,17 @@ class MainWindow(QMainWindow):
 
         return self.inventory_snapshot_cache.get_or_load(loader)
 
+    @staticmethod
+    def _catalogo_oculto() -> bool:
+        return "Catálogo" in PESTANAS_MUDADAS_AL_KIOSKO
+
+    def _asegura_catalogo(self) -> None:
+        """Rehace el catálogo si el ↻ lo dejó pendiente, antes de leer sus datos."""
+        if self._pendientes.esta_pendiente("catalogo"):
+            self._refresh_catalog()
+
     def _refresh_catalog(self, session=None) -> None:
+        self._pendientes.quitar("catalogo")
         selected_variant_id = None
         if self.catalog_preserve_selection_on_refresh:
             selected_row = self.catalog_table.currentRow()
@@ -6054,6 +6071,7 @@ class MainWindow(QMainWindow):
         )
 
     def _selected_catalog_row(self) -> dict[str, object] | None:
+        self._asegura_catalogo()
         inventory_variant_id = self._inventory_table_variant_id_at_row(self.inventory_table.currentRow())
         if inventory_variant_id is None:
             # Sin selección en inventario → usar la tabla de catálogo (pestaña Catálogo).
@@ -6174,6 +6192,7 @@ class MainWindow(QMainWindow):
             self._apply_inventory_overview_view(build_empty_inventory_overview_view())
             return
 
+        self._asegura_catalogo()
         try:
             with get_session() as session:
                 overview_snapshot = load_inventory_overview_snapshot(
@@ -6246,6 +6265,7 @@ class MainWindow(QMainWindow):
         self.toggle_variant_button.setText(empty_overview.toggle_variant_label)
 
     def _restore_catalog_selection_after_mutation(self, variant_id: int) -> None:
+        self._asegura_catalogo()
         restored = self._select_catalog_variant(variant_id)
         if restored:
             return
@@ -6256,6 +6276,7 @@ class MainWindow(QMainWindow):
         self._clear_catalog_editor()
 
     def _select_catalog_variant(self, variant_id: int) -> bool:
+        self._asegura_catalogo()
         filtered_row_index = find_catalog_row_index_by_variant_id(self.catalog_filtered_rows, variant_id)
         if filtered_row_index is None:
             return False
