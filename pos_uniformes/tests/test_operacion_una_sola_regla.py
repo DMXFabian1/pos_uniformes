@@ -31,7 +31,7 @@ from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
 from pos_uniformes.services.libreta import libreta_service as ls
-from pos_uniformes.services import ranking_libreta_service as rk
+from pos_uniformes.services.libreta import ranking_libreta_service as rk
 
 HOY = date(2026, 11, 12)
 ID_A_CUENTA = 5

@@ -17,7 +17,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Cliente, LibretaVenta
-from pos_uniformes.services import exportacion_libreta_service as ex
+from pos_uniformes.services.libreta import exportacion_libreta_service as ex
 
 HOY = date(2026, 11, 12)
 

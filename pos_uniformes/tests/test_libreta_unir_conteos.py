@@ -32,7 +32,7 @@ from pos_uniformes.services.analitica import analitica_tablero_service as at
 from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
 from pos_uniformes.services.libreta import libreta_service as ls
-from pos_uniformes.services import ranking_libreta_service as rk
+from pos_uniformes.services.libreta import ranking_libreta_service as rk
 from pos_uniformes.services import resumen_pos_service as rp
 
 HOY = date(2026, 11, 13)
@@ -167,7 +167,7 @@ class PurosTests(unittest.TestCase):
         self.assertIn("4 operaciones · 11 piezas", rd.formatear(d))
 
     def test_export(self) -> None:
-        from pos_uniformes.services.exportacion_libreta_service import filas_ventas
+        from pos_uniformes.services.libreta.exportacion_libreta_service import filas_ventas
 
         filas = filas_ventas(tabla(True))
         self.assertEqual([f["unida_con"] for f in filas[:3]], [1639, 1639, ""])
