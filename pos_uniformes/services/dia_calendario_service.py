@@ -42,7 +42,7 @@ class ResumenDia:
 
 def resumen_dia(session, fecha: date, hoy: date | None = None) -> ResumenDia:
     """Lo que el calendario muestra de ese día, sin truncar (la celda corta a 3)."""
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO,
         FALTA,
         PAGO,
@@ -99,8 +99,8 @@ def _nombre_corto(nombre: str | None, code: str) -> str:
 
 
 def _pago_vista(session, emp, hoy: date) -> PagoVista:
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario, fecha_proximo_pago
-    from pos_uniformes.services.nomina_service import pago_pendiente
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario, fecha_proximo_pago
+    from pos_uniformes.services.nomina.nomina_service import pago_pendiente
 
     code = str(emp.codigo).upper()
     horario = cargar_horario(session, code)
@@ -117,7 +117,7 @@ def vista_de_pagos(session, raw_scan: str, hoy: date | None = None) -> VistaPago
     """Qué pagos puede ver quien escaneó. None si el código no es un gafete activo."""
     from pos_uniformes.database.models import Empleada
     from pos_uniformes.services.empleadas.employee_identity_service import EmployeeIdentityService
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR, puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR, puede_pagar
 
     hoy = hoy or date.today()
     try:
@@ -145,7 +145,7 @@ def lineas_de_ese_dia(session, vista: VistaPagos, fecha: date, hoy: date | None 
     La consulta con gafete solo decía lo que se lleva HOY, sin importar qué día
     se hubiera tocado: de un día pasado no se veía cuánto se vendió ni cuánto se
     pagó, y de uno futuro nada (Daniel, 2026-11-05)."""
-    from pos_uniformes.services.nomina_service import detalle_del_dia
+    from pos_uniformes.services.nomina.nomina_service import detalle_del_dia
 
     hoy = hoy or date.today()
     return [

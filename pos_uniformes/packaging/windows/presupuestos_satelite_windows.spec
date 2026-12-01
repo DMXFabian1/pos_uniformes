@@ -101,7 +101,7 @@ hiddenimports += [
     "pos_uniformes.services.horario_tienda_service",
     "pos_uniformes.services.cortes.corte_remoto_service",
     "pos_uniformes.services.cortes.corte_caja_service",
-    "pos_uniformes.services.nomina_service",
+    "pos_uniformes.services.nomina.nomina_service",
     "pos_uniformes.services.pendientes_service",
     "pos_uniformes.services.dvr_settings_cache_service",
     # QR del folio de la venta en el ticket (2026-11-12): se dibuja al imprimir.

@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone  # noqa: F401
 from decimal import Decimal
 
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 
 ESTE, SIGUIENTE = "este", "siguiente"
 #: Así empieza el motivo de una compra a cuenta. Desde 2026-11-12 solo es
@@ -90,8 +90,8 @@ def por_que_no(compradora, monto, disponible) -> str | None:
 
 def opciones_para(session, employee_code: str, hoy: date | None = None) -> tuple[list[OpcionCuenta], Decimal]:
     """Sus opciones y cuánto le cabe a cuenta hoy."""
-    from pos_uniformes.services.calendario_empleadas_service import fecha_proximo_pago
-    from pos_uniformes.services.nomina_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import fecha_proximo_pago
+    from pos_uniformes.services.nomina.nomina_service import cargar_horario
 
     hoy = hoy or date.today()
     horario = cargar_horario(session, employee_code)

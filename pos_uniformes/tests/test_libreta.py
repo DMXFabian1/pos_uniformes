@@ -802,13 +802,13 @@ class LibretaCicloBannerTests(unittest.TestCase):
     def test_sin_ciclo_configurado_devuelve_none(self) -> None:
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import HorarioEmpleada
+        from pos_uniformes.services.nomina.calendario_empleadas_service import HorarioEmpleada
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         vacio = HorarioEmpleada(employee_code="VEND-2")
         fake = SimpleNamespace(_libreta_code="VEND-2")
         with patch(
-            "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
+            "pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario",
             return_value=vacio,
         ):
             texto = QuoteSatelliteWindow._texto_ciclo_libreta(fake, session=MagicMock())
@@ -817,7 +817,7 @@ class LibretaCicloBannerTests(unittest.TestCase):
     def test_con_ciclo_arma_el_banner(self) -> None:
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import HorarioEmpleada
+        from pos_uniformes.services.nomina.calendario_empleadas_service import HorarioEmpleada
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         horario = HorarioEmpleada(
@@ -828,10 +828,10 @@ class LibretaCicloBannerTests(unittest.TestCase):
         )
         fake = SimpleNamespace(_libreta_code="VEND-2")
         with patch(
-            "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
+            "pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario",
             return_value=horario,
         ), patch(
-            "pos_uniformes.services.calendario_empleadas_service.comisiones_desde_ultimo_pago",
+            "pos_uniformes.services.nomina.calendario_empleadas_service.comisiones_desde_ultimo_pago",
             return_value=47,
         ):
             texto = QuoteSatelliteWindow._texto_ciclo_libreta(fake, session=MagicMock())
@@ -960,13 +960,13 @@ class TarjetaCicloTests(unittest.TestCase):
     def test_datos_ciclo_por_dia_sin_descanso(self) -> None:
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import MODO_POR_DIA, HorarioEmpleada
+        from pos_uniformes.services.nomina.calendario_empleadas_service import MODO_POR_DIA, HorarioEmpleada
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         horario = HorarioEmpleada("VEND-6", modo_pago=MODO_POR_DIA, dias_trabajo=[5, 6], fecha_ultimo_pago=_date.today())
         fake = SimpleNamespace(_libreta_code="VEND-6")
-        with patch("pos_uniformes.services.calendario_empleadas_service.cargar_horario", return_value=horario), patch(
-            "pos_uniformes.services.calendario_empleadas_service.comisiones_desde_ultimo_pago", return_value=5
+        with patch("pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario", return_value=horario), patch(
+            "pos_uniformes.services.nomina.calendario_empleadas_service.comisiones_desde_ultimo_pago", return_value=5
         ):
             datos = QuoteSatelliteWindow._datos_ciclo_libreta(fake, session=MagicMock())
         self.assertEqual(datos["comisiones"], 5)
@@ -977,13 +977,13 @@ class TarjetaCicloTests(unittest.TestCase):
         # Stayce: tiene último pago pero no descanso configurado → la tarjeta SÍ sale.
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import HorarioEmpleada
+        from pos_uniformes.services.nomina.calendario_empleadas_service import HorarioEmpleada
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         horario = HorarioEmpleada("VEND-5", fecha_ultimo_pago=_date.today())
         fake = SimpleNamespace(_libreta_code="VEND-5")
-        with patch("pos_uniformes.services.calendario_empleadas_service.cargar_horario", return_value=horario), patch(
-            "pos_uniformes.services.calendario_empleadas_service.comisiones_desde_ultimo_pago", return_value=35
+        with patch("pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario", return_value=horario), patch(
+            "pos_uniformes.services.nomina.calendario_empleadas_service.comisiones_desde_ultimo_pago", return_value=35
         ):
             datos = QuoteSatelliteWindow._datos_ciclo_libreta(fake, session=MagicMock())
         self.assertEqual(datos["comisiones"], 35)
@@ -991,11 +991,11 @@ class TarjetaCicloTests(unittest.TestCase):
         self.assertIsNone(datos["descanso"])
 
     def test_datos_ciclo_sin_configurar(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import HorarioEmpleada
+        from pos_uniformes.services.nomina.calendario_empleadas_service import HorarioEmpleada
         from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(_libreta_code="VEND-2")
-        with patch("pos_uniformes.services.calendario_empleadas_service.cargar_horario", return_value=HorarioEmpleada("VEND-2")):
+        with patch("pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario", return_value=HorarioEmpleada("VEND-2")):
             self.assertIsNone(QuoteSatelliteWindow._datos_ciclo_libreta(fake, session=MagicMock()))
 
 

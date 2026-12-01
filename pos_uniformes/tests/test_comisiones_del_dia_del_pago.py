@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EmpleadaPago, LibretaVenta
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     HorarioEmpleada,
     comisiones_desde_ultimo_pago,
 )

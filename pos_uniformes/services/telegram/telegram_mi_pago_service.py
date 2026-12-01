@@ -850,7 +850,7 @@ def empleadas_que_empiezan(session, argumento: str) -> list[str]:
     from sqlalchemy import select
 
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     pista = _plano(argumento)
     if not pista:
@@ -894,7 +894,7 @@ def duda_del_dueno(argumento: str, accion: str, *, session) -> str:
 
 
 def _tipo(accion: str) -> str:
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO
 
     return {"vino": TRABAJO, "falta": FALTA, "descanso": DESCANSO}[accion]
 
@@ -904,8 +904,8 @@ def marcar_dueno(session, accion: str, *, hoy: date | None = None, quien: str = 
     reglas: un descanso en otro día mueve el fijo de esa semana, y el mismo
     comando dos veces quita la marca). Luego su cuenta: borra decisiones
     huérfanas y, si quedó día de más, pregunta Págamelo / Guárdamelo."""
-    from pos_uniformes.services.asistencia_service import NOTA_TELEGRAM
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.asistencia_service import NOTA_TELEGRAM
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO,
         FALTA,
         TRABAJO,
@@ -986,7 +986,7 @@ def _faltas_cubiertas_cerca(session, hoy: date) -> set[date]:
 
 def _cuenta_tras_marcar(session, tipo: str, hoy: date, *, antes: set[date] = frozenset(),
                         cubiertas: set[date] = frozenset()) -> tuple[list[str], str]:
-    from pos_uniformes.services.calendario_empleadas_service import FALTA, TRABAJO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, TRABAJO
 
     try:
         config = _cuenta(session)

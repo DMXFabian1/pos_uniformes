@@ -253,7 +253,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual((n, monto), (1, Decimal("650")))
 
     def test_detalle_de_nomina(self) -> None:
-        from pos_uniformes.services import nomina_service as ns
+        from pos_uniformes.services.nomina import nomina_service as ns
 
         def linea():
             with patch.object(ns, "fecha_proximo_pago", return_value=HOY), \

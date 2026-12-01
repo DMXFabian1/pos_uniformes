@@ -79,7 +79,7 @@ def pulso(session, *, hoy: date | None = None, ahora: datetime | None = None) ->
 
 
 def _tienda(session, hoy: date, ahora: datetime) -> list[str]:
-    from pos_uniformes.services import asistencia_service as asis
+    from pos_uniformes.services.nomina import asistencia_service as asis
     from pos_uniformes.services.horario_tienda_service import hora_apertura, hora_cierre
 
     apertura, cierre = hora_apertura(hoy), hora_cierre(hoy)
@@ -189,7 +189,7 @@ def _vigilancia_externa() -> list[str]:
 def _esperando(session) -> list[str]:
     """Lo que pide una decisión suya. Si no hay nada, se dice — es buena noticia."""
     from pos_uniformes.services import anuncio_service as asvc
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     pendientes = []
     prestamos = pr.pendientes(session)
@@ -199,7 +199,7 @@ def _esperando(session) -> list[str]:
         )
         pendientes.append(f"{OJO} Préstamos por responder: {quienes} → /prestamos")
     try:
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
 
         descansos = ds.pendientes(session)
         if descansos:

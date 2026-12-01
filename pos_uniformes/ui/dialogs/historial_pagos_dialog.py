@@ -164,13 +164,13 @@ class HistorialPagosDialog(QDialog):
             logger.exception("Historial de pagos: no se pudieron cargar empleadas")
 
     def _rango(self) -> tuple[date, date]:
-        from pos_uniformes.services.nomina_service import rango_mes
+        from pos_uniformes.services.nomina.nomina_service import rango_mes
 
         y, m = self.mes_combo.currentData()
         return rango_mes(y, m)
 
     def recargar(self) -> None:
-        from pos_uniformes.services.nomina_service import listar_pagos, resumir_pagos_por_empleada
+        from pos_uniformes.services.nomina.nomina_service import listar_pagos, resumir_pagos_por_empleada
 
         desde, hasta = self._rango()
         code = self.emp_combo.currentData()
@@ -203,7 +203,7 @@ class HistorialPagosDialog(QDialog):
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.nomina_service import deshacer_pago
+            from pos_uniformes.services.nomina.nomina_service import deshacer_pago
 
             with get_session() as session:
                 r = deshacer_pago(session, p.id, creado_por=self._creado_por)
@@ -218,7 +218,7 @@ class HistorialPagosDialog(QDialog):
         self.totales_label.setText(f"Pago deshecho. Último pago de {r['employee_name']}: {cuando}.{extra}")
 
     def pintar(self, pagos: list) -> None:
-        from pos_uniformes.services.nomina_service import resumir_pagos_por_empleada
+        from pos_uniformes.services.nomina.nomina_service import resumir_pagos_por_empleada
 
         self._pagos = list(pagos)
         self.undo_button.setEnabled(False)

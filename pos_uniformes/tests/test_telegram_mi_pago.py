@@ -402,7 +402,7 @@ class MarcarSusDiasTests(_ConBase):
         for texto in ("/vino yo", "/vino_Daniel", "/vino daniel", "/vino dueño"):
             with self.subTest(texto=texto):
                 with self.factory() as s:
-                    from pos_uniformes.services.calendario_empleadas_service import quitar_marca
+                    from pos_uniformes.services.nomina.calendario_empleadas_service import quitar_marca
 
                     quitar_marca(s, "VEND-1", MAR_24)
                 self.assertIn("Tú: viniste ✅", self._responder(texto, hoy=MAR_24)[0])
@@ -567,7 +567,7 @@ class AvisoTests(_ConBase):
 
         self._configurar(JUE_19)
         with patch.object(rd, "recolectar", return_value=rd.DatosResumen(fecha=D(2026, 11, 21))), \
-             patch("pos_uniformes.services.asistencia_service.asistencia_del_dia", return_value=[]):
+             patch("pos_uniformes.services.nomina.asistencia_service.asistencia_del_dia", return_value=[]):
             with self.factory() as s:
                 texto = menu.cabecera(s, hoy=D(2026, 11, 21))
         self.assertIn("💼 Tu pago: toca hoy el 3 de 4 · $2,500 → /mipago", texto)

@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     ANTICIPACION_DIAS,
     DESCANSO,
     FALTA,
@@ -592,7 +592,7 @@ class CalendarioEmpleadasDialog(QDialog):
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+            from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
             code = self._codigo_activo()
             with get_session() as session:
@@ -680,8 +680,8 @@ class CalendarioEmpleadasDialog(QDialog):
 
     def _mostrar_origen(self) -> None:
         """El día elegido, dicho con todas sus letras, y lo que se puede hacer con él."""
-        from pos_uniformes.services.calendario_empleadas_service import origen_del_dia
-        from pos_uniformes.services.nomina_service import detalle_del_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import origen_del_dia
+        from pos_uniformes.services.nomina.nomina_service import detalle_del_dia
 
         fecha, hoy = self._fecha_seleccionada(), date.today()
         self.dia_titulo.setText(_fecha_en_palabras(fecha).capitalize())
@@ -767,7 +767,7 @@ class CalendarioEmpleadasDialog(QDialog):
         from PyQt6.QtWidgets import QCalendarWidget, QDialog, QDialogButtonBox, QListWidget, QVBoxLayout
 
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         code = self._codigo_activo()
         try:
@@ -1336,7 +1336,7 @@ class CalendarioEncargadoDialog(QDialog):
 
     def _pintar_resumen_menu(self, resumen) -> None:
         """Tarjetas: descansos con nombre de pila; pagos una línea por persona."""
-        from pos_uniformes.services.nomina_service import cuando_pago
+        from pos_uniformes.services.nomina.nomina_service import cuando_pago
 
         self._card_hoy_valor.setText(", ".join(self._nombre_pila(n) for n in resumen.descansan_hoy) or "nadie")
         self._card_man_valor.setText(", ".join(self._nombre_pila(n) for n in resumen.descansan_manana) or "nadie")
@@ -1372,7 +1372,7 @@ class CalendarioEncargadoDialog(QDialog):
         texto = ""
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.nomina_service import ResumenEncargado, resumen_para_encargado
+            from pos_uniformes.services.nomina.nomina_service import ResumenEncargado, resumen_para_encargado
 
             with get_session() as session:
                 try:
@@ -1409,7 +1409,7 @@ class CalendarioEncargadoDialog(QDialog):
                 w.deleteLater()
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.nomina_service import avisos_de_pago
+            from pos_uniformes.services.nomina.nomina_service import avisos_de_pago
 
             with get_session() as session:
                 avisos = avisos_de_pago(session, dias=365)
@@ -1622,7 +1622,7 @@ class CalendarioEncargadoDialog(QDialog):
         self._cal.setVisible(False)
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+            from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
             with get_session() as session:
                 self._cal.set_horario(cargar_horario(session, self._sel_code))

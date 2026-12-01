@@ -48,7 +48,7 @@ _GENTE = [
 
 def _gente():
     """Las filas de «Las muchachas…». Vacaciones solo si ya se estrenó."""
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     if not vs.EN_CONSTRUCCION:
         return _GENTE
@@ -120,7 +120,7 @@ def cabecera(session, *, hoy: date | None = None) -> str:
     Si algo falla al leerlo, el menú sigue sirviendo: los botones son lo que
     no puede faltar."""
     try:
-        from pos_uniformes.services import asistencia_service as asis
+        from pos_uniformes.services.nomina import asistencia_service as asis
         from pos_uniformes.services.resumen_diario_service import recolectar, texto_hoy
 
         datos = recolectar(session, hoy)
@@ -237,7 +237,7 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
 
     if accion == "vacaciones":
         from pos_uniformes.services.telegram import telegram_vacaciones_service as vac
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         if vs.EN_CONSTRUCCION:
             return "", vs.EN_CONSTRUCCION_TEXTO, ""

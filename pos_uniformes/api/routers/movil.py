@@ -57,7 +57,7 @@ def _rol(codigo: str) -> str:
 
 
 def _payload_empleada(db: Session, codigo: str) -> dict:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         comisiones_desde_ultimo_pago,
         dias_para_pago,
@@ -119,7 +119,7 @@ def _movimientos_empleada(db: Session, codigo: str, horario) -> list[dict]:
 
 
 def _calendario_mes(db: Session, codigo: str, year: int, month: int) -> dict:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         pintar_mes,
     )
@@ -163,7 +163,7 @@ def _payload_dueno(db: Session) -> dict:
     from decimal import Decimal
 
     from pos_uniformes.database.models import Empleada, EmpleadaHorario
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         comisiones_desde_ultimo_pago,
         fecha_proximo_pago,
@@ -441,7 +441,7 @@ def _descansos_semana(db: Session) -> list[dict]:
     """Quién descansa en los próximos 7 días (hoy incluido)."""
     from datetime import timedelta
 
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horarios_todos,
         quienes_descansan,
     )
@@ -484,7 +484,7 @@ def _tarjetas_encargado(db: Session) -> dict:
     descansa hoy y mañana con nombre de pila, y los pagos en una línea por
     persona con la fecha ya en español (`cuando_pago`)."""
     try:
-        from pos_uniformes.services.nomina_service import (
+        from pos_uniformes.services.nomina.nomina_service import (
             cuando_pago,
             resumen_para_encargado,
         )
@@ -515,7 +515,7 @@ def _tarjetas_encargado(db: Session) -> dict:
 def _resumen_encargado(db: Session) -> str:
     """Quién descansa hoy/mañana y pagos de la semana (texto llano)."""
     try:
-        from pos_uniformes.services.nomina_service import (
+        from pos_uniformes.services.nomina.nomina_service import (
             resumen_para_encargado,
             texto_resumen_encargado,
         )
@@ -528,7 +528,7 @@ def _resumen_encargado(db: Session) -> str:
 
 def _payload_pagos(db: Session) -> list[dict]:
     try:
-        from pos_uniformes.services.nomina_service import avisos_de_pago
+        from pos_uniformes.services.nomina.nomina_service import avisos_de_pago
 
         avisos = avisos_de_pago(db, dias=365)
     except Exception:  # noqa: BLE001
@@ -564,7 +564,7 @@ def encargado_marcas(
     corregirlo"). También su equipo, para elegir a otra sin regresar."""
     from datetime import timedelta
 
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO, cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO, cargar_horario
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -591,7 +591,7 @@ def encargado_marcar(
     empleada, _p = current
     _solo_gestor(empleada)
     _solo_tienda()
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         marcar_dia,
         quitar_marca,
     )
@@ -630,7 +630,7 @@ def encargado_corte_hoy(
     total_pagos = sum((a.total_estimado for a in avisos), Decimal("0"))
     # El DINERO de los cobros privados del dueño no existe para el encargado
     # (las piezas y las comisiones sí: la empleada cobra lo que trabajó).
-    from pos_uniformes.services.nomina_service import ve_privados
+    from pos_uniformes.services.nomina.nomina_service import ve_privados
 
     tarjeta = r.tarjeta
     if not ve_privados(quien):
@@ -714,7 +714,7 @@ def encargado_pago_pendiente(
     db: Session = Depends(get_db),
 ) -> dict:
     """Desglose de lo que se le pagaría hoy a la empleada (sin registrar)."""
-    from pos_uniformes.services.nomina_service import pago_pendiente
+    from pos_uniformes.services.nomina.nomina_service import pago_pendiente
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -742,7 +742,7 @@ def encargado_pagar(
     db: Session = Depends(get_db),
 ) -> dict:
     """Registra el pago con su desglose; el corte lo descuenta del cajón."""
-    from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+    from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -926,7 +926,7 @@ def dueno_hacer_corte(
     por_empleada = resumir_por_empleada(rows_periodo)
     try:
         if body.pagar_hoy:
-            from pos_uniformes.services.nomina_service import registrar_pago_con_monto
+            from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
 
             for code in body.pagar_hoy:
                 registrar_pago_con_monto(

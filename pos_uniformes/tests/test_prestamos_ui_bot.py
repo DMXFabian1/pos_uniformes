@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, PrestamoEmpleada
-from pos_uniformes.services import prestamos_service as pr
+from pos_uniformes.services.nomina import prestamos_service as pr
 from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 
 _VENTANA = Path(__file__).resolve().parent.parent / "ui" / "kiosko" / "quote_satellite_window.py"

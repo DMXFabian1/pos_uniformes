@@ -464,7 +464,7 @@ def _pagos(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
 
 def _faltas(session, d: DatosResumen, hoy: date) -> None:
     from pos_uniformes.database.models import Empleada, EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import FALTA
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA
 
     nombres = {e.codigo.upper(): e.nombre_completo.split()[0] for e in session.query(Empleada).all()}
     filas = session.query(EmpleadaEvento).filter(EmpleadaEvento.fecha == hoy, EmpleadaEvento.tipo == FALTA).all()
@@ -482,7 +482,7 @@ def _afluencia(session, d: DatosResumen, desde: datetime, hasta: datetime) -> No
 
 
 def _manana(session, d: DatosResumen, hoy: date) -> None:
-    from pos_uniformes.services.nomina_service import avisos_de_pago, resumen_para_encargado
+    from pos_uniformes.services.nomina.nomina_service import avisos_de_pago, resumen_para_encargado
 
     r = resumen_para_encargado(session, hoy)
     d.descansan_manana = [n.split()[0] for n in r.descansan_manana]

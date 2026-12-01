@@ -95,7 +95,7 @@ def texto_y_botones(session: Session, *, hoy=None) -> tuple[str, str]:
     """Lo que está esperando respuesta, con un botón por solicitud."""
     from datetime import date as _date
 
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     hoy = hoy or _date.today()
     pendientes = ds.pendientes(session, hoy=hoy)
@@ -170,7 +170,7 @@ def detalle(session: Session, solicitud_id: int, *, hoy=None) -> tuple[str, list
     from datetime import date as _date
 
     from pos_uniformes.database.models import SolicitudDescanso
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     hoy = hoy or _date.today()
     s = session.get(SolicitudDescanso, int(solicitud_id))
@@ -207,7 +207,7 @@ def contexto_dia(solicitud) -> str:
 
 def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
     """Un botón de descansos: (aviso corto, texto nuevo, botones nuevos)."""
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     accion = str(dato or "")[len(PREFIJO):]
     que, _, crudo = accion.partition(":")
@@ -286,7 +286,7 @@ def aviso_de_solicitud(solicitud, *, session: Session | None = None, hoy=None) -
     lineas = encabezado(solicitud, hoy)
     if session is not None and getattr(solicitud, "tipo", "cambio") != "intercambio":
         try:
-            from pos_uniformes.services import descansos_service as ds
+            from pos_uniformes.services.nomina import descansos_service as ds
 
             lineas.append("")
             lineas.extend(texto_de_contexto(ds.contexto_de(session, solicitud)))

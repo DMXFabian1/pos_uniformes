@@ -40,7 +40,7 @@ def registrar_retiro(
     aviso hace su propio commit): quien llama guarda todo junto y avisa
     después. Por default, como siempre: commit y aviso."""
     from pos_uniformes.database.models import CajaRetiro
-    from pos_uniformes.services.nomina_service import puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
     if not puede_pagar(creado_por):
         raise PermissionError("Solo el dueño o el encargado apuntan retiros.")
@@ -114,7 +114,7 @@ def registrar_retiro_de_compra_a_cuenta(session, prestamo, *, creado_por: str):
     abre `registrar_retiro` a nadie más. Sin commit: va en la transacción de
     la compra."""
     from pos_uniformes.database.models import CajaRetiro
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     code = str(creado_por or "").strip().upper()
     if not code:
@@ -200,7 +200,7 @@ def _no_es_compra_a_cuenta(CajaRetiro):
     from sqlalchemy import or_
 
     from pos_uniformes.database.models import PrestamoEmpleada
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     compras = select(PrestamoEmpleada.id).where(
         PrestamoEmpleada.tipo == pr.TIPO_COMPRA,
@@ -235,7 +235,7 @@ def total_retiros(session, desde: datetime | None, hasta: datetime) -> Decimal:
 def eliminar_retiro(session, retiro_id: int, *, creado_por: str) -> bool:
     """Para el "me equivoqué": borra un retiro recién apuntado."""
     from pos_uniformes.database.models import CajaRetiro
-    from pos_uniformes.services.nomina_service import puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
     if not puede_pagar(creado_por):
         raise PermissionError("Solo el dueño o el encargado.")

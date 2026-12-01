@@ -41,7 +41,7 @@ from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import SolicitudDescanso
-from pos_uniformes.services.calendario_empleadas_service import ANTICIPACION_DIAS  # noqa: F401
+from pos_uniformes.services.nomina.calendario_empleadas_service import ANTICIPACION_DIAS  # noqa: F401
 
 import logging
 logger = logging.getLogger(__name__)
@@ -111,7 +111,7 @@ def _bloquear(session: Session) -> None:
 
 def _auditar(session, s: SolicitudDescanso, operacion: str, *, quien, origen,
              antes=None, despues=None, motivo=None) -> None:
-    from pos_uniformes.services.auditoria_ausencias_service import registrar
+    from pos_uniformes.services.nomina.auditoria_ausencias_service import registrar
 
     registrar(
         session, actor=quien, origen=origen or "admin", operacion=operacion,
@@ -142,7 +142,7 @@ def _transicion(session, s: SolicitudDescanso, nuevo: str, *, quien, origen,
 def _horarios_frescos(session, horarios: dict | None = None) -> dict:
     """Lo que dice la base manda; lo que pasó quien llama llena huecos (las
     pruebas y pantallas viejas pasan horarios armados a mano)."""
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horarios_todos
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horarios_todos
 
     base = dict(horarios or {})
     try:
@@ -153,13 +153,13 @@ def _horarios_frescos(session, horarios: dict | None = None) -> dict:
 
 
 def _horario(horarios: dict, code: str):
-    from pos_uniformes.services.calendario_empleadas_service import HorarioEmpleada
+    from pos_uniformes.services.nomina.calendario_empleadas_service import HorarioEmpleada
 
     return horarios.get(code) or HorarioEmpleada(employee_code=code)
 
 
 def _descansos_de_la_semana(horario, fecha: date) -> list[date]:
-    from pos_uniformes.services.calendario_empleadas_service import es_descanso_efectivo
+    from pos_uniformes.services.nomina.calendario_empleadas_service import es_descanso_efectivo
 
     lunes, _ = _semana(fecha)
     return [
@@ -190,7 +190,7 @@ def cambios_usados(session, employee_code: str, mes: tuple[int, int], *,
     from calendar import monthrange
 
     from pos_uniformes.database.models import EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         _NOTA_INTERCAMBIO, _NOTA_PEDIDO, DESCANSO,
     )
 
@@ -220,7 +220,7 @@ def cambios_usados(session, employee_code: str, mes: tuple[int, int], *,
 
 
 def _revisar_tope(session, code: str, dia: date, *, excluir_id=None, prefijo="") -> None:
-    from pos_uniformes.services.calendario_empleadas_service import CAMBIOS_POR_MES
+    from pos_uniformes.services.nomina.calendario_empleadas_service import CAMBIOS_POR_MES
 
     if cambios_usados(session, code, (dia.year, dia.month), excluir_id=excluir_id) >= CAMBIOS_POR_MES:
         raise NoSePuede(
@@ -230,7 +230,7 @@ def _revisar_tope(session, code: str, dia: date, *, excluir_id=None, prefijo="")
 
 
 def _no_en_vacaciones(horario, dias) -> None:
-    from pos_uniformes.services.calendario_empleadas_service import VACACIONES, estado_del_dia
+    from pos_uniformes.services.nomina.calendario_empleadas_service import VACACIONES, estado_del_dia
 
     for d in dias:
         if estado_del_dia(horario, d) == VACACIONES:
@@ -241,7 +241,7 @@ def validar_cambio(session, horarios: dict, code: str, fecha: date, hoy: date, *
                    excluir_id: int | None = None, con_anticipacion: bool = True) -> date | None:
     """Las reglas del autoservicio, iguales para el Calendario y la Libreta.
     Devuelve el día que pasaría a trabajo (o None si se otorga)."""
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         CUPO_DESCANSOS_POR_DIA, DESCANSO, estado_del_dia, quienes_descansan,
         validar_solicitud_descanso,
     )
@@ -274,7 +274,7 @@ def _poner(session, code: str, dia: date, tipo: str, solicitud_id: int, nota: st
     """Deja `tipo` como LA marca del día, ligada a la solicitud (el pago nunca
     se toca)."""
     from pos_uniformes.database.models import EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import PAGO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import PAGO
 
     previas = session.query(EmpleadaEvento).filter(
         EmpleadaEvento.employee_code == code,
@@ -293,7 +293,7 @@ def _poner(session, code: str, dia: date, tipo: str, solicitud_id: int, nota: st
 
 
 def _aplicar_cambio(session, s: SolicitudDescanso, fijo: date | None, nota: str) -> list[dict]:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         _NOTA_PEDIDO, DESCANSO, TRABAJO,
     )
 
@@ -321,7 +321,7 @@ def autoservicio(session: Session, horarios: dict, code: str, fecha: date, hoy: 
                  nombre: str = "", origen: str = "calendario") -> SolicitudDescanso:
     """Puerta del Calendario: si las reglas pasan, queda aprobado solo (como
     siempre). Queda registrado como solicitud aprobada por las reglas."""
-    from pos_uniformes.services.calendario_empleadas_service import _NOTA_PEDIDO
+    from pos_uniformes.services.nomina.calendario_empleadas_service import _NOTA_PEDIDO
 
     code = _code(code)
     _bloquear(session)
@@ -348,7 +348,7 @@ def intercambio_directo(session: Session, horarios: dict, code_a: str, fecha_a: 
                         nombre_b: str = "", origen: str = "calendario") -> SolicitudDescanso:
     """A da su descanso de `fecha_a` y toma el de B en `fecha_b`; B aceptó con
     su gafete. Directo, como siempre, pero las cuatro marcas van juntas."""
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO, TRABAJO, validar_intercambio,
     )
 
@@ -542,7 +542,7 @@ def revocar(session: Session, solicitud_id: int, *, quien: str, motivo: str,
     """Deshace una aprobación: quita sus eventos y la deja `revocado` (la
     solicitud y la bitácora se quedan). D2: el cambio del mes NO se devuelve."""
     from pos_uniformes.database.models import EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
     motivo = (motivo or "").strip()
     if not motivo:
@@ -707,12 +707,12 @@ def contexto_de(session: Session, solicitud: SolicitudDescanso) -> Contexto:
     """Arma el panorama del día pedido. Cada pieza es defensiva: si una no se
     puede calcular, el resto del aviso sale igual — un dato que falta no puede
     impedir que Daniel conteste."""
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO,
         cargar_horario,
         estado_del_dia,
     )
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     fecha = solicitud.fecha
     quien_pide = _code(solicitud.employee_code)
@@ -756,7 +756,7 @@ def contexto_de(session: Session, solicitud: SolicitudDescanso) -> Contexto:
         se_moveria = {solicitud.fecha_fijo}
     elif horario_pide is not None:
         try:
-            from pos_uniformes.services.calendario_empleadas_service import (
+            from pos_uniformes.services.nomina.calendario_empleadas_service import (
                 _otros_descansos_fijos_de_la_semana,
             )
 
@@ -866,7 +866,7 @@ def _que_tan_movido(session: Session, fecha: date) -> tuple[Decimal | None, int,
 
 
 def _le_toca_pago(session: Session, code: str, fecha: date) -> bool:
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         cargar_horario,
         fecha_proximo_pago,
     )

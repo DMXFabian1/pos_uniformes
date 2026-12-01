@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
 _logger = logging.getLogger(__name__)
 

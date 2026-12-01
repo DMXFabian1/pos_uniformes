@@ -23,7 +23,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services.beneficios import motivos as M
 from pos_uniformes.services.beneficios.contrato import (

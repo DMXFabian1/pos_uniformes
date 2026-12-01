@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services import incentivo_empleada_service as inc
+from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
 D = Decimal
 CRISTAL = inc.EstadoCompradora("VEND-3", "Cristal", D("20"), D("3000"), D("0"))

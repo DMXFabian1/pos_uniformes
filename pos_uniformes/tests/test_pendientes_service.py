@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services import pendientes_service as svc
-from pos_uniformes.services.calendario_empleadas_service import FALTA, HorarioEmpleada
-from pos_uniformes.services.nomina_service import AvisoPago
+from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, HorarioEmpleada
+from pos_uniformes.services.nomina.nomina_service import AvisoPago
 from pos_uniformes.services.pendientes_service import (
     DESCANSO_HOY,
     PAGO_ATRASADO,
@@ -52,9 +52,9 @@ class PendientesDelDiaTests(unittest.TestCase):
         ]
         session = self._session(empleadas, ["VEND-4"])
         with patch.object(svc, "date") if False else patch(
-            "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
+            "pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario",
             side_effect=lambda _s, code: horarios[code.upper()],
-        ), patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=avisos), patch(
+        ), patch("pos_uniformes.services.nomina.nomina_service.avisos_de_pago", return_value=avisos), patch(
             "pos_uniformes.services.libreta.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
         ):
             pend = svc.pendientes_del_dia(session, HOY, ahora=datetime(2026, 9, 9, 15, 0))
@@ -78,9 +78,9 @@ class PendientesDelDiaTests(unittest.TestCase):
         horarios = {"VEND-3": HorarioEmpleada("VEND-3", descanso_weekday=6, fecha_ultimo_pago=date(2026, 9, 2)), "VEND-6": h6}
         session = self._session(empleadas, [])
         with patch(
-            "pos_uniformes.services.calendario_empleadas_service.cargar_horario",
+            "pos_uniformes.services.nomina.calendario_empleadas_service.cargar_horario",
             side_effect=lambda _s, code: horarios[code.upper()],
-        ), patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), patch(
+        ), patch("pos_uniformes.services.nomina.nomina_service.avisos_de_pago", return_value=[]), patch(
             "pos_uniformes.services.libreta.libreta_service.ventana_hoy", return_value=(datetime(2026, 9, 9), datetime(2026, 9, 9, 23, 59))
         ):
             temprano = svc.pendientes_del_dia(session, HOY, ahora=datetime(2026, 9, 9, 10, 0))
@@ -123,10 +123,10 @@ class PrestamoSinResponderTests(unittest.TestCase):
         return session
 
     def _pendientes(self, prestamos):
-        with patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), \
+        with patch("pos_uniformes.services.nomina.nomina_service.avisos_de_pago", return_value=[]), \
              patch("pos_uniformes.services.libreta.libreta_service.ventana_hoy",
                    return_value=(datetime(2026, 10, 4), datetime(2026, 10, 4, 23, 59))), \
-             patch("pos_uniformes.services.prestamos_service.pendientes", return_value=prestamos):
+             patch("pos_uniformes.services.nomina.prestamos_service.pendientes", return_value=prestamos):
             return svc.pendientes_del_dia(
                 self._session(), date(2026, 10, 4), ahora=datetime(2026, 10, 4, 18, 0)
             )
@@ -169,10 +169,10 @@ class PrestamoSinResponderTests(unittest.TestCase):
     def test_si_la_base_no_tiene_la_tabla_el_resto_sale_igual(self):
         from pos_uniformes.services import pendientes_service as ps
 
-        with patch("pos_uniformes.services.nomina_service.avisos_de_pago", return_value=[]), \
+        with patch("pos_uniformes.services.nomina.nomina_service.avisos_de_pago", return_value=[]), \
              patch("pos_uniformes.services.libreta.libreta_service.ventana_hoy",
                    return_value=(datetime(2026, 10, 4), datetime(2026, 10, 4, 23, 59))), \
-             patch("pos_uniformes.services.prestamos_service.pendientes",
+             patch("pos_uniformes.services.nomina.prestamos_service.pendientes",
                    side_effect=RuntimeError("no existe la tabla")):
             salida = svc.pendientes_del_dia(self._session(), date(2026, 10, 4))
         self.assertEqual([x for x in salida if x.tipo == ps.PRESTAMO_SIN_RESPONDER], [])

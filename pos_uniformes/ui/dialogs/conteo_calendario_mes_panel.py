@@ -276,7 +276,7 @@ class ConteoCalendarioMesPanel(QWidget):
 
     def _chips_de_empleadas(self, session) -> dict:
         try:
-            from pos_uniformes.services.calendario_empleadas_service import chips_calendario_mes
+            from pos_uniformes.services.nomina.calendario_empleadas_service import chips_calendario_mes
 
             return chips_calendario_mes(session, self._anio, self._mes, self._hoy)
         except Exception:  # noqa: BLE001

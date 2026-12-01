@@ -43,7 +43,7 @@ class _Det:
 
 class PagosTests(unittest.TestCase):
     def test_pagos_pendientes_lleva_encabezado_y_el_total_debajo(self) -> None:
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         aviso = SimpleNamespace(employee_code="VEND-5")
         with patch.object(nom, "avisos_de_pago", return_value=[aviso, aviso]), \
@@ -56,7 +56,7 @@ class PagosTests(unittest.TestCase):
         self.assertEqual(texto.splitlines()[1], "💰 $2,824.00 en total")
 
     def test_el_desglose_lleva_el_nombre_arriba_y_su_total(self) -> None:
-        from pos_uniformes.services import nomina_service as nom
+        from pos_uniformes.services.nomina import nomina_service as nom
 
         with patch.object(pg, "existe_y_trabaja", return_value=True), \
              patch.object(nom, "pago_pendiente", return_value=_Det()), \

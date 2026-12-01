@@ -28,7 +28,7 @@ from pos_uniformes.database.models import (
     EmpleadaPago,
     LibretaVenta,
 )
-from pos_uniformes.services.calendario_empleadas_service import (
+from pos_uniformes.services.nomina.calendario_empleadas_service import (
     cargar_horario,
     comisiones_desde_ultimo_pago,
 )
@@ -183,7 +183,7 @@ class ReasignacionSeguraTests(unittest.TestCase):
             candados.append(sorted(codes))
             session.execute(update(LibretaVenta).where(LibretaVenta.id == venta.id).values(employee_code="VEND-8"))
 
-        with patch("pos_uniformes.services.calendario_empleadas_service.bloquear_empleadas",
+        with patch("pos_uniformes.services.nomina.calendario_empleadas_service.bloquear_empleadas",
                    side_effect=otra_reasignacion_se_cuela):
             with self.assertRaises(ReasignacionNoPermitida) as ctx:
                 reasignar_empleada(self.s, venta.id, DESTINO, actor="VEND-1", hoy=DIA)

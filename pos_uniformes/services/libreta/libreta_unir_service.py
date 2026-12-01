@@ -71,7 +71,7 @@ class ResultadoUnion:
 
 
 def _es_dueno(actor: str | None) -> bool:
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     return str(actor or "").strip().upper() == OWNER_CODE
 
@@ -303,7 +303,7 @@ def _soltar(session, venta: LibretaVenta) -> ResultadoUnion | None:
 
 
 def _bitacora(session, actor: str, operacion: str, venta: LibretaVenta, antes: dict, despues: dict) -> None:
-    from pos_uniformes.services import auditoria_ausencias_service
+    from pos_uniformes.services.nomina import auditoria_ausencias_service
 
     auditoria_ausencias_service.registrar(
         session,

@@ -22,7 +22,7 @@ from pos_uniformes.database.models import (
     SolicitudVacaciones,
 )
 from pos_uniformes.services.telegram import telegram_vacaciones_service as tv
-from pos_uniformes.services import vacaciones_service as vs
+from pos_uniformes.services.nomina import vacaciones_service as vs
 
 
 def _con_autoservicio(session, code, **kw):
@@ -105,7 +105,7 @@ class TelegramVacacionesTests(unittest.TestCase):
 
 class OrigenDelDiaTests(unittest.TestCase):
     def test_dice_de_donde_sale_cada_dia(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import (
+        from pos_uniformes.services.nomina.calendario_empleadas_service import (
             aplicar_solicitud_descanso, cargar_horarios_todos, origen_del_dia,
         )
 

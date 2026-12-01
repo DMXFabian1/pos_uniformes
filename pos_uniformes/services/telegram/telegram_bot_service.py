@@ -501,7 +501,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
                     logger.warning("No se pudo armar la salud del resumen", exc_info=True)
             return texto
     if cmd.nombre == "hoy":
-        from pos_uniformes.services import asistencia_service as asis
+        from pos_uniformes.services.nomina import asistencia_service as asis
         from pos_uniformes.services.resumen_diario_service import recolectar, texto_hoy
 
         with session_factory() as session:
@@ -611,7 +611,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
         with session_factory() as session:
             return mbs.texto_y_botones(session)[0]
     if cmd.nombre in ("vacaciones", "primas", "ingreso") and _vacaciones_en_obra():
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         return vs.EN_CONSTRUCCION_TEXTO
     if cmd.nombre == "receso":
@@ -706,7 +706,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
 
         return mp.comando(cmd.nombre, cmd.argumento, session_factory=session_factory, hoy=hoy)[0]
     if cmd.nombre in ("vino", "falta", "descanso"):
-        from pos_uniformes.services import asistencia_service as asis
+        from pos_uniformes.services.nomina import asistencia_service as asis
         from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 
         accion = {"vino": asis.VINO, "falta": asis.NO_VINO, "descanso": asis.DESCANSA}[cmd.nombre]
@@ -795,7 +795,7 @@ def _corte_solo_con_nota(argumento: str) -> str:
 
 
 def _vacaciones_en_obra() -> bool:
-    from pos_uniformes.services import vacaciones_service as vs
+    from pos_uniformes.services.nomina import vacaciones_service as vs
 
     return bool(vs.EN_CONSTRUCCION)
 
@@ -809,7 +809,7 @@ def _receso(session, argumento: str, *, hoy: date | None = None) -> str:
     claro»). Esos días su martes no cuenta en el cupo de las muchachas y el
     calendario y los pendientes dicen «Daniel (vacaciones)».
     """
-    from pos_uniformes.services import calendario_empleadas_service as cal
+    from pos_uniformes.services.nomina import calendario_empleadas_service as cal
 
     arg = (argumento or "").strip().lower()
     if arg in ("quitar", "borrar", "no"):
@@ -953,7 +953,7 @@ def mensaje_asistencia(session, hoy: date | None = None) -> tuple[str, str]:
     que van en el propio texto: /falta_Fanny, /descanso_Fanny); se devuelve
     "" para no mandarlos. La infraestructura de toques sigue viva por si
     vuelve a hacer falta."""
-    from pos_uniformes.services import asistencia_service as asis
+    from pos_uniformes.services.nomina import asistencia_service as asis
 
     lista = asis.asistencia_del_dia(session, hoy)
     return asis.texto_asistencia(lista, hoy), ""
@@ -970,7 +970,7 @@ def atender_toque(
     `enviar(texto)` es para lo que tarda más de lo que Telegram espera por una
     respuesta: el botón contesta al instante y el resultado llega después.
     """
-    from pos_uniformes.services import asistencia_service as asis
+    from pos_uniformes.services.nomina import asistencia_service as asis
     from pos_uniformes.services.telegram import telegram_menu_service as menu
 
     if menu.es_del_menu(dato):
@@ -1022,7 +1022,7 @@ def atender_toque(
 
     if vac.es_de_vacaciones(dato):
         if _vacaciones_en_obra():
-            from pos_uniformes.services import vacaciones_service as vs
+            from pos_uniformes.services.nomina import vacaciones_service as vs
 
             return vs.EN_CONSTRUCCION_TEXTO, "", ""
         return vac.atender(dato, session_factory=session_factory, quien=CODIGO_REMOTO)

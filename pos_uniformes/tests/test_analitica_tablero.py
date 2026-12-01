@@ -225,7 +225,7 @@ class CobradoComoElResumenTests(_ConBase):
 
     def _a_cuenta(self, venta: LibretaVenta) -> None:
         from pos_uniformes.database.models import PrestamoEmpleada
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         self.s.add(PrestamoEmpleada(
             employee_code="VEND-4", employee_name="Fanny Ortiz", monto=venta.monto_total, motivo="Compra a cuenta",

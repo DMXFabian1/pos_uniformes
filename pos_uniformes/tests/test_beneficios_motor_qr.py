@@ -196,7 +196,7 @@ class TopeDeEmpleadaConQrTests(unittest.TestCase):
         self.assertEqual(c.consumo_tope_total, D("1000.00"))
         # La Libreta anota la sudadera con el 15 % que se cobró, marcada con
         # `qr_sin_tope`: no suma al tope usado.
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         items = [{"sku": "S1", "nombre": "Sudadera", "talla": "M", "precio": "1000", "cantidad": 1,
                   bc.LLAVE_UID: uid(1)},
@@ -289,7 +289,7 @@ class TopeDeEmpleadaConQrTests(unittest.TestCase):
         from unittest.mock import patch
 
         from pos_uniformes.services import beneficios_servidor as srv
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         e = venta([linea(1, "1000"), linea(2, "500", "Oficial", cantidad=2)], qr="15",
                   **self._empleada("10", "1000"))
@@ -325,7 +325,7 @@ class LibretaConQrDeEmpleadaTests(unittest.TestCase):
         from types import SimpleNamespace
 
         from pos_uniformes.services import cambio_service as cs
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         c = calcular(venta([linea(1, "1000"), linea(2, "1000", "Oficial")], qr="15", **self._empleada("10")))
         self.assertEqual(c.total, D("1750.00"))
@@ -347,7 +347,7 @@ class LibretaConQrDeEmpleadaTests(unittest.TestCase):
         # Nivel 15 y QR 10 (gana el nivel), tope para una pieza de dos: la que
         # cabe va al 15 % y gasta tope; la otra se cobra con el QR (10 %, le
         # gana al base) y no gasta.
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         c = calcular(venta([linea(1, "500", cantidad=2)], qr="10", **self._empleada("15", "500")))
         l = c.lineas[0]
@@ -360,7 +360,7 @@ class LibretaConQrDeEmpleadaTests(unittest.TestCase):
         self.assertEqual(inc.ahorro_de(renglones), D("125.00"))
 
     def test_sin_qr_las_piezas_fuera_del_tope_siguen_con_el_base(self) -> None:
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         c = calcular(venta([linea(1, "500", cantidad=2)], **self._empleada("15", "500")))
         renglones = bc.detalle_por_renglon(self._items((1, "500", 2)), c)
@@ -369,7 +369,7 @@ class LibretaConQrDeEmpleadaTests(unittest.TestCase):
         self.assertTrue(all(inc.LLAVE_QR_SIN_TOPE not in r for r in renglones))
 
     def test_la_marca_vieja_del_carrito_no_se_arrastra(self) -> None:
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         c = calcular(venta([linea(1, "1000", "Oficial")], **self._empleada("10")))
         items = [{**self._items((1, "1000", 1))[0], inc.LLAVE_QR_SIN_TOPE: True}]
@@ -378,12 +378,12 @@ class LibretaConQrDeEmpleadaTests(unittest.TestCase):
         self.assertEqual(inc.importe_con_nivel([renglon]), D("1000.00"))
 
     def test_la_llave_es_la_misma_en_carrito_e_incentivo(self) -> None:
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
         self.assertEqual(bc.LLAVE_QR_SIN_TOPE, inc.LLAVE_QR_SIN_TOPE)
 
     def test_el_kiosko_pasa_la_marca_a_la_libreta(self) -> None:
-        from pos_uniformes.services import incentivo_empleada_service as inc
+        from pos_uniformes.services.nomina import incentivo_empleada_service as inc
         from pos_uniformes.ui.helpers.quick_sale_compradora_helper import CompradoraEmpleadaMixin
 
         w = CompradoraEmpleadaMixin()

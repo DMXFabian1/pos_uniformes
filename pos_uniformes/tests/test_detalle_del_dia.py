@@ -16,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EmpleadaHorario, EmpleadaPago, LibretaVenta
-from pos_uniformes.services import nomina_service as nomina
+from pos_uniformes.services.nomina import nomina_service as nomina
 
 HOY = date(2026, 11, 5)           # jueves
 PAGO = date(2026, 11, 1)          # domingo: el último pago

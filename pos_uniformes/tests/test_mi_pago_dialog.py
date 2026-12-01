@@ -21,7 +21,7 @@ from sqlalchemy.pool import StaticPool
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
 from pos_uniformes.services import pago_dueno_service as pd
-from pos_uniformes.services.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO
+from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO
 from pos_uniformes.ui.dialogs import mi_pago_dialog as mp
 
 D = date
@@ -381,7 +381,7 @@ class PreguntaDelCalendarioTests(unittest.TestCase):
         self.preguntas = []
 
     def _marcar(self, fecha, tipo) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
 
         with self.sesion() as s:
             marcar_dia(s, "VEND-1", fecha, tipo, actor="VEND-1")
@@ -414,7 +414,7 @@ class PreguntaDelCalendarioTests(unittest.TestCase):
         self.assertEqual(self.preguntas, [])
 
     def test_quitar_la_marca_borra_la_decision(self) -> None:
-        from pos_uniformes.services.calendario_empleadas_service import quitar_marca
+        from pos_uniformes.services.nomina.calendario_empleadas_service import quitar_marca
 
         self._marcar(D(2026, 11, 24), TRABAJO)
         self._despues(D(2026, 11, 24), TRABAJO, pd.PAGAR)

@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import EmpleadaDescansoAnterior, EmpleadaEvento, EmpleadaHorario
-from pos_uniformes.services import calendario_empleadas_service as cal
-from pos_uniformes.services.calendario_empleadas_service import DESCANSO, TRABAJO, HorarioEmpleada
+from pos_uniformes.services.nomina import calendario_empleadas_service as cal
+from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, TRABAJO, HorarioEmpleada
 
 SABADO, LUNES, MIERCOLES = 5, 0, 2
 CAMBIO = date(2026, 11, 9)              # lunes: desde aquí descansa en lunes

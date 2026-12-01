@@ -53,7 +53,7 @@ def _vacaciones_en_obra() -> bool:
     """Vacaciones no se estrena todavía (Daniel, 2026-10-13); ver
     `vacaciones_service.EN_CONSTRUCCION`."""
     try:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         return bool(vs.EN_CONSTRUCCION)
     except Exception:  # noqa: BLE001 — sin el módulo, no se ofrece
@@ -860,7 +860,7 @@ class LibretaDelKioskoMixin:
         self.libreta_gate_input.clear()
         if not code:
             return
-        from pos_uniformes.services.calendario_empleadas_service import ENCARGADO_CODE
+        from pos_uniformes.services.nomina.calendario_empleadas_service import ENCARGADO_CODE
 
         if code == ENCARGADO_CODE:
             # Gafete del encargado: directo al calendario en su modo (marca
@@ -953,7 +953,7 @@ class LibretaDelKioskoMixin:
         """Banner de la empleada: comisiones desde su último pago + resumen
         de su próximo pago/descanso. None si aún no tiene ciclo iniciado."""
         try:
-            from pos_uniformes.services.calendario_empleadas_service import (
+            from pos_uniformes.services.nomina.calendario_empleadas_service import (
                 cargar_horario,
                 comisiones_desde_ultimo_pago,
                 resumen_empleada,
@@ -981,7 +981,7 @@ class LibretaDelKioskoMixin:
         try:
             from datetime import date as _date
 
-            from pos_uniformes.services.calendario_empleadas_service import (
+            from pos_uniformes.services.nomina.calendario_empleadas_service import (
                 cargar_horario,
                 comisiones_desde_ultimo_pago,
                 dias_para_pago,
@@ -1411,7 +1411,7 @@ class LibretaDelKioskoMixin:
     def _datos_nivel_libreta(self, session):
         """E6: su avance de descuento (AvanceEmpleada); sin el dato, None."""
         try:
-            from pos_uniformes.services import incentivo_empleada_service as inc
+            from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
             return inc.avance(session, self._libreta_code)
         except Exception:  # noqa: BLE001
@@ -1492,7 +1492,7 @@ class LibretaDelKioskoMixin:
         if not code:
             return ventana_semana()
         try:
-            from pos_uniformes.services.calendario_empleadas_service import (
+            from pos_uniformes.services.nomina.calendario_empleadas_service import (
                 cargar_horario,
             )
 
@@ -1751,7 +1751,7 @@ class LibretaDelKioskoMixin:
     def _marcar_pendiente(self, code: str, tipo: str) -> None:
         from datetime import date as _date
 
-        from pos_uniformes.services.calendario_empleadas_service import marcar_dia
+        from pos_uniformes.services.nomina.calendario_empleadas_service import marcar_dia
 
         try:
             with get_session() as session:
@@ -1852,7 +1852,7 @@ class LibretaDelKioskoMixin:
             aviso.setVisible(False)
             return
         try:
-            from pos_uniformes.services import prestamos_service as pr
+            from pos_uniformes.services.nomina import prestamos_service as pr
 
             from pos_uniformes.services import compra_a_cuenta_service as cac
 
@@ -1890,7 +1890,7 @@ class LibretaDelKioskoMixin:
         boton.setVisible(disponible > 0 or not partes)
 
     def _libreta_pedir_prestamo(self) -> None:
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         try:
             with get_session() as session:
@@ -1994,7 +1994,7 @@ class LibretaDelKioskoMixin:
         if vac is not None:
             self._libreta_vacaciones_refrescar(vac, code)
         try:
-            from pos_uniformes.services import descansos_service as ds
+            from pos_uniformes.services.nomina import descansos_service as ds
 
             with get_session() as session:
                 pendiente = ds.pendiente_de(session, code)
@@ -2041,7 +2041,7 @@ class LibretaDelKioskoMixin:
             boton.setVisible(False)
             return
         try:
-            from pos_uniformes.services import vacaciones_service as vs
+            from pos_uniformes.services.nomina import vacaciones_service as vs
 
             with get_session() as session:
                 abierto = vs.expediente(session, code).autoservicio
@@ -2074,7 +2074,7 @@ class LibretaDelKioskoMixin:
 
     def _libreta_descanso_visto(self) -> None:
         """Ya leyó las respuestas: no se le vuelven a enseñar."""
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
 
         code = self._libreta_code
         try:
@@ -2090,7 +2090,7 @@ class LibretaDelKioskoMixin:
         self._libreta_descanso_refrescar()
 
     def _libreta_pedir_descanso(self) -> None:
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
 
         datos = self._ask_descanso()
         if datos is None:
@@ -2139,7 +2139,7 @@ class LibretaDelKioskoMixin:
         from PyQt6.QtCore import QDate
         from PyQt6.QtWidgets import QCalendarWidget
 
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
 
         hoy = _date.today()
         dlg = QDialog(self)
@@ -2257,7 +2257,7 @@ class LibretaDelKioskoMixin:
 
         `tope` es lo más que puede pedir hoy (el 70% de lo que lleva ganado):
         se le dice de frente y las cantidades que no caben no se le ofrecen."""
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         dlg = QDialog(self)
         dlg.setWindowTitle("Pedir un préstamo")

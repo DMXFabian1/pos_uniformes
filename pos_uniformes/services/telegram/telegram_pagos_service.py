@@ -108,7 +108,7 @@ def _detalle_texto(det, nombre: str) -> list[str]:
 
 def pagos(session: Session, *, hoy: date | None = None) -> str:
     """A quién le toca cobrar y cuánto, sin mover nada."""
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     avisos = nom.avisos_de_pago(session, hoy)
     dia = hoy or date.today()
@@ -143,7 +143,7 @@ def _hay_que_pagar(det) -> bool:
 
 def quienes_cobran(session: Session, *, hoy: date | None = None) -> list[tuple[str, str]]:
     """(código, nombre) de quienes tienen algo pendiente. Para los botones."""
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     salida = []
     for a in nom.avisos_de_pago(session, hoy):
@@ -154,7 +154,7 @@ def quienes_cobran(session: Session, *, hoy: date | None = None) -> list[tuple[s
 
 
 def tiene_pendiente(session: Session, code: str, *, hoy: date | None = None) -> bool:
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     if not existe_y_trabaja(session, code):
         return False
@@ -165,7 +165,7 @@ def monto_pendiente(session: Session, code: str, *, hoy: date | None = None):
     """Lo que se le pagaría ahora mismo (0 si no trabaja aquí o no hay nada)."""
     from decimal import Decimal
 
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     if not existe_y_trabaja(session, code):
         return Decimal("0.00")
@@ -174,7 +174,7 @@ def monto_pendiente(session: Session, code: str, *, hoy: date | None = None):
 
 def desglose_por_code(session: Session, code: str, *, hoy: date | None = None) -> str:
     """De dónde sale cada peso. Lo mismo que enseña `/pagar Fulana`."""
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     if not existe_y_trabaja(session, code):
         return _no_es_del_equipo(session, code)
@@ -193,7 +193,7 @@ def desglose_por_code(session: Session, code: str, *, hoy: date | None = None) -
 
 def pagar_por_code(session: Session, code: str, *, quien: str, hoy: date | None = None) -> str:
     """Registra el pago. Ya viene confirmado por el segundo toque."""
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     if not existe_y_trabaja(session, code):
         return _no_es_del_equipo(session, code)
@@ -235,8 +235,8 @@ def pagar(session: Session, argumento: str, *, quien: str, hoy: date | None = No
     """Enseña el desglose; solo paga si viene la confirmación.
 
     `/pagar Fanny` dice cuánto y de qué. `/pagar Fanny si` lo registra."""
-    from pos_uniformes.services import asistencia_service as asis
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import asistencia_service as asis
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     partes = (argumento or "").split()
     if not partes:
@@ -467,7 +467,7 @@ def deshacer_pago(session: Session, argumento: str = "", *, quien: str, hoy: dat
     aquí: ese corte ya restó el pago, y deshacerlo dejaba ese corte y el
     siguiente descuadrados."""
     from pos_uniformes.database.models import EmpleadaPago
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import nomina_service as nom
     from sqlalchemy import select
 
     ultimo = session.scalars(
@@ -544,8 +544,8 @@ def fecha_pago(session: Session, argumento: str, *, quien: str, hoy: date | None
     arranque de su siguiente ciclo. También vale «ayer» y «antier»."""
     import re
 
-    from pos_uniformes.services import asistencia_service as asis
-    from pos_uniformes.services import nomina_service as nom
+    from pos_uniformes.services.nomina import asistencia_service as asis
+    from pos_uniformes.services.nomina import nomina_service as nom
 
     hoy = hoy or date.today()
     partes = (argumento or "").strip().split()

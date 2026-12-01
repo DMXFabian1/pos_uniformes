@@ -370,7 +370,7 @@ def ajustar(session: Session, employee_code: str, periodo_id: int, dias: int, *,
 
 def dias_laborables(horario, desde: date, hasta: date) -> list[date]:
     """Los días del rango que le tocaría trabajar (sus descansos no cuentan)."""
-    from pos_uniformes.services.calendario_empleadas_service import DESCANSO, estado_del_dia
+    from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, estado_del_dia
 
     dias, d = [], desde
     while d <= hasta:
@@ -387,7 +387,7 @@ def _conflictos(session, code: str, dias: list[date], *, excluir_id=None) -> Non
     """Lo que choca: sus faltas/pagos/vacaciones, sus descansos pedidos, y
     otra compañera de vacaciones esos días."""
     from pos_uniformes.database.models import SolicitudDescanso
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         FALTA, PAGO, VACACIONES, cargar_horario,
     )
 
@@ -423,7 +423,7 @@ def _conflictos(session, code: str, dias: list[date], *, excluir_id=None) -> Non
 def cobertura(session, desde: date, hasta: date, *, excluir: str = "") -> dict[date, list[str]]:
     """Quién más está fuera (descanso o vacaciones) cada día del rango. Para
     que Daniel decida: no bloquea nada."""
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO, VACACIONES, cargar_horarios_todos, estado_del_dia,
     )
 
@@ -467,7 +467,7 @@ def pedir(session: Session, *, employee_code: str, nombre: str, desde: date, has
           por_dueno: bool = False) -> SolicitudVacaciones:
     """Ella las pide (solo si Daniel ya le abrió el autoservicio). NO descuenta
     saldo: lo aparta para que otra solicitud no lo use; se reserva al aprobar."""
-    from pos_uniformes.services.calendario_empleadas_service import cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import cargar_horario
 
     hoy = hoy or date.today()
     code = _code(employee_code)
@@ -509,7 +509,7 @@ def registrar_por_dueno(session: Session, *, employee_code: str, nombre: str, de
     """Daniel registra las vacaciones de alguien desde su Libreta: se piden y
     se aprueban en la misma transacción, con todas las validaciones (saldo,
     conflictos, cobertura) y la prima pendiente."""
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if _code(quien) != OWNER_CODE:
         raise NoSePuede("Las vacaciones por ahora solo las registra Daniel.")
@@ -521,7 +521,7 @@ def registrar_por_dueno(session: Session, *, employee_code: str, nombre: str, de
 def habilitar_autoservicio(session: Session, employee_code: str, habilitado: bool, *,
                            quien: str) -> ExpedienteVacacional:
     """Daniel le abre (o le cierra) pedir vacaciones desde su propia Libreta."""
-    from pos_uniformes.services.nomina_service import OWNER_CODE
+    from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
 
     if _code(quien) != OWNER_CODE:
         raise NoSePuede("Solo Daniel decide quién pide sus vacaciones.")
@@ -541,7 +541,7 @@ def equipo(session: Session, *, hoy: date | None = None) -> list[tuple[str, str,
     """(código, nombre, expediente) de cada empleada activa (sin dueño ni
     encargado), para el panel de Daniel."""
     from pos_uniformes.database.models import Empleada
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR
 
     salida = []
     for e in session.query(Empleada).filter(Empleada.activo.is_(True)).order_by(Empleada.nombre_completo):
@@ -581,7 +581,7 @@ def aprobar(session: Session, sid: int, *, quien: str, hoy: date | None = None,
     """Reserva los días, los pinta en el calendario y deja la prima pendiente:
     todo o nada. Un botón viejo encuentra la solicitud resuelta."""
     from pos_uniformes.database.models import CajaParametros, EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import VACACIONES, cargar_horario
+    from pos_uniformes.services.nomina.calendario_empleadas_service import VACACIONES, cargar_horario
 
     hoy = hoy or date.today()
     _bloquear(session)
@@ -756,7 +756,7 @@ def primas_pendientes(session: Session) -> list[PrimaVacacional]:
 def marcar_prima_pagada(session: Session, prima_id: int, *, quien: str,
                         origen: str = "telegram") -> PrimaVacacional:
     """Daniel la pagó (aparte de la nómina semanal). Una sola vez."""
-    from pos_uniformes.services.nomina_service import puede_pagar
+    from pos_uniformes.services.nomina.nomina_service import puede_pagar
 
     if not puede_pagar(quien):
         raise NoSePuede("Solo el dueño o el encargado registran pagos.")
@@ -788,7 +788,7 @@ def conciliacion_nomina(session: Session, desde: date, hasta: date) -> list[Conc
     no faltas), y primas pendientes/pagadas. `faltas_en_vacaciones` debe estar
     vacío: si no, hay un día con dos marcas que revisar."""
     from pos_uniformes.database.models import EmpleadaEvento
-    from pos_uniformes.services.calendario_empleadas_service import FALTA, VACACIONES
+    from pos_uniformes.services.nomina.calendario_empleadas_service import FALTA, VACACIONES
 
     por_code: dict[str, ConciliacionEmpleada] = {}
 
@@ -873,7 +873,7 @@ def tarea_periodica(session: Session, *, hoy: date | None = None) -> list[tuple[
 
 def _auditar(session, operacion, code, quien, *, solicitud=None, antes=None, despues=None,
              motivo=None, origen: str = "admin") -> None:
-    from pos_uniformes.services.auditoria_ausencias_service import registrar
+    from pos_uniformes.services.nomina.auditoria_ausencias_service import registrar
 
     registrar(
         session, actor=quien, origen=origen, operacion=f"vacaciones:{operacion}",

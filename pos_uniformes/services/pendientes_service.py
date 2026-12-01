@@ -55,14 +55,14 @@ def _orden(p: Pendiente) -> tuple:
 
 def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None = None) -> list[Pendiente]:
     from pos_uniformes.database.models import Empleada, LibretaVenta
-    from pos_uniformes.services.calendario_empleadas_service import (
+    from pos_uniformes.services.nomina.calendario_empleadas_service import (
         DESCANSO,
         TRABAJO,
         cargar_horario,
         estado_del_dia,
     )
     from pos_uniformes.services.libreta.libreta_service import ventana_hoy
-    from pos_uniformes.services.nomina_service import QUIEN_PUEDE_PAGAR, avisos_de_pago
+    from pos_uniformes.services.nomina.nomina_service import QUIEN_PUEDE_PAGAR, avisos_de_pago
 
     hoy = hoy or date.today()
     ahora = ahora or datetime.now()
@@ -145,7 +145,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
     # nada en la pantalla que delate que alguien está esperando—, y el de
     # Stayce llevaba dos días sin contestar (Daniel, 2026-10-04).
     try:
-        from pos_uniformes.services.prestamos_service import pendientes as prestamos_pendientes
+        from pos_uniformes.services.nomina.prestamos_service import pendientes as prestamos_pendientes
 
         for p in prestamos_pendientes(session):
             nombre = str(p.employee_name or p.employee_code).split()[0]
@@ -170,7 +170,7 @@ def pendientes_del_dia(session, hoy: date | None = None, ahora: datetime | None 
     # Días de descanso pedidos y sin contestar. El que es para mañana corre
     # prisa de verdad: si nadie contesta, ella no sabe si venir.
     try:
-        from pos_uniformes.services.descansos_service import pendientes as descansos_pendientes
+        from pos_uniformes.services.nomina.descansos_service import pendientes as descansos_pendientes
 
         for d in descansos_pendientes(session, hoy=hoy):
             nombre = str(d.employee_name or d.employee_code).split()[0]

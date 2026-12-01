@@ -417,7 +417,7 @@ def marcar_dia(
 
 def _auditar(session, *, actor, origen, operacion, code, antes=None, despues=None,
              motivo=None, solicitud_id=None) -> None:
-    from pos_uniformes.services.auditoria_ausencias_service import registrar
+    from pos_uniformes.services.nomina.auditoria_ausencias_service import registrar
 
     registrar(
         session, actor=actor, origen=origen, operacion=operacion,
@@ -543,7 +543,7 @@ def quitar_marca(
         ).all()
     }
     if ligadas:
-        from pos_uniformes.services import descansos_service as ds
+        from pos_uniformes.services.nomina import descansos_service as ds
 
         for sid in sorted(ligadas):
             ds.revocar(
@@ -559,7 +559,7 @@ def quitar_marca(
         ).all()
     }
     if vacaciones:
-        from pos_uniformes.services import vacaciones_service as vs
+        from pos_uniformes.services.nomina import vacaciones_service as vs
 
         for vid in sorted(vacaciones):
             vs.revocar_por_calendario(session, vid, quien=actor or "sistema", fecha=fecha)
@@ -920,7 +920,7 @@ def aplicar_solicitud_descanso(
     (cuota de 1 por semana se cumple sola); si esa semana no tenía, se
     otorga. Devuelve (ok, mensaje para la empleada). Confirma todo junto o
     nada (antes eran dos commits separados)."""
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     try:
         s = ds.autoservicio(session, horarios, code, fecha, hoy, nombre=nombre, origen=origen)
@@ -986,7 +986,7 @@ def aplicar_intercambio(
 ) -> tuple[bool, str]:
     """Intercambio directo (suma cero: el cupo por día no cambia). Las cuatro
     marcas van en una sola transacción: o queda completo o no queda nada."""
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     try:
         ds.intercambio_directo(
@@ -1081,6 +1081,6 @@ def cambios_del_mes(session, employee_code: str, hoy: date) -> int:
 
     D2 (2026-10-12): cuenta el mes del DÍA que pasa a descansar, no el mes en
     que se pidió, y quitar el día después no devuelve el cambio."""
-    from pos_uniformes.services import descansos_service as ds
+    from pos_uniformes.services.nomina import descansos_service as ds
 
     return ds.cambios_usados(session, employee_code, (hoy.year, hoy.month))

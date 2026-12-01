@@ -83,7 +83,7 @@ def _momento(prestamo) -> datetime:
 
 def texto_y_botones(session: Session) -> tuple[str, str]:
     """Lo que está esperando respuesta, separado en préstamos y compras."""
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     pendientes = pr.pendientes(session)
     if not pendientes:
@@ -175,7 +175,7 @@ def texto_al_decidir(prestamo, aprobado: bool) -> str:
 
 def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
     """Un botón de préstamos: (aviso corto, texto nuevo, botones nuevos)."""
-    from pos_uniformes.services import prestamos_service as pr
+    from pos_uniformes.services.nomina import prestamos_service as pr
 
     accion = str(dato or "")[len(PREFIJO):]
     if ":" not in accion:
@@ -324,7 +324,7 @@ def _contexto(prestamo, session: Session | None) -> list[str]:
     if session is None:
         return []
     try:
-        from pos_uniformes.services import prestamos_service as pr
+        from pos_uniformes.services.nomina import prestamos_service as pr
 
         code = str(prestamo.employee_code)
         monto = _monto(prestamo)
