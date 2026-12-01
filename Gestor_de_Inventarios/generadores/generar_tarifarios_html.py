@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-OUT = Path(__file__).parent / "tarifarios_html"
+OUT = Path(__file__).resolve().parent.parent / "tarifarios_html"
 OUT.mkdir(exist_ok=True)
 
 # ── CSS base ─────────────────────────────────────────────────────────────────

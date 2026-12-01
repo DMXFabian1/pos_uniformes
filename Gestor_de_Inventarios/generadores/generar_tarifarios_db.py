@@ -18,7 +18,7 @@ from pathlib import Path
 
 import generar_tarifarios_html as base
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent.parent  # Gestor_de_Inventarios/
 OUT_HTML = HERE / "tarifarios_html"
 OUT_DOCX = HERE / "tarifarios"
 FECHA = "Julio 2026 · precios del sistema"
