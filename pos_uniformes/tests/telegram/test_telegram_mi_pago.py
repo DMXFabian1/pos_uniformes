@@ -20,7 +20,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.services.telegram import telegram_bot_service as bot
 from pos_uniformes.services.telegram import telegram_mi_pago_service as mp
 

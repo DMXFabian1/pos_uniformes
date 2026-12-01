@@ -161,7 +161,7 @@ class AgregadoresTests(unittest.TestCase):
         """Operaciones y piezas siguen la regla; el DINERO del corte no
         cambia (la compra de empleada pagada en caja sí entró)."""
         with patch(
-            "pos_uniformes.services.compra_a_cuenta_service.estados_en_libreta",
+            "pos_uniformes.services.nomina.compra_a_cuenta_service.estados_en_libreta",
             return_value={ID_A_CUENTA: "por_autorizar"},
         ):
             filas = cc.sin_compras_a_cuenta(None, tabla())

@@ -139,7 +139,7 @@ def _payload_cortes(db: Session) -> list[dict]:
     """Los cortes como los muestra el satélite: el periodo que cubren, lo que
     se retiró y el fondo que quedó. `monto` es siempre la cifra OFICIAL (la
     del dueño); el real que solo ve Daniel no sale al celular."""
-    from pos_uniformes.services.historial_cortes_service import es_legacy, retirado
+    from pos_uniformes.services.cortes.historial_cortes_service import es_legacy, retirado
     from pos_uniformes.services.libreta.libreta_service import listar_cortes
 
     filas = []

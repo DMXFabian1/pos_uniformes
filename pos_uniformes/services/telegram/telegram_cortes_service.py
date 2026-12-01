@@ -73,7 +73,7 @@ def desde_de(dias: int, hoy: date | None = None) -> date:
 def ultimos(session: Session, *, dias: int = 14, tope: int = TOPE) -> list[CorteFila]:
     """Los cortes más recientes, del más nuevo al más viejo."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
+    from pos_uniformes.services.cortes.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
 
     desde = desde_de(dias)
     filas = anotar_entradas(session, session.scalars(
@@ -136,7 +136,7 @@ class SalidasPeriodo:
 def salidas_del_periodo(session: Session, *, dias: int = 14) -> SalidasPeriodo:
     """Suma las diferencias de todos los cortes del periodo (sin tope)."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
+    from pos_uniformes.services.cortes.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
 
     desde = desde_de(dias)
     filas = anotar_entradas(session, session.scalars(
@@ -429,7 +429,7 @@ def texto_y_botones(session: Session, *, dias: int = 14, argumento: str = "") ->
 def detalle(session: Session, corte_id: int) -> tuple[str, list]:
     """(texto, filas de botones) de UN corte."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
+    from pos_uniformes.services.cortes.historial_cortes_service import anotar_entradas, venta_oficial, venta_real
 
     corte = session.get(LibretaCorte, int(corte_id))
     if corte is None:
@@ -465,7 +465,7 @@ def detalle(session: Session, corte_id: int) -> tuple[str, list]:
 
 def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
     """Un botón de cortes: (aviso corto, texto nuevo, botones nuevos)."""
-    from pos_uniformes.services import historial_cortes_service as hist
+    from pos_uniformes.services.cortes import historial_cortes_service as hist
 
     accion = str(dato or "")[len(PREFIJO):]
     que, _, crudo = accion.partition(":")
@@ -568,7 +568,7 @@ def esconder_tarjetas(session: Session, argumento: str, *, quien: str) -> str:
     quedó visible se queda visible para siempre (Daniel, 2026-10-07).
     """
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.historial_cortes_service import periodo_del_corte
+    from pos_uniformes.services.cortes.historial_cortes_service import periodo_del_corte
     from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
 
     crudo = (argumento or "").strip()
@@ -605,7 +605,7 @@ def mostrar_tarjetas(session: Session, argumento: str, *, quien: str) -> str:
     """`/contarjeta <id>`: la reversa de /sintarjeta. Un número equivocado
     escondía el periodo de otro corte sin camino de vuelta (2026-10-10)."""
     from pos_uniformes.database.models import LibretaCorte
-    from pos_uniformes.services.historial_cortes_service import periodo_del_corte
+    from pos_uniformes.services.cortes.historial_cortes_service import periodo_del_corte
     from pos_uniformes.services.libreta.libreta_service import mostrar_tarjetas_del_periodo
 
     crudo = (argumento or "").strip()
@@ -640,7 +640,7 @@ def ajustar(session: Session, argumento: str, *, quien: str) -> str:
     """`/ajustar <id> <cifra> <por qué>`. El motivo es obligatorio si mueve dinero."""
     from decimal import InvalidOperation
 
-    from pos_uniformes.services import historial_cortes_service as hist
+    from pos_uniformes.services.cortes import historial_cortes_service as hist
 
     partes = (argumento or "").split(maxsplit=2)
     if len(partes) < 2:

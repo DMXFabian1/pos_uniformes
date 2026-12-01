@@ -161,7 +161,7 @@ class ElBotLoConoceTest(unittest.TestCase):
         from pathlib import Path
 
         fuente = (
-            Path(__file__).resolve().parent.parent / "services" / "telegram" / "telegram_bot_service.py"
+            Path(__file__).resolve().parents[2] / "services" / "telegram" / "telegram_bot_service.py"
         ).read_text(encoding="utf-8")
         self.assertIn("menu.es_del_menu(dato)", fuente)
         self.assertIn('cmd.nombre in ("menu", "menú")', fuente)

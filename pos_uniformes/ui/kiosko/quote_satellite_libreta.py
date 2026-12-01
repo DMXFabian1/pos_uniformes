@@ -1854,7 +1854,7 @@ class LibretaDelKioskoMixin:
         try:
             from pos_uniformes.services.nomina import prestamos_service as pr
 
-            from pos_uniformes.services import compra_a_cuenta_service as cac
+            from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
             with get_session() as session:
                 # La compra a cuenta se reconoce por columna (2026-11-12).
@@ -3418,7 +3418,7 @@ class LibretaDelKioskoMixin:
                 tipo_txt = f"🔒 {tipo_txt}"  # este dinero no sale del corte
             a_cuenta = getattr(self, "_libreta_a_cuenta", {}).get(getattr(row, "id", None))
             if a_cuenta:
-                from pos_uniformes.services.compra_a_cuenta_service import etiqueta_libreta
+                from pos_uniformes.services.nomina.compra_a_cuenta_service import etiqueta_libreta
 
                 tipo_txt = etiqueta_libreta(a_cuenta)   # no es dinero que entró
             if self._libreta_is_owner:
@@ -3461,7 +3461,7 @@ class LibretaDelKioskoMixin:
 
     def _compras_a_cuenta_libreta(self, session, filas) -> dict:
         """Qué ventas de las que se ven son compras a cuenta (nunca tumba la Libreta)."""
-        from pos_uniformes.services import compra_a_cuenta_service as cac
+        from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
         try:
             with session.begin_nested():

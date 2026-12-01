@@ -109,7 +109,7 @@ class ElBotLoConoceTest(unittest.TestCase):
         from pos_uniformes.services.telegram.telegram_bot_service import AYUDA_COMPLETA as AYUDA  # la de «/ayuda todo» (2026-11-20)
 
         self.assertIn("/cortes", AYUDA)
-        base = Path(__file__).resolve().parent.parent / "services" / "telegram"
+        base = Path(__file__).resolve().parents[2] / "services" / "telegram"
         self.assertIn('cmd.nombre == "cortes"', (base / "telegram_bot_service.py").read_text(encoding="utf-8"))
         menu = (base / "telegram_menu_service.py").read_text(encoding="utf-8")
         self.assertIn('"m:cortes"', menu)
@@ -160,7 +160,7 @@ class TocarUnCorteTests(unittest.TestCase):
         self.assertIn(f"co:ver:{self.corte.id}", botones)
 
     def test_el_detalle_enseña_el_ajuste_y_su_motivo(self) -> None:
-        from pos_uniformes.services.historial_cortes_service import venta_oficial, venta_real
+        from pos_uniformes.services.cortes.historial_cortes_service import venta_oficial, venta_real
 
         texto, filas = ct.detalle(self.s, self.corte.id)
         # Las cifras que se enseñan son las de VENTA, no los montos crudos del

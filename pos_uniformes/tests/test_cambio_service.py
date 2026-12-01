@@ -23,7 +23,7 @@ from pos_uniformes.services import cambio_service as cs
 from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services.fidelizacion import monedero_service as mon
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba
-from pos_uniformes.tests.test_conteo_jornada_service import _seed
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
 D = Decimal
 

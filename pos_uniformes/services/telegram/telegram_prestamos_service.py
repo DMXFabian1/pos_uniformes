@@ -210,7 +210,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
 
 
 def _es_compra(prestamo) -> bool:
-    from pos_uniformes.services.compra_a_cuenta_service import es_compra
+    from pos_uniformes.services.nomina.compra_a_cuenta_service import es_compra
 
     return es_compra(prestamo)
 

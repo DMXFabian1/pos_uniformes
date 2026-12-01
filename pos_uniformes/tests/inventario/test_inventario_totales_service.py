@@ -208,7 +208,7 @@ class GeneradorNoEscribeSQLTest(unittest.TestCase):
     def setUp(self) -> None:
         from pathlib import Path
 
-        ruta = Path(__file__).resolve().parent.parent / "scripts" / "generar_panel_uniformes.py"
+        ruta = Path(__file__).resolve().parents[2] / "scripts" / "generar_panel_uniformes.py"
         self.fuente = ruta.read_text(encoding="utf-8")
 
     def test_no_repite_la_regla_de_los_conjuntos(self):

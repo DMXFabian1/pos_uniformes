@@ -14,7 +14,7 @@ from pos_uniformes.api.dependencies import get_current_employee, get_db
 from pos_uniformes.api.main import app
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import ConteoInventario, ConteoJornada, Empleada, Variante
-from pos_uniformes.tests.test_conteo_jornada_service import _seed
+from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed
 
 _TIENDA = patch("pos_uniformes.api.routers.movil._modo_servidor", return_value="tienda")
 
@@ -259,7 +259,7 @@ class UltimoConteoEnLaListaTests(ApiConteosMovilTests):
 
     def test_los_basicos_traen_sus_prendas_y_se_puede_contar_una_sola(self) -> None:
         # Daniel (2026-09-14): "a veces no quiero contar todos los pantalones, solo un tipo o un color".
-        from pos_uniformes.tests.test_conteo_jornada_service import _seed_basicos
+        from pos_uniformes.tests.conteo.test_conteo_jornada_service import _seed_basicos
 
         gris, azul = _seed_basicos(self.session, self.escuela, "Pantalón")
         self.session.commit()

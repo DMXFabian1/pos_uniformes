@@ -20,7 +20,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.services.nomina.calendario_empleadas_service import DESCANSO, FALTA, TRABAJO
 from pos_uniformes.ui.dialogs import mi_pago_dialog as mp
 

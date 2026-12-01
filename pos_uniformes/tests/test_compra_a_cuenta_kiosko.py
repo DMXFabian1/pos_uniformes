@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pos_uniformes.services import compra_a_cuenta_service as cac
+from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
 SAB14 = date(2026, 11, 14)
 FOLIO = "abcdef12-0000-4000-8000-000000000001"

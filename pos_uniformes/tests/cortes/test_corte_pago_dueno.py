@@ -20,10 +20,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import EmpleadaPago, LibretaCorte
-from pos_uniformes.services import pago_dueno_service as pd
+from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.ui.dialogs import corte_caja_dialog as ccd
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
-from tests.test_corte_pagos_de_hoy import HOY, _CorteBase
+from tests.cortes.test_corte_pagos_de_hoy import HOY, _CorteBase
 
 app = QApplication.instance() or QApplication([])
 
@@ -111,11 +111,11 @@ class LineasPagoDuenoTests(unittest.TestCase):
         with Session(engine) as s:
             self.assertEqual(ccd.lineas_pago_dueno(s, datetime(2026, 11, 19, 20, 0)), [])
         self.assertEqual(ccd.lineas_pago_dueno(MagicMock()), [])
-        with patch("pos_uniformes.services.pago_dueno_service.lineas_recordatorio_corte", side_effect=RuntimeError):
+        with patch("pos_uniformes.services.nomina.pago_dueno_service.lineas_recordatorio_corte", side_effect=RuntimeError):
             self.assertEqual(ccd.lineas_pago_dueno(MagicMock()), [])
 
     def test_la_fecha_del_corte_es_la_local(self) -> None:
-        with patch("pos_uniformes.services.pago_dueno_service.lineas_recordatorio_corte", return_value=["x"]) as f:
+        with patch("pos_uniformes.services.nomina.pago_dueno_service.lineas_recordatorio_corte", return_value=["x"]) as f:
             ccd.lineas_pago_dueno("s", datetime(2026, 11, 19, 20, 0))
         self.assertEqual(f.call_args.args, ("s", date(2026, 11, 19)))
 

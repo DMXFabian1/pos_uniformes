@@ -91,7 +91,7 @@ hiddenimports += [
     "pos_uniformes.ui.dialogs.corte_caja_dialog",
     "pos_uniformes.ui.dialogs.historial_pagos_dialog",
     "pos_uniformes.ui.dialogs.historial_cortes_dialog",
-    "pos_uniformes.services.historial_cortes_service",
+    "pos_uniformes.services.cortes.historial_cortes_service",
     "pos_uniformes.services.alertas_service",
     "pos_uniformes.services.calendario.dia_calendario_service",
     "pos_uniformes.ui.dialogs.dia_calendario_dialog",

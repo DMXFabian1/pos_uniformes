@@ -190,7 +190,7 @@ def aprobar(session: Session, prestamo_id: int, *, quien: str) -> PrestamoEmplea
     prestamo.resuelto_at = _ahora()
     session.add(prestamo)
 
-    from pos_uniformes.services import compra_a_cuenta_service as cac
+    from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
     if cac.al_aprobar(session, prestamo):
         # Compra a cuenta: el retiro salió cuando se vendió (2026-11-12).
@@ -239,7 +239,7 @@ def rechazar(session: Session, prestamo_id: int, *, quien: str) -> PrestamoEmple
     prestamo.resuelto_por = str(quien)
     prestamo.resuelto_at = _ahora()
     session.add(prestamo)
-    from pos_uniformes.services import compra_a_cuenta_service as cac
+    from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
     cac.al_rechazar(session, prestamo)   # sin autorizar se paga en caja
     session.flush()

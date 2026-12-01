@@ -21,7 +21,7 @@ from pos_uniformes.services.telegram import telegram_pagos_service as pg
 from pos_uniformes.services.telegram import telegram_prestamos_service as prs
 from pos_uniformes.services.telegram import telegram_vacaciones_service as tv
 from pos_uniformes.services.telegram.telegram_formato import es_encabezado
-from tests.test_telegram_mi_pago import JUE_19, _ConBase
+from tests.telegram.test_telegram_mi_pago import JUE_19, _ConBase
 
 HOY = date(2026, 11, 20)
 
