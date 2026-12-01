@@ -1672,14 +1672,17 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         cm = MagicMock(); cm.__enter__ = lambda s: "sesion"; cm.__exit__ = lambda s, *a: False
         with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
                 patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", return_value=cm), \
-                patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta") as cambiar:
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero",
+                      return_value=(row, None)) as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_called_once_with("sesion", 7, True)  # efectivo → tarjeta
+        # 2026-12-01: también corrige el Monedero; sin cliente, no avisa nada.
+        fake._set_status.assert_called_once_with("Pago cambiado a TARJETA.")
         fake._refresh_libreta_view.assert_called_once()
 
         # Una empleada no puede.
         fake._libreta_is_owner = False
-        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta") as cambiar:
+        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_not_called()
 

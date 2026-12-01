@@ -530,7 +530,9 @@ def registrar_venta_con_monedero(
         select(LibretaVenta).where(LibretaVenta.operacion_uuid == str(operacion_uuid))
     ).first()
     if previa is not None:
-        movs = {m.tipo: m for m in monedero_service.movimientos_de_operacion(session, previa.id)}
+        movs: dict = {}
+        for m in monedero_service.movimientos_de_operacion(session, previa.id):
+            movs.setdefault(m.tipo, m)  # el primero: el canje y el abono de la venta, no sus correcciones
         return previa, movs.get(monedero_service.CANJE), movs.get(monedero_service.CASHBACK)
     if calculo:
         # T3: antes de cobrar el saldo, el servidor recalcula; si el cobro
@@ -1112,17 +1114,38 @@ def cambiar_pago_tarjeta(session, operacion_id: int, tarjeta: bool):
     (o lo marcó de más). Cambia la bandera y RECALCULA el neto con la
     misma regla que la venta. T4 (M2): la comisión va una sola vez sobre lo
     cobrado con dinero (lo pagado con saldo no pasa por la terminal);
-    efectivo → neto = lo cobrado. Devuelve el registro o None si no existe."""
+    efectivo → neto = lo cobrado. Devuelve el registro o None si no existe.
+
+    Desde 2026-12-01 también corrige el Monedero de la venta (ver
+    `cambiar_pago_tarjeta_y_monedero`)."""
+    entry, _reajuste = cambiar_pago_tarjeta_y_monedero(session, operacion_id, tarjeta)
+    return entry
+
+
+def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool):
+    """Como `cambiar_pago_tarjeta`, y además corrige el cashback que ya se
+    abonó, en la misma transacción (Daniel, 2026-12-01: «estaría bien
+    arreglar eso»). Antes el Monedero se quedaba como se abonó: una venta
+    corregida de efectivo a tarjeta conservaba el cashback de efectivo.
+
+    Devuelve (registro, ReajustePago | None); (None, None) si no existe."""
+    from pos_uniformes.services.fidelizacion import monedero_service
+
     entry = session.get(LibretaVenta, int(operacion_id))
     if entry is None:
-        return None
+        return None, None
+    cambia = bool(getattr(entry, "pago_tarjeta", False)) != bool(tarjeta)
     total = Decimal(str(entry.monto_total or 0)).quantize(Decimal("0.01"))
     monedero = Decimal(str(getattr(entry, "monto_monedero", 0) or 0))
     neto = neto_de_cobro(total, monedero, bool(tarjeta))
     entry.pago_tarjeta = bool(tarjeta)
     entry.monto_neto = neto
+    reajuste = None
+    if cambia and entry.cliente_id is not None:  # sin cliente no hay Monedero
+        session.flush()
+        reajuste = monedero_service.reajustar_cashback_por_pago(session, entry)
     session.commit()
-    return entry
+    return entry, reajuste
 
 
 class ReasignacionNoPermitida(ValueError):

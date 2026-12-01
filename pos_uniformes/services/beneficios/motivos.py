@@ -51,6 +51,8 @@ TRES_PZ_PLAYERA_SIN_MONEDERO = "3PZ_PLAYERA_SIN_MONEDERO"
 COMISION_UNICA = "T4_COMISION_UNICA"
 # Regla B (Daniel, 2026-11-12): el Monedero se gana sobre lo que deja la terminal.
 MONEDERO_SIN_COMISION = "MONEDERO_SIN_COMISION"
+# Daniel (2026-12-01): con tarjeta se gana la mitad del % del programa.
+MONEDERO_MITAD_TARJETA = "MONEDERO_MITAD_TARJETA"
 
 # ─── Sin conexión (C12) ───
 SIN_CONEXION_SIN_MAYOREO = "SIN_CONEXION_SIN_MAYOREO"

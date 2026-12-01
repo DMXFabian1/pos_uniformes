@@ -364,7 +364,15 @@ class MonederoVentaMixin:
             return _CERO  # D1: con descuento de empleada tampoco
         from pos_uniformes.services.fidelizacion.monedero_service import calcular_cashback
 
-        return calcular_cashback(self._base_cashback(total, canje, tarjeta), c["tasa"])
+        return calcular_cashback(self._base_cashback(total, canje, tarjeta), self._tasa_cashback(total, canje, tarjeta))
+
+    def _tasa_cashback(self, total: Decimal, canje: Decimal, tarjeta: bool = False) -> Decimal:
+        """El % que gana esta compra: con tarjeta, la mitad del de su programa
+        (Daniel, 2026-12-01). Lo pagado con saldo no pasa por la terminal."""
+        from pos_uniformes.services.fidelizacion.monedero_service import importe_elegible, tasa_segun_pago
+
+        con_tarjeta = bool(tarjeta) and importe_elegible(total, canje) > 0
+        return tasa_segun_pago((self._cliente or {}).get("tasa") or 0, con_tarjeta)
 
     def _datos_cliente_para_cola(self, tipo: str, total: Decimal, tarjeta: bool = False) -> dict:
         """Lo que la cola necesita para ligar la venta al cliente."""
@@ -395,7 +403,7 @@ class MonederoVentaMixin:
             return None
         info = {**self._cliente_para_ticket(), "cashback": estimado, "cashback_pendiente": True, "saldo": saldo}
         if tarjeta and estimado > 0:
-            info.update(tasa=c.get("tasa"), base_tarjeta=self._base_cashback(total, _CERO, True))
+            info.update(tasa=self._tasa_cashback(total, _CERO, True), base_tarjeta=self._base_cashback(total, _CERO, True))
         return info
 
     def _cliente_para_ticket(self) -> dict:

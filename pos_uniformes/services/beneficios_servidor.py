@@ -111,6 +111,10 @@ def entrada_desde_plano(d: dict) -> EntradaVenta:
         categorias_no_uniforme=frozenset(r.get("categorias_no_uniforme") or ReglasCtx().categorias_no_uniforme),
         pct_comision_tarjeta=Decimal(str(r.get("pct_comision_tarjeta", ReglasCtx.pct_comision_tarjeta))),
         pct_otra_persona=Decimal(str(r.get("pct_otra_persona", ReglasCtx.pct_otra_persona))),
+        # 2026-12-01: la mitad del % con tarjeta. Fotografías de antes no lo traen.
+        fraccion_monedero_tarjeta=Decimal(
+            str(r.get("fraccion_monedero_tarjeta", ReglasCtx.fraccion_monedero_tarjeta))
+        ),
         # QR de temporada (2026-11-16). Fotografías de antes no lo traen. El
         # vencimiento nunca pasa del de este servidor: un kiosko con otra
         # fecha no alarga el descuento.

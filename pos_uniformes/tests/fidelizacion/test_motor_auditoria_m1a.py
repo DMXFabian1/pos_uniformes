@@ -433,11 +433,12 @@ class FuenteUnicaReglasTests(unittest.TestCase):
         r = ReglasCtx()
         contenido = {f.name: getattr(r, f.name) for f in dataclasses.fields(r)}
         self.assertEqual(contenido, {
-            "version": "2026-11-19",  # 2026-11-19: la pieza con QR no gasta el tope de empleada
+            "version": "2026-12-01",  # 2026-12-01: con tarjeta, la mitad del % de Monedero
             "pct_base_empleada": D("5"),
             "tope_pct_uniforme": D("10"),
             "categorias_no_uniforme": frozenset({"ropa casual", "temporada", "accesorio", "ropa interior", "deportivo casual"}),
             "pct_comision_tarjeta": D("4.5"),
+            "fraccion_monedero_tarjeta": D("0.5"),
             "pct_otra_persona": D("5"),
             "qr_categorias": frozenset({"ropa casual", "temporada", "deportivo casual", "ropa interior"}),
             "qr_minimo_15": D("600.00"),

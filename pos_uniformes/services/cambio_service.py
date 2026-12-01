@@ -391,7 +391,8 @@ def contexto_cashback(session, venta) -> tuple[Decimal, Decimal]:
     """(Monedero que ganó la venta, lo que ya se le quitó en otros cambios)."""
     from pos_uniformes.services.fidelizacion import monedero_service as mon
 
-    abono = sum((_d(m.monto) for m in mon.movimientos_de_operacion(session, venta.id) if m.tipo == mon.CASHBACK), _CERO)
+    # 2026-12-01: menos lo que se le quitó al corregir la forma de pago.
+    abono = mon.cashback_vigente_de_venta(session, venta.id)
     ya = sum((_d(((c.calculo or {}).get("cambio") or {}).get("cashback_quitado")) for c in cambios_de_venta(session, venta)), _CERO)
     return abono, ya
 

@@ -475,6 +475,22 @@ def base_monedero_con_comision(base: Decimal, pagado: Decimal, comision: Decimal
     return resto if resto > 0 else CERO
 
 
+def tasa_monedero_segun_pago(tasa: Decimal, con_tarjeta: Decimal, pagado: Decimal, fraccion: Decimal) -> Decimal:
+    """El % de Monedero que de verdad se abona según cómo se pagó.
+
+    Daniel (2026-12-01, «La mitad del % de su programa»): lo cobrado con
+    tarjeta gana `fraccion` del % del programa (Club 5 % → 2.5 %), porque la
+    tarjeta se come más margen. Se suma a la regla B (la base ya va sin la
+    comisión). Si solo una parte se pagó con tarjeta, solo esa parte gana
+    menos. Truncado al centésimo: nunca se promete de más."""
+    tasa = Decimal(str(tasa))
+    if tasa <= 0 or con_tarjeta <= 0 or pagado <= 0:
+        return tasa.quantize(CENT)
+    parte = min(Decimal(str(con_tarjeta)) / Decimal(str(pagado)), Decimal("1"))
+    efectiva = tasa * (Decimal("1") - parte * (Decimal("1") - Decimal(str(fraccion))))
+    return efectiva.quantize(CENT, rounding=ROUND_DOWN)
+
+
 # ─── Cálculo ─────────────────────────────────────────────────────────────
 
 
@@ -615,10 +631,14 @@ def calcular(entrada: EntradaVenta) -> Calculo:
             bases_mon = [(b - m).quantize(CENT) for b, m in zip(bases_mon, menos)]
             base_total = base_neta
             motivos_ticket.append(M.MONEDERO_SIN_COMISION)
-        abono = (base_total * tasa / CIEN).quantize(CENT, rounding=ROUND_DOWN) if base_total > 0 else CERO
+        # 2026-12-01: con tarjeta, la mitad del % del programa.
+        tasa_abono = tasa_monedero_segun_pago(tasa, con_tarjeta, por_cobrar, r.fraccion_monedero_tarjeta)
+        if tasa_abono != tasa:
+            motivos_ticket.append(M.MONEDERO_MITAD_TARJETA)
+        abono = (base_total * tasa_abono / CIEN).quantize(CENT, rounding=ROUND_DOWN) if base_total > 0 else CERO
         if abono > 0:
             abonos = mayor_residuo(abono, bases_mon, claves)
-        monedero = MonederoCalculo(tasa=tasa, base=base_total, abono=abono)
+        monedero = MonederoCalculo(tasa=tasa_abono, base=base_total, abono=abono)
 
     # Paso 8: Leal (C1, C2).
     bases_leal = []
