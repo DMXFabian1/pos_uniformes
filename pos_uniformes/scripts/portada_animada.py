@@ -8,12 +8,14 @@ git, la base ni los kioskos, y pase lo que pase sale con código 0 para que el
 .bat siga igual que siempre. (Dany, 2026-12-01: «quiero algo así», un árbol de
 Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».)
 
-- Neón cyberpunk: lluvia de caracteres cian y magenta, piso de rejilla que
+- El resto del año, neón cyberpunk: lluvia de caracteres cian y magenta, piso de rejilla que
   corre hacia el horizonte, MAXIMODA que se descifra con glitch y colores
   desfasados, cinta amarilla y unas líneas que se teclean solas.
-- En temporada navideña (1 de diciembre al 6 de enero), antes sale el árbol a
+- En temporada navideña (1 de diciembre al 6 de enero), en su lugar, el árbol a
   colores como en el video: se arma solo (ramas, guirnalda, esferas, luces y
   estrella), gira con luz de un lado, sobre un disco de nieve y bajo estrellas.
+  Luego, un letrero navideño: MAXIMODA de bastón de dulce que cae letra por
+  letra, guirnalda de luces, moño de FELIZ NAVIDAD y nieve. (Dany: «haz dos».)
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -631,12 +633,103 @@ def cuadro_hacker(t: float, ancho: int, alto: int, hoy: date | None = None) -> C
     return c
 
 
+def cuadro_letrero_navidad(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero de diciembre: MAXIMODA de bastón de dulce que cae con nieve, luces y moño."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _cielo(c, t + T_ARBOL)
+    for y in range(alto - 3, alto):                       # montones de nieve
+        for x in range(ancho):
+            onda = math.sin(x * 0.23) + math.sin(x * 0.07 + 1)
+            if y - (alto - 3) >= 1 - onda * 0.6:
+                c[y][x] = ("▓" if y == alto - 1 else "▒", _escala((225, 235, 255), 0.55 + 0.15 * (y - alto + 3)))
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(5, alto // 2 - 8)
+    lineas = lineas_terminal(hoy)
+
+    # Guirnalda de luces que cuelga arriba del letrero.
+    for x in range(x0 - 4, x0 + w + 4):
+        tramo = ((x - x0 + 4) % 18) / 18                  # cuelga en «columpios» de 18
+        y = y0 - 4 + int(round(math.sin(math.pi * tramo) * 2))
+        _poner(c, x, y, ("-" if 0.2 < tramo < 0.8 else "~", (70, 140, 70)))
+        if (x - x0) % 3 == 0:
+            n = (x - x0) // 3
+            encendida = (n + int(t * 4)) % 3 != 0
+            color = LUCES[n % len(LUCES)]
+            _poner(c, x, y + 1, ("o" if encendida else ".", color if encendida else _escala(color, 0.35)))
+            if encendida:
+                c.fondo[(x, y + 1)] = _escala(color, 0.25)
+
+    # Cada letra cae desde arriba, una tras otra, y rebota un poco.
+    inicio = 0
+    for k, letra in enumerate(LETRAS):
+        ancho_letra = len(_SOMBRA[letra][0])
+        tk = t - k * 0.12
+        if tk <= 0:
+            inicio += ancho_letra
+            continue
+        caida = max(0.0, 1 - tk / 0.45)
+        rebote = abs(math.sin(min(tk, 0.9) * 9)) * max(0.0, 1 - tk / 0.9) * 1.5 if tk > 0.45 else 0
+        dy = -int(round(caida * caida * (y0 + 6) + rebote))
+        for j in range(6):
+            for i, ch in enumerate(_SOMBRA[letra][j]):
+                if ch == " ":
+                    continue
+                x, y = x0 + inicio + i, y0 + j + dy
+                if ch == "█":
+                    raya = ((inicio + i) // 2 + j) % 3 == 0   # bastón de dulce: rayas blancas
+                    color = (250, 250, 250) if raya else (235, 25, 45)
+                else:
+                    color = (255, 195, 40)                # la sombra, dorada
+                _poner(c, x, y, (ch, color))
+                if j == 0 and ch == "█":                  # nieve encima de cada letra
+                    _poner(c, x, y - 1, ("▄", (240, 248, 255)))
+        inicio += ancho_letra
+
+    if t > 1.4:                                           # el moño rojo con letras blancas
+        moño = " ~  F E L I Z   N A V I D A D  ~ "
+        sx = (ancho - len(moño)) // 2
+        for k, ch in enumerate(moño):
+            _poner(c, sx + k, y0 + 7, (ch, (255, 255, 255)))
+            c.fondo[(sx + k, y0 + 7)] = (190, 20, 40)
+        _poner(c, sx - 1, y0 + 7, ("<", (190, 20, 40)))
+        _poner(c, sx + len(moño), y0 + 7, (">", (190, 20, 40)))
+
+    if t > 1.8:
+        letras = int((t - 1.8) * 80)
+        y = y0 + 9
+        _limpiar(c, x0 - 1, y, x0 + w, y + len(lineas))
+        for linea in lineas:
+            if letras <= 0:
+                break
+            visible = linea[:letras]
+            if linea.startswith("[>]"):
+                _texto(c, x0, y, visible, (255, 255, 255))
+                for k in range(len(visible)):
+                    c.fondo[(x0 + k, y)] = (20, 120, 50)
+            elif linea.startswith("root"):
+                _texto(c, x0, y, visible, (255, 210, 90))
+            else:
+                _texto(c, x0, y, visible[:3], (60, 210, 100))
+                _texto(c, x0 + 3, y, visible[3:], (245, 240, 230))
+            if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+                _poner(c, x0 + len(visible), y, ("█", (235, 25, 45)))
+            letras -= len(linea)
+            y += 1
+    return c
+
+
 def cuadro(t: float, ancho: int, alto: int, navidad: bool, puntos: list[Punto], hoy: date | None = None) -> Cuadro:
-    """El cuadro que toca: en temporada, primero el árbol en verde fósforo."""
-    if navidad and t < T_ARBOL:
+    """El cuadro que toca: en diciembre, el árbol y luego el letrero navideño;
+    el resto del año, el letrero cyberpunk."""
+    if not navidad:
+        return cuadro_hacker(t, ancho, alto, hoy)
+    if t < T_ARBOL:
         return cuadro_arbol(t, ancho, alto, puntos, datetime.now())
-    desfase = T_ARBOL - T_DESCIFRAR if navidad else 0.0  # tras el árbol, directo a descifrar
-    return cuadro_hacker(t - desfase, ancho, alto, hoy)
+    return cuadro_letrero_navidad(t - T_ARBOL, ancho, alto, hoy)
 
 
 # ───────────────────────────────────────────────────────────── a la consola
@@ -705,7 +798,7 @@ def animar(segundos: float, hoy: date | None = None) -> None:
     navidad = es_temporada_navidena(hoy)
     puntos = armar_arbol() if navidad else []
     if navidad:
-        segundos += T_ARBOL - T_DESCIFRAR                 # el árbol va antes, sin recortar lo demás
+        segundos = T_ARBOL + 4.8                          # árbol y luego el letrero navideño
     out = sys.stdout
     out.write("\x1b[?25l\x1b[2J")
     try:

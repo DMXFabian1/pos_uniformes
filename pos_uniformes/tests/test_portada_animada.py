@@ -73,6 +73,17 @@ class CuadrosTests(unittest.TestCase):
         self.assertIn("\x1b[48;2;150;110;20m", fila)
         self.assertIn("\x1b[49m", fila)
 
+    def test_en_diciembre_el_letrero_es_navideno_y_el_resto_del_anio_cyberpunk(self) -> None:
+        puntos = pa.armar_arbol()
+        hoy = date(2026, 12, 1)
+        dic = pa.cuadro(pa.T_ARBOL + 4.5, 100, 40, True, puntos, hoy)
+        texto = "\n".join("".join(ch for ch, _ in f) for f in dic)
+        self.assertIn("F E L I Z   N A V I D A D", texto)
+        self.assertIn("ACCESO CONCEDIDO", texto)
+        self.assertNotIn("NET://MAXIMODA", texto)
+        resto = pa.cuadro(6.0, 100, 40, False, [], date(2027, 3, 1))
+        self.assertIn("NET://MAXIMODA", "\n".join("".join(ch for ch, _ in f) for f in resto))
+
     def test_el_letrero_es_neon_cian_y_magenta(self) -> None:
         c = pa.cuadro_hacker(6.0, 100, 40, date(2026, 12, 1))
         bloques = {col for fila in c for ch, col in fila if ch == "█"}
