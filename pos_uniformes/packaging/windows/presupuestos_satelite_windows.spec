@@ -66,9 +66,14 @@ hiddenimports += [
     "pos_uniformes.services.mapa_escuelas_service",
     "pos_uniformes.ui.helpers.abrir_consultas",
     # Las consultas en una ventana del programa: el PDF con QtPdf (viene en
-    # PyQt6, ~6 MB). El mapa necesita QtWebEngine, que NO va en el kiosko
-    # (~150 MB): ahí abre en Edge modo ventana.
+    # PyQt6, ~6 MB). El mapa y WhatsApp Web usan QtWebEngine (~150 MB), que
+    # desde 2026-12-01 va en el kiosko a propósito (Daniel eligió WhatsApp
+    # dentro del kiosko: una sola ventana, sin recargar, credencial pegada
+    # sola). Sin él, abren en Edge modo ventana, una ventana por credencial.
     "pos_uniformes.ui.dialogs.visor_consulta_dialog",
+    "pos_uniformes.ui.helpers.whatsapp_chat_helper",
+    "PyQt6.QtWebEngineCore",
+    "PyQt6.QtWebEngineWidgets",
     "pos_uniformes.ui.dialogs.visor_escoces_dialog",
     "pos_uniformes.ui.helpers.avisos_bonitos",
     "PyQt6.QtPdf",
