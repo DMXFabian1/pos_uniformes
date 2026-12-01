@@ -82,6 +82,8 @@ class InventarioTanda5PantallaTests(unittest.TestCase):
         pantalla.cache_ventas = CacheVentas(self.cargar_ventas)
         pantalla.cache_demanda = CacheVentas(self.cargar_pedidas)
         window._load_inventory_snapshot_rows = Mock(return_value=self.filas)
+        # Su inventario ya está al día: que no lo rehaga desde la base (2026-12-01).
+        window._pendientes.quitar("inventario")
         window._refresh_inventory_overview = Mock()
         window._refresh_inventory_table()
         return window

@@ -1185,6 +1185,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self._build_panel_uniformes_tab(), "Panel Uniformes")
         self.tabs.addTab(self._wrap_tab_scroll(self._build_analytics_tab()), "Analítica")
         self.tabs.addTab(self._wrap_tab_scroll(self._build_settings_tab()), "Configuración")
+        self.tabs.currentChanged.connect(self._al_cambiar_de_pestana)
 
         container = QWidget()
         layout = QVBoxLayout()
@@ -1417,6 +1418,16 @@ class MainWindow(QMainWindow):
             if self.tabs.tabText(index).strip() == nombre:
                 return index
         return None
+
+    def _al_cambiar_de_pestana(self, _index: int) -> None:
+        """Al abrir Inventario, rehace lo que el ↻ dejó pendiente (2026-12-01)."""
+        if not self._inventario_a_la_vista() or not self._pendientes.esta_pendiente("inventario"):
+            return
+        try:
+            with self._busy_scope("Estado: cargando inventario..."), get_session() as session:
+                self._refresh_inventory_table(session)
+        except Exception as exc:  # noqa: BLE001
+            self.status_label.setText(f"Estado: error al cargar inventario - {exc}")
 
     def _apply_role_navigation(self) -> None:
         if self.tabs is None:
@@ -4350,7 +4361,8 @@ class MainWindow(QMainWindow):
                     self._pendientes.marcar("catalogo")
                 else:
                     self._refresh_catalog(session)
-                self._refresh_inventory_table(session)
+                if not self._pendientes.esta_pendiente("inventario"):
+                    self._refresh_inventory_table(session)
                 self._refresh_analytics(session)
                 self._refresh_history(session)
         except Exception as exc:  # noqa: BLE001
@@ -5033,17 +5045,6 @@ class MainWindow(QMainWindow):
         productos = session.scalars(select(Producto).where(Producto.activo.is_(True)).order_by(Producto.nombre)).all()
         proveedores = session.scalars(select(Proveedor).where(Proveedor.activo.is_(True)).order_by(Proveedor.nombre)).all()
         clientes = session.scalars(select(Cliente).where(Cliente.activo.is_(True)).order_by(Cliente.nombre)).all()
-        # Una sola pasada por las ~4,800 variantes (antes se hidrataban dos
-        # veces) y con el producto precargado para no disparar un lazy-load
-        # por fila. selectinload (no joinedload): el JOIN repetiría todas las
-        # columnas de Producto en cada una de las ~4,800 filas por la red.
-        from sqlalchemy.orm import selectinload
-
-        variantes_inventario = session.scalars(
-            select(Variante).options(selectinload(Variante.producto)).order_by(Variante.sku)
-        ).all()
-        variantes_activas = [v for v in variantes_inventario if v.activo]
-
         self._populate_combo(self.product_category_combo, [(categoria.nombre, categoria.id) for categoria in categorias])
         self._populate_combo(self.product_brand_combo, [(marca.nombre, marca.id) for marca in marcas])
         self._populate_combo(self.edit_product_category_combo, [(categoria.nombre, categoria.id) for categoria in categorias])
@@ -5091,6 +5092,34 @@ class MainWindow(QMainWindow):
             "Cliente: todos",
             [(f"{cliente.codigo_cliente} · {cliente.nombre}", cliente.id) for cliente in clientes],
         )
+        if self._inventario_a_la_vista():
+            self._refresh_inventory_variant_combos(session)
+            self._refresh_catalog_section_controls()
+            self._refresh_inventory_selection_panel()
+        else:
+            # Nadie ve Inventario: sus listas de ~5,000 tallas, su ficha y su
+            # tabla se rehacen al abrir la pestaña (2026-12-01).
+            self._pendientes.marcar("inventario")
+            self._refresh_catalog_section_controls()
+
+    def _inventario_a_la_vista(self) -> bool:
+        if self.tabs is None:
+            return True
+        return self.tabs.tabText(self.tabs.currentIndex()).strip() == "Inventario"
+
+    def _refresh_inventory_variant_combos(self, session) -> None:
+        """Las dos listas de tallas (compra e inventario). Parte de `_refresh_combos` (2026-12-01)."""
+        # Una sola pasada por las ~4,800 variantes (antes se hidrataban dos
+        # veces) y con el producto precargado para no disparar un lazy-load
+        # por fila. selectinload (no joinedload): el JOIN repetiría todas las
+        # columnas de Producto en cada una de las ~4,800 filas por la red.
+        from sqlalchemy.orm import selectinload
+
+        variantes_inventario = session.scalars(
+            select(Variante).options(selectinload(Variante.producto)).order_by(Variante.sku)
+        ).all()
+        variantes_activas = [v for v in variantes_inventario if v.activo]
+
         purchase_variant_items = [
             (
                 f"{variante.sku} | {sanitize_product_display_name(variante.producto.nombre)} | "
@@ -5112,10 +5141,16 @@ class MainWindow(QMainWindow):
         self._populate_combo(self.inventory_variant_combo, inventory_variant_items)
         if current_inventory_variant_id is None:
             self.inventory_variant_combo.setCurrentIndex(-1)
-        self._refresh_catalog_section_controls()
-        self._refresh_inventory_selection_panel()
 
     def _refresh_inventory_table(self, session=None) -> None:
+        if self._pendientes.tomar("inventario"):
+            # El ↻ lo dejó pendiente: primero sus listas y su ficha, como antes.
+            if session is not None:
+                self._refresh_inventory_variant_combos(session)
+            else:
+                with get_session() as combos_session:
+                    self._refresh_inventory_variant_combos(combos_session)
+            self._refresh_inventory_selection_panel()
         current_variant_id = self.inventory_variant_combo.currentData()
         inventory_snapshot_rows = self._load_inventory_snapshot_rows(session)
 

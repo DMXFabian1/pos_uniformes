@@ -49,6 +49,8 @@ class MenuContextualPorPrendaTests(unittest.TestCase):
             window.inventory_variant_combo.addItem(fila["sku"], fila["variante_id"])
         window.inventory_variant_combo.setCurrentIndex(-1)
         window._load_inventory_snapshot_rows = Mock(return_value=filas)
+        # Su inventario ya está al día: que no lo rehaga desde la base (2026-12-01).
+        window._pendientes.quitar("inventario")
         # La fila de catálogo (de ahí sale «Activar/Desactivar»): la talla 8 está apagada.
         catalogo = [{**f, "variante_activo": f["variante_id"] != 3} for f in filas]
         window._load_catalog_snapshot_rows = Mock(return_value=catalogo)

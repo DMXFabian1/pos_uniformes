@@ -89,6 +89,9 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   (`ui/helpers/refresco_pendiente.py`) y se rehace la primera vez que algo lo
   lee. Desde 2026-12-01 así va el catálogo oculto: antes de leerlo, sus lectores
   llaman `_asegura_catalogo()`.
+  Inventario (sus listas de ~5,000 tallas, su ficha y su tabla) también queda
+  pendiente si no está a la vista; se rehace al abrir la pestaña
+  (`_al_cambiar_de_pestana`) o cuando algo refresca su tabla directo.
 - **Avisos en vivo**: anuncios entre PCs por el canal `anuncio`
   (`ui/helpers/anuncio_listener.py`).
 - **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).

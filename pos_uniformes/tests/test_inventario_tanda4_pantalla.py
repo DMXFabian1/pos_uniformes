@@ -75,6 +75,8 @@ class InventarioTanda4PantallaTests(unittest.TestCase):
             window.inventory_variant_combo.addItem(fila["sku"], fila["variante_id"])
         window.inventory_variant_combo.setCurrentIndex(-1)
         window._load_inventory_snapshot_rows = Mock(return_value=self.filas)
+        # Su inventario ya está al día: que no lo rehaga desde la base (2026-12-01).
+        window._pendientes.quitar("inventario")
         window._refresh_inventory_overview = Mock()
         window._refresh_inventory_table()
         if mostrar:
