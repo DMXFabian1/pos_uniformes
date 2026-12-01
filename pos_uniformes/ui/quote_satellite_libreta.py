@@ -1286,11 +1286,13 @@ class LibretaDelKioskoMixin:
         ultimo = _cal.monthrange(desde.year, desde.month)[1]
         return hasta.day == ultimo or hasta == datetime.now().date()
 
-    def _libreta_ver_fechas(self, desde, hasta) -> None:
+    def _libreta_ver_fechas(self, desde, hasta, *, es_mes: bool = False) -> None:
         """Enseña esos días. Si es solo hoy, vuelve a «Hoy» (que arranca en el
-        último corte, no a medianoche)."""
+        último corte, no a medianoche), salvo que se pida el mes: el día 1 el
+        mes que va también es solo hoy, y debe seguir siendo «Mes» para que
+        las flechas vayan de mes en mes (2026-12-01)."""
         hoy = datetime.now().date()
-        if desde == hasta == hoy:
+        if desde == hasta == hoy and not es_mes:
             self._set_libreta_periodo("hoy")
             return
         self.libreta_rango_desde.setDate(QDate(desde.year, desde.month, desde.day))
@@ -1299,7 +1301,7 @@ class LibretaDelKioskoMixin:
 
     def _libreta_ver_mes(self) -> None:
         hoy = datetime.now().date()
-        self._libreta_ver_fechas(hoy.replace(day=1), hoy)
+        self._libreta_ver_fechas(hoy.replace(day=1), hoy, es_mes=True)
 
     def _libreta_mover_fecha(self, sentido: int) -> None:
         """◀ ▶: un día si se ve un día; la semana o el mes entero si se ve eso."""
@@ -1322,7 +1324,10 @@ class LibretaDelKioskoMixin:
             desde, hasta = desde + paso, hasta + paso
         if desde > hoy:
             return          # el futuro no tiene ventas
-        self._libreta_ver_fechas(desde, min(hasta, hoy) if es_mes else hasta)
+        if es_mes:
+            self._libreta_ver_fechas(desde, min(hasta, hoy), es_mes=True)
+        else:
+            self._libreta_ver_fechas(desde, hasta)
 
     def _libreta_texto_fecha(self) -> str:
         from datetime import timedelta as _td
@@ -1336,6 +1341,9 @@ class LibretaDelKioskoMixin:
             return f"El ciclo de {self._libreta_nombre_de_equipo(self._libreta_emp_filtro) or 'la empleada'}"
         desde, hasta = fechas
         hoy = datetime.now().date()
+        if self._libreta_es_mes():
+            # Antes que «un solo día»: el día 1, el mes que va es un solo día.
+            return f"{meses_largo[desde.month - 1].capitalize()} {desde.year}"
         if desde == hasta:
             corto = f"{dias[desde.weekday()]} {desde.day} de {meses[desde.month - 1]}"
             if desde == hoy:
@@ -1343,8 +1351,6 @@ class LibretaDelKioskoMixin:
             if desde == hoy - _td(days=1):
                 return f"Ayer · {corto}"
             return f"{dias[desde.weekday()].capitalize()} {desde.day} de {meses_largo[desde.month - 1]}"
-        if self._libreta_es_mes():
-            return f"{meses_largo[desde.month - 1].capitalize()} {desde.year}"
         if desde.month == hasta.month:
             return f"Del {desde.day} al {hasta.day} de {meses[hasta.month - 1]}"
         return f"Del {desde.day} de {meses[desde.month - 1]} al {hasta.day} de {meses[hasta.month - 1]}"
@@ -1359,9 +1365,13 @@ class LibretaDelKioskoMixin:
         hoy = datetime.now().date()
         self.libreta_dia_prev.setEnabled(fechas is not None)
         self.libreta_dia_next.setEnabled(fechas is not None and fechas[1] < hoy)
-        self.libreta_mes_button.setChecked(self._libreta_es_mes())
+        es_mes = self._libreta_es_mes()
+        self.libreta_mes_button.setChecked(es_mes)
         # Viendo un solo día, la columna Fecha repetiría lo que dice el título.
-        self.libreta_table.setColumnHidden(0, fechas is not None and fechas[0] == fechas[1])
+        # El mes la conserva aunque el día 1 tenga un solo día.
+        self.libreta_table.setColumnHidden(
+            0, fechas is not None and fechas[0] == fechas[1] and not es_mes
+        )
 
     def _libreta_elegir_dia(self) -> None:
         """Tocar la fecha abre un calendario: el día que se toque es el que se ve."""

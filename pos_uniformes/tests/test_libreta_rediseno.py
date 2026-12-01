@@ -91,6 +91,36 @@ class LibretaDelDuenoTests(unittest.TestCase):
         win.libreta_dia_next.click()
         self.assertEqual(win.libreta_rango_hasta.date().toPyDate(), HOY)
 
+    def test_mes_el_dia_1_tambien_es_mes(self) -> None:
+        """El día 1 el mes que va es un solo día: aun así «Mes» debe quedarse
+        en mes (antes caía en «Hoy» y la flecha retrocedía un día)."""
+        primero = date(2026, 12, 1)
+
+        class _Reloj(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 1, 11, 30)
+
+        with patch("pos_uniformes.ui.quote_satellite_libreta.datetime", _Reloj):
+            win = self._ventana()
+            win.libreta_mes_button.click()
+            self.assertEqual(win._libreta_periodo, "rango")
+            self.assertEqual(win._libreta_fechas_mostradas(), (primero, primero))
+            self.assertTrue(win.libreta_mes_button.isChecked())
+            self.assertEqual(win.libreta_dia_label.text(), "Diciembre 2026")
+            self.assertFalse(win.libreta_dia_next.isEnabled())
+            self.assertFalse(win.libreta_table.isColumnHidden(0))
+            win.libreta_dia_prev.click()
+            self.assertEqual(
+                win._libreta_fechas_mostradas(), (date(2026, 11, 1), date(2026, 11, 30))
+            )
+            self.assertEqual(win.libreta_dia_label.text(), "Noviembre 2026")
+            win.libreta_dia_next.click()
+            # De regreso al mes que va: sigue siendo «Mes», no «Hoy».
+            self.assertEqual(win._libreta_periodo, "rango")
+            self.assertEqual(win._libreta_fechas_mostradas(), (primero, primero))
+            self.assertTrue(win.libreta_mes_button.isChecked())
+
     def test_semana_y_la_flecha_va_a_la_anterior(self) -> None:
         win = self._ventana()
         win.libreta_semana_button.click()
