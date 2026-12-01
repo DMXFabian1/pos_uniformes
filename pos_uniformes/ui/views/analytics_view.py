@@ -25,7 +25,7 @@ from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_e
 from pos_uniformes.ui.helpers.analytics_period_helper import ANALYTICS_QUICK_PERIODS
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_analytics_tab(window: "MainWindow") -> QWidget:

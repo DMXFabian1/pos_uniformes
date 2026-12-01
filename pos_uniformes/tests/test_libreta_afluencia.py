@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QHeaderView, QLabel, QTableWidget
 
 from pos_uniformes.services.afluencia_service import FilaAfluencia
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 HOY = datetime.now().replace(minute=0, second=0, microsecond=0)
 

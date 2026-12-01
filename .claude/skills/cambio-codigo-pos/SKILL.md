@@ -9,7 +9,7 @@ description: Flujo para agregar o corregir funcionalidad en el POS (pos_uniforme
 
 - Revisar que la rama salga del tronco vivo y no de `main` (`git log -1 --format=%cs` reciente). Ver `CLAUDE.md`.
 - Para entender el dominio, leer primero la nota del vault que lo cubre (está listada en `POS Uniformes/00 - Índice General.md`) en vez de explorar muchos archivos de código.
-- Buscar con `grep -rn` el texto de la UI o el nombre del dominio en `pos_uniformes/services/` y `pos_uniformes/ui/`. **No leer `ui/main_window.py` completo**: buscar el método exacto y leer solo ese rango.
+- Buscar con `grep -rn` el texto de la UI o el nombre del dominio en `pos_uniformes/services/` y `pos_uniformes/ui/`. **No leer `ui/pos/main_window.py` completo**: buscar el método exacto y leer solo ese rango.
 - Si ya existe un servicio del dominio, extenderlo en vez de crear otro.
 - Si el cambio toca UI **y** base de datos a la vez, avisar y partirlo.
 

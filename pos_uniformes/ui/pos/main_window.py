@@ -18,7 +18,7 @@ import weakref
 import webbrowser
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pos_uniformes.utils.venv_bootstrap import ensure_local_venv_site_packages
 
@@ -484,7 +484,7 @@ from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 # captura, guardar/cancelar/WhatsApp, su refresco, atajo Escape, tooltips y
 # permisos). Daniel: «también hay que quitar el código de presupuestos en el
 # POS, ya se hace desde los kioskos». Los presupuestos se hacen en el kiosko
-# (ui/quote_satellite_window.py); la tabla `presupuesto`, sus datos,
+# (ui/kiosko/quote_satellite_window.py); la tabla `presupuesto`, sus datos,
 # services/presupuesto_service.py, services/quote_* y la API siguen intactos.
 
 logger = logging.getLogger(__name__)
@@ -621,19 +621,19 @@ class _KioskKeyFilter(QObject):
         return False
 
 
-from pos_uniformes.ui.main_window_configuracion import (  # noqa: F401  (movidos 2026-12-01)
+from pos_uniformes.ui.pos.main_window_configuracion import (  # noqa: F401  (movidos 2026-12-01)
     ConfiguracionDelPOSMixin,
 )
 
 
-from pos_uniformes.ui.main_window_inventario import (  # noqa: F401  (movidos 2026-12-01)
+from pos_uniformes.ui.pos.main_window_inventario import (  # noqa: F401  (movidos 2026-12-01)
     _normalize_filter_value,
     INVENTORY_PAGE_SIZE,
     InventarioDelPOSMixin,
 )
 
 
-from pos_uniformes.ui.main_window_catalogo import (  # noqa: F401  (movidos 2026-12-01)
+from pos_uniformes.ui.pos.main_window_catalogo import (  # noqa: F401  (movidos 2026-12-01)
     _catalog_toggle_feedback_action,
     _set_table_row_tint,
     CATALOG_PAGE_SIZE,
@@ -641,12 +641,12 @@ from pos_uniformes.ui.main_window_catalogo import (  # noqa: F401  (movidos 2026
 )
 
 
-from pos_uniformes.ui.main_window_historial import (  # noqa: F401  (movidos 2026-12-01)
+from pos_uniformes.ui.pos.main_window_historial import (  # noqa: F401  (movidos 2026-12-01)
     HistorialDelPOSMixin,
 )
 
 
-from pos_uniformes.ui.main_window_analisis import (  # noqa: F401  (movidos 2026-12-01)
+from pos_uniformes.ui.pos.main_window_analisis import (  # noqa: F401  (movidos 2026-12-01)
     AnalisisDelPOSMixin,
 )
 
@@ -1581,14 +1581,14 @@ class MainWindow(
             return
 
         try:
-            venv_python = Path(__file__).resolve().parent.parent / ".venv" / ("Scripts" if os.name == "nt" else "bin") / "python"
+            venv_python = Path(__file__).resolve().parents[2] / ".venv" / ("Scripts" if os.name == "nt" else "bin") / "python"
             if not venv_python.exists():
                 venv_python = sys.executable
 
             self._api_server_process = subprocess.Popen(
                 [str(venv_python), "-m", "uvicorn", "pos_uniformes.api.main:app",
                  "--host", "0.0.0.0", "--port", "8000", "--workers", "1"],
-                cwd=str(Path(__file__).resolve().parent.parent.parent),
+                cwd=str(Path(__file__).resolve().parents[3]),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )

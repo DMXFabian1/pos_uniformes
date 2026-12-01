@@ -106,7 +106,7 @@ class EstaEnlazadoTests(unittest.TestCase):
     def test_el_kiosko_le_pasa_los_tipos_al_despachador(self) -> None:
         import inspect
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._start_trabajo_dispatcher)
         self.assertIn("tipos=tipos_que_atiende()", fuente)

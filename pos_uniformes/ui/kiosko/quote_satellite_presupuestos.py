@@ -1,14 +1,14 @@
 """Los presupuestos guardados del kiosko: lista, detalle, emitir, cancelar,
 imprimir, WhatsApp, los guardados sin conexión y el tarifario por escuela.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (fase 4 del plan de arquitectura, sección 3). `QuoteSatelliteWindow` hereda de
 `PresupuestosGuardadosMixin`, así que se llaman igual que antes
 (`self._refresh_quotes(...)`, etc.) y usan el mismo estado (`self.quote_table`,
 `self.tariff_school_combo`...).
 
 Para las pruebas: lo que aquí se usa de `get_session` y de los servicios se
-parcha en ESTE módulo (`pos_uniformes.ui.quote_satellite_presupuestos`), no en
+parcha en ESTE módulo (`pos_uniformes.ui.kiosko.quote_satellite_presupuestos`), no en
 la ventana.
 """
 
@@ -67,7 +67,7 @@ from pos_uniformes.ui.helpers.satelite_textos_helper import (
 )
 
 # El mismo logger de antes, para que el log del kiosko no cambie.
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 class PresupuestosGuardadosMixin:

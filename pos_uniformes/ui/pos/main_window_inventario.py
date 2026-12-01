@@ -6,11 +6,11 @@ tabla de inventario (búsqueda, filtros, chips, páginas de
 contextual, conteo, ajustes y precios en lote, etiquetas, y la carga aplazada
 del ↻ (`_inventario_a_la_vista`, `_refresh_inventory_variant_combos`).
 
-Salió de `ui/main_window.py` el 2026-12-01, con el código idéntico (revisado
+Salió de `ui/pos/main_window.py` el 2026-12-01, con el código idéntico (revisado
 con el árbol de sintaxis). `_normalize_filter_value` también vive aquí y
 `main_window.py` la importa para sus botones de filtro. Una prueba que parchee
 algo para un método de aquí (por ejemplo `get_session` o `INVENTORY_PAGE_SIZE`)
-parchea `pos_uniformes.ui.main_window_inventario`.
+parchea `pos_uniformes.ui.pos.main_window_inventario`.
 """
 
 from __future__ import annotations

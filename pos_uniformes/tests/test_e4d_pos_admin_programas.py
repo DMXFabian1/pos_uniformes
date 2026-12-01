@@ -85,7 +85,7 @@ class ListaTests(_ConMarca):
 
     def test_la_ventana_pasa_el_filtro_y_pinta_la_columna(self) -> None:
         type(self).app = _app()  # guardada: si no, Python la recoge y Qt aborta
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         estado = QComboBox()
         estado.addItem("Activos", adm.ESTADO_ACTIVOS)
@@ -101,10 +101,10 @@ class ListaTests(_ConMarca):
         )
         filas = [adm.FilaClienteAdmin(id=7, codigo="CLI-000007", nombre="Ana", telefono="", tipo="", origen="",
                                       alta=None, activo=True, archivado=False, notas="n", programa="Maximoda Club")]
-        with patch("pos_uniformes.ui.main_window_configuracion.admin_service.listar_para_admin", return_value=filas) as listar, \
-                patch("pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[]), \
-                patch("pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_client", return_value=False), \
-                patch("pos_uniformes.ui.main_window_configuracion.CustomerCardService.exists_for_client", return_value=False):
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.admin_service.listar_para_admin", return_value=filas) as listar, \
+                patch("pos_uniformes.ui.pos.main_window_configuracion.tipos_para_combo", return_value=[]), \
+                patch("pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.exists_for_client", return_value=False), \
+                patch("pos_uniformes.ui.pos.main_window_configuracion.CustomerCardService.exists_for_client", return_value=False):
             MainWindow._refresh_settings_clients(falso, session=object())
         self.assertEqual(listar.call_args.kwargs["programa"], "CLUB")
         self.assertEqual(falso.settings_clients_table.item(0, 9).text(), "Maximoda Club")

@@ -30,7 +30,7 @@ from pos_uniformes.api.main import app
 from pos_uniformes.database.models import Cliente, NivelLealtad, TipoCliente, Usuario
 from pos_uniformes.services.client_service import ClientService
 from pos_uniformes.ui.helpers.settings_marketing_helper import build_settings_marketing_summary_label
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.config import settings
 from tests.base_por_trabajador import es_base_de_prueba_local
 
@@ -94,9 +94,9 @@ class ListaYCredencialTests(unittest.TestCase):
                                            alta=None, activo=True, archivado=False, notas="")
             for i, codigo in ((1, "CLI-SN1"), (2, "CLI-B1"))
         ]
-        with patch("pos_uniformes.ui.main_window_configuracion.admin_service.listar_para_admin", return_value=filas), patch(
-            "pos_uniformes.ui.main_window_configuracion.tipos_para_combo", return_value=[]
-        ), patch("pos_uniformes.ui.main_window_configuracion.QrGenerator.exists_for_client", return_value=False):
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.admin_service.listar_para_admin", return_value=filas), patch(
+            "pos_uniformes.ui.pos.main_window_configuracion.tipos_para_combo", return_value=[]
+        ), patch("pos_uniformes.ui.pos.main_window_configuracion.QrGenerator.exists_for_client", return_value=False):
             MainWindow._refresh_settings_clients(falso, session=object())
         tabla = falso.settings_clients_table
         self.assertEqual(tabla.rowCount(), 2)
@@ -111,7 +111,7 @@ class ListaYCredencialTests(unittest.TestCase):
         qr = MagicMock(return_value=("6671234567", Path("qr.png"), ""))
         falso = SimpleNamespace(_prepare_client_qr_delivery=qr)
         cliente = _cliente("CLI-SN2", None)
-        with patch("pos_uniformes.ui.main_window_configuracion.CustomerCardService") as tarjeta:
+        with patch("pos_uniformes.ui.pos.main_window_configuracion.CustomerCardService") as tarjeta:
             tarjeta.render_for_client.return_value = Path("CLI-SN2_card.png")
             telefono, ruta_entrega, nota = MainWindow._prepare_client_card_delivery(falso, cliente)
             ruta, mensaje = MainWindow._render_client_card_safe(falso, cliente)

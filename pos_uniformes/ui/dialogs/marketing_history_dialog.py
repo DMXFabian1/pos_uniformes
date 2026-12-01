@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QDialogButtonBox, QLabel, QTableWidget, QTableWidget
 from pos_uniformes.ui.helpers.marketing_history_helper import build_marketing_history_view
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def _table_item(value: object) -> QTableWidgetItem:

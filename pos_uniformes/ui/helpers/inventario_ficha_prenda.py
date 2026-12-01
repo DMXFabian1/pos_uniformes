@@ -44,7 +44,7 @@ from pos_uniformes.services.alta_ficha_service import FichaPrenda
 from pos_uniformes.ui.styles.inventario_styles import BORDE, CAFE, FUENTE, TENUE, VINO, VINO_SUAVE
 
 if TYPE_CHECKING:  # pragma: no cover
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 GRIS = "#8a8177"
 GRIS_FONDO = "#f6f2ec"

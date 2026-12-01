@@ -241,7 +241,7 @@ class ResumenDiarioTests(unittest.TestCase):
 
 class LibretaOfflineTests(unittest.TestCase):
     def test_filas_offline_traen_descuento_empleada(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         entrada = {
             "created_at": datetime.combine(HOY, time(10, 0)).isoformat(),

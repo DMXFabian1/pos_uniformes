@@ -38,7 +38,7 @@ from pos_uniformes.ui.helpers.inventory_label_preview_helper import (
 from pos_uniformes.ui.helpers.scanner_enter_guard import ScannerEnterGuard
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
     from pos_uniformes.services.inventory_label_service import InventoryLabelContext
     from pos_uniformes.utils.label_generator import LabelRenderResult
 

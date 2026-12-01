@@ -2,7 +2,7 @@
 la base (o en el catálogo guardado si no hay conexión), mostrar su precio y
 existencia, y la tabla de los últimos escaneos.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (mejora 3 de legibilidad: terminar de partir la ventana).
 `QuoteSatelliteWindow` hereda de `ConsultaSkuDelKioskoMixin`, así que se
 llaman igual que antes (`self._handle_lookup_scan()`, etc.) y usan el mismo
@@ -33,7 +33,7 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (
 )
 
 # Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 class ConsultaSkuDelKioskoMixin:

@@ -247,7 +247,7 @@ No conviene arrancar directamente por:
 - ligar comisiones a capturas manuales
 - perder trazabilidad entre kiosko, POS y app movil
 - abrir analitica de empleados antes de cerrar el modelo de atribucion
-- meter esta logica nueva dentro de `ui/main_window.py`
+- meter esta logica nueva dentro de `ui/pos/main_window.py`
 
 ## Decision vigente
 

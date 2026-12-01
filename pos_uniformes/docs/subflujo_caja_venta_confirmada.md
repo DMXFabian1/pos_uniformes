@@ -29,7 +29,7 @@ No cubre:
 
 ## Archivos involucrados
 
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 - `services/venta_service.py`
 - `services/sale_note_service.py`
 - `services/sale_discount_service.py`

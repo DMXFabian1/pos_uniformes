@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from pos_uniformes.ui.helpers import satelite_pantalla_helper as pantalla
-from pos_uniformes.ui import quote_satellite_window as ventana
+from pos_uniformes.ui.kiosko import quote_satellite_window as ventana
 
 _RAIZ = Path(__file__).resolve().parents[1]
 

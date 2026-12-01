@@ -19,7 +19,7 @@ from pos_uniformes.database.models import RolUsuario
 from pos_uniformes.services.inventario_ritmo_service import CacheVentas
 from pos_uniformes.services.inventario_tarjetas_service import SE_VA_A_ACABAR
 from pos_uniformes.ui.helpers.inventario_pantalla import TALLA, VACIA
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 AHORA = datetime.now(tz=timezone.utc)
 

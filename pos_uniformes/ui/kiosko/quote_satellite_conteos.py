@@ -2,14 +2,14 @@
 conteos vencidos, la hoja y la tira para imprimir, empezar, capturar,
 comparar, revisar, reasignar y borrar conteos, y el mapa de escuelas.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (fase 4 del plan de arquitectura, sección 7), junto con `_COLOR_SEMAFORO`.
 `QuoteSatelliteWindow` hereda de `ConteosDelKioskoMixin`, así que se llaman
 igual que antes (`self._refresh_conteos_vista()`, etc.) y usan el mismo
 estado (`self._conteos_*`, `self.conteos_*`...).
 
 Para las pruebas: lo que aquí se usa de `get_session` y `QMessageBox` se
-parcha en ESTE módulo (`pos_uniformes.ui.quote_satellite_conteos`), no en la
+parcha en ESTE módulo (`pos_uniformes.ui.kiosko.quote_satellite_conteos`), no en la
 ventana.
 """
 
@@ -35,7 +35,7 @@ from pos_uniformes.database.connection import get_session
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
 # El mismo logger de antes, para que el log del kiosko no cambie.
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 #: Los colores del kiosko para el semáforo compartido. La **regla** de cuándo
 #: algo está en rojo vive en `conteo_mapa_service.semaforo`; aquí solo se

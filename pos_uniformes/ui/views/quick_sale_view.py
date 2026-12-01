@@ -140,7 +140,7 @@ def _temporada_de_hoy():
         return None
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+    from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 # ── Colores ──────────────────────────────────────────────────────────────────
 
@@ -1216,7 +1216,7 @@ class QuickSaleWidget(
         btn_trash.setStyleSheet(_BASE.format(
             bg="#ffffff", borde="#e2b7ad", color=_DANGER, press="#fde3dd"))
         try:
-            from pos_uniformes.ui.quote_satellite_window import _icon_from_asset
+            from pos_uniformes.ui.kiosko.quote_satellite_window import _icon_from_asset
 
             btn_trash.setIcon(_icon_from_asset("kiosk_icons/trash.svg"))
             btn_trash.setIconSize(QSize(20, 20))

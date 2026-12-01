@@ -29,7 +29,7 @@ Todos comparten `self`: un método de un mixin puede llamar a otro de la
 ventana o de otro mixin como si estuviera aquí. Por eso dos partes no deben
 definir un método con el mismo nombre (el primero en la lista de la clase
 taparía al otro). Para encontrar dónde está un método, buscar `def <nombre>`
-en `ui/quote_satellite_*.py`.
+en `ui/kiosko/quote_satellite_*.py`.
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ from PyQt6.QtWidgets import (
 from sqlalchemy import func, select
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Cliente, Empleada, EstadoPresupuesto, RolUsuario, Usuario
@@ -143,18 +143,18 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (  # noqa: F401  (
     _style_badge_label,
     _table_item,
 )
-from pos_uniformes.ui.quote_satellite_libreta import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_libreta import (  # noqa: F401  (movidos 2026-11-30)
     LibretaDelKioskoMixin,
     _TarjetaEmpleada,
     _ajustar_alto_lista,
     _vacaciones_en_obra,
 )
-from pos_uniformes.ui.quote_satellite_carrito import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_carrito import (  # noqa: F401  (movidos 2026-11-30)
     CarritoDelKioskoMixin,
     _DoubleClickFrame,
 )
-from pos_uniformes.ui.quote_satellite_presupuestos import PresupuestosGuardadosMixin  # (movidos 2026-11-30)
-from pos_uniformes.ui.quote_satellite_guiado import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_presupuestos import PresupuestosGuardadosMixin  # (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_guiado import (  # noqa: F401  (movidos 2026-11-30)
     _GUIDED_MODELS_PER_PAGE,
     _GUIDED_SCHOOLS_PER_PAGE,
     FlujoGuiadoMixin,
@@ -162,27 +162,27 @@ from pos_uniformes.ui.quote_satellite_guiado import (  # noqa: F401  (movidos 20
     _DoubleClickButton,
     _paginate,
 )
-from pos_uniformes.ui.quote_satellite_busqueda import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_busqueda import (  # noqa: F401  (movidos 2026-11-30)
     BusquedaDelKioskoMixin,
     _MeilisearchProgressDialog,
     _MeilisearchWorker,
 )
-from pos_uniformes.ui.quote_satellite_catalogo import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_catalogo import (  # noqa: F401  (movidos 2026-11-30)
     SATELLITE_CATALOG_PAGE_SIZE,
     CatalogoDelKioskoMixin,
 )
-from pos_uniformes.ui.quote_satellite_conteos import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_conteos import (  # noqa: F401  (movidos 2026-11-30)
     _COLOR_SEMAFORO,
     ConteosDelKioskoMixin,
 )
-from pos_uniformes.ui.quote_satellite_avisos import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_avisos import (  # noqa: F401  (movidos 2026-11-30)
     _fecha_iso,
     AvisosDelKioskoMixin,
 )
-from pos_uniformes.ui.quote_satellite_etiquetas import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_etiquetas import (  # noqa: F401  (movidos 2026-11-30)
     EtiquetasDelKioskoMixin,
 )
-from pos_uniformes.ui.quote_satellite_consulta import (  # noqa: F401  (movidos 2026-11-30)
+from pos_uniformes.ui.kiosko.quote_satellite_consulta import (  # noqa: F401  (movidos 2026-11-30)
     ConsultaSkuDelKioskoMixin,
 )
 

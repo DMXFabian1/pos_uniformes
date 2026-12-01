@@ -166,7 +166,7 @@ class RescateDeConexionTest(_Qt):
 
 class FavoritosTest(_Qt):
     def test_favoritos_pide_el_pin_del_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         ventana = MagicMock()
         ventana._pedir_pin_dueno.return_value = True

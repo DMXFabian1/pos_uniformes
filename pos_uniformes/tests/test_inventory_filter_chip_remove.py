@@ -16,7 +16,7 @@ pytest.importorskip("PyQt6.QtWidgets")
 from PyQt6.QtWidgets import QApplication, QComboBox, QLineEdit  # noqa: E402
 
 from pos_uniformes.services.active_filter_service import ActiveFilterToken  # noqa: E402
-from pos_uniformes.ui.main_window import MainWindow  # noqa: E402
+from pos_uniformes.ui.pos.main_window import MainWindow  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
 

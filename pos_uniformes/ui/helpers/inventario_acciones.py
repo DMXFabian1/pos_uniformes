@@ -38,7 +38,7 @@ from pos_uniformes.services.inventario_precio_lote_service import (
 from pos_uniformes.ui.helpers.inventory_selection_helper import collect_inventory_row_variant_ids
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 logger = logging.getLogger(__name__)
 

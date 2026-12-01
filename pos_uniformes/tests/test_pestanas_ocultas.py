@@ -18,7 +18,7 @@ pytest.importorskip("PyQt6.QtWidgets")
 
 from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget  # noqa: E402
 
-from pos_uniformes.ui.main_window import (  # noqa: E402
+from pos_uniformes.ui.pos.main_window import (  # noqa: E402
     PESTANAS_MUDADAS_AL_KIOSKO,
     MainWindow,
 )
@@ -109,7 +109,7 @@ class CajaFueraDelPosTests(unittest.TestCase):
         _cerrar(self.ventana)
 
     def test_ya_no_existe_el_interruptor_caja_en_el_pos(self) -> None:
-        import pos_uniformes.ui.main_window as mw
+        import pos_uniformes.ui.pos.main_window as mw
 
         self.assertFalse(hasattr(mw, "caja_en_el_pos"))
 
@@ -264,7 +264,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
     """
 
     def test_el_kiosko_conserva_corte_retiro_e_historial(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         for metodo in (
             "_imprimir_corte_libreta",
@@ -299,7 +299,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
 
         from pos_uniformes.services import historial_cortes_service
         from pos_uniformes.ui.dialogs.historial_cortes_dialog import HistorialCortesDialog
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         self.assertTrue(callable(getattr(QuoteSatelliteWindow, "_abrir_historial_cortes", None)))
         self.assertTrue(callable(HistorialCortesDialog))
@@ -320,7 +320,7 @@ class CajaAntiguaRetiradaTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         self.ventana = MainWindow(user_id=1)
 
@@ -527,7 +527,7 @@ class KioskoConservaSusApartadosTests(unittest.TestCase):
     def test_el_kiosko_monta_venta_rapida(self) -> None:
         import inspect
 
-        import pos_uniformes.ui.quote_satellite_window as satelite
+        import pos_uniformes.ui.kiosko.quote_satellite_window as satelite
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
         self.assertIs(satelite.QuickSaleWidget, QuickSaleWidget)
@@ -705,7 +705,7 @@ class KioskoConservaSusPresupuestosTests(unittest.TestCase):
     """
 
     def test_el_kiosko_importa_y_se_construye(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         ventana = QuoteSatelliteWindow(user_id=1)
         try:
@@ -865,7 +865,7 @@ class ExportDeAnaliticaDesdeLaLibretaTests(unittest.TestCase):
         self.addCleanup(_cerrar, ventana)
         with tempfile.TemporaryDirectory() as carpeta, patch.object(
             MainWindow, "_analytics_export_dir", staticmethod(lambda: Path(carpeta))
-        ), patch("pos_uniformes.ui.main_window_analisis.QMessageBox") as caja:
+        ), patch("pos_uniformes.ui.pos.main_window_analisis.QMessageBox") as caja:
             ventana._handle_export_analytics()
             caja.critical.assert_not_called()
             generados = {p.name for p in Path(carpeta).rglob("*.json")}

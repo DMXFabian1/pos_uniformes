@@ -424,7 +424,7 @@ def _sin_hilos_ni_dialogos_modales(monkeypatch: pytest.MonkeyPatch) -> None:
     # Se apaga SOLO durante la construccion: los tests del watchdog llaman
     # `_start_background_db_refresh` a mano despues, y ese si debe ser el real.
     try:
-        from pos_uniformes.ui import quote_satellite_window as _qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as _qsw
     except Exception:  # noqa: BLE001
         _qsw = None
     if _qsw is not None:

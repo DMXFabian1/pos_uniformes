@@ -17,7 +17,7 @@ Definir el comportamiento esperado cuando el usuario intenta aplicar una promo m
 ## Archivos involucrados
 
 - `services/manual_promo_flow_service.py`
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 - `services/sale_discount_option_service.py`
 
 ## Casos esperados

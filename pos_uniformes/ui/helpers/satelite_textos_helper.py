@@ -1,7 +1,7 @@
 """Textos del kiosko: tickets de presupuesto y venta, mensaje de WhatsApp y
 etiquetas del flujo guiado.
 
-Código puro (sin Qt) sacado tal cual de `ui/quote_satellite_window.py` el
+Código puro (sin Qt) sacado tal cual de `ui/kiosko/quote_satellite_window.py` el
 2026-11-30 (fase 4 del plan de arquitectura). La ventana los sigue importando
 con los mismos nombres.
 """

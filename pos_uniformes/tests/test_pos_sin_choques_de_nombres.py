@@ -1,7 +1,7 @@
 """El POS principal está partido en mixins que comparten `self`: ningún nombre repetido.
 
 `MainWindow` hereda de mixins (uno por pestaña), cada uno en su archivo
-`ui/main_window_*.py`. Si dos de ellos, o uno y la ventana, definen un método o
+`ui/pos/main_window_*.py`. Si dos de ellos, o uno y la ventana, definen un método o
 atributo con el mismo nombre, Python usa el primero que encuentra y el otro
 queda tapado sin ningún aviso: el POS seguiría abriendo, pero haría otra cosa.
 
@@ -15,7 +15,7 @@ import ast
 import unittest
 from pathlib import Path
 
-_UI = Path(__file__).resolve().parents[1] / "ui"
+_UI = Path(__file__).resolve().parents[1] / "ui" / "pos"
 _VENTANA = _UI / "main_window.py"
 _CLASE_VENTANA = "MainWindow"
 

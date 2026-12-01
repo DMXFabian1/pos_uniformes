@@ -1,12 +1,12 @@
 """La Libreta del kiosko: ventas del día, equipo, pagos, préstamos, descansos.
 
-Los métodos de la Libreta salieron tal cual de `ui/quote_satellite_window.py`
+Los métodos de la Libreta salieron tal cual de `ui/kiosko/quote_satellite_window.py`
 el 2026-11-30 (fase 4 del plan de arquitectura). `QuoteSatelliteWindow`
 hereda de `LibretaDelKioskoMixin`, así que se llaman igual que antes
 (`self._refresh_libreta_view()`, etc.) y usan el mismo estado (`self._libreta_*`).
 
 Para las pruebas: lo que aquí se usa de `get_session` y `QMessageBox` se parcha
-en ESTE módulo (`pos_uniformes.ui.quote_satellite_libreta`), no en la ventana.
+en ESTE módulo (`pos_uniformes.ui.kiosko.quote_satellite_libreta`), no en la ventana.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_
 from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
 # Mismo nombre de logger que la ventana, para que el log no cambie.
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 def _vacaciones_en_obra() -> bool:

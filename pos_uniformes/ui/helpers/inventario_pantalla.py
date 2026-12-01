@@ -123,7 +123,7 @@ from pos_uniformes.ui.helpers.inventory_table_row_helper import INVENTORY_TABLE_
 from pos_uniformes.ui.styles.inventario_styles import sombra
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 #: El aviso de la búsqueda cortada viene pegado al resumen (`_with_notice`).
 _SEPARADOR_AVISO = " · ⚠ "
@@ -1653,7 +1653,7 @@ def _get_session():
 
 
 def _tamano_pagina() -> int:
-    from pos_uniformes.ui import main_window_inventario
+    from pos_uniformes.ui.pos import main_window_inventario
 
     return int(main_window_inventario.INVENTORY_PAGE_SIZE)
 

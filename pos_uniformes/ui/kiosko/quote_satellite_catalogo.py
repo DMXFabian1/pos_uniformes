@@ -2,7 +2,7 @@
 texto), los chips de filtros activos, la paginación y el detalle de la
 presentación elegida.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (fase 4 del plan de arquitectura, sección 6), junto con
 `SATELLITE_CATALOG_PAGE_SIZE`. `QuoteSatelliteWindow` hereda de
 `CatalogoDelKioskoMixin`, así que se llaman igual que antes
@@ -12,7 +12,7 @@ Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
 
 Para las pruebas: lo que aquí se usa de los helpers (por ejemplo
 `build_quote_catalog_browser`) se parcha en ESTE módulo
-(`pos_uniformes.ui.quote_satellite_catalogo`), no en la ventana.
+(`pos_uniformes.ui.kiosko.quote_satellite_catalogo`), no en la ventana.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (
 )
 
 # Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 SATELLITE_CATALOG_PAGE_SIZE = 25
 

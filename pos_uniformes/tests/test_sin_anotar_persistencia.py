@@ -659,7 +659,7 @@ class CierreTests(_Base):
         self.assertEqual(len(self._archivos()), 1)
 
     def test_la_ventana_principal_ignora_el_cierre_si_se_cancela(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         falsa = SimpleNamespace(quick_sale_widget=SimpleNamespace(confirmar_cierre=lambda: False))
         evento = MagicMock()

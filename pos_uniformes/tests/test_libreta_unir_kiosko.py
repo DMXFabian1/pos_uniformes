@@ -219,7 +219,7 @@ class VentanaTests(_Qt):
     """El botón vive en «Movimiento elegido» y la marca en la tabla."""
 
     def _ventana(self):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)

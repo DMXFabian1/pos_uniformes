@@ -293,7 +293,7 @@ class SatelliteCatalogSearchTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_search_text_not_reapplied_when_meili_used(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         window = QuoteSatelliteWindow(user_id=1)
         window.catalog_snapshot_rows = [{"sku": "SKU-1"}]
@@ -310,7 +310,7 @@ class SatelliteCatalogSearchTests(unittest.TestCase):
             "pos_uniformes.services.meilisearch_service.search",
             return_value=[{"sku": "SKU-1"}],
         ), patch(
-            "pos_uniformes.ui.quote_satellite_catalogo.build_quote_catalog_browser",
+            "pos_uniformes.ui.kiosko.quote_satellite_catalogo.build_quote_catalog_browser",
             side_effect=_fake_browser,
         ):
             window._refresh_catalog_browser()

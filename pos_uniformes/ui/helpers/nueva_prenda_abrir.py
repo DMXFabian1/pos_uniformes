@@ -18,7 +18,7 @@ from pos_uniformes.database.models import RolUsuario
 if TYPE_CHECKING:  # pragma: no cover
     from pos_uniformes.services.alta_prenda_service import ResultadoAlta
     from pos_uniformes.services.copiar_escuela_service import ResultadoCopia
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def imprimir_etiquetas(window: "MainWindow", variante_ids: list[int]) -> None:

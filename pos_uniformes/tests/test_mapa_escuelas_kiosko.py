@@ -64,7 +64,7 @@ class KioskoTests(unittest.TestCase):
         # La página de Conteos vive en quote_satellite_conteos.py desde 2026-11-30.
         ventana = "\n".join(
             (RAIZ / "ui" / archivo).read_text(encoding="utf-8")
-            for archivo in ("quote_satellite_window.py", "quote_satellite_conteos.py")
+            for archivo in ("kiosko/quote_satellite_window.py", "kiosko/quote_satellite_conteos.py")
         )
         self.assertIn('QPushButton("🏫 Mapa de escuelas")', ventana)
         self.assertIn("abrir_mapa_escuelas(self)", ventana)
@@ -75,14 +75,14 @@ class AtajosTests(unittest.TestCase):
     """Ctrl+Shift+M mapa · Ctrl+Shift+E escocés, en el kiosko y en el POS."""
 
     def test_los_dos_atajos_en_las_dos_ventanas(self) -> None:
-        for archivo in ("quote_satellite_window.py", "main_window.py"):
+        for archivo in ("kiosko/quote_satellite_window.py", "pos/main_window.py"):
             fuente = (RAIZ / "ui" / archivo).read_text(encoding="utf-8")
             self.assertIn("instalar_atajos(self)", fuente, archivo)
 
     def test_no_chocan_con_otros_atajos(self) -> None:
         import re
 
-        for archivo in ("quote_satellite_window.py", "main_window.py"):
+        for archivo in ("kiosko/quote_satellite_window.py", "pos/main_window.py"):
             fuente = (RAIZ / "ui" / archivo).read_text(encoding="utf-8")
             usados = re.findall(r'QKeySequence\("([^"]+)"\)', fuente)
             self.assertNotIn("Ctrl+Shift+M", usados, archivo)

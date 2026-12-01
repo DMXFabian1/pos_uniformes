@@ -324,7 +324,7 @@ La informacion necesaria para distinguir una venta libre de una venta directa de
 - `database/models.py`
 - `services/venta_service.py`
 - `ui/views/cashier_view.py`
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 
 Servicios candidatos nuevos:
 

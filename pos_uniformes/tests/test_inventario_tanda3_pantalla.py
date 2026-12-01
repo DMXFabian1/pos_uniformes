@@ -16,7 +16,7 @@ from PyQt6.QtGui import QFocusEvent
 from PyQt6.QtWidgets import QApplication, QMessageBox, QTabWidget
 
 from pos_uniformes.ui.helpers.inventario_pantalla import LOTE, TALLA, VACIA
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 AHORA = datetime.now(tz=timezone.utc)
 

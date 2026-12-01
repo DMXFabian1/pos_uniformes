@@ -7,12 +7,12 @@ activar, desactivar y borrar prendas y tallas, la foto, Rebajas, y el refresco
 aplazado (`_asegura_catalogo`, `_refresh_catalog`). `_catalogo_oculto` se queda
 en `main_window.py`, junto a `PESTANAS_MUDADAS_AL_KIOSKO`.
 
-Salió de `ui/main_window.py` el 2026-12-01, con el código idéntico (revisado
+Salió de `ui/pos/main_window.py` el 2026-12-01, con el código idéntico (revisado
 con el árbol de sintaxis). `_set_table_row_tint` también vive aquí y
 `main_window.py` la importa. El `logger` de este módulo se llama
-`pos_uniformes.ui.main_window_catalogo`. Una prueba que parchee algo para un
+`pos_uniformes.ui.pos.main_window_catalogo`. Una prueba que parchee algo para un
 método de aquí (por ejemplo `get_session` o `QMessageBox`) parchea
-`pos_uniformes.ui.main_window_catalogo`.
+`pos_uniformes.ui.pos.main_window_catalogo`.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ from pos_uniformes.ui.helpers.tabla_lote_helper import (
 )
 from pos_uniformes.ui.views.products_view import build_products_tab
 from pos_uniformes.utils.qr_generator import QrGenerator
-from pos_uniformes.ui.main_window_inventario import _normalize_filter_value
+from pos_uniformes.ui.pos.main_window_inventario import _normalize_filter_value
 
 logger = logging.getLogger(__name__)
 

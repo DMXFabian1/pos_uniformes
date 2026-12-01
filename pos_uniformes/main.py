@@ -58,7 +58,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from pos_uniformes.database.connection import init_db
 from pos_uniformes.database.preflight import DatabasePreflightError, assert_database_ready
 from pos_uniformes.ui.login_dialog import LoginDialog
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.app_metadata import (
     APP_DISPLAY_NAME,
     APP_ORGANIZATION_NAME,

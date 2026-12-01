@@ -138,7 +138,7 @@ class LatidoAvisaTests(unittest.TestCase):
     """El latido (cada minuto) avisa antes que el watchdog (cada 5 min)."""
 
     def _latir(self, *, contesta: bool, en_linea: bool, ventana: MagicMock | None = None) -> MagicMock:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         if ventana is None:
             ventana = MagicMock()
@@ -154,7 +154,7 @@ class LatidoAvisaTests(unittest.TestCase):
 
         with patch("threading.Thread", _Inline), patch(
             "pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=contesta
-        ), patch("pos_uniformes.ui.quote_satellite_window.get_session", side_effect=RuntimeError("sin base")):
+        ), patch("pos_uniformes.ui.kiosko.quote_satellite_window.get_session", side_effect=RuntimeError("sin base")):
             QuoteSatelliteWindow._enviar_heartbeat(ventana)
         return ventana
 
@@ -186,7 +186,7 @@ class LatidoAvisaTests(unittest.TestCase):
         ventana._latido_sin_base.emit.assert_not_called()
 
     def test_al_volver_se_trae_el_catalogo_sin_esperar_al_watchdog(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         ventana = MagicMock(db_en_linea=False)
         QuoteSatelliteWindow._volvio_la_base(ventana)

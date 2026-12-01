@@ -157,7 +157,7 @@ class SeccionConteosTests(unittest.TestCase):
 
     def test_la_seccion_tiene_mapa_y_boton_ver_tabla(self) -> None:
         import inspect
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fuente = inspect.getsource(QuoteSatelliteWindow._conteos_alternar_tabla)
         self.assertIn("conteos_historial_table.setVisible(tabla)", fuente)

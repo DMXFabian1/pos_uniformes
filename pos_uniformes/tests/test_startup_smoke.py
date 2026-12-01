@@ -31,7 +31,7 @@ class StartupSmokeTests(unittest.TestCase):
     def test_critical_modules_import(self) -> None:
         modules = (
             "pos_uniformes.main",
-            "pos_uniformes.ui.main_window",
+            "pos_uniformes.ui.pos.main_window",
             "pos_uniformes.services.business_settings_service",
             "pos_uniformes.services.manual_promo_service",
             "pos_uniformes.services.marketing_audit_service",

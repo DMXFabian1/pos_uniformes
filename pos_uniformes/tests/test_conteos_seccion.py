@@ -14,7 +14,7 @@ pytest.importorskip("PyQt6.QtWidgets")
 
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow  # noqa: E402
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
 
@@ -287,7 +287,7 @@ class RediseñoPorRolTests(unittest.TestCase):
 
     def _ventana(self, code: str):
         from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         w = QWidget()
         self._vivo = w   # que no lo recoja el recolector a media prueba
@@ -353,7 +353,7 @@ class RediseñoPorRolTests(unittest.TestCase):
         self.assertLess(orden[0], orden[1])
 
     def test_alternar_el_mapa_lo_muestra_y_lo_esconde(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
         v, _p = self._ventana("VEND-4")
         v._raiz.show()
         v.conteos_mapa.recargar = lambda: None
@@ -377,7 +377,7 @@ class CargaEnHiloTests(unittest.TestCase):
 
     def _ventana(self):
         from PyQt6.QtWidgets import QLabel
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         v = type("V", (), {})()
         v._conteos_code = "VEND-4"
@@ -420,7 +420,7 @@ class BotonHistorialTests(unittest.TestCase):
 
     def test_esta_en_el_encabezado_y_solo_lo_ve_el_dueno(self) -> None:
         import inspect
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         construir = inspect.getsource(QuoteSatelliteWindow._build_conteos_page)
         self.assertIn("conteos_historial_btn", construir)
