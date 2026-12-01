@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.settings_business_action_service import (
+from pos_uniformes.services.configuracion.settings_business_action_service import (
     SettingsBusinessFormSnapshot,
     load_settings_business_form_snapshot,
     save_settings_business_payload,
@@ -47,7 +47,7 @@ class SettingsBusinessActionServiceTests(unittest.TestCase):
         )
 
         with patch(
-            "pos_uniformes.services.settings_business_action_service._resolve_settings_business_form_dependencies",
+            "pos_uniformes.services.configuracion.settings_business_action_service._resolve_settings_business_form_dependencies",
             return_value=(fake_business_service, fake_whatsapp_service),
         ):
             snapshot = load_settings_business_form_snapshot(
@@ -86,7 +86,7 @@ class SettingsBusinessActionServiceTests(unittest.TestCase):
         fake_business_service = SimpleNamespace(update_settings=lambda **kwargs: None)
 
         with patch(
-            "pos_uniformes.services.settings_business_action_service._resolve_settings_business_action_dependencies",
+            "pos_uniformes.services.configuracion.settings_business_action_service._resolve_settings_business_action_dependencies",
             return_value=(fake_business_service, object()),
         ):
             save_settings_business_payload(

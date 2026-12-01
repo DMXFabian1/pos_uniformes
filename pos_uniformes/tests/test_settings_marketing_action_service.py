@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services import settings_marketing_action_service
-from pos_uniformes.services.settings_marketing_action_service import (
+from pos_uniformes.services.configuracion import settings_marketing_action_service
+from pos_uniformes.services.configuracion.settings_marketing_action_service import (
     load_settings_marketing_history_rows,
 )
 
@@ -29,7 +29,7 @@ class SettingsMarketingActionServiceTests(unittest.TestCase):
         fake_audit = SimpleNamespace(list_recent=lambda session, limit=120: [change])
 
         with patch(
-            "pos_uniformes.services.settings_marketing_action_service._resolve_settings_marketing_history_dependencies",
+            "pos_uniformes.services.configuracion.settings_marketing_action_service._resolve_settings_marketing_history_dependencies",
             return_value=fake_audit,
         ):
             rows = load_settings_marketing_history_rows(object(), limit=120)
