@@ -21,7 +21,7 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   y se incendia, frente a la luna llena y un cerro en espiral, con murciélagos
   y tumbas. Luego, MAXIMODA que se enciende a tirones y escurre, con rayo,
   araña y calabazas. Dibujos propios, sin personajes de la película.
-- Las fechas son las de las temporadas del POS (`services/temporada_service.py`),
+- Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
   portada. `POS_PORTADA=navidad|halloween|normal` la fuerza para verla.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
@@ -76,7 +76,7 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 NAVIDAD, HALLOWEEN, NORMAL = "navidad", "halloween", "normal"
 
-#: Temporadas del POS (services/temporada_service.py) que tienen portada propia.
+#: Temporadas del POS (services/calendario/temporada_service.py) que tienen portada propia.
 _PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN}
 
 
@@ -109,7 +109,7 @@ def portada_de(hoy: date) -> str:
         raiz = str(Path(__file__).resolve().parents[2])
         if raiz not in sys.path:
             sys.path.append(raiz)
-        from pos_uniformes.services import temporada_service as ts
+        from pos_uniformes.services.calendario import temporada_service as ts
 
         forzada = ts.forzada()
         if forzada is not None:

@@ -30,7 +30,7 @@ class PortadaDeHoyTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_cada_temporada_con_las_fechas_del_pos(self) -> None:
-        with patch("pos_uniformes.services.temporada_service.forzada", return_value=None):
+        with patch("pos_uniformes.services.calendario.temporada_service.forzada", return_value=None):
             self.assertEqual(pa.portada_de(date(2026, 10, 20)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 10, 31)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.NORMAL)     # Día de Muertos: aún no tiene
@@ -39,14 +39,14 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.NORMAL)
 
     def test_la_temporada_forzada_del_pos_tambien_cambia_la_portada(self) -> None:
-        from pos_uniformes.services import temporada_service as ts
+        from pos_uniformes.services.calendario import temporada_service as ts
 
         halloween = next(t for t in ts.TEMPORADAS if t.nombre == "Halloween")
         with patch.object(ts, "forzada", return_value=halloween):
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.HALLOWEEN)
 
     def test_si_no_se_puede_leer_el_pos_va_por_fecha(self) -> None:
-        with patch("pos_uniformes.services.temporada_service.forzada", side_effect=OSError("sin disco")):
+        with patch("pos_uniformes.services.calendario.temporada_service.forzada", side_effect=OSError("sin disco")):
             self.assertEqual(pa.portada_de(date(2026, 10, 25)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
             self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
