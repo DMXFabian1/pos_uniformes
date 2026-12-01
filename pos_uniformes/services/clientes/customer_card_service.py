@@ -33,6 +33,8 @@ SURFACE_COLOR = "#FFFDFC"
 TEXT_PRIMARY = "#1F1A17"
 TEXT_MUTED = "#7A716B"
 DIVIDER_COLOR = "#E8DED4"
+#: Lo más que se espera al navegador escondido que dibuja la credencial.
+TIEMPO_MAXIMO_NAVEGADOR_S = 60
 SPANISH_MONTHS = (
     "",
     "Enero",
@@ -228,9 +230,12 @@ class CustomerCardService:
         if browser_path is None:
             raise FileNotFoundError("No se encontro un browser compatible para render headless.")
 
-        with tempfile.TemporaryDirectory(prefix="customer-card-") as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="customer-card-", ignore_cleanup_errors=True) as temp_dir:
             temp_html = Path(temp_dir) / "customer-card.html"
             temp_html.write_text(html_document, encoding="utf-8")
+            # Primero a la carpeta temporal: así una credencial vieja del mismo
+            # cliente no pasa por nueva si el navegador no dejó la suya.
+            temp_png = Path(temp_dir) / "customer-card.png"
             command = [
                 browser_path,
                 "--headless",
@@ -238,11 +243,17 @@ class CustomerCardService:
                 "--hide-scrollbars",
                 "--force-device-scale-factor=1",
                 f"--window-size={CARD_SIZE[0]},{CARD_SIZE[1]}",
-                f"--screenshot={str(output_path)}",
+                f"--screenshot={str(temp_png)}",
                 "--allow-file-access-from-files",
                 temp_html.as_uri(),
             ]
-            subprocess.run(command, check=True, capture_output=True, text=True)
+            # Con tope de tiempo: un navegador que se cuelga no debe dejar al
+            # kiosko esperando para siempre (2026-12-01).
+            subprocess.run(command, check=True, capture_output=True, text=True, timeout=TIEMPO_MAXIMO_NAVEGADOR_S)
+            if not temp_png.is_file():
+                # El navegador puede terminar «bien» sin dejar la imagen.
+                raise FileNotFoundError("El navegador no dejó la imagen de la credencial.")
+            shutil.move(str(temp_png), str(output_path))
         return output_path
 
     @classmethod
