@@ -29,7 +29,7 @@ from sqlalchemy.pool import StaticPool
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services import analitica_tablero_service as at
-from pos_uniformes.services import corte_caja_service as cc
+from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
 from pos_uniformes.services.libreta import libreta_service as ls
 from pos_uniformes.services import ranking_libreta_service as rk
@@ -280,13 +280,13 @@ class SqlTests(unittest.TestCase):
         self.assertIn("(4 operaciones + 1 abono)", texto_estado_caja(con))
 
     def test_corte_remoto_de_telegram(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         ahora = datetime.combine(HOY, time(20, 0))
         self.unir()
         estado = cc.estado_caja(self.s, ahora)
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), patch(
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ):
             self.assertIn("(4 ops + 1 abono)", crs.texto_estado_actual(self.s, ahora))
 

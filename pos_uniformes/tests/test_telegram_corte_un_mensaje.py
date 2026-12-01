@@ -17,7 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import corte_propuesta_service as prop
+from pos_uniformes.services.cortes import corte_propuesta_service as prop
 from pos_uniformes.services.telegram import telegram_bot_service as bot
 from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 from pos_uniformes.services.telegram import telegram_service
@@ -111,7 +111,7 @@ class RecordatorioReemplazaTests(_ConPropuesta):
         from contextlib import contextmanager
 
         from pos_uniformes.scripts import corte_automatico as script
-        from pos_uniformes.services import corte_caja_service, corte_remoto_service
+        from pos_uniformes.services.cortes import corte_caja_service, corte_remoto_service
 
         prop.anotar_propuesta(datetime(2026, 11, 20, 17, 30), message_id=501)
 
@@ -137,7 +137,7 @@ class SinAlertaDuplicadaTests(unittest.TestCase):
     def test_el_corte_del_celular_no_encola_otra_alerta(self) -> None:
         import inspect
 
-        from pos_uniformes.services import corte_remoto_service
+        from pos_uniformes.services.cortes import corte_remoto_service
 
         fuente = inspect.getsource(corte_remoto_service.hacer_corte_y_avisar)
         self.assertIn("avisar=False", fuente)
@@ -145,7 +145,7 @@ class SinAlertaDuplicadaTests(unittest.TestCase):
     def test_cerrar_corte_con_avisar_false_no_llama_al_aviso(self) -> None:
         import inspect
 
-        from pos_uniformes.services import corte_caja_service
+        from pos_uniformes.services.cortes import corte_caja_service
 
         fuente = inspect.getsource(corte_caja_service.cerrar_corte)
         self.assertIn("if avisar:", fuente)
@@ -218,8 +218,8 @@ class CorteEscritoTests(_ConPropuesta):
     def _corte(self, hecho: bool):
         from contextlib import contextmanager
 
-        from pos_uniformes.services import corte_remoto_service
-        from pos_uniformes.services.corte_remoto_service import ResultadoCorte
+        from pos_uniformes.services.cortes import corte_remoto_service
+        from pos_uniformes.services.cortes.corte_remoto_service import ResultadoCorte
 
         @contextmanager
         def _sesion():

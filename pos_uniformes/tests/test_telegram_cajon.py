@@ -115,7 +115,7 @@ class TocarUnoTests(_Base):
     def test_desmarcar_cambia_lo_que_debe_quedar_en_el_cajon(self) -> None:
         # Esto es lo que de verdad arregla: el esperado sube porque ese dinero
         # nunca salió, y la diferencia deja de verse como faltante.
-        from pos_uniformes.services.corte_caja_service import estado_caja
+        from pos_uniformes.services.cortes.corte_caja_service import estado_caja
 
         r = self.retiro(monto="350", en_cajon=True)
         self.s.commit()

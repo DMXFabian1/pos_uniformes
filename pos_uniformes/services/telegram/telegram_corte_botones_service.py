@@ -281,8 +281,8 @@ def es_de_corte(dato: str) -> bool:
 
 def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
     """Un botón de la propuesta: (aviso corto, texto nuevo, botones nuevos)."""
-    from pos_uniformes.services import corte_remoto_service as crs
-    from pos_uniformes.services.corte_caja_service import estado_caja, pagos_que_tocan_hoy
+    from pos_uniformes.services.cortes import corte_remoto_service as crs
+    from pos_uniformes.services.cortes.corte_caja_service import estado_caja, pagos_que_tocan_hoy
 
     accion, _, crudo = str(dato or "")[len(PREFIJO):].partition(":")
 
@@ -292,7 +292,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
         return "Ok", "Ok, no hice nada. El corte de hoy sigue en pie.\n\nCuando quieras, /corte.", ""
 
     if accion == "no":
-        from pos_uniformes.services.corte_propuesta_service import cancelar
+        from pos_uniformes.services.cortes.corte_propuesta_service import cancelar
 
         if cancelar():
             return "Hoy no", "Ok, hoy no se hace el corte.\n\nCuando quieras, /corte.", ""
@@ -408,7 +408,7 @@ def _pantalla(session, accion: str) -> tuple[str, str]:
     """La pantalla de cantidades, o la propuesta de vuelta."""
     from datetime import datetime
 
-    from pos_uniformes.services import corte_remoto_service as crs
+    from pos_uniformes.services.cortes import corte_remoto_service as crs
 
     ahora = datetime.now().astimezone()
     retiro, fondo = crs.cifras_de_propuesta(session, ahora)

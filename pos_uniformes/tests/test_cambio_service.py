@@ -104,7 +104,7 @@ class CambioTests(_Base):
                          ("cambio", 0, 0, D("0.00")))
 
     def test_paga_la_diferencia_y_entra_al_corte(self):
-        from pos_uniformes.services.corte_caja_service import resumir_periodo
+        from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
 
         venta = self._venta([self._linea(self.v[0], "200")], "200")
         r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "450")], pago_tarjeta=True)

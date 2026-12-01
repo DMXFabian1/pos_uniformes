@@ -532,7 +532,7 @@ class HistorialCortesTests(unittest.TestCase):
         from PyQt6.QtWidgets import QApplication
 
         QApplication.instance() or QApplication([])
-        from pos_uniformes.services.corte_caja_service import CorteAutomatico, EstadoCaja, ResumenPeriodo
+        from pos_uniformes.services.cortes.corte_caja_service import CorteAutomatico, EstadoCaja, ResumenPeriodo
 
         cm = MagicMock()
         cm.__enter__ = lambda s: self.session
@@ -548,9 +548,9 @@ class HistorialCortesTests(unittest.TestCase):
         with patch(
             "pos_uniformes.database.connection.get_session", return_value=cm
         ), patch(
-            "pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado
+            "pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado
         ), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[aviso]
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[aviso]
         ), patch(
             "pos_uniformes.ui.dialogs.corte_caja_dialog.hacer_corte_automatico",
             return_value=(CorteAutomatico(corte=corte, estado=estado, pagos=[pago]), "ticket"),
@@ -850,7 +850,7 @@ class AjusteEnLibretaTests(unittest.TestCase):
         from sqlalchemy.orm import sessionmaker
 
         from pos_uniformes.database.models import LibretaCorte
-        from pos_uniformes.services.corte_caja_service import ajustes_en_rango
+        from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango
 
         engine = create_engine("sqlite://")
         LibretaCorte.__table__.create(engine)

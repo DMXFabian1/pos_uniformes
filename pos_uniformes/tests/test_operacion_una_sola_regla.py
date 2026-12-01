@@ -28,7 +28,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import corte_caja_service as cc
+from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
 from pos_uniformes.services.libreta import libreta_service as ls
 from pos_uniformes.services import ranking_libreta_service as rk
@@ -298,19 +298,19 @@ class CorteConSoloLaCompraDeEmpleadaTests(unittest.TestCase):
         self.assertTrue(decision.hacer, decision.motivo)
 
     def test_corte_remoto_no_dice_sin_corte(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         estado = cc.estado_caja(self.s, self.ahora)
 
         class _Paso(Exception):
             pass
 
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), patch(
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ), patch(
-            "pos_uniformes.services.corte_caja_service.ultimo_corte", return_value=None
+            "pos_uniformes.services.cortes.corte_caja_service.ultimo_corte", return_value=None
         ), patch(
-            "pos_uniformes.services.corte_caja_service.cerrar_corte_automatico", side_effect=_Paso
+            "pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", side_effect=_Paso
         ) as cerrar:
             try:
                 r = crs.hacer_corte_y_avisar(self.s, creado_por="VEND-1", ahora=self.ahora, sin_tarjeta=False)
@@ -364,14 +364,14 @@ class SoloAbonosTests(unittest.TestCase):
     def test_textos_del_corte_nombran_los_abonos(self) -> None:
         """Revisión 2026-11-12: «Venta efectivo: $300.00 (0 ops)» confundía;
         el efectivo de los abonos se explica con «+ N abonos»."""
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.ui.dialogs.corte_caja_dialog import texto_estado_caja
 
         estado = cc.estado_caja(self.s, self.ahora)
         self.assertEqual(estado.resumen.num_abonos, 1)
         self.assertIn("VENTA EN EFECTIVO: $300.00   (0 operaciones + 1 abono)", texto_estado_caja(estado))
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), patch(
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ):
             self.assertIn("Venta efectivo: $300.00 (0 ops + 1 abono)", crs.texto_estado_actual(self.s, self.ahora))
             self.assertIn("$300.00 de venta en efectivo (0 ops + 1 abono)", crs.texto_propuesta_corte(self.s, self.ahora))
@@ -397,7 +397,7 @@ class SoloAbonosTests(unittest.TestCase):
         self.assertTrue(decision.hacer, decision.motivo)
 
     def test_propuesta_de_corte_cierra_sola(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as cp
+        from pos_uniformes.services.cortes import corte_propuesta_service as cp
 
         estado = cc.estado_caja(self.s, self.ahora)
         p = cp.Propuesta(fecha=HOY, momento=datetime.combine(HOY, time(17, 30)), recordado=True)
@@ -407,19 +407,19 @@ class SoloAbonosTests(unittest.TestCase):
         ))
 
     def test_corte_remoto_no_dice_sin_corte(self) -> None:
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
 
         estado = cc.estado_caja(self.s, self.ahora)
 
         class _Paso(Exception):
             pass
 
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), patch(
-            "pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), patch(
+            "pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]
         ), patch(
-            "pos_uniformes.services.corte_caja_service.ultimo_corte", return_value=None
+            "pos_uniformes.services.cortes.corte_caja_service.ultimo_corte", return_value=None
         ), patch(
-            "pos_uniformes.services.corte_caja_service.cerrar_corte_automatico", side_effect=_Paso
+            "pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", side_effect=_Paso
         ) as cerrar:
             try:
                 r = crs.hacer_corte_y_avisar(self.s, creado_por="VEND-1", ahora=self.ahora, sin_tarjeta=False)

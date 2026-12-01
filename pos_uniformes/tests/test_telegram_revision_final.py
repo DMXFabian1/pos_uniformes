@@ -8,7 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import corte_propuesta_service as prop
+from pos_uniformes.services.cortes import corte_propuesta_service as prop
 from pos_uniformes.services.telegram import telegram_bot_service as bot
 from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
 from pos_uniformes.services.telegram import telegram_service

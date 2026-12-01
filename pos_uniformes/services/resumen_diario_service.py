@@ -282,7 +282,7 @@ def texto_hoy(d: DatosResumen, *, quien_esta: list[str] | None = None, ahora=Non
 def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -> DatosResumen:
     """Lee todo lo del día. Cada bloque es defensivo: si una tabla no existe
     (base sin migrar) ese bloque se omite y el resto sale igual."""
-    from pos_uniformes.services.corte_caja_service import resumir_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
     from pos_uniformes.services.libreta.libreta_service import (
         cuenta_como_operacion,
         listar_operaciones,
@@ -302,7 +302,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     desde, hasta = dia_desde, dia_hasta
     if hoy == date.today():
         try:
-            from pos_uniformes.services.corte_caja_service import inicio_periodo
+            from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
             from pos_uniformes.services.libreta.libreta_service import hora_local
 
             d.inicio_corte = hora_local(inicio_periodo(session))
@@ -321,7 +321,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
 
     from pos_uniformes.services.libreta.libreta_service import desde_el_corte
 
-    from pos_uniformes.services.corte_caja_service import sin_compras_a_cuenta
+    from pos_uniformes.services.cortes.corte_caja_service import sin_compras_a_cuenta
 
     rows = desde_el_corte(listar_operaciones(session, desde=desde, hasta=hasta), d.inicio_corte, hoy)
     # Como el corte: la compra a cuenta de una empleada no es efectivo que

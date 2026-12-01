@@ -319,7 +319,7 @@ def retiro(session: Session, argumento: str, *, quien: str) -> str:
 def _en_cajon(session) -> Decimal | None:
     """Lo que debería haber en el cajón ahora (None si no se puede saber)."""
     try:
-        from pos_uniformes.services.corte_caja_service import estado_caja
+        from pos_uniformes.services.cortes.corte_caja_service import estado_caja
 
         return estado_caja(session).esperado
     except Exception:  # noqa: BLE001 — sin saberlo, no se frena el retiro

@@ -24,7 +24,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada, LibretaVenta, PrestamoEmpleada
 from pos_uniformes.services import compra_a_cuenta_service as cac
-from pos_uniformes.services import corte_caja_service as cc
+from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import prestamos_service as pr
 from pos_uniformes.services import retiros_service as rs
 

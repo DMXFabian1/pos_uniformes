@@ -183,14 +183,14 @@ def _payload_dueno(db: Session) -> dict:
     from pos_uniformes.services.libreta.libreta_service import desde_el_corte, etiqueta_desde_el_corte, hora_local
 
     try:
-        from pos_uniformes.services.corte_caja_service import inicio_periodo
+        from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
 
         inicio_corte = hora_local(inicio_periodo(db))
     except Exception:  # noqa: BLE001 — sin el dato, el día de calendario
         db.rollback()
         inicio_corte = None
     consulta_desde = inicio_corte if inicio_corte is not None and inicio_corte < desde else desde
-    from pos_uniformes.services.corte_caja_service import sin_compras_a_cuenta
+    from pos_uniformes.services.cortes.corte_caja_service import sin_compras_a_cuenta
 
     rows = desde_el_corte(listar_operaciones(db, desde=consulta_desde, hasta=hasta), inicio_corte)
     # Como el corte: la compra a cuenta no es efectivo (revisión, 2026-11-12).
@@ -615,7 +615,7 @@ def encargado_corte_hoy(
 ) -> dict:
     """Estado de la caja del periodo (desde el corte anterior): lo que debe
     haber en el cajón. El encargado captura lo contado en /encargado/corte."""
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         datos_ticket_encargado,
         estado_caja,
         pagos_que_tocan_hoy,
@@ -666,11 +666,11 @@ def encargado_hacer_corte(
     """Corte de un botón: registra los pagos que tocan hoy, cierra con la
     cifra calculada (el encargado no cuenta ni captura) y encola el ticket."""
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte_automatico,
         datos_ticket_encargado,
     )
-    from pos_uniformes.services.corte_ticket_texto_service import lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.cortes.corte_ticket_texto_service import lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_gestor(empleada)
@@ -799,7 +799,7 @@ def dueno_corte_estado(
     que la ventana del corte en la PC (Daniel, 2026-10-26: «algo así como lo
     hago ahora desde PC»): cada pago y retiro del periodo con su casilla de
     «salió del cajón», lo que entró sin ser venta, y los pagos que tocan hoy."""
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         _etiqueta_periodo, cargar_parametros, estado_caja, pagos_que_tocan_hoy, pagos_registrados_del_periodo,
     )
 
@@ -905,7 +905,7 @@ def dueno_hacer_corte(
     pagos de hoy marcados → entrada → casillas de lo que salió → cerrar →
     ticket simple a la impresora de la tienda."""
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte,
         estado_caja,
         marcar_fuera_del_cajon,
@@ -913,7 +913,7 @@ def dueno_hacer_corte(
         pagos_registrados_del_periodo,
     )
     from pos_uniformes.services.libreta.libreta_service import resumir_por_empleada
-    from pos_uniformes.services.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
+    from pos_uniformes.services.cortes.corte_ticket_texto_service import contar_tarjeta, lineas_pago_dueno, texto_ticket_corte_encargado
 
     empleada, _p = current
     _solo_dueno(empleada)
@@ -964,7 +964,7 @@ def dueno_hacer_corte(
         raise HTTPException(status_code=422, detail={"error": {
             "code": "corte_invalido", "message": str(exc)}})
 
-    from pos_uniformes.services.corte_caja_service import recordar_ocultar_tarjeta
+    from pos_uniformes.services.cortes.corte_caja_service import recordar_ocultar_tarjeta
 
     recordar_ocultar_tarjeta(db, body.ocultar_tarjeta)
     ocultos = 0

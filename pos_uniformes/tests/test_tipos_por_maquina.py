@@ -238,6 +238,6 @@ class ElCorteSoloDondeDanielQuiereTests(_ConCache):
     def test_el_corte_remoto_encola_como_corte(self) -> None:
         import inspect
 
-        from pos_uniformes.services import corte_remoto_service as cr
+        from pos_uniformes.services.cortes import corte_remoto_service as cr
 
         self.assertIn("enviar_corte", inspect.getsource(cr.hacer_corte_y_avisar))

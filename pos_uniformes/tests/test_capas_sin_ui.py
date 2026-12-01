@@ -61,8 +61,8 @@ class CapasSinUiTests(unittest.TestCase):
         )
 
     def test_el_texto_del_corte_y_los_renglones_del_ticket_no_cargan_qt(self) -> None:
-        for modulo in ("services/corte_ticket_texto_service.py", "services/ventas/ticket_texto.py",
-                       "services/corte_remoto_service.py", "api/routers/movil.py",
+        for modulo in ("services/cortes/corte_ticket_texto_service.py", "services/ventas/ticket_texto.py",
+                       "services/cortes/corte_remoto_service.py", "api/routers/movil.py",
                        "services/playera_deportiva_service.py", "services/catalogo/catalog_snapshot_service.py",
                        "services/inventario/bodega_service.py", "services/inventario/bodega_label_service.py",
                        "services/layaway_receipt_text_service.py"):

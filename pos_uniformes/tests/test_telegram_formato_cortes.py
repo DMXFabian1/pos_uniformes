@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import tests.test_corte_remoto as tcr
 from pos_uniformes.scripts import corte_automatico as script
-from pos_uniformes.services import corte_remoto_service as crs
+from pos_uniformes.services.cortes import corte_remoto_service as crs
 from pos_uniformes.services.telegram import telegram_cajon_service as cj
 from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 from pos_uniformes.services.telegram import telegram_cortes_service as ct
@@ -31,8 +31,8 @@ def _encabezados(texto: str) -> int:
 
 class PropuestaYCorteTests(unittest.TestCase):
     def test_la_propuesta_empieza_con_encabezado_y_la_venta(self) -> None:
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=tcr._estado()), \
-             patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]):
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=tcr._estado()), \
+             patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]):
             texto = crs.texto_propuesta_corte(MagicMock(), tcr._HASTA)
         lineas = texto.splitlines()
         self.assertTrue(es_encabezado(lineas[0]))

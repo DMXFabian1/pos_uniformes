@@ -23,7 +23,7 @@ from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 from pos_uniformes.services.libreta import libreta_service as lib
 from pos_uniformes.services import monedero_service as mon
 from pos_uniformes.tests._programa_de_prueba import inscribir, programa_de_prueba
-from pos_uniformes.services.corte_caja_service import resumir_periodo
+from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
 
 D = Decimal
 UTC = timezone.utc

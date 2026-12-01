@@ -274,7 +274,7 @@ class EnganchesTests(unittest.TestCase):
             self.assertEqual(r.monto, Decimal("20.00"))
 
     def test_cerrar_corte_encola_alerta(self) -> None:
-        from pos_uniformes.services import corte_caja_service as caja
+        from pos_uniformes.services.cortes import corte_caja_service as caja
 
         estado = caja.EstadoCaja(
             desde=None, hasta=datetime(2026, 9, 9, 17, 30).astimezone(), reactivo=Decimal("11160.00"),
@@ -364,7 +364,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
         self.assertEqual(v._respaldo_viejo(self._ahora()), [])   # una vez al día
 
     def test_con_propuesta_de_hoy_no_se_repite_el_cierre_sin_corte(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         v = al.Vigilante()
         session = MagicMock()
@@ -375,7 +375,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
             self.assertEqual(v._cierre_sin_corte(session, al._local(noche)), [])
 
     def test_sin_propuesta_el_cierre_sin_corte_sigue_avisando(self) -> None:
-        from pos_uniformes.services import corte_propuesta_service as prop
+        from pos_uniformes.services.cortes import corte_propuesta_service as prop
 
         v = al.Vigilante()
         session = MagicMock()

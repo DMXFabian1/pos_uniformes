@@ -180,8 +180,8 @@ class CorteRemotoTests(unittest.TestCase):
     """El corte del celular / automático: ticket y mensaje de Telegram."""
 
     def _correr(self, lineas):
-        from pos_uniformes.services import corte_remoto_service as crs
-        from pos_uniformes.services.corte_caja_service import EstadoCaja, ResumenPeriodo
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
+        from pos_uniformes.services.cortes.corte_caja_service import EstadoCaja, ResumenPeriodo
 
         hasta = datetime(2026, 11, 19, 23, 30, tzinfo=timezone.utc)
         estado = EstadoCaja(
@@ -192,16 +192,16 @@ class CorteRemotoTests(unittest.TestCase):
         corte = _corte(monto_final=Decimal("8480.00"), created_at=hasta)
         auto = SimpleNamespace(corte=corte, estado=estado, pagos=[])
         datos = SimpleNamespace(por_empleada=[], tarjeta=Decimal("0.00"), tarjeta_ops=0, retiros=[])
-        with patch("pos_uniformes.services.corte_caja_service.estado_caja", return_value=estado), \
-                patch("pos_uniformes.services.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
-                patch("pos_uniformes.services.corte_caja_service.ultimo_corte", return_value=None), \
-                patch("pos_uniformes.services.corte_caja_service.cerrar_corte_automatico", return_value=auto), \
-                patch("pos_uniformes.services.corte_caja_service.operaciones_del_periodo", return_value=[]), \
-                patch("pos_uniformes.services.corte_caja_service.datos_ticket_encargado", return_value=datos), \
+        with patch("pos_uniformes.services.cortes.corte_caja_service.estado_caja", return_value=estado), \
+                patch("pos_uniformes.services.cortes.corte_caja_service.pagos_que_tocan_hoy", return_value=[]), \
+                patch("pos_uniformes.services.cortes.corte_caja_service.ultimo_corte", return_value=None), \
+                patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", return_value=auto), \
+                patch("pos_uniformes.services.cortes.corte_caja_service.operaciones_del_periodo", return_value=[]), \
+                patch("pos_uniformes.services.cortes.corte_caja_service.datos_ticket_encargado", return_value=datos), \
                 patch("pos_uniformes.services.retiros_service.retiros_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=[]), \
-                patch("pos_uniformes.services.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
-                patch("pos_uniformes.services.corte_ticket_texto_service.lineas_pago_dueno", return_value=lineas), \
+                patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
+                patch("pos_uniformes.services.cortes.corte_ticket_texto_service.lineas_pago_dueno", return_value=lineas), \
                 patch("pos_uniformes.services.trabajos_service.enviar_corte") as enviar:
             resultado = crs.hacer_corte_y_avisar(MagicMock(), creado_por="VEND-1", ahora=hasta, sin_tarjeta=False)
         return resultado, enviar.call_args.args[1]

@@ -1570,7 +1570,7 @@ class LibretaDelKioskoMixin:
                     consulta_desde = desde
                     if self._libreta_periodo == "hoy":
                         try:
-                            from pos_uniformes.services.corte_caja_service import inicio_periodo
+                            from pos_uniformes.services.cortes.corte_caja_service import inicio_periodo
 
                             from pos_uniformes.services.libreta.libreta_service import hora_local
 
@@ -1592,7 +1592,7 @@ class LibretaDelKioskoMixin:
                         pendientes = self._cargar_pendientes_libreta(session)
                         # Lo que el dueño cambió en sus cortes manda también
                         # aquí, pero solo lo del periodo QUE SE VE.
-                        from pos_uniformes.services.corte_caja_service import ajustes_en_rango
+                        from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango
 
                         self._libreta_ajuste = ajustes_en_rango(session, *self._libreta_ventana_mostrada())
                         self._libreta_a_cuenta = self._compras_a_cuenta_libreta(session, week_rows)

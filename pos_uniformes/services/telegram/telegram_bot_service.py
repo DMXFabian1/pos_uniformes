@@ -419,7 +419,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             return AYUDA_COMPLETA
         return AYUDA
     if cmd.nombre == "corte":
-        from pos_uniformes.services.corte_remoto_service import hacer_corte_y_avisar
+        from pos_uniformes.services.cortes.corte_remoto_service import hacer_corte_y_avisar
 
         try:
             opciones = leer_opciones_corte(cmd.argumento)
@@ -459,7 +459,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
 
         return tact.atender_volver(cmd.argumento)
     if cmd.nombre == "nocorte":
-        from pos_uniformes.services.corte_propuesta_service import cancelar
+        from pos_uniformes.services.cortes.corte_propuesta_service import cancelar
 
         if (cmd.argumento or "").strip():
             # «/nocorte mañana» cancelaba HOY (auditoría 2026-11-07, sección 5).
@@ -478,7 +478,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
         return mensaje("🧾", "Sin corte hoy", cuando=hoy or date.today(),
                        principal=principal, pie="Cuando quieras, /corte.")
     if cmd.nombre == "estado":
-        from pos_uniformes.services.corte_remoto_service import texto_estado_actual
+        from pos_uniformes.services.cortes.corte_remoto_service import texto_estado_actual
 
         with session_factory() as session:
             return _sin_argumento(cmd, texto_estado_actual(session))
@@ -851,7 +851,7 @@ def responder(texto: str, *, session_factory, hoy: date | None = None) -> tuple[
     """
     cmd = parsear(texto)
     if cmd is not None and cmd.nombre == "corte":
-        from pos_uniformes.services import corte_remoto_service as crs
+        from pos_uniformes.services.cortes import corte_remoto_service as crs
         from pos_uniformes.services.telegram import telegram_corte_botones_service as cb
 
         nota = _corte_solo_con_nota(cmd.argumento)
@@ -1630,7 +1630,7 @@ def _es_propuesta_del_corte(texto: str, botones: str = "") -> bool:
 
 def _adoptar_propuesta(mid: int) -> None:
     try:
-        from pos_uniformes.services import corte_propuesta_service as cps
+        from pos_uniformes.services.cortes import corte_propuesta_service as cps
 
         cps.adoptar_mensaje(mid)
     except Exception as exc:  # noqa: BLE001
@@ -1691,7 +1691,7 @@ def _retirar_propuesta_del_corte(*, salvo: int = 0) -> None:
     """El corte ya se hizo: la propuesta de la tarde (con sus botones) sale
     del chat. Sin red se queda y la quita el barrido."""
     try:
-        from pos_uniformes.services import corte_propuesta_service as cps
+        from pos_uniformes.services.cortes import corte_propuesta_service as cps
 
         cps.retirar_mensaje(salvo=salvo)
     except Exception as exc:  # noqa: BLE001
@@ -1707,7 +1707,7 @@ def _corte_hecho_en_un_mensaje(tocado: int, texto: str, *, es_el_menu: bool,
       mensaje nuevo que se conserva, el de los botones se quita (salvo el
       menú) y la propuesta, si estaba, también.
     """
-    from pos_uniformes.services import corte_propuesta_service as cps
+    from pos_uniformes.services.cortes import corte_propuesta_service as cps
     from pos_uniformes.services.telegram import telegram_limpieza_service as limpieza
     from pos_uniformes.services.telegram import telegram_service
 

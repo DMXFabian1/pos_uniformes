@@ -29,11 +29,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services.corte_caja_service import diferencia
+from pos_uniformes.services.cortes.corte_caja_service import diferencia
 from pos_uniformes.services.nomina_service import OWNER_CODE
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
-from pos_uniformes.services.corte_ticket_texto_service import (  # noqa: F401 — reexportados
+from pos_uniformes.services.cortes.corte_ticket_texto_service import (  # noqa: F401 — reexportados
     _seccion_retiros,
     _tk,
     _fila_que_cabe,
@@ -158,7 +158,7 @@ def _card(titulo: str) -> tuple[QFrame, QVBoxLayout]:
 def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = False):
     """Flujo completo: estado → captura → guarda → imprime. Devuelve el corte o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import (
+    from pos_uniformes.services.cortes.corte_caja_service import (
         cerrar_corte,
         estado_caja,
         operaciones_del_periodo,
@@ -172,7 +172,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             estado = estado_caja(session)
             rows = operaciones_del_periodo(session, estado.desde, estado.hasta)
             por_empleada = resumir_por_empleada(rows)
-            from pos_uniformes.services.corte_caja_service import cargar_parametros, pagos_que_tocan_hoy
+            from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros, pagos_que_tocan_hoy
 
             parametros = cargar_parametros(session)
             # Lo que YA salió del cajón en el periodo, uno por uno: Daniel
@@ -550,7 +550,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 )
             # Lo que Daniel desmarcó no salió del cajón: queda anotado y el
             # esperado del corte se calcula sin eso (y al revés si volvió a marcar).
-            from pos_uniformes.services.corte_caja_service import marcar_fuera_del_cajon
+            from pos_uniformes.services.cortes.corte_caja_service import marcar_fuera_del_cajon
 
             fuera_p, fuera_r, _no_salio = _fuera_del_cajon()
             marcar_fuera_del_cajon(session, pagos_ids=fuera_p, retiros_ids=fuera_r, en_cajon=False)
@@ -565,7 +565,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 creado_por=creado_por,
                 ahora=estado.hasta,
             )
-            from pos_uniformes.services.corte_caja_service import recordar_ocultar_tarjeta
+            from pos_uniformes.services.cortes.corte_caja_service import recordar_ocultar_tarjeta
 
             recordar_ocultar_tarjeta(session, sin_tarjeta.isChecked())
             if sin_tarjeta.isChecked():
@@ -630,7 +630,7 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
 def editar_parametros_caja(parent: QWidget | None) -> bool:
     """Reactivo vigente y reglas de pago (solo dueño). True si guardó."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import cargar_parametros, guardar_parametros
+    from pos_uniformes.services.cortes.corte_caja_service import cargar_parametros, guardar_parametros
 
     try:
         with get_session() as session:
@@ -821,7 +821,7 @@ def confirmar_pago(parent: QWidget | None, *, employee_code: str, employee_name:
 def hacer_corte_automatico(parent: QWidget | None, *, creado_por: str):
     """Corte de un botón para el encargado. Devuelve (CorteAutomatico, texto_ticket) o None."""
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.corte_caja_service import cerrar_corte_automatico, datos_ticket_encargado
+    from pos_uniformes.services.cortes.corte_caja_service import cerrar_corte_automatico, datos_ticket_encargado
 
     try:
         with get_session() as session:

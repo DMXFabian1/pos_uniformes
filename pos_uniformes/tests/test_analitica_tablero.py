@@ -304,7 +304,7 @@ class CobradoComoElResumenTests(_ConBase):
         # ligada) en vez de quedarse en blanco; otro error sí sube.
         from sqlalchemy.exc import OperationalError, ProgrammingError
 
-        from pos_uniformes.services import corte_caja_service as cc
+        from pos_uniformes.services.cortes import corte_caja_service as cc
 
         self._anotar(HOY, "venta", "300")
         falla = ProgrammingError("SELECT …", {}, Exception("column libreta_venta_id does not exist"))
@@ -321,7 +321,7 @@ class CobradoComoElResumenTests(_ConBase):
                 tb.cargar(self.s, tb.HOY, HOY, real=True, hoy=HOY)
 
     def test_ajustes_por_dia_suman_el_ajuste_del_periodo(self) -> None:
-        from pos_uniformes.services.corte_caja_service import ajustes_en_rango
+        from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango
 
         self._corte_del_dueno(HOY, "-70")
         self._corte_del_dueno(HOY - timedelta(days=2), "25")

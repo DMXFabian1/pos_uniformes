@@ -9,7 +9,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 from pos_uniformes.services.telegram import telegram_bot_service as bot
-from pos_uniformes.services.corte_remoto_service import ResultadoCorte
+from pos_uniformes.services.cortes.corte_remoto_service import ResultadoCorte
 
 
 @contextmanager
@@ -75,14 +75,14 @@ class LeerCifraTests(unittest.TestCase):
 
 class AtenderTests(unittest.TestCase):
     def test_corte(self) -> None:
-        with patch("pos_uniformes.services.corte_remoto_service.hacer_corte_y_avisar",
+        with patch("pos_uniformes.services.cortes.corte_remoto_service.hacer_corte_y_avisar",
                    return_value=ResultadoCorte(True, "🧾 Corte hecho", True)) as hacer:
             r = bot.atender_texto("/corte", session_factory=_sesion)
         self.assertEqual(r, "🧾 Corte hecho")
         self.assertEqual(hacer.call_args.kwargs["creado_por"], "VEND-1")
 
     def test_estado_resumen_pendientes_ayuda(self) -> None:
-        with patch("pos_uniformes.services.corte_remoto_service.texto_estado_actual", return_value="💰 Caja"):
+        with patch("pos_uniformes.services.cortes.corte_remoto_service.texto_estado_actual", return_value="💰 Caja"):
             self.assertEqual(bot.atender_texto("/estado", session_factory=_sesion), "💰 Caja")
         with patch("pos_uniformes.services.resumen_diario_service.recolectar", return_value="D"), patch(
             "pos_uniformes.services.resumen_diario_service.formatear", return_value="📒 R"

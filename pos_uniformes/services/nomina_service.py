@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from pos_uniformes.services.corte_caja_service import ParametrosCaja, cargar_parametros
+from pos_uniformes.services.cortes.corte_caja_service import ParametrosCaja, cargar_parametros
 from pos_uniformes.services.calendario_empleadas_service import (
     ENCARGADO_CODE,
     VACACIONES,

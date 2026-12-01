@@ -69,7 +69,7 @@ class Comparativa:
 
 def ventas_hasta(session, dia: date, hora: int | None = None) -> Decimal:
     """Lo vendido ese día hasta esa hora (local). Sin hora, el día completo."""
-    from pos_uniformes.services.corte_caja_service import resumir_periodo
+    from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones, ventana_hoy
 
     desde, hasta = ventana_hoy(dia)
