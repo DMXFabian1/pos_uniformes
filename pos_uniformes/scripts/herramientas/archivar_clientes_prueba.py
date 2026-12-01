@@ -11,10 +11,10 @@ Para escribir hacen falta `--aplicar` y `--confirmo-base <nombre de la base>`
 
 Ejemplos:
 
-    python -m pos_uniformes.scripts.archivar_clientes_prueba --todos \
+    python -m pos_uniformes.scripts.herramientas.archivar_clientes_prueba --todos \
         --motivo "Fichas de prueba previas a E1-C" --usuario-id 1
 
-    python -m pos_uniformes.scripts.archivar_clientes_prueba --ids 5,8 \
+    python -m pos_uniformes.scripts.herramientas.archivar_clientes_prueba --ids 5,8 \
         --motivo "Era cliente real" --usuario-id 1 --desarchivar \
         --aplicar --confirmo-base pos_uniformes
 
@@ -33,7 +33,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pos_uniformes.database.models import Apartado, Cliente, LibretaVenta, Monedero, Venta
 from pos_uniformes.services.clientes import admin_service

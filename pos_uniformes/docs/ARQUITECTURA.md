@@ -66,7 +66,7 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
 | `api/` | `main.py`, `routers/` (auth, catalog, clients, movil, quotes, sales, search, bodega y conteos móviles…), `schemas/`, `services/` y `dependencies.py` |
 | `pwa/` | La Libreta móvil: HTML y JS estáticos que sirve la API |
 | `utils/` | Configuración (`config.py`), etiquetas, QR, escritura atómica de archivos y el excepthook de la GUI |
-| `scripts/` | Respaldos, actualizaciones, corte automático, bot, generadores de tarifarios, builds de Windows y el smoke `check_startup_health.py` |
+| `scripts/` | Respaldos, actualizaciones, corte automático, bot, generadores de tarifarios, builds de Windows y el smoke `check_startup_health.py`. Los arreglos de una sola vez y las limpiezas de catálogo viven en `scripts/herramientas/` (se corren con `python -m pos_uniformes.scripts.herramientas.<nombre>`) |
 | `tests/` | Unas 590 pruebas en 29 carpetas por dominio (`kiosko/`, `inventario/`, `nomina/`, `telegram/`…). En la raíz quedan las guardias de todo el programa (`test_capas_sin_ui`, `test_errores_con_rastro`…) y las pruebas de piezas sueltas. Ver «Pruebas» abajo |
 | `docs/` | Esta carpeta. Lo viejo está en `docs/_historico/` |
 

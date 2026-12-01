@@ -15,7 +15,7 @@ en cada pantalla, ruido en la búsqueda). Este script deja `nombre` limpio:
 
 Los SKUs no se tocan: viven en la talla y ya están impresos.
 
-Uso:  python -m pos_uniformes.scripts.limpiar_nombres_productos [--aplicar]
+Uso:  python -m pos_uniformes.scripts.herramientas.limpiar_nombres_productos [--aplicar]
 """
 
 from __future__ import annotations

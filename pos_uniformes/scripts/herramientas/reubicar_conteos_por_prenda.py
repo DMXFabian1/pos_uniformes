@@ -9,7 +9,7 @@ una nueva a su nombre), y deja la jornada destino en el mismo estado que la
 de origen (terminada / aplicada). Los renglones no cambian: lo contado y lo
 aplicado al inventario siguen igual; solo cambia en qué jornada están.
 
-Uso:  python -m pos_uniformes.scripts.reubicar_conteos_por_prenda [--aplicar]
+Uso:  python -m pos_uniformes.scripts.herramientas.reubicar_conteos_por_prenda [--aplicar]
 """
 
 from __future__ import annotations
