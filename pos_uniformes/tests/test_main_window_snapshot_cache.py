@@ -1194,6 +1194,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
 
     def test_refresh_inventory_does_not_force_explicit_column_resize(self) -> None:
         window = MainWindow(user_id=1)
+        # Su inventario ya está al día: que no lo rehaga desde la base (2026-12-01).
+        window._pendientes.quitar("inventario")
         inventory_row = {"variante_id": 2, "sku": "SKU-002"}
         table_row_view = SimpleNamespace(
             values=[
@@ -1561,6 +1563,8 @@ class MainWindowSnapshotCacheTests(unittest.TestCase):
 
     def test_refresh_inventory_jumps_to_page_of_selected_variant(self) -> None:
         window = MainWindow(user_id=1)
+        # Su inventario ya está al día: que no lo rehaga desde la base (2026-12-01).
+        window._pendientes.quitar("inventario")
         filtered_rows = [{"variante_id": i, "sku": f"SKU-{i:03d}"} for i in range(INVENTORY_PAGE_SIZE + 5)]
         variant_on_page1 = INVENTORY_PAGE_SIZE + 2  # en la 2.ª página
         window.inventory_variant_combo.addItem("SKU-027", variant_on_page1)

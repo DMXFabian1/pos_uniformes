@@ -193,7 +193,9 @@ class RefreshAllInternalsTests(unittest.TestCase):
     def test_refresh_combos_hydrates_variants_once(self) -> None:
         from pos_uniformes.ui.main_window import MainWindow
 
-        source = inspect.getsource(MainWindow._refresh_combos)
+        # Desde 2026-12-01 la consulta de variantes vive en su propio método,
+        # que _refresh_combos llama solo si Inventario está a la vista.
+        source = inspect.getsource(MainWindow._refresh_inventory_variant_combos)
         # Una sola query de variantes; las activas se derivan en memoria.
         self.assertIn("variantes_activas = [v for v in variantes_inventario", source)
         # selectinload, no joinedload: el JOIN repetiría las columnas de
