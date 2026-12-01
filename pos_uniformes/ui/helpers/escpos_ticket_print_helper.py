@@ -256,7 +256,7 @@ def _trozos_con_imagenes(text: str, s: EscPosSettings) -> bytes:
     sustituye. Si el dibujo no se puede cargar, se omite y el ticket sale igual
     — un adorno nunca detiene un ticket.
     """
-    from pos_uniformes.services.temporada_service import (
+    from pos_uniformes.services.calendario.temporada_service import (
         ANCHO_PAPEL_TEXTO,
         MARCADOR_INICIO,
         imagen_para_marcador,

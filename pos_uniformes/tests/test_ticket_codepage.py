@@ -66,7 +66,7 @@ class LoQueSeImprimeTests(unittest.TestCase):
     def test_los_dibujos_de_todas_las_temporadas(self) -> None:
         from datetime import date
 
-        from pos_uniformes.services import temporada_service as temp
+        from pos_uniformes.services.calendario import temporada_service as temp
 
         for t in temp.TEMPORADAS:
             mes, dia = t.desde

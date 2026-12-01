@@ -808,7 +808,7 @@ def tema_del_ticket(texto: str) -> str | None:
     Se lee del texto y no de la fecha porque el ticket se arma en una máquina
     y se imprime en otra: lo que mande es lo que viaja en el papel. El logo
     (`[[IMG:logo]]`) no es una temporada y no cuenta."""
-    from pos_uniformes.services.temporada_service import (
+    from pos_uniformes.services.calendario.temporada_service import (
         MARCADOR_FIN, MARCADOR_INICIO, partir_marcador,
     )
 

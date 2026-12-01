@@ -515,21 +515,21 @@ ARCHIVOS = {
 def carpeta_dibujos():
     from pathlib import Path
 
-    return Path(__file__).resolve().parents[1] / "assets" / "temporadas"
+    return Path(__file__).resolve().parents[2] / "assets" / "temporadas"
 
 
 def carpeta_imagenes_ticket():
     """Imágenes del ticket que NO son de temporada (el logo, por ahora)."""
     from pathlib import Path
 
-    return Path(__file__).resolve().parents[1] / "assets" / "ticket"
+    return Path(__file__).resolve().parents[2] / "assets" / "ticket"
 
 
 def carpeta_escenas():
     """Las ilustraciones de pantalla completa (una por temporada, si la hay)."""
     from pathlib import Path
 
-    return Path(__file__).resolve().parents[1] / "assets" / "escenas"
+    return Path(__file__).resolve().parents[2] / "assets" / "escenas"
 
 
 def escena_de(t: "Temporada | None"):

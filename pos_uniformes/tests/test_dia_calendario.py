@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pos_uniformes.database.models import Empleada, EmpleadaEvento, EmpleadaHorario
-from pos_uniformes.services import dia_calendario_service as svc
+from pos_uniformes.services.calendario import dia_calendario_service as svc
 from pos_uniformes.services.nomina.calendario_empleadas_service import (
     DESCANSO,
     MODO_POR_DIA,

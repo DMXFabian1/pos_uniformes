@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
 from pos_uniformes.services.ventas import folio_venta_service as fv
-from pos_uniformes.services.temporada_service import (
+from pos_uniformes.services.calendario.temporada_service import (
     MARCADOR_FIN,
     MARCADOR_INICIO,
     imagen_para_marcador,

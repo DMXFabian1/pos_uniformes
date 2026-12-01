@@ -12,7 +12,7 @@ _DIA_CORTO = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 def tiles_ciclo(datos: dict) -> list[tuple[str, str]]:
     """(valor, leyenda) de la tarjeta del ciclo: comisiones desde su último
     pago, próximo pago y siguiente descanso."""
-    from pos_uniformes.services.dia_calendario_service import DIAS_ES, MESES_ES
+    from pos_uniformes.services.calendario.dia_calendario_service import DIAS_ES, MESES_ES
 
     def _fecha(d):
         return f"{DIAS_ES[d.weekday()][:3]} {d.day} {MESES_ES[d.month - 1][:3]}"

@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.helpers.escena_de_temporada import FondoDeTemporada
 
 

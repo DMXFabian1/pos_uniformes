@@ -13,7 +13,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.helpers import escpos_ticket_print_helper as esc
 
 _HALLOWEEN = date(2026, 10, 31)

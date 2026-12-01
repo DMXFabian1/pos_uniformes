@@ -698,7 +698,7 @@ _RUTAS_DE_LA_MAQUINA = (
     # estado del bot y log de errores del satélite
     ("pos_uniformes.services.bot_conexion_service", "ruta_estado"),
     ("pos_uniformes.utils.satellite_excepthook", "_log_path"),
-    ("pos_uniformes.services.temporada_service", "ruta_bitacora"),
+    ("pos_uniformes.services.calendario.temporada_service", "ruta_bitacora"),
     # intentos equivocados del QR de descuento (2026-11-16)
     ("pos_uniformes.services.ventas.descuento_qr_service", "ruta_intentos"),
     # la propuesta del corte de la tarde (y su mensaje) (2026-11-20)
@@ -821,7 +821,7 @@ def _temporada_sin_ajuste_de_esta_maquina(tmp_path):
     """
     from unittest.mock import patch
 
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     temp.olvidar_lo_leido()
     with patch.object(temp, "ruta_ajuste", lambda: tmp_path / "temporada_ajuste.json"), \

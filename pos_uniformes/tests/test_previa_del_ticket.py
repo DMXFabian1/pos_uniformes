@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QTextEdit
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.services.negocio.escpos_settings_cache_service import EscPosSettings
 from pos_uniformes.ui.dialogs import printable_text_dialog as d
 

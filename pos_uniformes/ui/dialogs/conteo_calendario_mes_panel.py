@@ -325,7 +325,7 @@ class ConteoCalendarioMesPanel(QWidget):
         self._mes_label.setText(f"{_EMOJI_MES[self._mes]}  {_MESES[self._mes]} {self._anio}")
 
         por_dia = agrupar_calendario_por_dia(self._estados, self._anio, self._mes)
-        from pos_uniformes.services.recordatorio_service import (
+        from pos_uniformes.services.calendario.recordatorio_service import (
             proximos_recordatorios,
             recordatorios_del_mes,
         )
@@ -452,7 +452,7 @@ class ConteoCalendarioMesPanel(QWidget):
         return chip
 
     def _chip_recordatorio(self, r, fecha, completado: bool) -> QLabel:
-        from pos_uniformes.services.recordatorio_service import TIPO_ICONO
+        from pos_uniformes.services.calendario.recordatorio_service import TIPO_ICONO
 
         texto = r.titulo if len(r.titulo) <= 13 else r.titulo[:12] + "…"
         chip = _ChipRecordatorio()
@@ -478,7 +478,7 @@ class ConteoCalendarioMesPanel(QWidget):
 
     def _toggle_completado(self, recordatorio_id: int, fecha: date) -> None:
         """Marca/desmarca una ocurrencia como hecha (clic en su chip)."""
-        from pos_uniformes.services.recordatorio_service import toggle_completado
+        from pos_uniformes.services.calendario.recordatorio_service import toggle_completado
 
         session = self._session_factory()
         try:
@@ -501,7 +501,7 @@ class ConteoCalendarioMesPanel(QWidget):
         if not proximos:
             self._proximos_label.setVisible(False)
             return
-        from pos_uniformes.services.recordatorio_service import TIPO_ICONO
+        from pos_uniformes.services.calendario.recordatorio_service import TIPO_ICONO
 
         partes = []
         for fecha, r in proximos[:5]:

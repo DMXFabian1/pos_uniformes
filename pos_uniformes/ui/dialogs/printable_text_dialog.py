@@ -176,7 +176,7 @@ def _sin_marcadores(content: str) -> str:
     literal «[[IMG:halloween]]» en el papel, que es peor que no poner nada.
     """
     try:
-        from pos_uniformes.services.temporada_service import sin_marcadores
+        from pos_uniformes.services.calendario.temporada_service import sin_marcadores
 
         return sin_marcadores(content)
     except Exception:  # noqa: BLE001 — el ticket se imprime igual
@@ -236,7 +236,7 @@ def _bloques_con_imagen(content: str):
     queda tal cual, sin pagar ni un cálculo de más.
     """
     try:
-        from pos_uniformes.services.temporada_service import (
+        from pos_uniformes.services.calendario.temporada_service import (
             MARCADOR_FIN,
             MARCADOR_INICIO,
             imagen_para_marcador,
@@ -467,7 +467,7 @@ def _pintar_con_dibujos(editor: QTextEdit, content: str) -> bool:
     from PyQt6.QtCore import QUrl
     from PyQt6.QtGui import QImage, QTextDocument
 
-    from pos_uniformes.services.temporada_service import (
+    from pos_uniformes.services.calendario.temporada_service import (
         MARCADOR_FIN,
         MARCADOR_INICIO,
         imagen_para_marcador,

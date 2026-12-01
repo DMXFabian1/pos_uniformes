@@ -193,7 +193,7 @@ def pintar_pie(gate: GateDeGafete, resumen) -> None:
 
 def _temporada():
     try:
-        from pos_uniformes.services.temporada_service import actual
+        from pos_uniformes.services.calendario.temporada_service import actual
 
         return actual()
     except Exception:  # noqa: BLE001 — un adorno no impide escanear un gafete
@@ -204,7 +204,7 @@ def _temporada():
 def _tema():
     """El tema de hoy (Maximoda fuera de temporada), o None si algo truena."""
     try:
-        from pos_uniformes.services.temporada_service import tema_activo
+        from pos_uniformes.services.calendario.temporada_service import tema_activo
 
         return tema_activo()
     except Exception:  # noqa: BLE001

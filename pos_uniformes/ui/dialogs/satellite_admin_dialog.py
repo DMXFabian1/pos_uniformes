@@ -574,7 +574,7 @@ def _build_temporada_box(dialog: QWidget) -> QGroupBox:
     .bat que vencía en dos horas, y apagarlos no se podía. Daniel los quiso
     desde el menú (2026-10-07).
     """
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     box = QGroupBox("Adornos de temporada")
     box.setObjectName("infoCard")
@@ -708,7 +708,7 @@ def _build_fechas_box(dialog: QWidget) -> QGroupBox:
     tienda. Vacío = de fábrica. Se guarda en la base (todas las pantallas) y
     en esta máquina (para sin red), igual que el modo. Daniel, 2026-10-10.
     """
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
 
     box = QGroupBox("Temporadas: fechas, estado y mensajes")
     box.setObjectName("infoCard")
