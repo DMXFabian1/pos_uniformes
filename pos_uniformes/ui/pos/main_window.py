@@ -131,7 +131,7 @@ from pos_uniformes.services.catalogo.catalog_mutation_service import (
     toggle_catalog_product_state,
     toggle_catalog_variant_state,
 )
-from pos_uniformes.services.customer_card_service import (
+from pos_uniformes.services.clientes.customer_card_service import (
     COLOR_ESTANDAR_PRIMARIO,
     COLOR_ESTANDAR_SECUNDARIO,
     CustomerCardRenderInput,

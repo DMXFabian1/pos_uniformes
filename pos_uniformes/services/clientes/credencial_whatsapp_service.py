@@ -101,7 +101,7 @@ def preparar(
     if not telefono_wa:
         raise SinTelefonoParaWhatsappError("El cliente no tiene un teléfono de 10 dígitos para WhatsApp.")
     if render is None:
-        from pos_uniformes.services.customer_card_service import CustomerCardService
+        from pos_uniformes.services.clientes.customer_card_service import CustomerCardService
 
         render = CustomerCardService.render_for_client
     imagen = Path(render(cliente))

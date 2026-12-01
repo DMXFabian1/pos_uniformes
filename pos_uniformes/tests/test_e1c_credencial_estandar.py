@@ -16,7 +16,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from pos_uniformes.database.models import Cliente, NivelLealtad, TipoCliente
-from pos_uniformes.services.customer_card_service import (
+from pos_uniformes.services.clientes.customer_card_service import (
     COLOR_ESTANDAR_PRIMARIO,
     COLOR_ESTANDAR_SECUNDARIO,
     TEMPLATE_CSS_PATH,
@@ -39,7 +39,7 @@ class CredencialEstandarTests(unittest.TestCase):
         Image.new("RGB", (120, 120), "white").save(self.qr)
 
     def _entrada(self, cliente):
-        with patch("pos_uniformes.services.customer_card_service.QrGenerator.path_for_client", return_value=self.qr), \
+        with patch("pos_uniformes.services.clientes.customer_card_service.QrGenerator.path_for_client", return_value=self.qr), \
                 patch.object(CustomerCardService, "_business_name", return_value="Maximoda"):
             return CustomerCardService.build_render_input(cliente)
 

@@ -154,21 +154,21 @@ def _resolve_settings_client_model():
 
 def _resolve_settings_client_create_dependencies():
     from pos_uniformes.database.models import TipoCliente, Usuario
-    from pos_uniformes.services.client_service import ClientService
+    from pos_uniformes.services.clientes.client_service import ClientService
 
     return ClientService, Usuario, TipoCliente
 
 
 def _resolve_settings_client_update_dependencies():
     from pos_uniformes.database.models import Cliente, TipoCliente, Usuario
-    from pos_uniformes.services.client_service import ClientService
+    from pos_uniformes.services.clientes.client_service import ClientService
 
     return ClientService, Usuario, Cliente, TipoCliente
 
 
 def _resolve_settings_client_toggle_dependencies():
     from pos_uniformes.database.models import Cliente, Usuario
-    from pos_uniformes.services.client_service import ClientService
+    from pos_uniformes.services.clientes.client_service import ClientService
 
     return ClientService, Usuario, Cliente
 
