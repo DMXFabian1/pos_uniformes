@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.analytics_top_products_service import AnalyticsTopProductSnapshotRow
+from pos_uniformes.services.analitica.analytics_top_products_service import AnalyticsTopProductSnapshotRow
 from pos_uniformes.ui.helpers.analytics_top_products_helper import (
     AnalyticsTopProductRowView,
     build_analytics_top_product_rows,

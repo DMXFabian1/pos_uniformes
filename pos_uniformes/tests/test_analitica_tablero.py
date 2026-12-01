@@ -23,7 +23,7 @@ from pos_uniformes.database.connection import Base  # noqa: E402
 from pos_uniformes.database.models import (  # noqa: E402
     Categoria, Escuela, LibretaCorte, LibretaVenta, Marca, Producto, Variante,
 )
-from pos_uniformes.services import analitica_tablero_service as tb  # noqa: E402
+from pos_uniformes.services.analitica import analitica_tablero_service as tb  # noqa: E402
 from tests.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])

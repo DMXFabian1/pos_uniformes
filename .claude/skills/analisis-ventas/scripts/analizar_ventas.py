@@ -132,8 +132,8 @@ def main() -> int:
     from sqlalchemy.orm import Session
 
     from pos_uniformes.database.models import Escuela, Producto, Variante
-    from pos_uniformes.services import analitica_tablero_service as tablero
-    from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
+    from pos_uniformes.services.analitica import analitica_tablero_service as tablero
+    from pos_uniformes.services.analitica.analitica_libreta_service import filas_de_periodo
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 
     def filtro_escuela(filas):

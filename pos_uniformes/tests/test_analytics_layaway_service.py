@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, patch
 
-from pos_uniformes.services.analytics_layaway_service import (
+from pos_uniformes.services.analitica.analytics_layaway_service import (
     AnalyticsLayawaySnapshot,
     load_analytics_layaway_snapshot,
 )
@@ -18,19 +18,19 @@ class AnalyticsLayawayServiceTests(unittest.TestCase):
 
         with (
             patch(
-                "pos_uniformes.services.analytics_layaway_service._count_active_layaways",
+                "pos_uniformes.services.analitica.analytics_layaway_service._count_active_layaways",
                 return_value=5,
             ) as active_mock,
             patch(
-                "pos_uniformes.services.analytics_layaway_service._sum_pending_balance",
+                "pos_uniformes.services.analitica.analytics_layaway_service._sum_pending_balance",
                 return_value=Decimal("980.50"),
             ) as balance_mock,
             patch(
-                "pos_uniformes.services.analytics_layaway_service._count_overdue_layaways",
+                "pos_uniformes.services.analitica.analytics_layaway_service._count_overdue_layaways",
                 return_value=2,
             ) as overdue_mock,
             patch(
-                "pos_uniformes.services.analytics_layaway_service._count_delivered_layaways",
+                "pos_uniformes.services.analitica.analytics_layaway_service._count_delivered_layaways",
                 return_value=4,
             ) as delivered_mock,
         ):

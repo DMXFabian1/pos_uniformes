@@ -28,7 +28,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import LibretaVenta
-from pos_uniformes.services import analitica_tablero_service as at
+from pos_uniformes.services.analitica import analitica_tablero_service as at
 from pos_uniformes.services.cortes import corte_caja_service as cc
 from pos_uniformes.services import gafete_hoy_service as gh
 from pos_uniformes.services.libreta import libreta_service as ls

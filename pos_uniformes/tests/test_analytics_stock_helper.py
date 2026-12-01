@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.analytics_stock_service import AnalyticsStockSnapshotRow
+from pos_uniformes.services.analitica.analytics_stock_service import AnalyticsStockSnapshotRow
 from pos_uniformes.ui.helpers.analytics_stock_helper import (
     AnalyticsStockRowView,
     build_analytics_stock_row_views,

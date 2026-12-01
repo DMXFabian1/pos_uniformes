@@ -78,7 +78,7 @@ def cifras_periodo(rows: list, *, ajuste: Decimal = Decimal("0.00"), incluir_pri
 
 def cargar(session, hoy: date | None = None, *, incluir_privados: bool = True) -> ResumenPos:
     """Hoy y el mes en curso (del día 1 a hoy), leídos de la Libreta."""
-    from pos_uniformes.services.analitica_tablero_service import limites
+    from pos_uniformes.services.analitica.analitica_tablero_service import limites
     from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango, sin_compras_a_cuenta_tolerante
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 

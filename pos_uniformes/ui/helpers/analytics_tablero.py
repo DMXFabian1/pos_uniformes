@@ -10,7 +10,7 @@ atendida y la afluencia.
 Ctrl+Shift+R asoma lo real (sin los ajustes del dueño en sus cortes), como en
 la Libreta y en Cortes.
 
-Los cálculos viven en `services/analitica_tablero_service.py`; aquí solo se
+Los cálculos viven en `services/analitica/analitica_tablero_service.py`; aquí solo se
 arma y se pinta.
 """
 
@@ -38,7 +38,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pos_uniformes.services import analitica_tablero_service as tb
+from pos_uniformes.services.analitica import analitica_tablero_service as tb
 
 logger = logging.getLogger(__name__)
 
@@ -527,7 +527,7 @@ def exportar_csv(window) -> str | None:
     from PyQt6.QtWidgets import QMessageBox
 
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
+    from pos_uniformes.services.analitica.analitica_libreta_service import filas_de_periodo
 
     e = window._ana_estado
     manual = (window.ana_desde.date().toPyDate(), window.ana_hasta.date().toPyDate())

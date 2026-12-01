@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 import unittest
 
-from pos_uniformes.services.analytics_snapshot_service import AnalyticsSalesSnapshot
+from pos_uniformes.services.analitica.analytics_snapshot_service import AnalyticsSalesSnapshot
 from pos_uniformes.services.backup_service import AutomaticBackupStatus
 from pos_uniformes.ui.helpers.analytics_summary_helper import (
     build_analytics_alerts_text,

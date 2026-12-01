@@ -103,7 +103,7 @@ def _llenar(tabla: QTableWidget, grupos: list) -> None:
 
 def pintar(window, filas: list) -> None:
     """Llena el bloque con las filas del periodo (lista de `FilaVenta`)."""
-    from pos_uniformes.services import analitica_libreta_service as an
+    from pos_uniformes.services.analitica import analitica_libreta_service as an
 
     r = an.resumen(filas)
     if not filas:
@@ -141,7 +141,7 @@ def cargar_y_pintar(window, session, desde, hasta) -> None:
     """Consulta la Libreta del periodo y pinta. Nunca rompe la Analítica."""
     import logging
 
-    from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
+    from pos_uniformes.services.analitica.analitica_libreta_service import filas_de_periodo
 
     try:
         filas = filas_de_periodo(session, _aware(desde), _aware(hasta))
