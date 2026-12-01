@@ -1287,61 +1287,6 @@ PETALOS = "`',.~o*"
 T_FLOR = 1.8            # lo que tarda la flor grande en abrirse
 
 
-def _flor(c: Cuadro, cx: float, cy: float, radio: float, t: float, giro: float, abre: float) -> None:
-    """Una flor de cempasúchil vista de frente: un pompón de capas de pétalos
-    rizados. Cada capa gira al revés de la de junto, el pompón se mece y tiene
-    luz de arriba a la izquierda. `abre` (0 a 1): las capas salen del centro."""
-    if abre <= 0 or radio < 0.8:
-        return
-    alto, ancho = len(c), len(c[0])
-    capas = 5
-    r = radio * (0.3 + 0.7 * abre)
-    mx, my = math.sin(t * 1.3 + cx) * 0.18, math.cos(t * 1.1 + cy) * 0.12   # hacia dónde se mece
-    for y in range(int(cy - r) - 1, int(cy + r) + 2):
-        for x in range(int(cx - 2 * r) - 2, int(cx + 2 * r) + 3):
-            if not (0 <= y < alto and 0 <= x < ancho):
-                continue
-            u, v = (x - cx) / (2 * r), (cy - y) / r
-            ang = math.atan2(v, u)
-            d0 = math.hypot(u, v)
-            borde = 0.9 + 0.1 * abs(math.sin(ang * 11 + giro))   # la orilla rizada
-            if d0 > borde:
-                continue
-            if d0 > borde - max(0.08, 0.6 / r) and abre >= 1:   # contorno oscuro: separa una flor de otra
-                c[y][x] = ("█", (70, 24, 0))
-                continue
-            w = math.sqrt(max(0.0, 1 - min(1.0, d0) ** 2))
-            # El centro se corre hacia donde se mece: así se ve redonda, no plana.
-            d = math.hypot(u - mx * w, v - my * w)
-            capa = min(capas - 1, int(d * capas))
-            if capa > abre * capas:
-                continue
-            dentro = d * capas - capa                         # 0 adentro, 1 a la orilla de la capa
-            n = 7 + capa * 4
-            fase = (ang / math.tau * n + capa * 0.5 + giro * (0.25 if capa % 2 else -0.25)) % 1
-            punta = math.sin(math.pi * fase)                  # 1 a media hoja
-            luz = 0.72 + 0.4 * max(0.0, -u * 0.45 + v * 0.55 + w * 0.7)
-            if d < 0.12:                                      # el botón del centro
-                c[y][x] = ("█", _escala((170, 60, 0), luz))
-                continue
-            if dentro > 0.45 + 0.5 * punta:                   # entre pétalo y pétalo: sombra
-                c[y][x] = ("█", _escala((150, 50, 0), luz))
-                continue
-            tono = _mezcla(CEMPA_CENTRO, CEMPA_ORILLA, 0.3 + 0.5 * d + 0.35 * punta)
-            brillo = luz * (0.62 + 0.5 * punta) * (0.85 + 0.25 * dentro)
-            letra = "█"
-            c[y][x] = (letra, _escala(tono, brillo))
-
-
-def _tallo(c: Cuadro, cx: int, cy: int, largo: int) -> None:
-    for k in range(largo):
-        x = cx + int(math.sin(k * 0.4) * 0.8)
-        _poner(c, x, cy + k, ("|" if k % 3 else "(", (70, 150, 50)))
-        if k % 4 == 2:                                       # hojitas
-            _texto(c, x + 1, cy + k, "\\_", (90, 170, 60))
-            _texto(c, x - 2, cy + k + 1, "_/", (90, 170, 60))
-
-
 def _papel_picado(c: Cuadro, t: float, y0: int = 0) -> None:
     """Banderitas de papel picado colgadas de un hilo; ondean y tienen calados."""
     ancho = len(c[0])
@@ -1367,9 +1312,9 @@ def _papel_picado(c: Cuadro, t: float, y0: int = 0) -> None:
             _poner(c, x0 + i, y0 + 4 + dy, ("v" if i % 2 else "V", color))
 
 
-def _lluvia_petalos(c: Cuadro, t: float, cuantos: int, viento: float = 1.0) -> None:
+def _lluvia_petalos(c: Cuadro, t: float, cuantos: int, viento: float = 1.0, hasta: int | None = None) -> None:
     """Pétalos que caen dando vueltas, con un remolino de viento."""
-    alto, ancho = len(c), len(c[0])
+    alto, ancho = hasta or len(c), len(c[0])
     for k in range(cuantos):
         h = _hash(k, 1102)
         velocidad = 2.5 + (h % 40) / 10
@@ -1422,111 +1367,220 @@ def _calaverita(c: Cuadro, x: int, y: int, t: float) -> None:
             _poner(c, x + i, y + j, (ch, color))
 
 
+# Las flores se pintan en «pixeles» de media celda (▀ con color de letra arriba
+# y de fondo abajo): así un pixel es casi cuadrado y la flor sale redonda, con
+# sus capas de pétalos, su tallo y sus hojas. (Dany: «no se ven como flores,
+# parece fuego».)
+Pixeles = list[list[Color]]
+
+#: claro, medio, oscuro (el pliegue entre capas) y el botón del centro.
+VARIEDADES_CEMPA: tuple[tuple[Color, Color, Color, Color], ...] = (
+    ((255, 214, 50), (232, 150, 10), (150, 75, 0), (175, 85, 5)),     # amarilla
+    ((255, 150, 20), (215, 85, 0), (130, 38, 0), (110, 35, 0)),       # naranja
+)
+TALLO: Color = (70, 150, 45)
+HOJA: Color = (40, 105, 35)
+HOJA_CLARA: Color = (95, 170, 60)
+
+
+_SPRITES: dict[tuple[int, int, int, int], tuple[tuple[int, int, Color], ...]] = {}
+
+
+def _sprite_flor(radio: int, variedad: int, abre_q: int, fase_q: int) -> tuple[tuple[int, int, Color], ...]:
+    """La cabeza de una flor en pixeles: tres capas de pétalos con orilla en
+    ondas, el pliegue oscuro entre capa y capa, luz de arriba a la izquierda y
+    el botón del centro. Se guarda: hay pocos tamaños distintos."""
+    clave = (radio, variedad, abre_q, fase_q)
+    if clave in _SPRITES:
+        return _SPRITES[clave]
+    claro, medio, oscuro, centro = VARIEDADES_CEMPA[variedad]
+    abre = abre_q / 4
+    fase = fase_q * 0.7
+    if abre < 0.3:                                        # botón cerrado: bolita verde con punta naranja
+        r = max(1.0, radio * 0.3)
+        lim = int(r) + 1
+        px = tuple((dx, dy, medio if dy < -r * 0.3 else HOJA_CLARA)
+                   for dy in range(-lim, lim + 1) for dx in range(-lim, lim + 1) if math.hypot(dx, dy * 1.2) <= r)
+        _SPRITES[clave] = px
+        return px
+    r = radio * (0.35 + 0.65 * abre)
+    n = max(7, int(r * 1.5))
+    anillos = (1.0, 0.7, 0.42)
+
+    def borde(k: int, a: float) -> float:
+        return r * anillos[k] * (0.84 + 0.16 * abs(math.cos((n - 2 * k) * (a + fase + k * 0.4) / 2)))
+
+    puntos: list[tuple[int, int, Color]] = []
+    lim = int(r * 1.1) + 1
+    for dy in range(-lim, lim + 1):
+        for dx in range(-lim, lim + 1):
+            d = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            if d > borde(0, a):
+                continue
+            if d < r * 0.17:
+                puntos.append((dx, dy, _escala(centro, 1.0 if (dx + dy) % 2 else 0.75)))
+                continue
+            anillo = 2 if d < borde(2, a) else 1 if d < borde(1, a) else 0
+            orilla = borde(anillo, a)
+            adentro = borde(anillo + 1, a) if anillo < 2 else r * 0.17
+            f = (d - adentro) / max(0.5, orilla - adentro)   # 0 en el pliegue, 1 en la orilla del pétalo
+            luz = 0.78 + 0.32 * (-dx * 0.6 - dy * 0.8) / max(1.0, r)
+            color = _mezcla(oscuro, medio, f / 0.28) if f < 0.28 else _mezcla(medio, claro, (f - 0.28) / 0.72)
+            if anillo == 0 and d > orilla - 0.9:
+                luz *= 0.8
+            puntos.append((dx, dy, _escala(color, luz)))
+    px = tuple(puntos)
+    _SPRITES[clave] = px
+    return px
+
+
+def _pintar(px: Pixeles, x: int, y: int, color: Color) -> None:
+    if 0 <= y < len(px) and 0 <= x < len(px[0]):
+        px[y][x] = color
+
+
+def _planta(px: Pixeles, x: float, base: float, radio: float, variedad: int, abre: float, fase: int, meneo: float) -> None:
+    """Una mata de cempasúchil: tallo, dos hojas y la flor arriba."""
+    largo = max(1, int(radio * 1.9))
+    cabeza_x, cabeza_y = x + meneo, base - largo
+    grueso = 2 if radio >= 6 else 1
+    for k in range(largo):                                # el tallo se dobla con el meneo
+        sx = int(round(x + meneo * k / largo))
+        for g in range(grueso):
+            _pintar(px, sx + g, int(base) - k, TALLO)
+    if radio >= 3:                                        # hojas: una a cada lado, a media altura
+        for lado in (-1, 1):
+            hy = base - largo * (0.35 if lado < 0 else 0.55)
+            hx = x + meneo * 0.45 + lado
+            largo_hoja = radio * 0.9
+            for i in range(int(largo_hoja * 2) + 1):
+                s = i / (largo_hoja * 2)
+                cx_ = hx + lado * s * largo_hoja * 1.6
+                cy_ = hy - s * largo_hoja * 0.7
+                ancho_hoja = math.sin(math.pi * s) * radio * 0.22
+                for w in range(-int(ancho_hoja), int(ancho_hoja) + 1):
+                    _pintar(px, int(cx_), int(cy_ + w), HOJA_CLARA if w == 0 else HOJA)
+    if radio < 1.2:                                       # de lejos, la flor es un puntito
+        _pintar(px, int(round(cabeza_x)), int(round(cabeza_y)), VARIEDADES_CEMPA[variedad][0 if abre > 0.5 else 3])
+        return
+    sprite = _sprite_flor(int(round(radio)), variedad, min(4, int(abre * 4)), fase % 6)
+    ix, iy = int(round(cabeza_x)), int(round(cabeza_y))
+    for dx, dy, color in sprite:
+        _pintar(px, ix + dx, iy + dy, color)
+
+
+def _a_celdas(c: Cuadro, px: Pixeles, fila0: int) -> None:
+    """Pasa los pixeles a celdas: ▀ con el de arriba de letra y el de abajo de fondo."""
+    def q(col: Color) -> Color:
+        # Colores redondeados: menos cambios de color que mandar a la consola,
+        # que en la PC de la tienda es lo que más cuesta.
+        return (col[0] | 15, col[1] | 15, col[2] | 15)
+
+    for y in range(fila0, len(c)):
+        arriba, abajo = px[2 * y], px[2 * y + 1]
+        for x in range(len(c[0])):
+            a, b = q(arriba[x]), q(abajo[x])
+            c.fondo[(x, y)] = b
+            c[y][x] = (" ", b) if a == b else ("▀", a)
+
+
 def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """La escena: un campo de cempasúchil hasta el horizonte, que florece de
-    enfrente hacia atrás mientras la cámara avanza despacio por un camino de
-    velas; llueven pétalos y arriba ondea el papel picado. (Dany: «que fuera
-    un campo completo, no solo un par de flores».)"""
+    """La escena: un campo de cempasúchil hasta el horizonte, con sus tallos y
+    hojas, que florece de enfrente hacia atrás mientras la cámara avanza despacio
+    por un camino de velas; llueven pétalos y arriba ondea el papel picado.
+    (Dany: «que fuera un campo completo, no solo un par de flores».)"""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    horizonte = int(alto * 0.4)
-    for y in range(alto):
-        if y < horizonte:                                    # cielo de noche, cálido en el horizonte
-            color = _mezcla((16, 6, 28), (95, 35, 60), (y / max(1, horizonte)) ** 2.2)
-        else:                                                # el campo, oscuro hacia el frente
-            color = _mezcla((60, 30, 20), (16, 14, 8), ((y - horizonte) / max(1, alto - horizonte)) ** 0.6)
+    horizonte = int(alto * 0.42)
+    for y in range(horizonte):                            # cielo de noche, cálido en el horizonte
+        color = _mezcla((16, 6, 28), (95, 35, 60), (y / max(1, horizonte)) ** 2.2)
         for x in range(ancho):
             c.fondo[(x, y)] = color
     _cielo_noche(c, t)
-    for x in range(ancho):                                   # lo más lejano: una franja de puntitos naranjas
-        for y in range(horizonte, horizonte + 2):
-            h = _hash(x, y, 5)
-            if h % 3:
-                _poner(c, x, y, (".,o'"[h % 4], _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 50) / 50), 0.45 + 0.1 * (y - horizonte))))
+
+    # El campo, en pixeles de media celda.
+    alto_px = 2 * alto
+    h0 = 2 * horizonte
+    avance = t * 0.4
+    px: Pixeles = []
+    for y in range(alto_px):
+        f = max(0.0, (y - h0) / max(1, alto_px - h0))
+        px.append([_mezcla((55, 32, 24), (12, 26, 10), f ** 0.7)] * ancho)
+    for y in range(h0, alto_px):                          # yerba y follaje, más grandes enfrente
+        f = (y - h0) / max(1, alto_px - h0)
+        fila = list(px[y])
+        corre = int(avance * 30 * f)
+        for x in range(ancho):
+            h = _hash(x, y - corre, 23)
+            if h % 4 == 0:
+                fila[x] = _escala(HOJA if h % 3 else TALLO, 0.35 + 0.55 * f)
+        px[y] = fila
 
     cx = ancho / 2
-    cerca, lejos, paso = 1.25, 14.0, 0.55                    # profundidades (z) del campo
-    avance = t * 0.55                                        # la cámara camina hacia adentro
-    fondo_y = alto - horizonte + 3
-
-    def a_pantalla(X: float, z: float) -> tuple[float, float, float]:
-        y = horizonte + fondo_y * cerca / z
-        return cx + X * 27 / z, y, 7.2 / z                   # x, y (base de la flor), radio en filas
-
-    # Hojas entre flor y flor: el campo no es una alfombra lisa.
-    for y in range(horizonte + 2, alto):
-        for x in range(ancho):
-            h = _hash(x, y + int(avance * 4), 23)
-            if h % 5 == 0:
-                _poner(c, x, y, ("v^w"[h % 3], _escala((50, 120, 40), 0.4 + 0.5 * (y - horizonte) / (alto - horizonte))))
-
-    # Filas cada vez más separadas hacia enfrente (perspectiva), recorridas al avanzar.
-    razon = 1.24
+    cerca, lejos, razon = 1.3, 16.0, 1.2
     filas = int(math.log(lejos / cerca) / math.log(razon)) + 1
-    corrido = (avance / 0.6) % 1                             # cuánto avanzó entre una fila y la siguiente
-    vuelta = int(avance / 0.6)
+    corrido = (avance / 0.5) % 1
+    vuelta = int(avance / 0.5)
+    piso = alto_px - h0
+
+    def a_pixeles(X: float, z: float) -> tuple[float, float, float]:
+        return cx + X * 30 / z, h0 + piso * cerca * 1.05 / z, 12.5 / z
+
+    # El camino de en medio: tierra con pétalos regados, que se angosta hacia el horizonte.
+    for y in range(h0 + 1, alto_px):
+        z = piso * cerca * 1.05 / (y - h0)
+        media = 0.65 * 30 / z
+        corre = int(avance * 60 / z)
+        cerca_f = min(1.0, cerca * 2 / z)
+        for x in range(int(cx - media), int(cx + media) + 1):
+            h = _hash(x, y - corre, 9)
+            tierra = _escala((70, 48, 32), 0.45 + 0.4 * cerca_f + (h % 10) / 60)
+            _pintar(px, x, y, _escala(VARIEDADES_CEMPA[h % 2][0], 0.45 + 0.45 * cerca_f) if h % 7 == 0 else tierra)
+
     flores = 0
-    for n in range(filas, -1, -1):                           # de atrás para adelante
+    velas: list[tuple[int, int, float]] = []
+    for n in range(filas, -1, -1):                        # de atrás para adelante
         k = n + vuelta
         z = cerca * razon ** (n - corrido)
-        if z <= cerca * 0.8:
+        if z <= cerca * 0.75:
             continue
         lejania = min(1.0, (z - cerca) / (lejos - cerca))
-        hx = _hash(k, 41)
-        separacion = 1.35
-        mitad = z * ancho / 2 / 27 + 1
-        X = -mitad + (hx % 100) / 100 * separacion
-        while X < mitad:
-            j = int(round(X * 10))
-            h = _hash(k, j, 17)
-            Xj = X + ((h >> 5) % 40 - 20) / 100
-            X += separacion
-            if abs(Xj) < 0.75:                               # el camino de en medio
-                continue
-            x, y, r = a_pantalla(Xj, z)
-            abre = min(1.0, max(0.0, (t * 1.6 - lejania * 5 - (h % 100) / 140) / 1.0))
-            if abre <= 0 or y - r > alto:
-                continue
-            y -= r * 0.9                                     # el centro de la flor, arriba de su tallo
-            flores += 1
-            tono = _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 60) / 60), (0.55 + 0.45 * abre) * (1 - 0.35 * lejania))
-            if r < 1.0:                                      # de lejos, una flor es un puntito
-                _poner(c, int(x), int(y), ("@" if r > 0.65 else "o", tono))
-                continue
-            if r > 2.2:
-                for d in range(1, int(r * 1.2)):             # el tallo, solo en las de enfrente
-                    _poner(c, int(x), int(y + r + d - 1), ("|", (60, 130, 45)))
-            _flor(c, x, y, r, t + h % 7, t * (0.6 if h % 2 else -0.6) + h % 13, abre)
-
-    # El camino: pétalos regados y velas a los dos lados, hasta el horizonte.
-    for n in range(filas * 2, -1, -1):
-        z = cerca + n * paso / 2 - (avance % (paso / 2))
-        if z <= cerca * 0.9:
-            continue
-        lejania = min(1.0, (z - cerca) / (lejos - cerca))
-        k = n + int(avance / (paso / 2))
-        _, y, r = a_pantalla(0, z)
-        if int(y) >= alto:
-            continue
-        mitad_camino = int(0.75 * 27 / z)
-        for x in range(int(cx) - mitad_camino, int(cx) + mitad_camino + 1):
-            h = _hash(x, k, 9)
-            if h % 3 == 0:
-                _poner(c, x, int(y), (PETALOS[h % len(PETALOS)], _escala(_mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 40) / 40), 1 - 0.5 * lejania)))
+        _, base, r = a_pixeles(0, z)
         if k % 2 == 0:
             for lado in (-1, 1):
-                vx = int(cx + lado * 0.85 * 27 / z)
-                if r > 2.6:
-                    _vela(c, vx, int(y) - 1, t + k + lado)
-                else:
-                    flama = 0.7 + 0.3 * math.sin(t * 11 + k * 3 + lado)
-                    _poner(c, vx, int(y) - 1, ("*" if r > 1 else "'", _mezcla((255, 140, 20), (255, 240, 180), flama)))
+                velas.append((int(cx + lado * 1.0 * 30 / z), int(base), r))
+        mitad = z * ancho / 2 / 30 + 1
+        X = -mitad + (_hash(k, 41) % 100) / 100 * 1.5
+        while X < mitad:
+            h = _hash(k, int(round(X * 10)), 17)
+            Xj = X + ((h >> 5) % 40 - 20) / 100
+            X += 1.5
+            if abs(Xj) < 1.15:                            # deja libre el camino
+                continue
+            x, base, r = a_pixeles(Xj, z)
+            abre = min(1.0, max(0.0, t * 1.4 - lejania * 4.5 - (h % 100) / 160))
+            if base - r * 3 > alto_px or x + r < 0 or x - r > ancho:
+                continue
+            meneo = math.sin(t * 1.5 + (h % 628) / 100) * r * 0.12
+            _planta(px, x, base, r, h % 2, abre, h >> 9, meneo)
+            flores += 1
 
-    _lluvia_petalos(c, t, int(ancho * alto / 16))
+    _a_celdas(c, px, horizonte)
+
+    for vx, base_px, r in velas:                          # las velas del camino, encima de todo
+        vy = base_px // 2
+        if r > 5:
+            _vela(c, vx, vy - 1, t + vx)
+        elif 0 <= vy - 1 < alto and 0 <= vx < ancho:
+            flama = 0.7 + 0.3 * math.sin(t * 11 + vx)
+            c[vy - 1][vx] = ("*" if r > 2 else "'", _mezcla((255, 140, 20), (255, 240, 180), flama))
+
+    _lluvia_petalos(c, t, int(ancho * horizonte / 12), hasta=horizonte)   # sobre el cielo, no sobre las flores
     _papel_picado(c, t, 0)
 
     _texto(c, 1, 6, "// MAXIMODA_DIA_DE_MUERTOS", CEMPA_ORILLA)
-    _texto(c, 1, 7, f"flores {flores}   petalos {int(ancho * alto / 16)}", TEXTO_HUD)
+    _texto(c, 1, 7, f"flores {flores}   petalos {int(ancho * horizonte / 12)}", TEXTO_HUD)
     _texto(c, 1, alto - 1, "py cempasuchil.py", TEXTO_HUD)
     fps = f"corriendo  -  {FPS} fps"
     _texto(c, ancho - len(fps) - 1, alto - 1, fps, TEXTO_HUD)

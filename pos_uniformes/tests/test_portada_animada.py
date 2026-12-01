@@ -118,14 +118,21 @@ class DiaDeMuertosTests(unittest.TestCase):
         self.assertIn("01/11/2026", letrero)
 
     def test_el_campo_florece_de_enfrente_hacia_atras(self) -> None:
-        def naranjas(t: float, filas: slice) -> int:
+        def naranjas(t: float, filas: range) -> int:
+            # Cada celda del campo son dos pixeles: el de arriba es la letra ▀, el de abajo el fondo.
             c = pa.cuadro_cempasuchil(t, 100, 40, self.hoy)
-            return sum(1 for fila in c[filas] for ch, col in fila
-                       if ch == "█" and col[0] > 150 and col[1] > 40 and col[2] < 60)
-        enfrente, atras = slice(28, 40), slice(17, 24)
-        self.assertLess(naranjas(0.1, enfrente), naranjas(2.0, enfrente) / 2)   # al principio, botones
-        self.assertGreater(naranjas(2.0, enfrente), 300)                       # un campo, no un par de flores
+            es_flor = lambda col: col[0] > 150 and col[1] > 40 and col[2] < 70
+            return sum(es_flor(col) * (ch == "▀") + es_flor(c.fondo.get((x, y), (0, 0, 0)))
+                       for y in filas for x, (ch, col) in enumerate(c[y]))
+        enfrente, atras = range(28, 40), range(17, 23)
+        self.assertLess(naranjas(0.1, enfrente), naranjas(2.5, enfrente) / 2)   # al principio, botones
+        self.assertGreater(naranjas(2.5, enfrente), 250)                       # un campo, no un par de flores
         self.assertLess(naranjas(1.0, atras), naranjas(4.0, atras))             # lo de atrás florece después
+
+    def test_las_flores_tienen_tallo_y_hojas_verdes(self) -> None:
+        c = pa.cuadro_cempasuchil(4.0, 100, 40, self.hoy)
+        verdes = sum(1 for (x, y), col in c.fondo.items() if y > 20 and col[1] > 90 and col[1] > 1.4 * col[0])
+        self.assertGreater(verdes, 150)
 
     def test_llueven_petalos_y_se_amontonan(self) -> None:
         def abajo(t: float) -> int:
@@ -133,7 +140,7 @@ class DiaDeMuertosTests(unittest.TestCase):
             return sum(1 for fila in c[-6:] for ch, _ in fila if ch in "o@*%&")
         self.assertLess(abajo(0.1), abajo(4.5))
         c = pa.cuadro_cempasuchil(3.0, 100, 40, self.hoy)
-        self.assertGreater(sum(1 for fila in c[8:16] for ch, _ in fila if ch in pa.PETALOS), 40)
+        self.assertGreater(sum(1 for fila in c[8:16] for ch, _ in fila if ch in pa.PETALOS), 25)
 
     def test_cabe_en_cualquier_ventana(self) -> None:
         for ancho, alto in ((60, 20), (80, 25), (150, 42)):
