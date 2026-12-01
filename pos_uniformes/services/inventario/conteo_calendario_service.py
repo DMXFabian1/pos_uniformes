@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_service import (
     obtener_estado_conteo_basicos,
     obtener_estados_conteo_todas_escuelas,
 )

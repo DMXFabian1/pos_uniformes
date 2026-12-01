@@ -34,8 +34,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from pos_uniformes.services.conteo_resumen_service import TEXTO_NO_CORREGIDA
-from pos_uniformes.services.conteo_revision_vista_service import (
+from pos_uniformes.services.inventario.conteo_resumen_service import TEXTO_NO_CORREGIDA
+from pos_uniformes.services.inventario.conteo_revision_vista_service import (
     _MENOS,
     cuando_se_conto,
     etiqueta_sin_ritmo,
@@ -155,7 +155,7 @@ def tocar_chip(activo: str | None, clave: str) -> str | None:
 # --- encabezado ----------------------------------------------------------------------
 
 def _limpio(producto: str, titulo: str) -> str:
-    from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+    from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
     return nombre_para_hoja(producto, titulo)
 

@@ -1,6 +1,6 @@
 """Bodega desde el celular: llegó mercancía y pasar al piso. Solo el dueño.
 
-Ver `services/bodega_movil_service.py`.
+Ver `services/inventario/bodega_movil_service.py`.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.api.dependencies import get_current_employee, get_db
 from pos_uniformes.api.routers.movil import _solo_tienda
-from pos_uniformes.services import bodega_movil_service as bm
+from pos_uniformes.services.inventario import bodega_movil_service as bm
 
 router = APIRouter(prefix="/api/v1/movil/bodega", tags=["movil-bodega"])
 
@@ -87,7 +87,7 @@ def _encolar_etiquetas(db: Session, items, code: str) -> int:
 
     from pos_uniformes.database.models import Variante
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.inventory_label_service import render_inventory_label
+    from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     total = 0
     for it in items:

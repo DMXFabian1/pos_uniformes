@@ -460,7 +460,7 @@ def _admin_id(session) -> int:
 
 def _mover_stock(session, cambio: LibretaVenta, renglones: list[dict]) -> None:
     from pos_uniformes.database.models import TipoMovimientoInventario, Variante
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = f"libreta:{cambio.id}"
     for r in renglones:

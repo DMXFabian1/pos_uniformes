@@ -6,7 +6,7 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from pos_uniformes.services import conteo_revision_vista_service as vista
+from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
 from pos_uniformes.services.revision_service import BIEN, NO_SE_MUEVE, PEDIR, SIN_DATOS, SURTIR, URGENTE
 
 HOY = date(2026, 11, 15)   # domingo

@@ -38,13 +38,13 @@ from pos_uniformes.services.active_filter_service import (
     build_active_filters_summary,
     build_active_filter_tokens,
 )
-from pos_uniformes.services.inventory_label_service import (
+from pos_uniformes.services.inventario.inventory_label_service import (
     load_inventory_label_context,
     render_inventory_label,
 )
-from pos_uniformes.services.inventario_busqueda_service import combinar_hits_meili
-from pos_uniformes.services.inventory_overview_service import load_inventory_overview_snapshot
-from pos_uniformes.services.inventory_snapshot_service import load_inventory_snapshot_rows
+from pos_uniformes.services.inventario.inventario_busqueda_service import combinar_hits_meili
+from pos_uniformes.services.inventario.inventory_overview_service import load_inventory_overview_snapshot
+from pos_uniformes.services.inventario.inventory_snapshot_service import load_inventory_snapshot_rows
 from pos_uniformes.services.search_filter_service import (
     INVENTORY_SEARCH_ALIAS_MAP,
     INVENTORY_SEARCH_GENERAL_FIELDS,

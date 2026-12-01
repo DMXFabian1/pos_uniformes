@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Escuela, NivelEducativo, Producto
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_service import (
     _TIPOS_VIRTUALES,
     _talla_sort_key,
     agrupar_variantes_por_producto,
@@ -117,7 +117,7 @@ def _niveles_por_escuela(session: Session) -> dict[int, str]:
 def _jornadas_por_clave(session: Session) -> dict:
     """{clave de alcance: {"en_proceso": quién·hoja, "quien": quién terminó la última}}:
     lo que el tablero de siempre decía en sus columnas, ahora en los mosaicos."""
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     out: dict = defaultdict(dict)
     try:

@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 
 
 class BodegaUbicacionesDialog(QDialog):

@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from decimal import Decimal
 
-from pos_uniformes.services.inventario_precio_lote_service import (
+from pos_uniformes.services.inventario.inventario_precio_lote_service import (
     MAXIMO_RENGLONES,
     filas_con_precio_de_base,
     leer_precios_actuales,

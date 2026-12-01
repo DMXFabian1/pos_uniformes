@@ -38,7 +38,7 @@ class _ConBase(unittest.TestCase):
 
 class InventarioTests(_ConBase):
     def test_contar_sin_pendientes(self) -> None:
-        with patch("pos_uniformes.services.conteo_jornada_service.lo_que_toca", return_value=[]):
+        with patch("pos_uniformes.services.inventario.conteo_jornada_service.lo_que_toca", return_value=[]):
             _abre_con_encabezado(self, inv.contar(self.s))
 
     def test_faltas_lleva_la_fecha(self) -> None:

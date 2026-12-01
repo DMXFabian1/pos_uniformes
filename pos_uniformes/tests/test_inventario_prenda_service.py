@@ -8,7 +8,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from pos_uniformes.services.inventario_prenda_service import (
+from pos_uniformes.services.inventario.inventario_prenda_service import (
     PIEZAS_GENERICAS,
     TEXTO_CONJUNTO_SIN_TALLAS,
     TEXTO_VIRTUAL_SIN_TALLAS,

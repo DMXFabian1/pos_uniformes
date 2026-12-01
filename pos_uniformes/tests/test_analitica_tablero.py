@@ -500,7 +500,7 @@ class PorAcabarseConConjuntosTests(_BaseConjuntos):
         self._armar()
         p3 = self._var(self.p3, "10").sku
         self._vender(p3, 12)
-        with patch("pos_uniformes.services.inventario_ritmo_service.cargar_recetas_por_sku",
+        with patch("pos_uniformes.services.inventario.inventario_ritmo_service.cargar_recetas_por_sku",
                    side_effect=RuntimeError("se cayó la consulta")), \
                 patch.object(self.s, "rollback", wraps=self.s.rollback) as rollback, \
                 self.assertLogs(tb.logger, "WARNING") as avisos:

@@ -36,8 +36,8 @@ from pos_uniformes.database.models import (
     TipoMovimientoInventario,
     Variante,
 )
-from pos_uniformes.services.bodega_service import BodegaService
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 DUENO_CODE = "VEND-1"
 DIAS_PEDIDO_VIGENTE = 60   # un pedido decidido hace más de esto ya no se ofrece como "llegó lo que pediste"
@@ -123,7 +123,7 @@ def buscar_prendas(session: Session, texto: str, *, limite: int = 12) -> list[di
     """
     from sqlalchemy.orm import selectinload
 
-    from pos_uniformes.services.conteo_service import _PIEZA_ORDER, _TIPOS_VIRTUALES, _talla_sort_key
+    from pos_uniformes.services.inventario.conteo_service import _PIEZA_ORDER, _TIPOS_VIRTUALES, _talla_sort_key
 
     q = (texto or "").strip()
     if len(q) < 2:
@@ -229,7 +229,7 @@ def llegadas_recientes(session: Session, *, dias: int = 30, limite: int = 60) ->
         pr["tallas"].append({"talla": str(v.talla or ""), "cantidad": int(mov.cantidad), "en_caja": "en " in (mov.observacion or "")})
     from types import SimpleNamespace
 
-    from pos_uniformes.services.conteo_service import _talla_sort_key
+    from pos_uniformes.services.inventario.conteo_service import _talla_sort_key
 
     out = []
     for g in list(grupos.values())[:limite]:

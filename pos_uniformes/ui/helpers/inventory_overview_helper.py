@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from pos_uniformes.services.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, texto_precio
+from pos_uniformes.services.inventario.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, texto_precio
 from pos_uniformes.services.rebaja_service import fmt_corto
 from pos_uniformes.ui.helpers.inventory_toggle_helper import etiqueta_boton_prenda, etiqueta_boton_talla
 from pos_uniformes.utils.product_name import sanitize_product_display_name
-from pos_uniformes.services.inventario_existencia_service import (
+from pos_uniformes.services.inventario.inventario_existencia_service import (
     AGOTADO,
     BAJO,
     BAJO_MINIMO,

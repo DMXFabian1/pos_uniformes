@@ -36,7 +36,7 @@ from pos_uniformes.database.models import (
     Variante,
 )
 from pos_uniformes.services import conjunto_service
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 #: Quién firma los ajustes de esta reconciliación.
 FIRMA = "RECONCILIACION"

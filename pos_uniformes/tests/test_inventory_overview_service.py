@@ -5,7 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 import unittest
 
-from pos_uniformes.services.inventory_overview_service import (
+from pos_uniformes.services.inventario.inventory_overview_service import (
     InventoryOverviewSnapshot,
     load_inventory_overview_snapshot,
 )

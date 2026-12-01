@@ -339,7 +339,7 @@ class RediseñoPorRolTests(unittest.TestCase):
         self.assertLess(orden[0], orden[1])
 
     def test_el_dueno_ve_primero_lo_que_espera_su_revision(self) -> None:
-        from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+        from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
         v, piezas = self._ventana(DUENO_CODE)
         v._raiz.show()
         v._conteos_aplicar_rol()

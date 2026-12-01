@@ -628,7 +628,7 @@ def descontar_stock(session, entry: LibretaVenta) -> int:
         return 0
     from pos_uniformes.database.models import MovimientoInventario, TipoMovimientoInventario, Variante
     from pos_uniformes.services import conjunto_service
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = _referencia(entry)
     if referencia is None:
@@ -672,7 +672,7 @@ def devolver_stock(session, entry: LibretaVenta) -> int:
     """Regresa al stock lo que descontó una operación (cuando el dueño la
     borra). Devuelve cuántas tallas regresaron."""
     from pos_uniformes.database.models import MovimientoInventario, TipoMovimientoInventario, Variante
-    from pos_uniformes.services.inventario_service import InventarioService
+    from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = _referencia(entry)
     if referencia is None:

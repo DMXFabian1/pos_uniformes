@@ -41,7 +41,7 @@ from pos_uniformes.database.models import (
     EstadoCaja,
     Variante,
 )
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 

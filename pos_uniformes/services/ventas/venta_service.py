@@ -20,7 +20,7 @@ from pos_uniformes.database.models import (
     Venta,
     VentaDetalle,
 )
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 from pos_uniformes.services.ventas.sale_stock_policy import sale_stock_guard_enabled
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 

@@ -11,7 +11,7 @@ import re
 import textwrap
 from datetime import datetime
 
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_service import (
     VarianteParaConteo,
     obtener_variantes_agrupadas_por_producto,
     obtener_variantes_basicos_agrupadas,
@@ -71,7 +71,7 @@ def build_conteo_sheets(
 
     Cada string es una hoja lista para imprimir en la térmica.
     """
-    from pos_uniformes.services.conteo_service import partir_grupos_por_color
+    from pos_uniformes.services.inventario.conteo_service import partir_grupos_por_color
 
     grupos = obtener_variantes_agrupadas_por_producto(session, escuela_id, nivel_id=nivel_id)
     if not grupos:
@@ -188,7 +188,7 @@ def build_conteo_sheets_basicos(
 ) -> list[str]:
     """Hojas de conteo para productos básicos (ligados por catálogo, sin escuela directa).
     `prenda`: solo ese producto (nombre completo)."""
-    from pos_uniformes.services.conteo_service import partir_grupos_por_color
+    from pos_uniformes.services.inventario.conteo_service import partir_grupos_por_color
 
     grupos = obtener_variantes_basicos_agrupadas(session, tipo_pieza=tipo_pieza)
     if prenda:

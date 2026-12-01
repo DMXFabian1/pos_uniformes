@@ -51,7 +51,7 @@ def texto_avance(avance) -> str:
 def _tarjeta(foto, avance, *, boton: str, activo: bool, al_click, resaltada: bool, extras=()) -> QFrame:
     """`extras`: [(texto, callback, es_peligroso)] — botones chicos junto al
     principal (Reasignar, Eliminar)."""
-    from pos_uniformes.services.conteo_jornada_service import cuando
+    from pos_uniformes.services.inventario.conteo_jornada_service import cuando
 
     card = QFrame()
     card.setObjectName("libretaCard")
@@ -122,7 +122,7 @@ def pintar_jornadas(window, *, abiertas, por_revisar, code: str, recientes=()) -
     `por_revisar`: [(JornadaRef, Avance)] — solo llega algo si es el dueño.
     `recientes`: [(JornadaRef, Avance)] — las últimas terminadas.
     """
-    from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+    from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
 
     mias = sum(1 for foto, _a, _p in abiertas if foto.empleada_code == code)
     escribir = getattr(window, "_conteos_card", None)
@@ -151,7 +151,7 @@ def pintar_jornadas(window, *, abiertas, por_revisar, code: str, recientes=()) -
         w = getattr(window, nombre, None)
         if w is not None:
             w.setVisible(bool(abiertas))
-    from pos_uniformes.services.conteo_jornada_service import puede_eliminarla
+    from pos_uniformes.services.inventario.conteo_jornada_service import puede_eliminarla
 
     reasignar = getattr(window, "_conteos_reasignar", None)
     eliminar = getattr(window, "_conteos_eliminar", None)
@@ -211,7 +211,7 @@ def pintar_historial(tabla, filas) -> None:
     from PyQt6.QtGui import QBrush, QColor
     from PyQt6.QtWidgets import QTableWidgetItem
 
-    from pos_uniformes.services.conteo_jornada_service import cuando
+    from pos_uniformes.services.inventario.conteo_jornada_service import cuando
 
     colores = {
         "Aplicada": "#166534", "Descartada": "#8a8177", "Por revisar": "#b9770e",

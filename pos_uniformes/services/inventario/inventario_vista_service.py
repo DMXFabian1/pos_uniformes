@@ -12,8 +12,8 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Iterable, Mapping, Sequence
 
-from pos_uniformes.services.inventario_precio_service import precio_efectivo
-from pos_uniformes.services.inventario_tarjetas_service import dias_desde_conteo
+from pos_uniformes.services.inventario.inventario_precio_service import precio_efectivo
+from pos_uniformes.services.inventario.inventario_tarjetas_service import dias_desde_conteo
 from pos_uniformes.services.talla_orden_service import clave_talla
 
 # ── Orden al tocar el encabezado ─────────────────────────────────────────

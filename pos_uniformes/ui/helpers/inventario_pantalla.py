@@ -38,7 +38,7 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.database.models import RolUsuario
 from pos_uniformes.services.alta_ficha_service import leer_ficha
-from pos_uniformes.services.inventario_donde_service import texto_donde_completo
+from pos_uniformes.services.inventario.inventario_donde_service import texto_donde_completo
 from pos_uniformes.ui.helpers.inventario_ficha_prenda import (
     TEXTO_ELIGE_PRENDA,
     SeccionPrenda,
@@ -54,9 +54,9 @@ from pos_uniformes.ui.helpers.inventory_context_menu_helper import (
     accion_contextual_permitida,
     build_inventory_context_menu_actions,
 )
-from pos_uniformes.services.inventario_existencia_service import es_fila_virtual
-from pos_uniformes.services.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, precio_efectivo
-from pos_uniformes.services.inventario_prenda_service import (
+from pos_uniformes.services.inventario.inventario_existencia_service import es_fila_virtual
+from pos_uniformes.services.inventario.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, precio_efectivo
+from pos_uniformes.services.inventario.inventario_prenda_service import (
     COLUMNAS_PRENDA,
     GrupoPrenda,
     PaginaPrendas,
@@ -73,7 +73,7 @@ from pos_uniformes.services.inventario_prenda_service import (
 )
 from pos_uniformes.services.rebaja_service import ETIQUETAS as ETIQUETAS_REBAJA, fmt_corto
 from pos_uniformes.services.demanda_service import cargar_pedidas, texto_pedidas
-from pos_uniformes.services.inventario_ritmo_service import (
+from pos_uniformes.services.inventario.inventario_ritmo_service import (
     DIAS_PARA_ACABARSE,
     SE_ACABO_Y_SE_VENDE,
     SE_VA_A_ACABAR as ESTADO_SE_VA_A_ACABAR,
@@ -83,7 +83,7 @@ from pos_uniformes.services.inventario_ritmo_service import (
     poner_datos_de_venta,
     ritmo_de_fila,
 )
-from pos_uniformes.services.inventario_tarjetas_service import (
+from pos_uniformes.services.inventario.inventario_tarjetas_service import (
     AVISO_TARJETAS,
     EN_NEGATIVO,
     INFO_TARJETAS,
@@ -100,7 +100,7 @@ from pos_uniformes.services.inventario_tarjetas_service import (
     textos_acabarse,
     tono_para_atender,
 )
-from pos_uniformes.services.inventario_vista_service import (
+from pos_uniformes.services.inventario.inventario_vista_service import (
     BLOQUEAR,
     CONFIRMAR,
     NADA,

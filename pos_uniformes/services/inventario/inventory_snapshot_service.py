@@ -11,7 +11,7 @@ from pos_uniformes.services.search_filter_service import (
     attach_row_search_cache,
 )
 
-from pos_uniformes.services.inventario_precio_service import adjuntar_rebajas
+from pos_uniformes.services.inventario.inventario_precio_service import adjuntar_rebajas
 from pos_uniformes.services.talla_orden_service import clave_talla
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 

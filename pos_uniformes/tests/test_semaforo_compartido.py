@@ -12,7 +12,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from pos_uniformes.services import conteo_mapa_service as cm
+from pos_uniformes.services.inventario import conteo_mapa_service as cm
 
 
 class SemaforoTest(unittest.TestCase):

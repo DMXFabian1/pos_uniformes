@@ -252,7 +252,7 @@ def _pie_de_pagina(n: int, de: int, titulo: str) -> str:
 def _solo_lo_que_falta(grupos: list[dict]) -> list[dict]:
     """Los mismos grupos, sin las tallas contadas y vigentes; las prendas que
     quedan vacías desaparecen."""
-    from pos_uniformes.services.conteo_mapa_service import AL_DIA, estado_talla
+    from pos_uniformes.services.inventario.conteo_mapa_service import AL_DIA, estado_talla
 
     recortados = []
     for g in grupos:
@@ -273,9 +273,9 @@ def grupos_para_hoja(
     queda nada, se devuelve la hoja completa: es lo que la persona espera al
     pedir una hoja."""
     from pos_uniformes.database.models import Escuela
-    from pos_uniformes.services.conteo_jornada_service import alcance, nombre_corto_prenda
+    from pos_uniformes.services.inventario.conteo_jornada_service import alcance, nombre_corto_prenda
 
-    from pos_uniformes.services.conteo_service import partir_grupos_por_color
+    from pos_uniformes.services.inventario.conteo_service import partir_grupos_por_color
 
     grupos = alcance(session, escuela_id, tipo_pieza, prenda)
     if solo_lo_que_falta:

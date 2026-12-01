@@ -130,7 +130,7 @@ def alcance(session: Session, escuela_id: int | None, tipo_pieza: str = "", pren
     `prenda` (básicos): solo ese producto — "a veces no quiero contar todos
     los pantalones, solo un tipo o solo un color" (Daniel 2026-09-14).
     """
-    from pos_uniformes.services.conteo_service import (
+    from pos_uniformes.services.inventario.conteo_service import (
         obtener_variantes_agrupadas_por_producto,
         obtener_variantes_basicos_agrupadas,
     )
@@ -154,7 +154,7 @@ def alcances_en_lote(
 
     `cache`: un dict que se reusa entre llamadas del mismo refresco para no
     traer dos veces las tallas de las mismas escuelas (2026-09-22)."""
-    from pos_uniformes.services.conteo_service import (
+    from pos_uniformes.services.inventario.conteo_service import (
         agrupar_variantes_por_producto,
         obtener_variantes_basicos_agrupadas,
         obtener_variantes_para_conteo_varias,
@@ -455,7 +455,7 @@ def guardar_tallas(
       lo que llega.
     """
     from pos_uniformes.database.models import Producto, Variante
-    from pos_uniformes.services.conteo_service import registrar_conteo, variante_para_contar
+    from pos_uniformes.services.inventario.conteo_service import registrar_conteo, variante_para_contar
 
     guardadas = 0
     conflictos: list[Conflicto] = []
@@ -760,8 +760,8 @@ def aplicar_jornada(session: Session, jornada: ConteoJornada, *, revisada_por: s
     `.saltadas` = {conteo_id: fecha del otro ajuste} y `.resumen` (el de antes
     de corregir, leído aquí).
     """
-    from pos_uniformes.services.conteo_resumen_service import con_nota_no_corregida, resumen_de_jornada
-    from pos_uniformes.services.conteo_service import confirmar_ajustes_lote
+    from pos_uniformes.services.inventario.conteo_resumen_service import con_nota_no_corregida, resumen_de_jornada
+    from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote
 
     if (revisada_por or "").strip().upper() != DUENO_CODE:
         raise PermissionError("Solo el dueño aplica un conteo al inventario.")
@@ -954,7 +954,7 @@ def historial_de_alcance(
     ).all()
     if not jornadas:
         return []
-    from pos_uniformes.services.conteo_resumen_service import MARCA_NO_CORREGIDA
+    from pos_uniformes.services.inventario.conteo_resumen_service import MARCA_NO_CORREGIDA
 
     cifras = {
         int(jid): (int(tallas or 0), int(faltaron or 0), int(sobraron or 0), int(pedido or 0), int(saltadas or 0))
@@ -1212,7 +1212,7 @@ def tablero_conteos(session: Session, *, cache: dict | None = None) -> list[Fila
     Orden: en proceso primero, luego de la contada más reciente a la más
     vieja, y al final las que nunca se han contado."""
     from pos_uniformes.services.catalog_school_link_service import list_all_schools
-    from pos_uniformes.services.conteo_service import obtener_variantes_basicos_agrupadas
+    from pos_uniformes.services.inventario.conteo_service import obtener_variantes_basicos_agrupadas
 
     ultimos = ultimos_conteos(session)
     abiertas = abiertas_por_alcance(session)
@@ -1315,7 +1315,7 @@ class PorContar:
         Un alcance no es una escuela (puede ser un tipo de básicos), pero la
         pregunta es la misma: ¿se vendió sin contar, le falta contarse, o está
         al día? La regla vive en `conteo_mapa_service.semaforo`."""
-        from pos_uniformes.services import conteo_mapa_service  # noqa: PLC0415
+        from pos_uniformes.services.inventario import conteo_mapa_service  # noqa: PLC0415
 
         return conteo_mapa_service.semaforo(
             self.en_rojo, self.faltan, nunca=self.nunca, tallas=self.tallas
@@ -1345,7 +1345,7 @@ def lo_que_toca(session: Session, *, limite: int | None = None, mapa: dict | Non
 
     `mapa`: `conteo_mapa_service.resumen()` ya calculado, para no pedirlo dos veces.
     """
-    from pos_uniformes.services import conteo_mapa_service as mapa_service
+    from pos_uniformes.services.inventario import conteo_mapa_service as mapa_service
 
     datos = mapa if mapa is not None else mapa_service.resumen(session)
     ultimos = ultimos_conteos(session)

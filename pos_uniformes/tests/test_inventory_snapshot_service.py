@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.inventory_snapshot_service import (
+from pos_uniformes.services.inventario.inventory_snapshot_service import (
     load_inventory_snapshot_rows,
     ordenar_filas_inventario,
 )
@@ -47,7 +47,7 @@ class InventorySnapshotServiceTests(unittest.TestCase):
         session = SimpleNamespace()
 
         with patch(
-            "pos_uniformes.services.inventory_snapshot_service._execute_inventory_snapshot_query",
+            "pos_uniformes.services.inventario.inventory_snapshot_service._execute_inventory_snapshot_query",
             return_value=raw_rows,
         ), patch("pathlib.Path.exists") as exists_mock:
             snapshot_rows = load_inventory_snapshot_rows(session)

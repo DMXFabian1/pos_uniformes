@@ -27,9 +27,9 @@ from pos_uniformes.database.models import (
     TipoMovimientoInventario,
     Variante,
 )
-from pos_uniformes.services import conteo_jornada_service as jn
-from pos_uniformes.services import conteo_resumen_service as rs
-from pos_uniformes.services import conteo_revision_vista_service as vista
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
+from pos_uniformes.services.inventario import conteo_resumen_service as rs
+from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
 
 CONTADO = datetime(2026, 10, 5, 17, 0)   # UTC sin zona, como lo guarda SQLite
 HOY = date(2026, 11, 15)

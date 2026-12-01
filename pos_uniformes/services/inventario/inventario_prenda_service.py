@@ -22,9 +22,9 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Iterable, Mapping, Sequence
 
-from pos_uniformes.services.inventario_donde_service import MARCA_DESCUADRE, SEPARADOR, TIENDA, VACIO, repartir
-from pos_uniformes.services.inventario_existencia_service import cifra_existencia, es_fila_virtual, tono_cifra
-from pos_uniformes.services.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, precio_efectivo
+from pos_uniformes.services.inventario.inventario_donde_service import MARCA_DESCUADRE, SEPARADOR, TIENDA, VACIO, repartir
+from pos_uniformes.services.inventario.inventario_existencia_service import cifra_existencia, es_fila_virtual, tono_cifra
+from pos_uniformes.services.inventario.inventario_precio_service import LLAVE_PRECIO, LLAVE_TIPO, precio_efectivo
 from pos_uniformes.services.rebaja_service import ETIQUETAS as ETIQUETAS_REBAJA, fmt_corto
 from pos_uniformes.services.talla_orden_service import clave_talla
 

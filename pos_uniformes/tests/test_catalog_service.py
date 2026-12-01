@@ -392,7 +392,7 @@ class OrigenEnBitacoraTests(_ConBase):
 
 class BorrarTallaConEntradaTests(_ConBase):
     def _entrada(self, v: Variante, cantidad: int) -> None:
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         InventarioService.registrar_ajuste_manual(self.s, v, cantidad, self.admin, referencia="ALTA-ENTRADA")
         self.s.flush()
@@ -422,7 +422,7 @@ class BorrarTallaConEntradaTests(_ConBase):
 
     def test_ajustes_viejos_sin_entrada_del_alta_si_traban(self) -> None:
         """Una talla vieja con ajustes a mano (merma, robo) no pierde su historial."""
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         p = self._producto("Short", None)
         v = self._talla(p, "4")
@@ -433,7 +433,7 @@ class BorrarTallaConEntradaTests(_ConBase):
             C.eliminar_variante(self.s, self.admin, v)
 
     def test_un_ajuste_antes_de_la_entrada_del_alta_traba(self) -> None:
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         p = self._producto("Short", None)
         v = self._talla(p, "4")
@@ -446,7 +446,7 @@ class BorrarTallaConEntradaTests(_ConBase):
     def test_stock_calculado_de_un_conjunto_traba(self) -> None:
         """Las tallas de un conjunto con receta solo tienen movimientos
         `derivado:` (sus ventas viven en las piezas): no se borran."""
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         p = self._producto("Short", None)
         v = self._talla(p, "4")
@@ -473,7 +473,7 @@ class BorrarTallaConEntradaTests(_ConBase):
         self.assertIn("la entrada del alta y sus correcciones", obs)
 
     def test_una_venta_si_traba_el_borrado(self) -> None:
-        from pos_uniformes.services.inventario_service import InventarioService
+        from pos_uniformes.services.inventario.inventario_service import InventarioService
 
         p = self._producto("Short", None)
         v = self._talla(p, "4")

@@ -20,7 +20,7 @@ from sqlalchemy import create_engine
 from pos_uniformes.database.models import RolUsuario
 from pos_uniformes.services import alta_ficha_service as af
 from pos_uniformes.ui.dialogs import ficha_prenda_dialogs as fpd
-from pos_uniformes.services import inventario_prenda_service as ips
+from pos_uniformes.services.inventario import inventario_prenda_service as ips
 from pos_uniformes.ui.helpers import inventario_pantalla as ip
 from pos_uniformes.ui.helpers.inventario_pantalla import LOTE, TALLA
 from pos_uniformes.ui.pos.main_window import MainWindow

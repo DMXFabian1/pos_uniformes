@@ -43,7 +43,7 @@ class _ChipRecordatorio(QLabel):
         ev.accept()  # consume el clic: no llega a la celda del día
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.conteo_calendario_service import (
+from pos_uniformes.services.inventario.conteo_calendario_service import (
     agrupar_calendario_por_dia,
     obtener_calendario_conteo,
 )

@@ -204,7 +204,7 @@ def catalogo_por_escuela(session: Session) -> list[tuple]:
 
     Las columnas van en `CATALOGO_COLUMNAS`."""
     from pos_uniformes.database.models import Variante
-    from pos_uniformes.services import inventario_totales_service
+    from pos_uniformes.services.inventario import inventario_totales_service
 
     reparto = productos_por_escuela(session)
     if not reparto:

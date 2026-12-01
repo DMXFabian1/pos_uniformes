@@ -22,8 +22,8 @@ from pos_uniformes.database.models import (
     TipoPieza,
     Variante,
 )
-from pos_uniformes.services.conteo_calendario_service import obtener_calendario_conteo
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_calendario_service import obtener_calendario_conteo
+from pos_uniformes.services.inventario.conteo_service import (
     DIAS_VIGENCIA_DEFAULT,
     ESCUELA_ID_BASICOS,
     NOMBRE_BASICOS,

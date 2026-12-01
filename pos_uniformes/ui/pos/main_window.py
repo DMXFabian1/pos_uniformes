@@ -142,13 +142,13 @@ from pos_uniformes.services.history_snapshot_service import (
     HistorySnapshotFilters,
     load_history_snapshot_rows,
 )
-from pos_uniformes.services.inventory_label_service import (
+from pos_uniformes.services.inventario.inventory_label_service import (
     load_inventory_label_context,
     render_inventory_label,
 )
-from pos_uniformes.services.inventario_busqueda_service import combinar_hits_meili
-from pos_uniformes.services.inventory_overview_service import load_inventory_overview_snapshot
-from pos_uniformes.services.inventory_snapshot_service import load_inventory_snapshot_rows
+from pos_uniformes.services.inventario.inventario_busqueda_service import combinar_hits_meili
+from pos_uniformes.services.inventario.inventory_overview_service import load_inventory_overview_snapshot
+from pos_uniformes.services.inventario.inventory_snapshot_service import load_inventory_snapshot_rows
 from pos_uniformes.services.layaway_alerts_service import load_layaway_alerts_snapshot
 from pos_uniformes.services.ventas.sale_discount_service import format_discount_label
 from pos_uniformes.services.search_filter_service import (

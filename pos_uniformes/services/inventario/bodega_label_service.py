@@ -11,7 +11,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import CATEGORIA_CAJA_LABELS, BodegaCaja
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 
 logger = logging.getLogger(__name__)
 

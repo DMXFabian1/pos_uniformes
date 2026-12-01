@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 _QSW = "pos_uniformes.ui.kiosko.quote_satellite_window"

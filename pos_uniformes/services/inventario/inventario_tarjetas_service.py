@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable, Mapping, Sequence
 
-from pos_uniformes.services.inventario_ritmo_service import (
+from pos_uniformes.services.inventario.inventario_ritmo_service import (
     DIAS_PARA_ACABARSE,
     SE_ACABO_Y_SE_VENDE,
     SE_VA_A_ACABAR as ESTADO_SE_VA_A_ACABAR,
@@ -35,7 +35,7 @@ from pos_uniformes.services.inventario_ritmo_service import (
     pedidas_de_fila,
     ritmo_de_fila,
 )
-from pos_uniformes.services.inventario_existencia_service import (
+from pos_uniformes.services.inventario.inventario_existencia_service import (
     AGOTADO,
     BAJO,
     BAJO_MINIMO,

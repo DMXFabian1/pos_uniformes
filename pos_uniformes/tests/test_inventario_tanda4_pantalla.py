@@ -17,7 +17,7 @@ from PyQt6.QtCore import QEvent, QItemSelectionModel, QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from pos_uniformes.services.inventario_prenda_service import agrupar_por_prenda, paginar_prendas
+from pos_uniformes.services.inventario.inventario_prenda_service import agrupar_por_prenda, paginar_prendas
 from pos_uniformes.ui.helpers.inventario_pantalla import LOTE, POR_PRENDA, POR_TALLA, TALLA, VACIA
 from pos_uniformes.ui.helpers.inventario_prendas_vista import COL_PRECIO, COL_TALLAS, VistaPrendas, ancho_nombre_prenda
 from pos_uniformes.ui.pos.main_window import MainWindow
