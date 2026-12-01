@@ -18,9 +18,13 @@ _SCRIPT = _RAIZ / "scripts" / "build_presupuestos_satelite_windows.ps1"
 class BuildKioskoScriptTests(unittest.TestCase):
     def test_cada_modulo_de_prueba_listado_existe(self) -> None:
         texto = _SCRIPT.read_text(encoding="utf-8")
-        modulos = re.findall(r"\btests\.(test_[A-Za-z0-9_]+)", texto)
+        # `tests.kiosko.test_x` vive en tests/kiosko/test_x.py
+        modulos = re.findall(r"\btests\.((?:[a-z_]+\.)*test_[A-Za-z0-9_]+)", texto)
         self.assertTrue(modulos, "el script ya no lista pruebas")
-        faltan = [m for m in modulos if not (_RAIZ / "tests" / f"{m}.py").exists()]
+        faltan = [
+            m for m in modulos
+            if not (_RAIZ / "tests").joinpath(*m.split(".")).with_suffix(".py").exists()
+        ]
         self.assertEqual(faltan, [])
 
 

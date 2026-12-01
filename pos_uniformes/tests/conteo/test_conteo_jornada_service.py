@@ -1074,7 +1074,7 @@ class SaltarConAjustePosteriorTests(unittest.TestCase):
         self.assertEqual(self.v["36"].stock_actual, 8)
 
 
-from pos_uniformes.tests.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
+from pos_uniformes.tests.escuelas.test_conjunto_service import _Base as _BaseConjuntos  # noqa: E402
 
 
 class LaVentaDelPosNoEsOtroAjusteTests(_BaseConjuntos):
