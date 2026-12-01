@@ -62,7 +62,7 @@ hiddenimports += [
     "pos_uniformes.ui.dialogs.satellite_admin_dialog",
     # Imports lazy (dentro de métodos) — mismo precedente que el admin dialog:
     "pos_uniformes.ui.dialogs.label_print_confirmation_dialog",
-    "pos_uniformes.services.inventory_label_service",
+    "pos_uniformes.services.inventario.inventory_label_service",
     "pos_uniformes.services.mapa_escuelas_service",
     "pos_uniformes.ui.helpers.abrir_consultas",
     # Las consultas en una ventana del programa: el PDF con QtPdf (viene en

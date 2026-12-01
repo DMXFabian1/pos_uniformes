@@ -108,7 +108,7 @@ TEXTO_NO_CORREGIDA = "no se corrigió (otro ajuste)"
 
 def nota_no_corregida(ajuste_posterior: datetime | None) -> str:
     """«No se corrigió: otro ajuste el 20 oct» (la fecha en la tienda)."""
-    from pos_uniformes.services.conteo_revision_vista_service import dia_mes, fecha_tienda
+    from pos_uniformes.services.inventario.conteo_revision_vista_service import dia_mes, fecha_tienda
 
     dia = fecha_tienda(ajuste_posterior)
     return f"{MARCA_NO_CORREGIDA} el {dia_mes(dia)}" if dia else MARCA_NO_CORREGIDA

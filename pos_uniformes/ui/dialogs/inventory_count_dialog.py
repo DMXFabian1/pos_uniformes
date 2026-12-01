@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.inventory_count_service import (
+from pos_uniformes.services.inventario.inventory_count_service import (
     InventoryCountRow,
     InventoryCountVariantView,
     accumulate_inventory_count_scan,

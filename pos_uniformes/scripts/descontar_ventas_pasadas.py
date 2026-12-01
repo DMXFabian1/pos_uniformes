@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import LibretaVenta, MovimientoInventario, TipoMovimientoInventario, Variante
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 from pos_uniformes.services.libreta_service import TIPOS_QUE_DESCUENTAN
 
 

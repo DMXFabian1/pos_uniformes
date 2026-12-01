@@ -15,7 +15,7 @@ from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import (
     Categoria, ConteoInventario, ConteoJornada, Escuela, Marca, Producto, Variante,
 )
-from pos_uniformes.services import conteo_jornada_service as jn
+from pos_uniformes.services.inventario import conteo_jornada_service as jn
 from pos_uniformes.ui.dialogs import conteo_historial_dialog as hist
 
 

@@ -327,7 +327,7 @@ class ConteosDelKioskoMixin:
         def _worker() -> None:
             vencidas = None
             try:
-                from pos_uniformes.services.conteo_calendario_service import (
+                from pos_uniformes.services.inventario.conteo_calendario_service import (
                     escuelas_con_conteo_vencido,
                 )
                 from pos_uniformes.services.satellite_startup_service import probe_database_host
@@ -381,7 +381,7 @@ class ConteosDelKioskoMixin:
             return
         etiqueta.setVisible(False)
         try:
-            from pos_uniformes.services.conteo_calendario_service import (
+            from pos_uniformes.services.inventario.conteo_calendario_service import (
                 escuelas_con_conteo_vencido,
             )
 
@@ -410,7 +410,7 @@ class ConteosDelKioskoMixin:
         s_.setVisible(bool(sub))
 
     def _conteos_es_dueno(self) -> bool:
-        from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+        from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
 
         return str(self._conteos_code or "") == DUENO_CODE
 
@@ -628,7 +628,7 @@ class ConteosDelKioskoMixin:
                 if self.offline_mode or not probe_database_host(0.5):
                     datos["sin_conexion"] = True
                 else:
-                    from pos_uniformes.services import conteo_jornada_service as jn
+                    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
                     with get_session() as session:
                         cache: dict = {}   # las tallas de cada escuela, una sola vez
@@ -732,7 +732,7 @@ class ConteosDelKioskoMixin:
             self._conteos_anotar_impresion(dlg.escuela_id, dlg.tipo_pieza, getattr(dlg, "prenda", ""))
             return
         try:
-            from pos_uniformes.services.conteo_hoja_carta_service import (
+            from pos_uniformes.services.inventario.conteo_hoja_carta_service import (
                 construir_hoja_html,
                 grupos_para_hoja,
             )
@@ -780,7 +780,7 @@ class ConteosDelKioskoMixin:
     def _conteos_anotar_impresion(self, escuela_id, tipo_pieza: str, prenda: str = "") -> None:
         """La hoja salió: la jornada queda abierta a nombre de quien imprimió
         (o se anota una hoja más en la que ya estaba). Best-effort."""
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         try:
             with get_session() as session:
@@ -802,7 +802,7 @@ class ConteosDelKioskoMixin:
         Sale su hoja y nada más, en tira. Pasa por el mismo camino que las
         demás, así que sigue pidiendo gafete y queda anotado a nombre de quien
         imprime; lo único que se salta es el selector de destino."""
-        from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda
+        from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda
 
         corto = nombre_corto_prenda(prenda) if prenda else ""
         titulo = corto or (f"Básicos · {tipo_pieza}" if tipo_pieza else "Conteo")
@@ -817,7 +817,7 @@ class ConteosDelKioskoMixin:
         Mismo generador que el admin (`conteo_sheet_service`) y misma salida
         (`open_conteo_print_dialog`, que en un kiosko la encola al servidor).
         """
-        from pos_uniformes.services.conteo_sheet_service import (
+        from pos_uniformes.services.inventario.conteo_sheet_service import (
             build_conteo_sheets,
             build_conteo_sheets_basicos,
         )
@@ -826,7 +826,7 @@ class ConteosDelKioskoMixin:
         try:
             with get_session() as session:
                 if escuela_id is None:
-                    from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda
+                    from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda
 
                     titulo = f"Básicos · {nombre_corto_prenda(prenda)}" if prenda else (f"Básicos · {tipo_pieza}" if tipo_pieza else "Básicos")
                     sheets = build_conteo_sheets_basicos(session, tipo_pieza=tipo_pieza or None, prenda=prenda or None)
@@ -855,7 +855,7 @@ class ConteosDelKioskoMixin:
         dlg = ConteoNuevaJornadaDialog(self)
         if dlg.exec() != int(QDialog.DialogCode.Accepted):
             return
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         try:
             with get_session() as session:
@@ -928,7 +928,7 @@ class ConteosDelKioskoMixin:
         """Borra una jornada a medias (duplicada o abierta por error) con lo
         que llevara capturado. Nunca tocó el inventario, así que no se pierde
         nada aplicado."""
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         code = str(self._conteos_code or "")
         if not jn.puede_eliminarla(foto, code):
@@ -964,7 +964,7 @@ class ConteosDelKioskoMixin:
         """El dueño pasa una jornada a medias a otra empleada."""
         from PyQt6.QtWidgets import QInputDialog
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         if str(self._conteos_code or "") != jn.DUENO_CODE:
             self._set_status("Solo el dueño reasigna jornadas.")
@@ -1015,7 +1015,7 @@ class ConteosDelKioskoMixin:
 
         Con «Siguiente por revisar» (en el «✓ Listo» de la ventana) se abre la
         que sigue, para revisar en tanda sin volver a la tarjeta."""
-        from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+        from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
 
         if str(self._conteos_code or "") != DUENO_CODE:
             self._set_status("Solo el dueño revisa conteos.")
@@ -1084,7 +1084,7 @@ class ConteosDelKioskoMixin:
             self.conteos_gate_error.setVisible(True)
             QTimer.singleShot(0, self.conteos_gate_input.setFocus)
             return
-        from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+        from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
 
         # El gafete del dueño ya no basta: además, su PIN (2026-11-19).
         if code == DUENO_CODE and not self._pedir_pin_dueno("Para abrir Conteos como dueño."):

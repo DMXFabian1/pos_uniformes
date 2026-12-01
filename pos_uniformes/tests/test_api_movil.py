@@ -302,7 +302,7 @@ class EtiquetaMovilTests(unittest.TestCase):
                 "pos_uniformes.api.routers.movil._modo_servidor",
                 return_value="tienda",
             ), patch(
-                "pos_uniformes.services.inventory_label_service.render_inventory_label",
+                "pos_uniformes.services.inventario.inventory_label_service.render_inventory_label",
                 return_value=SimpleNamespace(
                     image_path=ruta, effective_copies=3, mode="standard"
                 ),

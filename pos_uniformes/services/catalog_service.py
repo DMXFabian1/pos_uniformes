@@ -32,7 +32,7 @@ from pos_uniformes.database.models import (
     VentaDetalle,
 )
 from pos_uniformes.services.catalog_audit_service import CatalogAuditService
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 
 _MEILI_PENDIENTE = "catalogo_meili_pendiente"

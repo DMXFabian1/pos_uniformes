@@ -53,7 +53,7 @@ def _quien(empleada) -> tuple[str, str]:
 
 def _jornada_mia(db: Session, jornada_id: int, code: str):
     from pos_uniformes.database.models import ConteoJornada
-    from pos_uniformes.services.conteo_jornada_service import puede_seguirla
+    from pos_uniformes.services.inventario.conteo_jornada_service import puede_seguirla
 
     j = db.get(ConteoJornada, jornada_id)
     if j is None:
@@ -68,7 +68,7 @@ def _jornada_mia(db: Session, jornada_id: int, code: str):
 @router.get("")
 def listar(current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
     """Mis jornadas a medias (y las de otras, marcadas) + qué escuelas tocan."""
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     empleada, _p = current
     code, _ = _quien(empleada)
@@ -86,7 +86,7 @@ def listar(current: tuple = Depends(get_current_employee), db: Session = Depends
     escuelas: list[dict] = []
     vencidas_ids: set[int] = set()
     try:
-        from pos_uniformes.services.conteo_calendario_service import escuelas_con_conteo_vencido
+        from pos_uniformes.services.inventario.conteo_calendario_service import escuelas_con_conteo_vencido
 
         vencidas = escuelas_con_conteo_vencido(db)
         # ⚠ solo para las que ya se contaron y se les pasó la vigencia; una
@@ -131,7 +131,7 @@ def listar(current: tuple = Depends(get_current_employee), db: Session = Depends
         })
     escuelas.sort(key=lambda x: (not x["toca"], x["nombre"]))
 
-    from pos_uniformes.services.conteo_service import obtener_variantes_basicos_agrupadas
+    from pos_uniformes.services.inventario.conteo_service import obtener_variantes_basicos_agrupadas
 
     try:
         grupos = [g for g in obtener_variantes_basicos_agrupadas(db) if not g.get("virtual") and g["tipo_pieza"]]
@@ -168,21 +168,21 @@ def _es_tienda() -> bool:
 # ── Mapa de conteos (qué está contado y qué no), por capas ──────────────────
 @router.get("/mapa")
 def mapa(current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
-    from pos_uniformes.services import conteo_mapa_service as mapa_svc
+    from pos_uniformes.services.inventario import conteo_mapa_service as mapa_svc
 
     return mapa_svc.resumen(db)
 
 
 @router.get("/mapa/escuela/{escuela_id}")
 def mapa_escuela(escuela_id: int, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
-    from pos_uniformes.services import conteo_mapa_service as mapa_svc
+    from pos_uniformes.services.inventario import conteo_mapa_service as mapa_svc
 
     return mapa_svc.escuela(db, escuela_id)
 
 
 @router.get("/mapa/basicos/{tipo_pieza}")
 def mapa_basicos(tipo_pieza: str, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
-    from pos_uniformes.services import conteo_mapa_service as mapa_svc
+    from pos_uniformes.services.inventario import conteo_mapa_service as mapa_svc
 
     return mapa_svc.basicos(db, tipo_pieza)
 
@@ -226,7 +226,7 @@ def escuelas(current: tuple = Depends(get_current_employee), db: Session = Depen
 @router.post("")
 def abrir(body: AbrirRequest, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
     _solo_tienda()
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     empleada, _p = current
     code, _ = _quien(empleada)
@@ -252,7 +252,7 @@ def abrir(body: AbrirRequest, current: tuple = Depends(get_current_employee), db
 
 @router.get("/{jornada_id}")
 def hoja(jornada_id: int, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     empleada, _p = current
     code, _ = _quien(empleada)
@@ -263,7 +263,7 @@ def hoja(jornada_id: int, current: tuple = Depends(get_current_employee), db: Se
 @router.post("/{jornada_id}/tallas")
 def guardar(jornada_id: int, body: TallasRequest, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
     _solo_tienda()
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     empleada, _p = current
     code, contado_por = _quien(empleada)
@@ -288,7 +288,7 @@ def guardar(jornada_id: int, body: TallasRequest, current: tuple = Depends(get_c
 @router.post("/{jornada_id}/terminar")
 def terminar(jornada_id: int, current: tuple = Depends(get_current_employee), db: Session = Depends(get_db)) -> dict:
     _solo_tienda()
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     empleada, _p = current
     code, _ = _quien(empleada)

@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import BodegaCaja, BodegaUbicacion
-from pos_uniformes.services.bodega_service import BodegaService
+from pos_uniformes.services.inventario.bodega_service import BodegaService
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 

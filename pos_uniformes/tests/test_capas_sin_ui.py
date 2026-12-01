@@ -64,7 +64,7 @@ class CapasSinUiTests(unittest.TestCase):
         for modulo in ("services/corte_ticket_texto_service.py", "services/ventas/ticket_texto.py",
                        "services/corte_remoto_service.py", "api/routers/movil.py",
                        "services/playera_deportiva_service.py", "services/catalog_snapshot_service.py",
-                       "services/bodega_service.py", "services/bodega_label_service.py",
+                       "services/inventario/bodega_service.py", "services/inventario/bodega_label_service.py",
                        "services/layaway_receipt_text_service.py"):
             with self.subTest(modulo=modulo):
                 fuente = (_RAIZ / modulo).read_text(encoding="utf-8")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.inventario_donde_service import (
+from pos_uniformes.services.inventario.inventario_donde_service import (
     repartir,
     texto_donde,
     texto_donde_completo,

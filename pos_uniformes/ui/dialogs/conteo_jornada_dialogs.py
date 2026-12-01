@@ -42,9 +42,9 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.conteo_revision_pantalla_service import COL_PEDIDO as _COL_PEDIDO_REVISION
-from pos_uniformes.services.conteo_revision_pantalla_service import COLUMNAS as _COLUMNAS_REVISION
-from pos_uniformes.services.conteo_service import ESCUELA_ID_BASICOS, NOMBRE_BASICOS
+from pos_uniformes.services.inventario.conteo_revision_pantalla_service import COL_PEDIDO as _COL_PEDIDO_REVISION
+from pos_uniformes.services.inventario.conteo_revision_pantalla_service import COLUMNAS as _COLUMNAS_REVISION
+from pos_uniformes.services.inventario.conteo_service import ESCUELA_ID_BASICOS, NOMBRE_BASICOS
 
 # La misma paleta que el corte y la Libreta (2026-11-06): crema, vino y terracota.
 _ESTILO = """
@@ -218,9 +218,9 @@ class ConteoNuevaJornadaDialog(QDialog):
     def _cargar_escuelas(self) -> None:
         from pos_uniformes.services.catalog_school_link_service import list_all_schools
 
-        from pos_uniformes.services.conteo_jornada_service import ultimo_conteo_de, ultimos_conteos
+        from pos_uniformes.services.inventario.conteo_jornada_service import ultimo_conteo_de, ultimos_conteos
 
-        from pos_uniformes.services.conteo_jornada_service import abiertas_por_alcance, ref
+        from pos_uniformes.services.inventario.conteo_jornada_service import abiertas_por_alcance, ref
 
         session = self._session_factory()
         try:
@@ -239,7 +239,7 @@ class ConteoNuevaJornadaDialog(QDialog):
                 # Cuánto se lleva contado de cada una. Sin esto, contar UNA
                 # talla escondía el alcance entero por "recién contado" y la
                 # que seguía ya no podía registrar lo demás (2026-10-05).
-                from pos_uniformes.services.conteo_jornada_service import coberturas
+                from pos_uniformes.services.inventario.conteo_jornada_service import coberturas
 
                 self._cobertura = coberturas(session)
             except Exception:  # noqa: BLE001 — sin esto se esconde como antes
@@ -253,14 +253,14 @@ class ConteoNuevaJornadaDialog(QDialog):
         self._pintar_escuelas()
 
     def _pintar_escuelas(self, *_args) -> None:
-        from pos_uniformes.services.conteo_jornada_service import ultimo_conteo_de
+        from pos_uniformes.services.inventario.conteo_jornada_service import ultimo_conteo_de
 
         todas = self._ver_todas.isChecked()
         self._escuela_combo.blockSignals(True)
         self._escuela_combo.clear()
         self._escuela_combo.addItem(f"— {NOMBRE_BASICOS} —", ESCUELA_ID_BASICOS)
         ocultas = 0
-        from pos_uniformes.services.conteo_jornada_service import cobertura_de
+        from pos_uniformes.services.inventario.conteo_jornada_service import cobertura_de
 
         for e in self._escuelas:
             u = ultimo_conteo_de(self._ultimos, int(e["escuela_id"]))
@@ -288,7 +288,7 @@ class ConteoNuevaJornadaDialog(QDialog):
 
     def ultimo_elegido(self):
         """El UltimoConteo de lo que está seleccionado ahora."""
-        from pos_uniformes.services.conteo_jornada_service import ultimo_conteo_de
+        from pos_uniformes.services.inventario.conteo_jornada_service import ultimo_conteo_de
 
         dato = self._escuela_combo.currentData()
         if dato is None:
@@ -304,7 +304,7 @@ class ConteoNuevaJornadaDialog(QDialog):
         if dato is None:
             return None
         if int(dato) == ESCUELA_ID_BASICOS:
-            from pos_uniformes.services.conteo_jornada_service import clave_alcance
+            from pos_uniformes.services.inventario.conteo_jornada_service import clave_alcance
 
             tipo = str(self._tipo_combo.currentData() or "")
             prenda = str(self._prenda_combo.currentData() or "")
@@ -333,7 +333,7 @@ class ConteoNuevaJornadaDialog(QDialog):
 
     def cobertura_elegida(self):
         """La Cobertura de lo que está seleccionado ahora."""
-        from pos_uniformes.services.conteo_jornada_service import cobertura_de
+        from pos_uniformes.services.inventario.conteo_jornada_service import cobertura_de
 
         guardadas = getattr(self, "_cobertura", {})
         dato = self._escuela_combo.currentData()
@@ -386,7 +386,7 @@ class ConteoNuevaJornadaDialog(QDialog):
         if es_basicos and self._tipos_pintados_con != self._ver_todas.isChecked():
             self._tipos_pintados_con = self._ver_todas.isChecked()
             self._tipo_combo.clear()
-            from pos_uniformes.services.conteo_service import obtener_variantes_basicos_agrupadas
+            from pos_uniformes.services.inventario.conteo_service import obtener_variantes_basicos_agrupadas
 
             session = self._session_factory()
             try:
@@ -398,9 +398,9 @@ class ConteoNuevaJornadaDialog(QDialog):
             tipos = sorted({g["tipo_pieza"] for g in grupos if not g.get("virtual") and g["tipo_pieza"]})
             # Una jornada de básicos SIEMPRE es de una prenda: los 2,361
             # renglones de "todos" no se cuentan en una tarde.
-            from pos_uniformes.services.conteo_jornada_service import ultimo_conteo_de
+            from pos_uniformes.services.inventario.conteo_jornada_service import ultimo_conteo_de
 
-            from pos_uniformes.services.conteo_jornada_service import cobertura_de
+            from pos_uniformes.services.inventario.conteo_jornada_service import cobertura_de
 
             for t in tipos:
                 abierta = self._abiertas.get(("basicos", t))
@@ -422,7 +422,7 @@ class ConteoNuevaJornadaDialog(QDialog):
 
     def _on_tipo(self, *_args) -> None:
         """Llena el combo de prendas del tipo elegido, cada una con su última fecha."""
-        from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda, prendas_basicas, ultimo_conteo_de
+        from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda, prendas_basicas, ultimo_conteo_de
 
         tipo = str(self._tipo_combo.currentData() or "")
         dato = self._escuela_combo.currentData()
@@ -434,7 +434,7 @@ class ConteoNuevaJornadaDialog(QDialog):
             # permite que dos personas se repartan los colores de la misma
             # playera en vez de que una se quede sin poder registrar
             # (Daniel, 2026-10-05).
-            from pos_uniformes.services.conteo_jornada_service import (
+            from pos_uniformes.services.inventario.conteo_jornada_service import (
                 cobertura_de,
                 prendas_de_escuela,
             )
@@ -478,7 +478,7 @@ class ConteoNuevaJornadaDialog(QDialog):
                 prendas = []
             finally:
                 session.close()
-            from pos_uniformes.services.conteo_jornada_service import cobertura_de
+            from pos_uniformes.services.inventario.conteo_jornada_service import cobertura_de
 
             for prenda in prendas:
                 abierta = self._abiertas.get(("basicos", tipo, prenda))
@@ -504,14 +504,14 @@ class ConteoNuevaJornadaDialog(QDialog):
             if not tipo:
                 QMessageBox.information(self, "Elige una prenda", "Los básicos se cuentan por prenda: elige cuál.")
                 return
-            from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda
+            from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda
 
             self.escuela_id = None
             self.tipo_pieza = str(tipo)
             self.prenda = str(self._prenda_combo.currentData() or "")
             self.titulo = f"Básicos · {nombre_corto_prenda(self.prenda)}" if self.prenda else f"Básicos · {tipo}"
         else:
-            from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda
+            from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda
 
             self.escuela_id = int(dato)
             self.tipo_pieza = ""
@@ -646,7 +646,7 @@ class ConteoColumnasDialog(QDialog):
 
     def __init__(self, parent: QWidget | None, *, titulo: str, filas: list[tuple[str, ...]]) -> None:
         super().__init__(parent)
-        from pos_uniformes.services.conteo_revision_pantalla_service import COLUMNAS_TODAS
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import COLUMNAS_TODAS
 
         self.setWindowTitle(f"Todas las columnas · {titulo}")
         self.setStyleSheet(_ESTILO)
@@ -752,7 +752,7 @@ class ConteoRevisionDialog(QDialog):
 
     # --- armado --------------------------------------------------------------------
     def _armar_revisar(self) -> QWidget:
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
         from pos_uniformes.ui.styles import conteo_revision_styles as cr
 
         pagina = QWidget()
@@ -833,7 +833,7 @@ class ConteoRevisionDialog(QDialog):
         h = self._table.horizontalHeader()
         h.setHighlightSections(False)
         h.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
-        from pos_uniformes.services.conteo_revision_pantalla_service import COL_QUE
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import COL_QUE
 
         que = QTableWidgetItem(self.COLUMNAS[COL_QUE])
         que.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
@@ -971,9 +971,9 @@ class ConteoRevisionDialog(QDialog):
     # --- datos ---------------------------------------------------------------------
     def _cargar(self) -> None:
         from pos_uniformes.database.models import ConteoJornada
-        from pos_uniformes.services import conteo_revision_vista_service as vista
-        from pos_uniformes.services.conteo_jornada_service import DESCARTADA, resumen_para_revisar
-        from pos_uniformes.services.conteo_resumen_service import resumen_de_jornada
+        from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
+        from pos_uniformes.services.inventario.conteo_jornada_service import DESCARTADA, resumen_para_revisar
+        from pos_uniformes.services.inventario.conteo_resumen_service import resumen_de_jornada
         from pos_uniformes.services.nombres_empleadas_service import mostrar, nombres_por_codigo
         from pos_uniformes.services.revision_service import revisar
 
@@ -1015,8 +1015,8 @@ class ConteoRevisionDialog(QDialog):
     def _encabezado(self, revisada_txt: str) -> None:
         """Prenda (o escuela), quién/cuándo/cuántas, el aviso ámbar si ya es
         viejo, y si ya se revisó: el letrero y sin Corregir ni No usar."""
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
-        from pos_uniformes.services import conteo_revision_vista_service as vista
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
 
         r = self._revision
         self._dias = vista.dias_desde(self._contado_at, self._hoy)
@@ -1042,8 +1042,8 @@ class ConteoRevisionDialog(QDialog):
 
     def _resumen(self) -> None:
         """Los chips, el renglón de motivo/pedido y qué botones se ven."""
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
-        from pos_uniformes.services.conteo_revision_vista_service import motivo_sin_accion
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario.conteo_revision_vista_service import motivo_sin_accion
 
         r = self._revision
         for chip in pantalla.chips(r.lineas, self._ajuste, ya_revisada=self._ya_revisada, aplicada=self._aplicada):
@@ -1079,14 +1079,14 @@ class ConteoRevisionDialog(QDialog):
 
     # --- filtro y orden --------------------------------------------------------------
     def _tocar_chip(self, clave: str) -> None:
-        from pos_uniformes.services.conteo_revision_pantalla_service import tocar_chip
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import tocar_chip
 
         self._filtro = tocar_chip(self._filtro, clave)
         self._resumen()
         self._pintar()
 
     def _cambiar_orden(self) -> None:
-        from pos_uniformes.services.conteo_revision_pantalla_service import texto_orden
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import texto_orden
 
         self._en_su_orden = not self._en_su_orden
         self._orden_btn.setText(texto_orden(self._en_su_orden))
@@ -1094,14 +1094,14 @@ class ConteoRevisionDialog(QDialog):
 
     # --- pintura -------------------------------------------------------------------
     def _que_hacer(self, l) -> str:
-        from pos_uniformes.services.conteo_revision_vista_service import que_hacer
+        from pos_uniformes.services.inventario.conteo_revision_vista_service import que_hacer
 
         return que_hacer(l)
 
     def _pintar(self, *_a) -> None:
         if self._revision is None or self._pintando:
             return
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
         from pos_uniformes.ui.styles import conteo_revision_styles as cr
 
         elegido = self._por_fila.get(self._table.currentRow())
@@ -1189,7 +1189,7 @@ class ConteoRevisionDialog(QDialog):
         return QFont(self._table.font())
 
     def _la_vez_pasada(self, l) -> str:
-        from pos_uniformes.services.conteo_revision_pantalla_service import la_vez_pasada
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import la_vez_pasada
 
         return la_vez_pasada(l)
 
@@ -1219,7 +1219,7 @@ class ConteoRevisionDialog(QDialog):
             self._por_que_label.style().unpolish(self._por_que_label)
             self._por_que_label.style().polish(self._por_que_label)
             return
-        from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
         partes = []
         if l.dias_observados:
@@ -1236,12 +1236,12 @@ class ConteoRevisionDialog(QDialog):
             partes.append("en cajas*: " + " · ".join(f"{c} ×{n}" for c, n in l.cajas))
         partes.append(self._la_vez_pasada(l))
         # Lo demás (el sistema decía, vendidas desde, queda hoy) ya está en la fila.
-        from pos_uniformes.services.conteo_revision_pantalla_service import texto_por_que_ajuste
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import texto_por_que_ajuste
 
         otro = texto_por_que_ajuste(self._talla_del_ajuste(l.conteo_id), ya_revisada=self._ya_revisada)
         if otro:
             partes.append(f"<span style='color:#a35a00'>⚠ {otro}</span>")
-        from pos_uniformes.services.conteo_revision_pantalla_service import _colores, talla_texto
+        from pos_uniformes.services.inventario.conteo_revision_pantalla_service import _colores, talla_texto
 
         varios = len({x.producto for x in self._revision.lineas}) > 1
         nombre = f"{nombre_para_hoja(l.producto, self._revision.titulo)} · " if varios else ""
@@ -1280,7 +1280,7 @@ class ConteoRevisionDialog(QDialog):
     def _repintar_grupos(self) -> None:
         """La fila de grupo dice «pedir N» con lo escrito en PEDIR: al cambiar
         una cajita se rehace su texto (las filas no se mueven)."""
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
 
         filas = pantalla.filas_tabla(
             self._revision.lineas, self._ajuste, self._pedidos, titulo=self._revision.titulo,
@@ -1363,7 +1363,7 @@ class ConteoRevisionDialog(QDialog):
         ).exec()
 
     def _filas_todas(self) -> list[tuple[str, ...]]:
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
 
         por_id = pantalla.tallas_por_id(self._ajuste)
         return [
@@ -1384,7 +1384,7 @@ class ConteoRevisionDialog(QDialog):
     def _aplicar(self) -> None:
         if self._revision is None or self._ya_revisada:
             return
-        from pos_uniformes.services import conteo_revision_vista_service as vista
+        from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
 
         self._cerrar_editor_abierto()
         texto = vista.texto_confirmar_aplicar(
@@ -1397,7 +1397,7 @@ class ConteoRevisionDialog(QDialog):
         if not self._guardar_pedidos(avisar=False):
             return
         from pos_uniformes.database.models import ConteoJornada
-        from pos_uniformes.services.conteo_jornada_service import aplicar_jornada
+        from pos_uniformes.services.inventario.conteo_jornada_service import aplicar_jornada
 
         session = self._session_factory()
         try:
@@ -1420,12 +1420,12 @@ class ConteoRevisionDialog(QDialog):
     def _descartar(self) -> None:
         if self._ya_revisada:
             return
-        from pos_uniformes.services import conteo_revision_vista_service as vista
+        from pos_uniformes.services.inventario import conteo_revision_vista_service as vista
 
         if not _preguntar(self, "No usar este conteo", vista.TEXTO_CONFIRMAR_DESCARTAR, si=vista.BOTON_DESCARTAR, no=vista.BOTON_VOLVER):
             return
         from pos_uniformes.database.models import ConteoJornada
-        from pos_uniformes.services.conteo_jornada_service import descartar_jornada
+        from pos_uniformes.services.inventario.conteo_jornada_service import descartar_jornada
 
         session = self._session_factory()
         try:
@@ -1444,7 +1444,7 @@ class ConteoRevisionDialog(QDialog):
     # --- ✓ Listo -------------------------------------------------------------------
     def _por_revisar(self) -> list:
         """Las jornadas que siguen por revisar (en el orden de la tarjeta del kiosko)."""
-        from pos_uniformes.services.conteo_jornada_service import jornadas_por_revisar, ref
+        from pos_uniformes.services.inventario.conteo_jornada_service import jornadas_por_revisar, ref
 
         session = self._session_factory()
         try:
@@ -1456,7 +1456,7 @@ class ConteoRevisionDialog(QDialog):
 
     def _mostrar_listo(self) -> None:
         """«✓ Listo» en la misma ventana, con [Siguiente por revisar] si hay otra."""
-        from pos_uniformes.services import conteo_revision_pantalla_service as pantalla
+        from pos_uniformes.services.inventario import conteo_revision_pantalla_service as pantalla
 
         pendientes = self._por_revisar() if self._ofrecer_siguiente else []
         sid = pantalla.siguiente_por_revisar([j.id for j in pendientes], self._jornada.id)
@@ -1705,7 +1705,7 @@ class TallaHistoriaDialog(QDialog):
         self._cargar()
 
     def _cargar(self) -> None:
-        from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
         from pos_uniformes.services.revision_service import historia_de_talla
 
         session = self._session_factory()
@@ -1836,7 +1836,7 @@ class EscuelaHistoriaDialog(QDialog):
     def _pintar(self, *_a) -> None:
         if self.historia is None:
             return
-        from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
         h = self.historia
         con_tallas = self._solo_prendas.isChecked()
@@ -1948,7 +1948,7 @@ class ConteoComparativoDialog(QDialog):
 
     def _cargar(self) -> None:
         from pos_uniformes.database.models import ConteoJornada
-        from pos_uniformes.services.conteo_jornada_service import cuando
+        from pos_uniformes.services.inventario.conteo_jornada_service import cuando
         from pos_uniformes.services.revision_service import comparativo_de_jornada
 
         session = self._session_factory()
@@ -1992,7 +1992,7 @@ class ConteoComparativoDialog(QDialog):
     def _pintar(self, *_a) -> None:
         if self.comparativo is None:
             return
-        from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
         c = self.comparativo
         lineas = [l for l in c.lineas if not self._solo_cambios.isChecked() or l.cambio or l.vendidas]

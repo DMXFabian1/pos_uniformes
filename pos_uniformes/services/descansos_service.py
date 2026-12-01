@@ -881,7 +881,7 @@ def _le_toca_pago(session: Session, code: str, fecha: date) -> bool:
 def _conteos_de(session: Session, fecha: date) -> list[str]:
     """Escuelas a las que les toca conteo ese día."""
     try:
-        from pos_uniformes.services.conteo_calendario_service import obtener_calendario_conteo
+        from pos_uniformes.services.inventario.conteo_calendario_service import obtener_calendario_conteo
 
         estados = obtener_calendario_conteo(session)
     except Exception:  # noqa: BLE001 — base sin el calendario de conteos

@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from pos_uniformes.services.inventario_precio_service import (
+from pos_uniformes.services.inventario.inventario_precio_service import (
     adjuntar_rebajas,
     aviso_precio,
     precio_efectivo,

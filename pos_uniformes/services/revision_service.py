@@ -38,7 +38,7 @@ from pos_uniformes.database.models import (
     Producto,
     Variante,
 )
-from pos_uniformes.services.conteo_jornada_service import DUENO_CODE
+from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE
 
 SEMANAS_OBJETIVO = 4          # Daniel: "4 semanas, igual para todas" (2026-09-13)
 SEMANAS_A_LA_MANO = 2         # cuánto conviene tener colgado antes de ir a las cajas por más
@@ -429,7 +429,7 @@ def guardar_pedidos(session: Session, jornada: ConteoJornada, pedidos: dict[int,
 def _agrupar_pedido(revision: Revision) -> list[tuple[str, list[tuple[str, str, int]]]]:
     """[(prenda, [(talla, color, piezas), ...])] con lo que Daniel decidió (> 0),
     en el orden de la revisión."""
-    from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+    from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
     grupos: dict[str, list[tuple[str, str, int]]] = {}
     for l in revision.lineas:
@@ -477,7 +477,7 @@ def html_pedido(revision: Revision) -> str:
     solo aparece si la prenda trae más de uno (si no, ya va en el nombre)."""
     import html as _html
 
-    from pos_uniformes.services.conteo_hoja_carta_service import (
+    from pos_uniformes.services.inventario.conteo_hoja_carta_service import (
         BORDE,
         CAFE,
         CREMA,
@@ -615,7 +615,7 @@ def inventario_del_conteo(*, ajustado: bool, diferencia: int, notas: str | None)
     """Qué le pasó al inventario con ese conteo, para la historia de la talla:
     «se corrigió», «no se corrigió (otro ajuste)» si al aplicar se saltó a
     propósito (tanda 4), o '' (cuadró, no se usó o falta revisarlo)."""
-    from pos_uniformes.services.conteo_resumen_service import TEXTO_NO_CORREGIDA, es_no_corregida
+    from pos_uniformes.services.inventario.conteo_resumen_service import TEXTO_NO_CORREGIDA, es_no_corregida
 
     if es_no_corregida(notas):
         return TEXTO_NO_CORREGIDA
@@ -735,12 +735,12 @@ def historia_de_escuela(session: Session, escuela_id: int | None, tipo_pieza: st
     """Cómo se ha vendido una escuela (o una prenda de básicos): piezas por
     semana y, por prenda y talla, vendidas, pidieron-y-no-había, lo que hay
     y lo que se ha pedido. Para ver qué se pide más y qué menos."""
-    from pos_uniformes.services.conteo_jornada_service import alcance
+    from pos_uniformes.services.inventario.conteo_jornada_service import alcance
 
     hoy = hoy or date.today()
     grupos = alcance(session, escuela_id, tipo_pieza, prenda)
     if escuela_id is None:
-        from pos_uniformes.services.conteo_jornada_service import nombre_corto_prenda
+        from pos_uniformes.services.inventario.conteo_jornada_service import nombre_corto_prenda
 
         titulo = f"Básicos · {nombre_corto_prenda(prenda)}" if prenda else (f"Básicos · {tipo_pieza}" if tipo_pieza else "Básicos")
     else:

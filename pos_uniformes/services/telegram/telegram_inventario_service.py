@@ -77,7 +77,7 @@ def prenda(session: Session, texto: str) -> str:
     )
     # Mismo orden de tallas que en todas partes (CH, MD, GD, EXG…), no el
     # alfabético; y agrupadas por color, como están en el estante.
-    from pos_uniformes.services.conteo_service import _talla_sort_key
+    from pos_uniformes.services.inventario.conteo_service import _talla_sort_key
 
     por_color: dict[str, list] = {}
     for v in variantes:
@@ -105,7 +105,7 @@ def prenda(session: Session, texto: str) -> str:
 
 def contar(session: Session) -> str:
     """Lo que toca contar, lo más urgente primero. El mismo orden del kiosko."""
-    from pos_uniformes.services import conteo_jornada_service as jn
+    from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
     filas = jn.lo_que_toca(session, limite=TOPE)
     if not filas:

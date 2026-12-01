@@ -360,7 +360,7 @@ def imprimir_etiqueta(
 
     from pos_uniformes.database.models import Variante
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.inventory_label_service import render_inventory_label
+    from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     sku = body.sku.strip().upper()
     variante = db.scalar(

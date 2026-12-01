@@ -176,7 +176,7 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
     def test_ficha_toma_la_oferta_de_la_fila_sin_otra_consulta(self) -> None:
         from decimal import Decimal
 
-        from pos_uniformes.services.inventory_overview_service import InventoryOverviewSnapshot
+        from pos_uniformes.services.inventario.inventory_overview_service import InventoryOverviewSnapshot
 
         window = self._ventana()
         window.inventory_filtered_rows = [

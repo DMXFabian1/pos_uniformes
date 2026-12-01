@@ -174,7 +174,7 @@ def _cerrar_session():
 def fetch_all_data():
     from pos_uniformes.services import escuela_estado_service  # noqa: PLC0415
     from pos_uniformes.services import escuela_piezas_service  # noqa: PLC0415
-    from pos_uniformes.services import inventario_totales_service  # noqa: PLC0415
+    from pos_uniformes.services.inventario import inventario_totales_service  # noqa: PLC0415
 
 
     stats = inventario_totales_service.conteos_de_catalogo(_session())

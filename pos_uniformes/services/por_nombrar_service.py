@@ -229,7 +229,7 @@ def encolar_etiquetas(
     from pathlib import Path
 
     from pos_uniformes.services import trabajos_service
-    from pos_uniformes.services.inventory_label_service import render_inventory_label
+    from pos_uniformes.services.inventario.inventory_label_service import render_inventory_label
 
     total = 0
     for vid in variante_ids:

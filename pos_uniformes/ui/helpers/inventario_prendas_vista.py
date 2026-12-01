@@ -21,7 +21,7 @@ from PyQt6.QtCore import QAbstractItemModel, QEvent, QModelIndex, QPointF, QRect
 from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPalette, QPen
 from PyQt6.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QTreeView
 
-from pos_uniformes.services.inventario_prenda_service import (
+from pos_uniformes.services.inventario.inventario_prenda_service import (
     COLUMNAS_PRENDA,
     GrupoPrenda,
     texto_contada_grupo,

@@ -5,8 +5,8 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from pos_uniformes.services.inventario_ritmo_service import LLAVE_PEDIDAS, LLAVE_VENDIDAS
-from pos_uniformes.services.inventario_tarjetas_service import (
+from pos_uniformes.services.inventario.inventario_ritmo_service import LLAVE_PEDIDAS, LLAVE_VENDIDAS
+from pos_uniformes.services.inventario.inventario_tarjetas_service import (
     AVISO_TARJETAS,
     DIAS_CONTEO_AL_DIA,
     SE_VA_A_ACABAR,

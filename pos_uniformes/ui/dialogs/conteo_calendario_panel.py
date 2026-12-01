@@ -26,8 +26,8 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
-from pos_uniformes.services.conteo_calendario_service import obtener_calendario_conteo
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_calendario_service import obtener_calendario_conteo
+from pos_uniformes.services.inventario.conteo_service import (
     ESCUELA_ID_BASICOS,
     guardar_config_conteo,
     guardar_dias_vigencia_basicos,

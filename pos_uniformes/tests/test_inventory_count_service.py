@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.inventory_count_service import (
+from pos_uniformes.services.inventario.inventory_count_service import (
     InventoryCountRow,
     InventoryCountVariantView,
     accumulate_inventory_count_scan,

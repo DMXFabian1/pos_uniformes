@@ -29,7 +29,7 @@ from pos_uniformes.database.models import (
     TipoMovimientoInventario,
     Variante,
 )
-from pos_uniformes.services import conteo_jornada_service, conteo_mapa_service
+from pos_uniformes.services.inventario import conteo_jornada_service, conteo_mapa_service
 from pos_uniformes.services import escuela_piezas_service
 
 #: Cuánto hacia atrás se mira lo que se vendió y lo que pidieron y no había.

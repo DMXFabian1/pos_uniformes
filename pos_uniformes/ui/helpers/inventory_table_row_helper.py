@@ -7,10 +7,10 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from pos_uniformes.services.inventario_donde_service import texto_donde, texto_donde_completo
-from pos_uniformes.services.inventario_precio_service import aviso_precio, texto_precio
-from pos_uniformes.services.inventario_ritmo_service import SE_VA_A_ACABAR, estado_de_fila, ritmo_de_fila
-from pos_uniformes.services.inventario_existencia_service import (
+from pos_uniformes.services.inventario.inventario_donde_service import texto_donde, texto_donde_completo
+from pos_uniformes.services.inventario.inventario_precio_service import aviso_precio, texto_precio
+from pos_uniformes.services.inventario.inventario_ritmo_service import SE_VA_A_ACABAR, estado_de_fila, ritmo_de_fila
+from pos_uniformes.services.inventario.inventario_existencia_service import (
     aviso_cifra,
     cifra_existencia,
     es_fila_virtual,

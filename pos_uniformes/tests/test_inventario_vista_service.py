@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from pos_uniformes.services.inventario_vista_service import (
+from pos_uniformes.services.inventario.inventario_vista_service import (
     BLOQUEAR,
     CONFIRMAR,
     IMPRIMIR,

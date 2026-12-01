@@ -346,7 +346,7 @@ def cargar_por_acabarse(session, *, hoy: date | None = None) -> list[PorAcabarse
 
     from pos_uniformes.database.models import Escuela, Producto, Variante
     from pos_uniformes.services.conjunto_service import filtro_sin_conjuntos
-    from pos_uniformes.services.inventario_ritmo_service import cargar_recetas_por_sku, repartir_conjuntos
+    from pos_uniformes.services.inventario.inventario_ritmo_service import cargar_recetas_por_sku, repartir_conjuntos
 
     vendidas = vendidas_por_sku(session, hoy=hoy)
     if not vendidas:

@@ -11,7 +11,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services.inventory_count_service import InventoryCountRow, InventoryCountVariantView
+from pos_uniformes.services.inventario.inventory_count_service import InventoryCountRow, InventoryCountVariantView
 from pos_uniformes.ui.dialogs.inventory_count_dialog import InventoryCountDialog
 
 

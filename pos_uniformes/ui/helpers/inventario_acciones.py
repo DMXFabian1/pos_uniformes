@@ -25,8 +25,8 @@ from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Proveedor, RolUsuario, Usuario, Variante
 from pos_uniformes.services.catalog_service import CatalogService
 from pos_uniformes.services.compra_service import CompraItemInput, CompraService
-from pos_uniformes.services.inventario_service import AjusteMasivoFilaInput, InventarioService
-from pos_uniformes.services.inventario_precio_lote_service import (
+from pos_uniformes.services.inventario.inventario_service import AjusteMasivoFilaInput, InventarioService
+from pos_uniformes.services.inventario.inventario_precio_lote_service import (
     BajaDePrecio,
     filas_con_precio_de_base,
     leer_precios_actuales,

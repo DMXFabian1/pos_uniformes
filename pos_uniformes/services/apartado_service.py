@@ -19,7 +19,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 from pos_uniformes.services.layaway_pricing_service import (
     build_layaway_pricing,
     resolve_layaway_client_discount_percent,

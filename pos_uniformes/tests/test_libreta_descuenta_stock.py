@@ -80,7 +80,7 @@ class DescuentaStockTests(unittest.TestCase):
 
     def test_si_el_descuento_falla_la_venta_se_guarda_igual(self) -> None:
         v0 = self.v[0]
-        with patch("pos_uniformes.services.inventario_service.InventarioService.registrar_movimiento", side_effect=RuntimeError("base rara")):
+        with patch("pos_uniformes.services.inventario.inventario_service.InventarioService.registrar_movimiento", side_effect=RuntimeError("base rara")):
             e = self._venta([{"sku": v0.sku, "cantidad": 1, "precio": "50"}])
         self.assertIsNotNone(self.s.get(LibretaVenta, e.id))
         self.assertEqual(self._stock(v0), 3)

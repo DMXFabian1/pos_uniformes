@@ -14,7 +14,7 @@ pytest.importorskip("PyQt6.QtPrintSupport")
 
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
-from pos_uniformes.services import conteo_hoja_carta_service as hoja  # noqa: E402
+from pos_uniformes.services.inventario import conteo_hoja_carta_service as hoja  # noqa: E402
 
 # La QApplication nace al importar, como en los demás archivos de Qt: si nace
 # dentro de un test, al salir del proceso Qt destruye las cosas en mal orden
@@ -135,7 +135,7 @@ class HojaYPantallaTests(unittest.TestCase):
     def test_comparten_la_fuente(self) -> None:
         import inspect
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
         from pos_uniformes.ui.dialogs import conteo_subir_dialog
 
         self.assertIn("alcance(", inspect.getsource(hoja.grupos_para_hoja))
@@ -185,7 +185,7 @@ class SoloLoQueFaltaTests(unittest.TestCase):
         )
 
     def test_deja_fuera_las_contadas_y_vigentes(self) -> None:
-        from pos_uniformes.services.conteo_hoja_carta_service import _solo_lo_que_falta
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import _solo_lo_que_falta
 
         grupos = [
             {"producto_nombre": "Calceta Blanca", "tipo_pieza": "Calceta", "variantes": [
@@ -202,7 +202,7 @@ class SoloLoQueFaltaTests(unittest.TestCase):
         self.assertEqual([v.variante_id for v in salida[0]["variantes"]], [2, 3])
 
     def test_si_no_falta_nada_devuelve_vacio_y_la_hoja_sale_completa(self) -> None:
-        from pos_uniformes.services.conteo_hoja_carta_service import _solo_lo_que_falta
+        from pos_uniformes.services.inventario.conteo_hoja_carta_service import _solo_lo_que_falta
 
         grupos = [{"producto_nombre": "Calceta Blanca", "tipo_pieza": "Calceta",
                    "variantes": [self._variante(1, dias=1, requiere=False)]}]

@@ -83,7 +83,7 @@ class ApiBodegaMovilTests(unittest.TestCase):
         v6, v8 = prendas[0]["tallas"][0]["variante_id"], prendas[0]["tallas"][1]["variante_id"]
         encoladas = []
         render = lambda db, vid, mode, requested_copies: SimpleNamespace(image_path=__file__, effective_copies=requested_copies, mode=mode)
-        with patch("pos_uniformes.services.inventory_label_service.render_inventory_label", side_effect=render), patch(
+        with patch("pos_uniformes.services.inventario.inventory_label_service.render_inventory_label", side_effect=render), patch(
             "pos_uniformes.services.trabajos_service.enviar_etiqueta", side_effect=lambda db, img, **kw: encoladas.append(kw) or SimpleNamespace(id=1)
         ):
             r = self.client.post("/api/v1/movil/bodega/llego", json={

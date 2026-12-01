@@ -71,7 +71,7 @@ class DondeSeVeTests(unittest.TestCase):
         self.assertEqual(LabelGenerator._label_title(ad), "Pijama de Cuadros")
 
     def test_etiqueta_desde_el_catalogo_guardado(self) -> None:
-        from pos_uniformes.services.inventory_label_service import _build_fake_variante_from_cache_row
+        from pos_uniformes.services.inventario.inventory_label_service import _build_fake_variante_from_cache_row
         from pos_uniformes.utils.label_generator import LabelGenerator
 
         fila = {"sku": "SKU1", "producto_nombre": "Short Deportivo", "producto_nombre_base": "Short Deportivo",

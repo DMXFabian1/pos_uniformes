@@ -85,7 +85,7 @@ class SatelliteLabelPrintFlowTests(unittest.TestCase):
         window._print_satellite_label = Mock(return_value=True)
         render_result = SimpleNamespace(image_path="/tmp/etiqueta.png")
         with patch(
-            "pos_uniformes.services.inventory_label_service.render_inventory_label_from_cache_row",
+            "pos_uniformes.services.inventario.inventory_label_service.render_inventory_label_from_cache_row",
             return_value=render_result,
         ) as render:
             window._print_labels_for_skus(["SKU-1", "SKU-2"])
@@ -103,7 +103,7 @@ class SatelliteLabelPrintFlowTests(unittest.TestCase):
         window._print_satellite_label = Mock(return_value=True)
         render_result = SimpleNamespace(image_path="/tmp/etiqueta.png")
         with patch(
-            "pos_uniformes.services.inventory_label_service.render_inventory_label_from_cache_row",
+            "pos_uniformes.services.inventario.inventory_label_service.render_inventory_label_from_cache_row",
             return_value=render_result,
         ) as render:
             window._print_labels_for_skus(["SKU-1"], "dk1221")
@@ -119,7 +119,7 @@ class SatelliteLabelPrintFlowTests(unittest.TestCase):
         window._print_satellite_label = Mock(side_effect=[False, True])
         render_result = SimpleNamespace(image_path="/tmp/etiqueta.png")
         with patch(
-            "pos_uniformes.services.inventory_label_service.render_inventory_label_from_cache_row",
+            "pos_uniformes.services.inventario.inventory_label_service.render_inventory_label_from_cache_row",
             return_value=render_result,
         ), patch(
             "pos_uniformes.ui.kiosko.quote_satellite_window.QMessageBox.warning"

@@ -18,8 +18,8 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from pos_uniformes.database.connection import Base  # noqa: E402
 from pos_uniformes.database.models import ConteoJornada, Variante  # noqa: E402
-from pos_uniformes.services import conteo_jornada_service as jn  # noqa: E402
-from pos_uniformes.services import conteo_revision_pantalla_service as _P  # noqa: E402
+from pos_uniformes.services.inventario import conteo_jornada_service as jn  # noqa: E402
+from pos_uniformes.services.inventario import conteo_revision_pantalla_service as _P  # noqa: E402
 from pos_uniformes.ui.helpers import conteos_jornadas_helper as tarjetas  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
@@ -208,7 +208,7 @@ class RevisionDialogTests(unittest.TestCase):
         from datetime import timedelta
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         self._dialogos = []
@@ -260,7 +260,7 @@ class RevisionDialogTests(unittest.TestCase):
 
     def _otra_por_revisar(self) -> int:
         """Otra jornada terminada y sin revisar (de otra escuela)."""
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         s = self.factory()
@@ -583,7 +583,7 @@ class RevisionDialogTests(unittest.TestCase):
         from datetime import timedelta
 
         from pos_uniformes.database.models import LibretaVenta
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
         from pos_uniformes.tests.test_conteo_jornada_service import _seed
 
         s = self.factory()
@@ -912,7 +912,7 @@ class RevisionDialogTests(unittest.TestCase):
 
     def _con_otra_diferencia(self) -> None:
         """La talla 8 de la Prenda 1 también con diferencia (contó 12 de 10)."""
-        from pos_uniformes.services.conteo_service import ConteoInput, registrar_conteos_lote
+        from pos_uniformes.services.inventario.conteo_service import ConteoInput, registrar_conteos_lote
 
         s = self.factory()
         registrar_conteos_lote(s, [ConteoInput(self.v_ids[3], 12)], "x", jornada_id=self.foto.id)
@@ -1420,7 +1420,7 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
         w = self._ventana()
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Ana", empleada_code="VEND-3")
         llamadas = []
-        with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", side_effect=lambda s, **kw: (llamadas.append(kw), (jornada, False))[1]), patch(
+        with patch("pos_uniformes.services.inventario.conteo_jornada_service.registrar_impresion", side_effect=lambda s, **kw: (llamadas.append(kw), (jornada, False))[1]), patch(
             "pos_uniformes.ui.kiosko.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")
@@ -1432,7 +1432,7 @@ class ImprimirDejaHuellaTests(unittest.TestCase):
     def test_si_ya_habia_jornada_la_hoja_se_anota_ahi(self) -> None:
         w = self._ventana()
         jornada = SimpleNamespace(titulo="Beta", empleada_nombre="Fanny", empleada_code="VEND-5")
-        with patch("pos_uniformes.services.conteo_jornada_service.registrar_impresion", return_value=(jornada, True)), patch(
+        with patch("pos_uniformes.services.inventario.conteo_jornada_service.registrar_impresion", return_value=(jornada, True)), patch(
             "pos_uniformes.ui.kiosko.quote_satellite_conteos.get_session"
         ):
             w._conteos_anotar_impresion(7, "", "")

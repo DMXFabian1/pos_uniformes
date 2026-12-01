@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 import unittest
 
 from pos_uniformes.database.models import TipoMovimientoInventario
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 
 def _make_variante(stock_actual: int = 10, variante_id: int = 1) -> SimpleNamespace:
@@ -49,10 +49,10 @@ class InventarioServiceTests(unittest.TestCase):
         session = _SessionStub(variante_to_lock=variante)
 
         with patch(
-            "pos_uniformes.services.inventario_service.allow_negative_sale_stock",
+            "pos_uniformes.services.inventario.inventario_service.allow_negative_sale_stock",
             return_value=True,
         ), patch(
-            "pos_uniformes.services.inventario_service.MovimientoInventario",
+            "pos_uniformes.services.inventario.inventario_service.MovimientoInventario",
             side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
         ):
             movimiento = InventarioService.registrar_salida_venta(
@@ -76,7 +76,7 @@ class InventarioServiceTests(unittest.TestCase):
         session = _SessionStub(variante_to_lock=variante)
 
         with patch(
-            "pos_uniformes.services.inventario_service.MovimientoInventario",
+            "pos_uniformes.services.inventario.inventario_service.MovimientoInventario",
             side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
         ):
             movimiento = InventarioService.registrar_ingreso_compra(
@@ -90,7 +90,7 @@ class InventarioServiceTests(unittest.TestCase):
         variante = _make_variante(stock_actual=-5)
         session = _SessionStub(variante_to_lock=variante)
         with patch(
-            "pos_uniformes.services.inventario_service.MovimientoInventario",
+            "pos_uniformes.services.inventario.inventario_service.MovimientoInventario",
             side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
         ):
             InventarioService.registrar_movimiento(
@@ -111,7 +111,7 @@ class InventarioServiceTests(unittest.TestCase):
         session = _SessionStub(variante_to_lock=variante)
 
         with patch(
-            "pos_uniformes.services.inventario_service.MovimientoInventario",
+            "pos_uniformes.services.inventario.inventario_service.MovimientoInventario",
             side_effect=lambda **kwargs: SimpleNamespace(**kwargs),
         ):
             InventarioService.registrar_movimiento(
@@ -164,7 +164,7 @@ class AjusteMasivoEnNegativoTests(unittest.TestCase):
         return s, v
 
     def test_sumar_a_una_talla_en_negativo_es_valido(self) -> None:
-        from pos_uniformes.services.inventario_service import AjusteMasivoFilaInput
+        from pos_uniformes.services.inventario.inventario_service import AjusteMasivoFilaInput
 
         s, v = self._sesion_con_talla(-20)
         prev = InventarioService.previsualizar_ajuste_masivo(
@@ -172,7 +172,7 @@ class AjusteMasivoEnNegativoTests(unittest.TestCase):
         self.assertEqual((prev.filas[0].estado, prev.filas[0].stock_final), ("VALIDO", -10))
 
     def test_restar_hasta_negativo_sigue_siendo_error(self) -> None:
-        from pos_uniformes.services.inventario_service import AjusteMasivoFilaInput
+        from pos_uniformes.services.inventario.inventario_service import AjusteMasivoFilaInput
 
         s, v = self._sesion_con_talla(-20)
         prev = InventarioService.previsualizar_ajuste_masivo(

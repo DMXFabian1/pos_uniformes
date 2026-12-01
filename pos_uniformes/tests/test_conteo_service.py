@@ -26,7 +26,7 @@ from pos_uniformes.database.models import (
     Producto,
     Variante,
 )
-from pos_uniformes.services.conteo_service import (
+from pos_uniformes.services.inventario.conteo_service import (
     confirmar_ajustes_lote,
     obtener_conteos_pendientes,
     registrar_conteo,
@@ -252,7 +252,7 @@ class TestOrdenDelUniforme(unittest.TestCase):
         self.us = us
 
     def _orden(self, escuela) -> list[str]:
-        from pos_uniformes.services.conteo_service import obtener_variantes_agrupadas_por_producto
+        from pos_uniformes.services.inventario.conteo_service import obtener_variantes_agrupadas_por_producto
         return [g["producto_nombre"] for g in obtener_variantes_agrupadas_por_producto(self.s, escuela.id)]
 
     def test_sin_uniforme_es_el_orden_de_siempre(self) -> None:
@@ -269,7 +269,7 @@ class TestOrdenDelUniforme(unittest.TestCase):
         self.assertEqual(self._orden(self.otra), ["Camisa Patria", "Falda Patria"])
 
     def test_el_mapa_usa_el_mismo_orden(self) -> None:
-        from pos_uniformes.services import conteo_mapa_service as mapa
+        from pos_uniformes.services.inventario import conteo_mapa_service as mapa
         uni = self.us.armar(self.s, self.esc.id)
         piezas = {p["nombre"]: p["pieza_id"] for p in self.us.piezas_de(self.s, uni.id)}
         self.us.mover_pieza(self.s, piezas["Chaleco JS"], -10); self.s.commit()

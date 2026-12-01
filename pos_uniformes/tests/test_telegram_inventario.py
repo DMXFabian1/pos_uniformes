@@ -180,7 +180,7 @@ class ContarTest(_Base):
     def test_sin_nada_pendiente_lo_dice(self):
         from unittest.mock import patch
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         with patch.object(jn, "lo_que_toca", return_value=[]):
             self.assertIn("No hay nada pendiente", inv.contar(self.s))
@@ -188,7 +188,7 @@ class ContarTest(_Base):
     def test_pinta_el_semaforo_de_cada_renglon(self):
         from unittest.mock import patch
 
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         class _Fila:
             titulo, motivo, salud = "Básicos · Calceta", "5 tallas en rojo", "rojo"

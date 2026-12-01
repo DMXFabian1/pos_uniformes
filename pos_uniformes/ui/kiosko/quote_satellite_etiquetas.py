@@ -19,7 +19,7 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.inventory_label_service import (
+from pos_uniformes.services.inventario.inventory_label_service import (
     InventoryLabelContext,
     load_inventory_label_context,
     precio_por_defecto_de_fila,
@@ -60,7 +60,7 @@ class EtiquetasDelKioskoMixin:
         }
 
     def _print_labels_for_skus(self, skus: list[str], mode: str = "standard") -> None:
-        from pos_uniformes.services.inventory_label_service import (
+        from pos_uniformes.services.inventario.inventory_label_service import (
             render_inventory_label_from_cache_row,
         )
 

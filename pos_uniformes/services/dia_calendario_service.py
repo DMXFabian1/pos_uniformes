@@ -64,7 +64,7 @@ def resumen_dia(session, fecha: date, hoy: date | None = None) -> ResumenDia:
             destino.append(nombre)
     conteos: list = []
     try:
-        from pos_uniformes.services.conteo_calendario_service import (
+        from pos_uniformes.services.inventario.conteo_calendario_service import (
             agrupar_calendario_por_dia,
             obtener_calendario_conteo,
         )

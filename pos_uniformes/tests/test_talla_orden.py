@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from pos_uniformes.services.conteo_service import _talla_sort_key
+from pos_uniformes.services.inventario.conteo_service import _talla_sort_key
 
 
 class _V:

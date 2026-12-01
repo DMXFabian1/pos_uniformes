@@ -9,7 +9,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Compra, CompraDetalle, EstadoCompra, Proveedor, RolUsuario, Usuario, Variante
-from pos_uniformes.services.inventario_service import InventarioService
+from pos_uniformes.services.inventario.inventario_service import InventarioService
 
 
 @dataclass(frozen=True)

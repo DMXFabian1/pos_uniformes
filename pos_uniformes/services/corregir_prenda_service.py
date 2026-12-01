@@ -43,7 +43,7 @@ from pos_uniformes.services import catalogo_valores_service as valores
 from pos_uniformes.services import precio_sugerido_service as precios
 from pos_uniformes.services.alta_prenda_service import SIN_COLOR, cambiar_color_en_nombre
 from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.inventario_precio_lote_service import BajaDePrecio, precios_que_bajan
+from pos_uniformes.services.inventario.inventario_precio_lote_service import BajaDePrecio, precios_que_bajan
 
 import logging
 logger = logging.getLogger(__name__)

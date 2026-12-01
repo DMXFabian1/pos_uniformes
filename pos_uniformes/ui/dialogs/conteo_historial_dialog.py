@@ -173,7 +173,7 @@ class ConteoHistorialDialog(QDialog):
 
     # --------------------------------------------------------------- datos
     def _cargar_alcances(self) -> None:
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         try:
             with self._session_factory() as session:
@@ -202,7 +202,7 @@ class ConteoHistorialDialog(QDialog):
         self._cargar_conteos()
 
     def _cargar_conteos(self) -> None:
-        from pos_uniformes.services import conteo_jornada_service as jn
+        from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         if self._elegido is None:
             return
@@ -290,7 +290,7 @@ class ConteoHistorialDialog(QDialog):
         ).exec()
 
     def _abrir_revision(self) -> None:
-        from pos_uniformes.services.conteo_jornada_service import DUENO_CODE, ref
+        from pos_uniformes.services.inventario.conteo_jornada_service import DUENO_CODE, ref
         from pos_uniformes.database.models import ConteoJornada
         from pos_uniformes.ui.dialogs.conteo_jornada_dialogs import ConteoRevisionDialog
 

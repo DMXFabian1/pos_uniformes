@@ -114,9 +114,9 @@ class ResumenDiaTests(unittest.TestCase):
     def test_resumen_del_dia(self) -> None:
         conteo = SimpleNamespace(escuela_nombre="Primaria Juárez", vencida=True)
         with _factory()() as s, patch(
-            "pos_uniformes.services.conteo_calendario_service.obtener_calendario_conteo", return_value=[conteo]
+            "pos_uniformes.services.inventario.conteo_calendario_service.obtener_calendario_conteo", return_value=[conteo]
         ), patch(
-            "pos_uniformes.services.conteo_calendario_service.agrupar_calendario_por_dia", return_value={8: [conteo]}
+            "pos_uniformes.services.inventario.conteo_calendario_service.agrupar_calendario_por_dia", return_value={8: [conteo]}
         ):
             _seed(s)
             r = svc.resumen_dia(s, date(2026, 9, 8), HOY)

@@ -298,7 +298,7 @@ def _nombre_talla(t, varias_prendas: bool) -> str:
     """'36' o, si la jornada trae varias prendas, 'Playera Chazarilla 36'."""
     if not varias_prendas:
         return str(t.talla)
-    from pos_uniformes.services.conteo_hoja_carta_service import nombre_para_hoja
+    from pos_uniformes.services.inventario.conteo_hoja_carta_service import nombre_para_hoja
 
     return f"{nombre_para_hoja(t.producto, '')} {t.talla}".strip()
 
