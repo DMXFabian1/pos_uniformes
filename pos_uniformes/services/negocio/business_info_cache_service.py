@@ -62,7 +62,7 @@ def datos_del_negocio() -> tuple[str, str, str]:
     """
     try:
         from pos_uniformes.database.connection import get_session
-        from pos_uniformes.services.business_settings_service import (
+        from pos_uniformes.services.negocio.business_settings_service import (
             BusinessSettingsService,
         )
 

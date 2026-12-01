@@ -669,7 +669,7 @@ class PresupuestosGuardadosMixin:
                 escuela_id, nivel_id = escuela_data if isinstance(escuela_data, tuple) else (escuela_data, None)
                 with get_session() as session:
                     tariff = build_school_tariff(session, escuela_id, nivel_id=nivel_id)
-            from pos_uniformes.services.business_info_cache_service import (
+            from pos_uniformes.services.negocio.business_info_cache_service import (
                 datos_del_negocio,
             )
 
@@ -848,7 +848,7 @@ class PresupuestosGuardadosMixin:
         genero_filter: str | None = genero_result[0]
 
         # ── Regenerar texto con el filtro elegido ───────────────────────
-        from pos_uniformes.services.business_info_cache_service import datos_del_negocio
+        from pos_uniformes.services.negocio.business_info_cache_service import datos_del_negocio
         from pos_uniformes.services.escuelas.school_tariff_text_service import build_school_tariff_text
 
         nombre, telefono, direccion = datos_del_negocio()

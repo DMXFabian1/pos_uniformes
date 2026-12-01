@@ -20,7 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QPushButton
 
 from pos_uniformes.database.models import TipoTrabajo
-from pos_uniformes.services.print_routing_cache_service import (
+from pos_uniformes.services.negocio.print_routing_cache_service import (
     MODO_SATELITE,
     enviar_al_satelite_activo,
     impresoras_de_esta_pc,
@@ -30,7 +30,7 @@ from pos_uniformes.services.print_routing_cache_service import (
 )
 from pos_uniformes.ui.dialogs.settings_dialogs import _build_print_routing_box
 
-_SDD = "pos_uniformes.services.print_routing_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.negocio.print_routing_cache_service.satellite_data_dir"
 
 
 class PosRoutingToggleTests(unittest.TestCase):

@@ -135,7 +135,7 @@ def _programa_activo(session, cliente_id: int) -> str | None:
 
 def _nombre_del_negocio(session) -> str:
     try:
-        from pos_uniformes.services.business_settings_service import BusinessSettingsService
+        from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 
         config = BusinessSettingsService.get_or_create(session)
         return str(config.nombre_negocio or NEGOCIO_POR_OMISION)

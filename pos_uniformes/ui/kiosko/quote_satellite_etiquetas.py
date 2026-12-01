@@ -119,7 +119,7 @@ class EtiquetasDelKioskoMixin:
             )
             # Prioridad 1: config local de impresoras de etiquetas por modo
             # (menú admin). Normal/Split/Continua → una impresora, Label → otra.
-            from pos_uniformes.services.label_printer_settings_cache_service import (
+            from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
                 load_label_printer_settings,
                 resolve_label_printer_for_mode,
             )
@@ -131,7 +131,7 @@ class EtiquetasDelKioskoMixin:
             if not preferred_printer and not self.offline_mode:
                 try:
                     with get_session() as session:
-                        from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
+                        from pos_uniformes.services.negocio.business_print_settings_service import load_business_print_settings_snapshot
                         preferred_printer = load_business_print_settings_snapshot(session).preferred_printer
                 except Exception:
                     preferred_printer = ""

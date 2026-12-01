@@ -47,7 +47,7 @@ from pos_uniformes.services.backup_service import (
     format_size,
     list_backups,
 )
-from pos_uniformes.services.business_settings_service import (
+from pos_uniformes.services.negocio.business_settings_service import (
     BusinessSettingsInput,
     BusinessSettingsService,
 )

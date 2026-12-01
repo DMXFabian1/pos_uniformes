@@ -16,7 +16,7 @@ import sys
 
 logger = logging.getLogger(__name__)
 
-from pos_uniformes.services.escpos_settings_cache_service import (
+from pos_uniformes.services.negocio.escpos_settings_cache_service import (
     EscPosSettings,
     load_escpos_settings,
 )

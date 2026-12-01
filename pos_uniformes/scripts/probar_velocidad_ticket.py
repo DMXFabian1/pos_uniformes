@@ -100,7 +100,7 @@ def _mandar(impresora: str, datos: bytes) -> None:
 
 
 def guardar(filas: int) -> int:
-    from pos_uniformes.services.escpos_settings_cache_service import (
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import (
         load_escpos_settings,
         save_escpos_settings,
     )
@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _app = QApplication.instance() or QApplication(sys.argv)  # el dibujo usa Qt
 
-    from pos_uniformes.services.escpos_settings_cache_service import load_escpos_settings
+    from pos_uniformes.services.negocio.escpos_settings_cache_service import load_escpos_settings
     from pos_uniformes.ui.helpers import escpos_ticket_print_helper as esc
 
     impresora = _impresora()

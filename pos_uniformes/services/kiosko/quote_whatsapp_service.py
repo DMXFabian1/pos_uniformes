@@ -62,7 +62,7 @@ def _build_quote_whatsapp_message(*, quote, business_name: str) -> str:
 
 
 def _resolve_quote_whatsapp_dependencies():
-    from pos_uniformes.services.business_print_settings_service import load_business_print_settings_snapshot
+    from pos_uniformes.services.negocio.business_print_settings_service import load_business_print_settings_snapshot
     from pos_uniformes.services.presupuesto_service import PresupuestoService
 
     return PresupuestoService, load_business_print_settings_snapshot

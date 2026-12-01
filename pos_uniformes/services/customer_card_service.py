@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Cliente
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 from pos_uniformes.utils.headless_browser_helper import resolve_headless_browser_executable
 from pos_uniformes.utils.qr_generator import QrGenerator
 

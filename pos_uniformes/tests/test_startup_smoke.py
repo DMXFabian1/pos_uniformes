@@ -32,7 +32,7 @@ class StartupSmokeTests(unittest.TestCase):
         modules = (
             "pos_uniformes.main",
             "pos_uniformes.ui.pos.main_window",
-            "pos_uniformes.services.business_settings_service",
+            "pos_uniformes.services.negocio.business_settings_service",
             "pos_uniformes.services.manual_promo_service",
             "pos_uniformes.services.marketing_audit_service",
             "pos_uniformes.utils.label_generator",

@@ -739,7 +739,7 @@ def _build_label_printers_box(dialog: QDialog) -> QGroupBox:
     misma config local que usa el satélite (Ctrl+Shift+A); acá se expone también
     en el POS. Tiene prioridad sobre la "Impresora etiquetas" única de la BD.
     """
-    from pos_uniformes.services.label_printer_settings_cache_service import (
+    from pos_uniformes.services.negocio.label_printer_settings_cache_service import (
         load_label_printer_settings,
         save_label_printer_settings,
     )

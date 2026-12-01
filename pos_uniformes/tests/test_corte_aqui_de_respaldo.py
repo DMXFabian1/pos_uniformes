@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QDialog, QPushButton
 
 from pos_uniformes.database.models import TipoTrabajo
-from pos_uniformes.services import print_routing_cache_service as ruteo
+from pos_uniformes.services.negocio import print_routing_cache_service as ruteo
 from pos_uniformes.ui.helpers import ticket_routing_helper as rt
 
 APAGADO = [{"identificador": "kiosko", "nombre": "Kiosko Principal", "online": False}]
@@ -51,9 +51,9 @@ class LaVentanaTests(unittest.TestCase):
 
     def _abrir_corte(self, otras):
         visto: dict = {}
-        with patch("pos_uniformes.services.print_routing_cache_service.load_print_routing", lambda: ("LOCAL", "principal")), \
-                patch("pos_uniformes.services.print_routing_cache_service.puede_imprimir", lambda t: False), \
-                patch("pos_uniformes.services.print_routing_cache_service.impresoras_de_esta_pc", lambda: ["TICKET"]), \
+        with patch("pos_uniformes.services.negocio.print_routing_cache_service.load_print_routing", lambda: ("LOCAL", "principal")), \
+                patch("pos_uniformes.services.negocio.print_routing_cache_service.puede_imprimir", lambda t: False), \
+                patch("pos_uniformes.services.negocio.print_routing_cache_service.impresoras_de_esta_pc", lambda: ["TICKET"]), \
                 patch.object(rt, "otras_impresoras_de_tickets", lambda t=None: otras), \
                 patch("pos_uniformes.ui.dialogs.printable_text_dialog.open_tickets_print_dialog",
                       lambda p, title, tickets, **kw: visto.update(kw)), \

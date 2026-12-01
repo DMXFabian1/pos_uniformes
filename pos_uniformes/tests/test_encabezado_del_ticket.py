@@ -157,7 +157,7 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
     def test_devuelve_los_tres_datos(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import business_info_cache_service as bic
+        from pos_uniformes.services.negocio import business_info_cache_service as bic
 
         with patch.object(bic, "load_business_info", return_value=None), \
              patch("pos_uniformes.database.connection.get_session",
@@ -167,7 +167,7 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
     def test_sin_base_usa_el_cache(self) -> None:
         from unittest.mock import patch
 
-        from pos_uniformes.services import business_info_cache_service as bic
+        from pos_uniformes.services.negocio import business_info_cache_service as bic
 
         guardado = ("MAXIMODA", "4731518099", DIRECCION)
         with patch.object(bic, "load_business_info", return_value=guardado), \

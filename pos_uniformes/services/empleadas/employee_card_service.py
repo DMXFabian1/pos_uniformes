@@ -63,7 +63,7 @@ class EmployeeCardService:
     def _business_name() -> str:
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.business_settings_service import BusinessSettingsService
+            from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
             with get_session() as session:
                 config = BusinessSettingsService.get_or_create(session)
                 if (config.nombre_negocio or "").strip():
@@ -77,7 +77,7 @@ class EmployeeCardService:
     def default_logo_path() -> Path | None:
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.business_settings_service import BusinessSettingsService
+            from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
             with get_session() as session:
                 config = BusinessSettingsService.get_or_create(session)
                 if (config.logo_path or "").strip():

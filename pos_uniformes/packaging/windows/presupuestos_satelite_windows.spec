@@ -74,7 +74,7 @@ hiddenimports += [
     "PyQt6.QtPdf",
     "PyQt6.QtPdfWidgets",
     "pos_uniformes.ui.helpers.quick_sale_sports_uniform_helper",
-    "pos_uniformes.services.label_printer_settings_cache_service",
+    "pos_uniformes.services.negocio.label_printer_settings_cache_service",
     # Anuncios / cartelera (todos con imports lazy dentro de métodos):
     "pos_uniformes.ui.anuncio_overlay",
     "pos_uniformes.ui.helpers.anuncio_cartelera",

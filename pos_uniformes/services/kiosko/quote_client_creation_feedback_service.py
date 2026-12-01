@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pos_uniformes.services.business_settings_service import BusinessSettingsService
+from pos_uniformes.services.negocio.business_settings_service import BusinessSettingsService
 from pos_uniformes.services.configuracion.settings_whatsapp_template_service import (
     build_default_settings_whatsapp_templates,
     render_settings_whatsapp_template,
