@@ -42,7 +42,7 @@ class AvisosDelKioskoMixin:
         """
         try:
             from pos_uniformes.ui.helpers.anuncio_cartelera import AnuncioCartelera
-            from pos_uniformes.services.anuncio_local_cache_service import load_anuncios_cache
+            from pos_uniformes.services.avisos.anuncio_local_cache_service import load_anuncios_cache
 
             self._anuncio_cartelera = AnuncioCartelera(
                 self, al_acusar=self._registrar_acuse_de_aviso
@@ -140,7 +140,7 @@ class AvisosDelKioskoMixin:
             faltan = 0
             cerrado = False
             try:
-                from pos_uniformes.services import anuncio_service as asvc
+                from pos_uniformes.services.avisos import anuncio_service as asvc
 
                 with get_session() as session:
                     nuevo = not asvc.ya_visto_en(session, int(anuncio_id), mi_id)
@@ -157,7 +157,7 @@ class AvisosDelKioskoMixin:
             except Exception:  # noqa: BLE001 — sin DB se encola, no se pierde
                 logger.exception("No se pudo guardar el acuse del aviso %s", anuncio_id)
                 try:
-                    from pos_uniformes.services import acuse_local_queue_service as cola
+                    from pos_uniformes.services.avisos import acuse_local_queue_service as cola
 
                     cola.encolar(
                         int(anuncio_id), satelite=mi_id, satelite_nombre=mi_nombre,
@@ -196,7 +196,7 @@ class AvisosDelKioskoMixin:
         cartelera = getattr(self, "_anuncio_cartelera", None)
         if cartelera is None:
             return
-        from pos_uniformes.services.anuncio_local_cache_service import load_anuncios_cache
+        from pos_uniformes.services.avisos.anuncio_local_cache_service import load_anuncios_cache
 
         anuncios = load_anuncios_cache()
         cartelera.set_anuncios(anuncios)

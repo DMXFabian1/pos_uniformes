@@ -104,7 +104,7 @@ def drenar(session) -> list[dict]:
     intentar, y uno escrito dos veces no hace daño (`marcar_visto` es
     idempotente por pantalla).
     """
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     with _LOCK:
         entries = _load_raw()

@@ -625,8 +625,8 @@ class QuoteSatelliteWindow(
                         # localmente para que la cartelera funcione aun con el
                         # servidor apagado. De paso, late (presencia).
                         try:
-                            from pos_uniformes.services.anuncio_service import filas_para_cache
-                            from pos_uniformes.services.anuncio_local_cache_service import (
+                            from pos_uniformes.services.avisos.anuncio_service import filas_para_cache
+                            from pos_uniformes.services.avisos.anuncio_local_cache_service import (
                                 save_anuncios_cache,
                             )
                             from pos_uniformes.services.kiosko.satellite_identity_service import (
@@ -642,7 +642,7 @@ class QuoteSatelliteWindow(
                             # suben después del cache, el aviso ya acusado
                             # volvería a bajar y a salir en pantalla.
                             try:
-                                from pos_uniformes.services import (
+                                from pos_uniformes.services.avisos import (
                                     acuse_local_queue_service as cola_acuses,
                                 )
 

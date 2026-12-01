@@ -266,7 +266,7 @@ def mandar(
     `interrumpe=False` es `/cartel`: rota en la cartelera sin tapar a nadie ni
     pedir acuse. Devuelve lo que se contesta en el chat.
     """
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     crudo = (argumento or "").strip()
     if not crudo and imagen is None:
@@ -345,7 +345,7 @@ def mandar_foto(
     la bajada o la imagen fallan se dice por qué y no se crea nada: más vale no
     poner nada que poner un cuadro en negro en la tienda.
     """
-    from pos_uniformes.services.anuncio_image_service import preparar_imagen
+    from pos_uniformes.services.avisos.anuncio_image_service import preparar_imagen
     from pos_uniformes.services.telegram.telegram_service import bajar_archivo
 
     try:
@@ -389,7 +389,7 @@ def _etiqueta(anuncio) -> str:
 def _renglones_de(session, anuncio, nombres: dict[str, str]) -> list[str]:
     """Las dos o tres líneas que describen un aviso: de cuándo es, a dónde va,
     y quién lo ha visto."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     lineas = [f"«{_etiqueta(anuncio)}»"]
     detalle = [hace_cuanto(anuncio.creado_en), falta_para(anuncio.expira_en)]
@@ -413,7 +413,7 @@ def _renglones_de(session, anuncio, nombres: dict[str, str]) -> list[str]:
 
 def resumen(session) -> str:
     """Los avisos que están puestos ahora, con quién los vio."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     activos = asvc.listar_activos(session)
     if not activos:
@@ -441,7 +441,7 @@ def resumen(session) -> str:
 
 def detalle(session, anuncio_id: int) -> tuple[str, list[list[tuple[str, str]]]]:
     """(texto, filas de botones) de UN aviso: quitarlo, alargarlo, reponerlo."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     anuncio = asvc.obtener(session, int(anuncio_id))
     if anuncio is None:
@@ -462,7 +462,7 @@ def detalle(session, anuncio_id: int) -> tuple[str, list[list[tuple[str, str]]]]
 
 def texto_y_botones(session) -> tuple[str, str]:
     """(texto, botones) de la pantalla de avisos del menú."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
     from pos_uniformes.services.telegram import telegram_service
 
     activos = asvc.listar_activos(session)
@@ -489,7 +489,7 @@ def _partes(accion: str) -> list[str]:
 
 def atender(dato: str, *, session_factory) -> tuple[str, str, str]:
     """Un botón de avisos: (aviso corto, texto nuevo, botones nuevos)."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
 
     accion = str(dato or "")[len(PREFIJO):]
     partes = _partes(accion)

@@ -16,14 +16,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services import anuncio_service as svc
-from pos_uniformes.services.anuncio_image_service import preparar_imagen
-from pos_uniformes.services.anuncio_local_cache_service import (
+from pos_uniformes.services.avisos import anuncio_service as svc
+from pos_uniformes.services.avisos.anuncio_image_service import preparar_imagen
+from pos_uniformes.services.avisos.anuncio_local_cache_service import (
     load_anuncios_cache,
     save_anuncios_cache,
 )
 
-_CACHE_MOD = "pos_uniformes.services.anuncio_local_cache_service.satellite_data_dir"
+_CACHE_MOD = "pos_uniformes.services.avisos.anuncio_local_cache_service.satellite_data_dir"
 
 
 class AnuncioServiceTests(unittest.TestCase):

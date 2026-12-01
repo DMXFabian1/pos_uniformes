@@ -324,7 +324,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         if not path:
             return
         try:
-            from pos_uniformes.services.anuncio_image_service import preparar_imagen
+            from pos_uniformes.services.avisos.anuncio_image_service import preparar_imagen
 
             data, mime = preparar_imagen(path)
         except Exception as exc:  # noqa: BLE001
@@ -338,7 +338,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
         lista.clear()
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
             from pos_uniformes.services.telegram import telegram_avisos_service as avsvc
 
             with get_session() as session:
@@ -381,7 +381,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 anuncio = asvc.crear_anuncio(
@@ -425,7 +425,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 asvc.desactivar(session, int(anuncio_id))
@@ -445,7 +445,7 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
             return
         try:
             from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services import anuncio_service as asvc
+            from pos_uniformes.services.avisos import anuncio_service as asvc
 
             with get_session() as session:
                 asvc.desactivar_todos(session)

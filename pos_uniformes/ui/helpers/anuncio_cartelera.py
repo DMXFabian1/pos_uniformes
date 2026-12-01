@@ -62,7 +62,7 @@ class AnuncioCartelera(QObject):
         #: recado a quien ya lo leyó, que es justo lo que se está evitando.
         self._acusados: set[int] = set()
         try:
-            from pos_uniformes.services import acuse_local_queue_service as cola
+            from pos_uniformes.services.avisos import acuse_local_queue_service as cola
 
             self._acusados |= cola.ids_pendientes()
         except Exception:  # noqa: BLE001 — sin cola se sigue igual

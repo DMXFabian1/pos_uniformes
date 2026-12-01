@@ -188,7 +188,7 @@ def _vigilancia_externa() -> list[str]:
 
 def _esperando(session) -> list[str]:
     """Lo que pide una decisión suya. Si no hay nada, se dice — es buena noticia."""
-    from pos_uniformes.services import anuncio_service as asvc
+    from pos_uniformes.services.avisos import anuncio_service as asvc
     from pos_uniformes.services.nomina import prestamos_service as pr
 
     pendientes = []
