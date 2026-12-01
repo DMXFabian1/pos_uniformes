@@ -12,6 +12,8 @@ Vault: `/Users/danielfabian/Documents/Obsidian Vault/`. Si la sesión no tiene a
 | Cambio | Nota |
 |---|---|
 | Cualquier sesión de trabajo | `POS Uniformes/21 - Sesión de Trabajo.md`: estado actual y pendientes |
+| Algo que ya llegó a la tienda (versión, migración, función nueva) | `POS Uniformes/47 - Novedades y estado.md`: arriba, con fecha. La portada `00 - Índice General` ya no lleva noticias: explica qué es el sistema y enlaza |
+| Una palabra nueva de la tienda o un tema nuevo | El glosario y el mapa de `POS Uniformes/23 - Cómo leer este vault.md`, la guía para quien llega nuevo |
 | Servicio o flujo (ventas, apartados, caja, Libreta, nómina, Telegram, satélite, conteos, buzón…) | La nota numerada del dominio; buscarla en `POS Uniformes/00 - Índice General.md` |
 | Tablas o migraciones nuevas | `POS Uniformes/02 - Base de Datos.md`, más las migraciones pendientes de aplicar en la tienda |
 | Precios o escuelas | `Gestor de Precios/02 - Historial de Sesiones de Precios.md` y, si cambia una regla, `01 - Reglas de Precios.md` |
