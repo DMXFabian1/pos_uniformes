@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
+import logging
 import os
 from pathlib import Path
 import subprocess
@@ -482,6 +483,8 @@ from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 # POS, ya se hace desde los kioskos». Los presupuestos se hacen en el kiosko
 # (ui/quote_satellite_window.py); la tabla `presupuesto`, sus datos,
 # services/presupuesto_service.py, services/quote_* y la API siguen intactos.
+
+logger = logging.getLogger(__name__)
 
 PESTANAS_MUDADAS_AL_KIOSKO = ("Catálogo",)
 
@@ -4632,8 +4635,14 @@ class MainWindow(QMainWindow):
 
     def _asegura_catalogo(self) -> None:
         """Rehace el catálogo si el ↻ lo dejó pendiente, antes de leer sus datos."""
-        if self._pendientes.esta_pendiente("catalogo"):
+        if not self._pendientes.esta_pendiente("catalogo"):
+            return
+        try:
             self._refresh_catalog()
+        except Exception:  # noqa: BLE001 — como en el ↻: si falla, se queda lo de antes
+            logger.warning("No se pudo rehacer el catálogo pendiente", exc_info=True)
+            self._pendientes.marcar("catalogo")
+            self.status_label.setText("Estado: no se pudo cargar el catálogo.")
 
     def _refresh_catalog(self, session=None) -> None:
         self._pendientes.quitar("catalogo")

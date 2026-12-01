@@ -109,6 +109,16 @@ class CatalogoAplazadoTests(unittest.TestCase):
             w._refresh_inventory_overview()
         refrescar.assert_not_called()
 
+    def test_si_falla_al_rehacerlo_no_truena_y_sigue_pendiente(self) -> None:
+        w = self.window
+        w._pendientes.marcar("catalogo")
+        w.catalog_filtered_rows = [{"variante_id": 1}]
+        with patch.object(w, "_load_catalog_snapshot_rows", side_effect=RuntimeError("sin base")):
+            w._asegura_catalogo()
+        self.assertEqual(w.catalog_filtered_rows, [{"variante_id": 1}])
+        self.assertIn("catálogo", w.status_label.text())
+        self.assertTrue(w._pendientes.esta_pendiente("catalogo"))
+
 
 if __name__ == "__main__":
     unittest.main()
