@@ -234,7 +234,7 @@ class EnElTicketTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = (
-            Path(__file__).resolve().parents[1] / "ui" / "dialogs" / "printable_text_dialog.py"
+            Path(__file__).resolve().parents[2] / "ui" / "dialogs" / "printable_text_dialog.py"
         ).read_text(encoding="utf-8")
         self.assertIn("painter.drawImage(", codigo)
         self.assertIn("_bloques_con_imagen(content)", codigo)
