@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import AfluenciaHora, LibretaVenta
-from pos_uniformes.services import camaras_revision_service as rev
+from pos_uniformes.services.camaras import camaras_revision_service as rev
 
 HOY = date(2026, 11, 6)          # viernes
 AHORA = datetime(2026, 11, 6, 12, 0)

@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from pos_uniformes.services.afluencia_service import FilaAfluencia, combinar, totales
+from pos_uniformes.services.camaras.afluencia_service import FilaAfluencia, combinar, totales
 
 
 def _af(camara, hora, entradas=0, salidas=0, pasan=0):

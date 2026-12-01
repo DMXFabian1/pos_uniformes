@@ -446,7 +446,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
 
         return tact.atender_actualizar(cmd.argumento)
     if cmd.nombre in ("camaras", "cámaras", "afluencia"):
-        from pos_uniformes.services import camaras_revision_service as crev
+        from pos_uniformes.services.camaras import camaras_revision_service as crev
 
         with session_factory() as session:
             return crev.texto(crev.revisar(session, hoy=hoy))

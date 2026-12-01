@@ -431,7 +431,7 @@ def cargar(session, clave: str, ancla: date, *, manual: tuple[date, date] | None
         session.rollback()
         acabarse = ()
     try:
-        from pos_uniformes.services.afluencia_service import resumen_afluencia, totales
+        from pos_uniformes.services.camaras.afluencia_service import resumen_afluencia, totales
 
         afl = totales(resumen_afluencia(session, desde=ini.replace(tzinfo=None), hasta=fin.replace(tzinfo=None)))
     except Exception:  # noqa: BLE001 — sin cámaras no hay afluencia

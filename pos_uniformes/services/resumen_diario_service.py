@@ -472,7 +472,7 @@ def _faltas(session, d: DatosResumen, hoy: date) -> None:
 
 
 def _afluencia(session, d: DatosResumen, desde: datetime, hasta: datetime) -> None:
-    from pos_uniformes.services.afluencia_service import resumen_afluencia, totales
+    from pos_uniformes.services.camaras.afluencia_service import resumen_afluencia, totales
 
     filas = [f for f in resumen_afluencia(session, desde=desde, hasta=hasta) if f.hora.date() == d.fecha]
     t = totales(filas)

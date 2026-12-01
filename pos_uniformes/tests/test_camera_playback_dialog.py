@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from pos_uniformes.services.dvr_settings_cache_service import CanalDVR, DVRSettings
+from pos_uniformes.services.camaras.dvr_settings_cache_service import CanalDVR, DVRSettings
 from pos_uniformes.ui.dialogs.camera_playback_dialog import ANTES, DESPUES, CameraPlaybackDialog
 
 

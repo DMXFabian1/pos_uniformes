@@ -176,7 +176,7 @@ class PurosTests(unittest.TestCase):
     def test_afluencia_conversion_por_hora(self) -> None:
         """«De cada 100 que entran, cuántos compran»: la clienta de dos
         ventas unidas compró una vez (en la hora de la primera)."""
-        from pos_uniformes.services.afluencia_service import contar_por_hora
+        from pos_uniformes.services.camaras.afluencia_service import contar_por_hora
 
         def por_hora(unidas):
             return contar_por_hora([
@@ -229,7 +229,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual(ls.contar_operaciones(filas), 4)
 
     def test_afluencia(self) -> None:
-        from pos_uniformes.services.afluencia_service import ventas_por_hora
+        from pos_uniformes.services.camaras.afluencia_service import ventas_por_hora
 
         desde, hasta = datetime.combine(HOY, time.min), datetime.combine(HOY, time.max)
         self.assertEqual(sum(ventas_por_hora(self.s, desde=desde, hasta=hasta).values()), 5)

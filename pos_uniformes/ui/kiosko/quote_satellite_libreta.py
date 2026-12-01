@@ -1777,7 +1777,7 @@ class LibretaDelKioskoMixin:
     def _cargar_afluencia_libreta(session, desde, hasta) -> list:
         """Filas afluencia-vs-ventas del periodo; [] si la tabla no existe o falla."""
         try:
-            from pos_uniformes.services.afluencia_service import resumen_afluencia
+            from pos_uniformes.services.camaras.afluencia_service import resumen_afluencia
 
             return resumen_afluencia(session, desde=desde, hasta=hasta)
         except Exception:  # noqa: BLE001
@@ -2466,7 +2466,7 @@ class LibretaDelKioskoMixin:
 
     def _pintar_afluencia_tabla(self, filas: list) -> None:
         """Tabla por hora: entran, pasan por fuera, ventas y conversión. Oculta sin datos."""
-        from pos_uniformes.services.afluencia_service import totales
+        from pos_uniformes.services.camaras.afluencia_service import totales
 
         if not getattr(self, "_libreta_is_owner", False):
             filas = []

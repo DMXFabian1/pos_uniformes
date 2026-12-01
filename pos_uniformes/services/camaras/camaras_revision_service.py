@@ -25,7 +25,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import func, select
 
 from pos_uniformes.database.models import AfluenciaHora
-from pos_uniformes.services.afluencia_service import _hora_local, listar_afluencia, ventas_por_hora
+from pos_uniformes.services.camaras.afluencia_service import _hora_local, listar_afluencia, ventas_por_hora
 
 #: Con menos ventas que esto en un día, «nadie entró» no prueba nada.
 VENTAS_PARA_JUZGAR = 3

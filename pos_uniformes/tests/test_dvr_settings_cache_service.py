@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import pos_uniformes.services.dvr_settings_cache_service as svc
-from pos_uniformes.services.dvr_settings_cache_service import (
+import pos_uniformes.services.camaras.dvr_settings_cache_service as svc
+from pos_uniformes.services.camaras.dvr_settings_cache_service import (
     CanalDVR,
     DVRSettings,
     es_entrada_por_nombre,
@@ -18,7 +18,7 @@ from pos_uniformes.services.dvr_settings_cache_service import (
     save_dvr_settings,
 )
 
-_SDD = "pos_uniformes.services.dvr_settings_cache_service.satellite_data_dir"
+_SDD = "pos_uniformes.services.camaras.dvr_settings_cache_service.satellite_data_dir"
 _ENV_KEYS = ("POS_UNIFORMES_DVR_HOST", "POS_UNIFORMES_DVR_USER", "POS_UNIFORMES_DVR_PASSWORD")
 
 
