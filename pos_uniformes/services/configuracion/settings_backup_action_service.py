@@ -9,7 +9,7 @@ import subprocess
 import sys
 from typing import Callable
 
-from pos_uniformes.services.backup_service import (
+from pos_uniformes.services.respaldos.backup_service import (
     backup_output_dir,
     create_backup,
     restore_backup,

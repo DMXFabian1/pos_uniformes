@@ -647,7 +647,7 @@ class Vigilante:
         if ahora.hour < HORA_AVISO_RESPALDO:
             return []
         try:
-            from pos_uniformes.services import respaldo_estado_service as est
+            from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
             estado = est.leer_estado()
         except Exception as exc:  # noqa: BLE001 — el vigilante nunca puede tumbar al bot

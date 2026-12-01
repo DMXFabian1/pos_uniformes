@@ -11,7 +11,7 @@ import json
 import unittest
 from unittest.mock import MagicMock, patch
 
-from pos_uniformes.services import respaldo_estado_service as est
+from pos_uniformes.services.respaldos import respaldo_estado_service as est
 from pos_uniformes.services.telegram import telegram_respaldo_service as rs
 
 
@@ -24,7 +24,7 @@ class ElAvisoTraeSuBotonTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.services import alertas_service as al
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         vig = al.Vigilante()
         viejo = MagicMock(al_dia=False)
@@ -41,7 +41,7 @@ class ElAvisoTraeSuBotonTests(unittest.TestCase):
         from datetime import datetime
 
         from pos_uniformes.services import alertas_service as al
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         with patch.object(est, "leer_estado", return_value=MagicMock(al_dia=True)):
             self.assertEqual(al.Vigilante()._respaldo_viejo(datetime(2026, 10, 8, 12, 0)), [])

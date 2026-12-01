@@ -127,7 +127,7 @@ def main() -> int:
     try:
         import platform
         if platform.system() == "Darwin" and _DB_MODE == "local":
-            from pos_uniformes.services.db_sync_service import can_sync, sync_remote_to_local
+            from pos_uniformes.services.respaldos.db_sync_service import can_sync, sync_remote_to_local
             ok, _reason = can_sync()
             if ok:
                 success, msg = sync_remote_to_local()

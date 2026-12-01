@@ -47,7 +47,7 @@ Hoy el sistema ya tiene:
 - runner listo para tarea programada:
   - `scripts/run_scheduled_backup.py`
 - servicio base:
-  - `services/backup_service.py`
+  - `services/respaldos/backup_service.py`
 - copia externa opcional desde el runner automatico:
   - `--external-dir "/ruta/destino"`
   - o variable `POS_UNIFORMES_BACKUP_EXTERNAL_DIR`

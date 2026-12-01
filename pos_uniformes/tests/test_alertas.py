@@ -23,7 +23,7 @@ _PARCHE_RESPALDO = None
 
 def setUpModule() -> None:  # noqa: N802 — API de unittest
     global _PARCHE_RESPALDO
-    from pos_uniformes.services import respaldo_estado_service as est
+    from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
     _PARCHE_RESPALDO = patch.object(
         est, "leer_estado",
@@ -327,7 +327,7 @@ class ReiniciarElBotNoRepiteLosAvisosTests(unittest.TestCase):
         return datetime(2026, 10, 10, 14, 42).astimezone()
 
     def test_un_vigilante_nuevo_sabe_que_hoy_ya_se_aviso(self) -> None:
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         estado = SimpleNamespace(al_dia=False, dias=2)
         with patch.object(est, "leer_estado", return_value=estado), \
@@ -354,7 +354,7 @@ class ElVigilanteNoSeEngañaTests(unittest.TestCase):
         return datetime(2026, 10, 10, 14, 42).astimezone()
 
     def test_si_no_puede_leer_el_respaldo_lo_dice_en_vez_de_callarse(self) -> None:
-        from pos_uniformes.services import respaldo_estado_service as est
+        from pos_uniformes.services.respaldos import respaldo_estado_service as est
 
         with patch.object(est, "leer_estado", side_effect=OSError("carpeta inaccesible")):
             v = al.Vigilante()

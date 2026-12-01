@@ -31,7 +31,7 @@ from pos_uniformes.api.services.token_service import ALGORITHM, TokenService
 from pos_uniformes.database.connection import build_connect_args
 from pos_uniformes.database.models import Empleada
 from pos_uniformes.services.auth_service import AuthService
-from pos_uniformes.services.frescura_copia_service import datos_de, hora_de_la_nota
+from pos_uniformes.services.respaldos.frescura_copia_service import datos_de, hora_de_la_nota
 from pos_uniformes.services import version_base_service
 from pos_uniformes.utils import config, llave_api
 from pos_uniformes.utils.llave_api import LLAVE_PUBLICA_VIEJA, resolver_llave
@@ -314,7 +314,7 @@ class ModoCasaApiTests(unittest.TestCase):
 
     def test_inicio_en_casa_trae_datos_de(self) -> None:
         with _ConModo("casa"), patch(
-            "pos_uniformes.services.frescura_copia_service.datos_de",
+            "pos_uniformes.services.respaldos.frescura_copia_service.datos_de",
             return_value="2026-11-20T14:15",
         ), patch("pos_uniformes.api.routers.movil._payload_dueno", return_value={}):
             h = {"Authorization": "Bearer " + self._token()}
@@ -388,7 +388,7 @@ class PedirCopiaTests(unittest.TestCase):
         self.archivo_token = Path(self._tmp.name) / "pedir-copia.token"
         self.archivo_token.write_text("token-de-prueba\n", encoding="utf-8")
         self.falso = _DisparadorFalso()
-        self._datos_de = patch("pos_uniformes.services.frescura_copia_service.datos_de",
+        self._datos_de = patch("pos_uniformes.services.respaldos.frescura_copia_service.datos_de",
                                return_value="2026-11-20T17:31")
         self._datos_de.start()
 
@@ -440,7 +440,7 @@ class PedirCopiaTests(unittest.TestCase):
         import hashlib
         import hmac
 
-        from pos_uniformes.services.pedir_copia_service import firma
+        from pos_uniformes.services.respaldos.pedir_copia_service import firma
 
         valor = firma("abc", "POST", "/copia", segundos=1763680000, nonce="n0nce1234")
         esperada = hmac.new(b"abc", b"POST /copia 1763680000 n0nce1234", hashlib.sha256).hexdigest()
@@ -468,7 +468,7 @@ class PedirCopiaTests(unittest.TestCase):
     def test_si_el_disparador_tarda_no_se_queda_esperando(self) -> None:
         import time
 
-        from pos_uniformes.services import pedir_copia_service
+        from pos_uniformes.services.respaldos import pedir_copia_service
 
         self.falso.espera = 2.0
         with _ConModo("casa"), self._entorno(), \
