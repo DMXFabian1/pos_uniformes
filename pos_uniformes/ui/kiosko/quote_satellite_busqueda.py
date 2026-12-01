@@ -1,7 +1,7 @@
 """La búsqueda del kiosko: el cuadro «Buscar», sus sugerencias, las tarjetas
 por familia con sus tallas, la demanda no atendida y Meilisearch.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (fase 4 del plan de arquitectura, sección 5), junto con `_MeilisearchWorker`
 y `_MeilisearchProgressDialog`, que solo usa esta parte. `QuoteSatelliteWindow`
 hereda de `BusquedaDelKioskoMixin`, así que se llaman igual que antes
@@ -27,10 +27,10 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
-from pos_uniformes.ui.quote_satellite_guiado import _DoubleClickButton
+from pos_uniformes.ui.kiosko.quote_satellite_guiado import _DoubleClickButton
 
 # Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 class _MeilisearchWorker(QThread):

@@ -34,7 +34,7 @@ No cubre:
 - `services/sale_discount_lock_service.py`
 - `services/manual_promo_flow_service.py`
 - `services/sale_discount_service.py`
-- `ui/main_window.py`
+- `ui/pos/main_window.py`
 
 ## Flujo esperado
 

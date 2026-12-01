@@ -34,7 +34,7 @@ class LibretaDescansoTests(unittest.TestCase):
     def setUp(self) -> None:
         from PyQt6.QtWidgets import QLabel, QPushButton
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         engine = create_engine("sqlite:///:memory:")
         Base.metadata.create_all(engine)
@@ -61,7 +61,7 @@ class LibretaDescansoTests(unittest.TestCase):
             yield self.s
 
         self._parche = mock.patch(
-            "pos_uniformes.ui.quote_satellite_libreta.get_session", _sesion
+            "pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", _sesion
         )
         self._parche.start()
 

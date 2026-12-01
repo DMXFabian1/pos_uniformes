@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QGridLayout, QGroupBox, QLabel, QVBoxLayout, QWidget, QHBoxLayout
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def build_dashboard_tab(window: "MainWindow") -> QWidget:

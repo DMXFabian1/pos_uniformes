@@ -12,7 +12,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from pos_uniformes.database.models import RolUsuario
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def _cerrar(window: MainWindow) -> None:
@@ -192,8 +192,8 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
         )
         aplicada = Mock()
         window._apply_inventory_overview_view = aplicada
-        with patch("pos_uniformes.ui.main_window_inventario.get_session"), patch(
-            "pos_uniformes.ui.main_window_inventario.load_inventory_overview_snapshot", return_value=snapshot
+        with patch("pos_uniformes.ui.pos.main_window_inventario.get_session"), patch(
+            "pos_uniformes.ui.pos.main_window_inventario.load_inventory_overview_snapshot", return_value=snapshot
         ):
             window._refresh_inventory_overview()
         self.assertEqual(aplicada.call_args.args[0].stock_hint_label, "Talla 6 · Azul marino · Oferta $175")
@@ -255,8 +255,8 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
 
     def test_desactivar_talla_pregunta_y_cancelar_no_toca_nada(self) -> None:
         window = self._preparar(self._fila_elegida())
-        with patch("pos_uniformes.ui.main_window_catalogo.preguntar_desactivar", return_value=False) as pregunta, patch(
-            "pos_uniformes.ui.main_window_catalogo.toggle_catalog_variant_state"
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.preguntar_desactivar", return_value=False) as pregunta, patch(
+            "pos_uniformes.ui.pos.main_window_catalogo.toggle_catalog_variant_state"
         ) as cambiar:
             window._handle_toggle_variant()
         cambiar.assert_not_called()
@@ -266,17 +266,17 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
 
     def test_desactivar_talla_si_confirma_si_desactiva(self) -> None:
         window = self._preparar(self._fila_elegida())
-        with patch("pos_uniformes.ui.main_window_catalogo.preguntar_desactivar", return_value=True), patch(
-            "pos_uniformes.ui.main_window_catalogo.toggle_catalog_variant_state"
-        ) as cambiar, patch("pos_uniformes.ui.main_window_catalogo.get_session"), patch.object(QMessageBox, "information"):
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.preguntar_desactivar", return_value=True), patch(
+            "pos_uniformes.ui.pos.main_window_catalogo.toggle_catalog_variant_state"
+        ) as cambiar, patch("pos_uniformes.ui.pos.main_window_catalogo.get_session"), patch.object(QMessageBox, "information"):
             window._handle_toggle_variant()
         cambiar.assert_called_once()
         self.assertFalse(cambiar.call_args.kwargs["target_state"])
 
     def test_desactivar_prenda_pregunta_con_sus_tallas(self) -> None:
         window = self._preparar(self._fila_elegida())
-        with patch("pos_uniformes.ui.main_window_catalogo.preguntar_desactivar", return_value=False) as pregunta, patch(
-            "pos_uniformes.ui.main_window_catalogo.toggle_catalog_product_state"
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.preguntar_desactivar", return_value=False) as pregunta, patch(
+            "pos_uniformes.ui.pos.main_window_catalogo.toggle_catalog_product_state"
         ) as cambiar:
             window._handle_toggle_product()
         cambiar.assert_not_called()
@@ -284,9 +284,9 @@ class InventarioTanda2PantallaTests(unittest.TestCase):
 
     def test_activar_no_pregunta(self) -> None:
         window = self._preparar(self._fila_elegida(talla_activa=False))
-        with patch("pos_uniformes.ui.main_window_catalogo.preguntar_desactivar") as pregunta, patch(
-            "pos_uniformes.ui.main_window_catalogo.toggle_catalog_variant_state"
-        ) as cambiar, patch("pos_uniformes.ui.main_window_catalogo.get_session"), patch.object(QMessageBox, "information"):
+        with patch("pos_uniformes.ui.pos.main_window_catalogo.preguntar_desactivar") as pregunta, patch(
+            "pos_uniformes.ui.pos.main_window_catalogo.toggle_catalog_variant_state"
+        ) as cambiar, patch("pos_uniformes.ui.pos.main_window_catalogo.get_session"), patch.object(QMessageBox, "information"):
             window._handle_toggle_variant()
         pregunta.assert_not_called()
         self.assertTrue(cambiar.call_args.kwargs["target_state"])

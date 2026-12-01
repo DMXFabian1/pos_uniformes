@@ -429,7 +429,7 @@ class ElPosUsaLaNuevaTests(unittest.TestCase):
     def test_la_pestana_ya_no_lee_la_tabla_venta(self) -> None:
         import inspect
 
-        from pos_uniformes.ui import main_window
+        from pos_uniformes.ui.pos import main_window
         from pos_uniformes.ui.views import analytics_view
 
         self.assertIn("from pos_uniformes.ui.helpers.analytics_tablero import construir",

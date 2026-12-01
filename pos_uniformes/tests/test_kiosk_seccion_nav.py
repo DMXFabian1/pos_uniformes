@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QPushButton, QWidget
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 # La lista se deriva de la ventana real en vez de copiarse a mano: cuando entró
 # la sección "libreta" al sidebar, esta lista se quedó atrás y los 5 tests de

@@ -1,7 +1,7 @@
 """El flujo guiado del kiosko: elegir nivel, escuela, género, prenda, modelo
 y talla con botones, hasta agregar la pieza al presupuesto.
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (fase 4 del plan de arquitectura, sección 4), junto con lo que solo usa este
 flujo a nivel de módulo (`GuidedFlowState`, `_paginate`, cuántas escuelas y
 modelos van por página) y `_DoubleClickButton`, que también usa la búsqueda.
@@ -10,7 +10,7 @@ que antes (`self._refresh_guided_browser()`, etc.) y usan el mismo estado
 (`self._gfs`, `self.guided_*`...). La ventana re-exporta estos nombres.
 
 Para las pruebas: lo que aquí se usa de `QMessageBox` y de los helpers se
-parcha en ESTE módulo (`pos_uniformes.ui.quote_satellite_guiado`), no en la
+parcha en ESTE módulo (`pos_uniformes.ui.kiosko.quote_satellite_guiado`), no en la
 ventana.
 """
 

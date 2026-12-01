@@ -12,7 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 _DIALOG = "pos_uniformes.ui.dialogs.camera_playback_dialog.CameraPlaybackDialog"
 

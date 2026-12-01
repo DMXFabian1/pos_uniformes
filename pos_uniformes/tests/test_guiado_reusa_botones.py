@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 from tests.test_quote_guided_catalog_helper import _row
 
 

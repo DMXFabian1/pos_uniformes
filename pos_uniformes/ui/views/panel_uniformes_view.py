@@ -29,7 +29,7 @@ from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 # ---------------------------------------------------------------------------

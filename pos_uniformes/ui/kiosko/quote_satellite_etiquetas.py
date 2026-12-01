@@ -2,7 +2,7 @@
 la de la presentación elegida (flujo guiado, catálogo o un SKU) y el diálogo
 de etiqueta, y mandarlas a la impresora (o al satélite que imprime).
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (mejora 3 de legibilidad: terminar de partir la ventana).
 `QuoteSatelliteWindow` hereda de `EtiquetasDelKioskoMixin`, así que se llaman
 igual que antes (`self._print_label_for_sku(...)`, etc.). Las pruebas que
@@ -29,7 +29,7 @@ from pos_uniformes.services.inventory_label_service import (
 from pos_uniformes.ui.dialogs.inventory_label_dialog import build_inventory_label_dialog
 
 # Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 class EtiquetasDelKioskoMixin:

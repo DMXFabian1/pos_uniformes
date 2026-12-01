@@ -4,9 +4,9 @@
 tabla del historial de movimientos, sus filtros (origen, fechas rápidas y
 limpiar), el detalle del movimiento elegido y la exportación de lo filtrado.
 
-Salió de `ui/main_window.py` el 2026-12-01, con el código idéntico (revisado
+Salió de `ui/pos/main_window.py` el 2026-12-01, con el código idéntico (revisado
 con el árbol de sintaxis). Una prueba que parchee algo para un método de aquí
-(por ejemplo `get_session`) parchea `pos_uniformes.ui.main_window_historial`.
+(por ejemplo `get_session`) parchea `pos_uniformes.ui.pos.main_window_historial`.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from pos_uniformes.ui.helpers.tabla_lote_helper import (
     set_table_badge_style as _set_table_badge_style,
     table_item as _table_item,
 )
-from pos_uniformes.ui.main_window_catalogo import _set_table_row_tint
+from pos_uniformes.ui.pos.main_window_catalogo import _set_table_row_tint
 
 
 class HistorialDelPOSMixin:
@@ -186,7 +186,7 @@ class HistorialDelPOSMixin:
 
     @staticmethod
     def _history_export_dir() -> Path:
-        output_dir = Path(__file__).resolve().parents[1] / "exports" / "history"
+        output_dir = Path(__file__).resolve().parents[2] / "exports" / "history"
         output_dir.mkdir(parents=True, exist_ok=True)
         return output_dir
 

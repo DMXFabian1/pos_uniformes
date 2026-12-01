@@ -2,7 +2,7 @@
 instante, y el acuse cuando alguien toca «Enterada» (se guarda en la base o se
 encola sin conexión, y se le avisa a Daniel por Telegram).
 
-Los métodos salieron tal cual de `ui/quote_satellite_window.py` el 2026-11-30
+Los métodos salieron tal cual de `ui/kiosko/quote_satellite_window.py` el 2026-11-30
 (mejora 3 de legibilidad: terminar de partir la ventana), junto con
 `_fecha_iso`, que solo usa esta parte. `QuoteSatelliteWindow` hereda de
 `AvisosDelKioskoMixin`, así que se llaman igual que antes
@@ -21,7 +21,7 @@ from PyQt6.QtCore import QTimer
 from pos_uniformes.database.connection import get_session
 
 # Mismo nombre que la ventana: estos métodos salieron de ahí (2026-11-30).
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 def _fecha_iso(valor) -> datetime | None:

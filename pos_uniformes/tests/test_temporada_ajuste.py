@@ -233,7 +233,7 @@ class ElKioskoSeEnteraSinReiniciarTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         # El método completo, hasta el siguiente método de la clase: un recorte
         # de N caracteres se quedaba corto cada vez que el latido crecía.
@@ -297,7 +297,7 @@ class ElKioskoSeEnteraSinReiniciarTests(unittest.TestCase):
         from pathlib import Path
 
         codigo = Path(__file__).resolve().parents[1].joinpath(
-            "ui/quote_satellite_window.py"
+            "ui/kiosko/quote_satellite_window.py"
         ).read_text(encoding="utf-8")
         trozo = codigo[codigo.index("def _repintar_si_cambio_la_temporada"):][:700]
         self.assertIn("_temporada_vista", trozo)

@@ -51,7 +51,7 @@ Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `pyt
 
 ## Reglas de arquitectura (de `pos_uniformes/docs/protocolo_cambios.md`)
 
-- `ui/main_window.py` es el coordinador y el archivo más delicado. **No agregarle lógica nueva**: va en `services/` (servicio puro y probado) o en un dialog, vista o helper propio, y `main_window.py` solo conecta. No leerlo completo: buscar el método y leer solo ese rango.
+- `ui/pos/main_window.py` es el coordinador y el archivo más delicado. **No agregarle lógica nueva**: va en `services/` (servicio puro y probado) o en un dialog, vista o helper propio, y `main_window.py` solo conecta. No leerlo completo: buscar el método y leer solo ese rango.
 - Una regla de negocio nueva lleva su prueba en `pos_uniformes/tests/test_<servicio>.py`.
 - No mezclar refactor con comportamiento nuevo ni tocar dos dominios a la vez.
 

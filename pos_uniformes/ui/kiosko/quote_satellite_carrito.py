@@ -1,13 +1,13 @@
 """El carrito del kiosko: agregar, quitar y cambiar piezas, y cómo se ve.
 
-Los métodos del carrito salieron tal cual de `ui/quote_satellite_window.py` el
+Los métodos del carrito salieron tal cual de `ui/kiosko/quote_satellite_window.py` el
 2026-11-30 (fase 4 del plan de arquitectura, sección 2). `QuoteSatelliteWindow`
 hereda de `CarritoDelKioskoMixin`, así que se llaman igual que antes
 (`self._refresh_quote_cart_table()`, etc.) y usan el mismo estado
 (`self.quote_cart`, `self.quote_cart_table`...).
 
 Para las pruebas: lo que aquí se usa de `get_session` y de los servicios se
-parcha en ESTE módulo (`pos_uniformes.ui.quote_satellite_carrito`), no en la
+parcha en ESTE módulo (`pos_uniformes.ui.kiosko.quote_satellite_carrito`), no en la
 ventana.
 """
 
@@ -50,7 +50,7 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (
 from pos_uniformes.ui.helpers.satelite_textos_helper import _build_cart_ticket_text
 
 # El mismo logger de antes, para que el log del kiosko no cambie.
-logger = logging.getLogger("pos_uniformes.ui.quote_satellite_window")
+logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
 class _DoubleClickFrame(QFrame):

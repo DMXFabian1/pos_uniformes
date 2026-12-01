@@ -89,7 +89,7 @@ class DialogoMarketingTests(unittest.TestCase):
         self.assertEqual(len(spins), 2)
 
     def test_main_window_ya_no_tiene_lo_retirado(self) -> None:
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         self.assertFalse(hasattr(MainWindow, "_handle_recalculate_loyalty_levels"))
         self.assertFalse(hasattr(MainWindow, "_build_sale_loyalty_transition_notice"))

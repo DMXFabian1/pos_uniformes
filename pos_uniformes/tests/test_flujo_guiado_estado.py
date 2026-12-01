@@ -11,7 +11,7 @@ from __future__ import annotations
 import unittest
 from dataclasses import asdict
 
-from pos_uniformes.ui.quote_satellite_guiado import GuidedFlowState
+from pos_uniformes.ui.kiosko.quote_satellite_guiado import GuidedFlowState
 
 
 def _lleno() -> GuidedFlowState:

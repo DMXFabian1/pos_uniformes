@@ -16,7 +16,7 @@ import ast
 import unittest
 from pathlib import Path
 
-_UI = Path(__file__).resolve().parents[1] / "ui"
+_UI = Path(__file__).resolve().parents[1] / "ui" / "kiosko"
 _VENTANA = _UI / "quote_satellite_window.py"
 _CLASE_VENTANA = "QuoteSatelliteWindow"
 

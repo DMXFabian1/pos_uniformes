@@ -300,7 +300,7 @@ class PedirPinDuenoRealTests(_ConCopiaLocal):
 
 class LibretaTests(_ConCopiaLocal):
     def _fake(self, code: str, *, offline=True):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(
             offline_mode=offline,
@@ -317,7 +317,7 @@ class LibretaTests(_ConCopiaLocal):
         return fake
 
     def _escanea(self, fake) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch("pos_uniformes.services.libreta_meta_service.load_meta_semanal", return_value=0):
             QuoteSatelliteWindow._on_libreta_gate_scan(fake)
@@ -389,7 +389,7 @@ class LibretaEndurecimientoTests(_Qt):
         return SimpleNamespace(**base)
 
     def test_pagar_pendiente_exige_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch("pos_uniformes.ui.dialogs.corte_caja_dialog.confirmar_pago") as pago:
             QuoteSatelliteWindow._pagar_pendiente(self._fake(), "VEND-2", "Fanny López")
@@ -401,7 +401,7 @@ class LibretaEndurecimientoTests(_Qt):
         self.assertEqual(pago.call_args.kwargs["creado_por"], DUENO)
 
     def test_meta_y_descuentos_exigen_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = self._fake()
         with patch("pos_uniformes.services.libreta_meta_service.save_meta_semanal") as guardar, \
@@ -417,7 +417,7 @@ class LibretaEndurecimientoTests(_Qt):
     def test_ya_no_hay_respaldo_al_codigo_del_dueno(self) -> None:
         import inspect
 
-        from pos_uniformes.ui import quote_satellite_window as qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as qsw
 
         fuente = inspect.getsource(qsw)
         self.assertNotIn('_libreta_code or "VEND-1"', fuente)
@@ -430,7 +430,7 @@ class LibretaEndurecimientoTests(_Qt):
 
 class ConteosTests(_ConCopiaLocal):
     def _fake(self, code: str, pin_ok: bool):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         self.pines = []
         fake = SimpleNamespace(
@@ -465,7 +465,7 @@ class ConteosTests(_ConCopiaLocal):
         self.assertEqual(self.pines, [])
 
     def test_sin_conexion_con_y_sin_copia_local(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         def _con(pin):
             fake = self._fake("VEND-2", pin_ok=False)  # solo para tener el doble armado
@@ -482,7 +482,7 @@ class ConteosTests(_ConCopiaLocal):
         self.assertEqual(_con(PIN_INVENTADO), DUENO)
 
     def test_historial_solo_del_dueno(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         with patch("pos_uniformes.ui.dialogs.conteo_historial_dialog.abrir_historial_conteos") as abrir:
             empleada = SimpleNamespace(_conteos_code="VEND-4", offline_mode=False)
@@ -946,7 +946,7 @@ class WatchdogCopiaPinTests(_ConCopiaLocal):
         import threading
         from contextlib import nullcontext
 
-        from pos_uniformes.ui import quote_satellite_window as qsw
+        from pos_uniformes.ui.kiosko import quote_satellite_window as qsw
 
         win = qsw.QuoteSatelliteWindow(user_id=1, offline_mode=True)
         self.addCleanup(win.close)
@@ -998,7 +998,7 @@ class InactividadEnLaVentanaTests(_ConCopiaLocal):
         from PyQt6.QtCore import QEvent, Qt
         from PyQt6.QtGui import QKeyEvent
 
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)
         self.addCleanup(win.close)

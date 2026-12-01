@@ -33,7 +33,7 @@ from pos_uniformes.ui.helpers.settings_clients_helper import CLIENTES_ADMIN_COLU
 from pos_uniformes.ui.styles import clientes_styles
 
 if TYPE_CHECKING:
-    from pos_uniformes.ui.main_window import MainWindow
+    from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 def _create_settings_dialog(

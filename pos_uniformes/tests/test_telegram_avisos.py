@@ -867,7 +867,7 @@ class RevisionDeBugsTests(_BaseDB):
 
         codigo = (
             # El acuse salió de la ventana a su archivo el 2026-11-30.
-            Path(__file__).resolve().parents[1] / "ui" / "quote_satellite_avisos.py"
+            Path(__file__).resolve().parents[1] / "ui" / "kiosko" / "quote_satellite_avisos.py"
         ).read_text(encoding="utf-8")
         self.assertIn("cerrado, faltan = asvc.cerrar_si_ya_lo_vieron", codigo)
         self.assertIn("faltan=faltan, cerrado=cerrado,", codigo)

@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pos_uniformes.services import satellite_update_service as upd
 
-_QSW = "pos_uniformes.ui.quote_satellite_window"
+_QSW = "pos_uniformes.ui.kiosko.quote_satellite_window"
 
 
 class EstadoActualizacionTests(unittest.TestCase):
@@ -83,7 +83,7 @@ class FlujoActualizacionUITests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_aplicar_lanza_y_cierra(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(close=MagicMock())
         with patch(
@@ -94,7 +94,7 @@ class FlujoActualizacionUITests(unittest.TestCase):
         fake.close.assert_called_once()
 
     def test_aplicar_sin_lanzador_no_cierra(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(close=MagicMock())
         with patch(
@@ -106,7 +106,7 @@ class FlujoActualizacionUITests(unittest.TestCase):
         mb.warning.assert_called_once()
 
     def test_ofrecer_actualiza_solo_si_acepta(self) -> None:
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         fake = SimpleNamespace(_aplicar_actualizacion=MagicMock())
         box = MagicMock()

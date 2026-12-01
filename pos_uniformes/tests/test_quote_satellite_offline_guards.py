@@ -26,7 +26,7 @@ class OfflineGuardTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _make_offline_window(self):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
         window = QuoteSatelliteWindow(user_id=1)
         window.offline_mode = True
@@ -36,7 +36,7 @@ class OfflineGuardTests(unittest.TestCase):
         window = self._make_offline_window()
         window._refresh_offline_quotes = Mock()
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session",
+            "pos_uniformes.ui.kiosko.quote_satellite_window.get_session",
             side_effect=_fail_if_called,
         ):
             window._handle_quote_filters_changed()
@@ -47,7 +47,7 @@ class OfflineGuardTests(unittest.TestCase):
         window.quick_scan_input.setText("SKU000123")
         window._add_quote_item_by_sku = Mock()
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session",
+            "pos_uniformes.ui.kiosko.quote_satellite_window.get_session",
             side_effect=_fail_if_called,
         ):
             window._handle_quick_scan()
@@ -63,10 +63,10 @@ class OfflineGuardTests(unittest.TestCase):
         get_session_cm.__enter__ = Mock(return_value=session_mock)
         get_session_cm.__exit__ = Mock(return_value=False)
         with patch(
-            "pos_uniformes.ui.quote_satellite_window.get_session",
+            "pos_uniformes.ui.kiosko.quote_satellite_window.get_session",
             return_value=get_session_cm,
         ) as get_session_mock, patch(
-            "pos_uniformes.ui.quote_satellite_window.find_active_sale_client_by_code",
+            "pos_uniformes.ui.kiosko.quote_satellite_window.find_active_sale_client_by_code",
             return_value=None,
         ):
             window._add_quote_item_by_sku = Mock()

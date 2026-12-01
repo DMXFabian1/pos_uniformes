@@ -119,7 +119,7 @@ class SettingsSearchDebounceTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _window(self):
-        from pos_uniformes.ui.main_window import MainWindow
+        from pos_uniformes.ui.pos.main_window import MainWindow
 
         return MainWindow(user_id=1)
 

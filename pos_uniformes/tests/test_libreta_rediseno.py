@@ -38,7 +38,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def _ventana(self, code: str | None = None):
-        from pos_uniformes.ui.quote_satellite_window import QuoteSatelliteWindow
+        from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
         win = QuoteSatelliteWindow(user_id=1, offline_mode=True)
@@ -101,7 +101,7 @@ class LibretaDelDuenoTests(unittest.TestCase):
             def now(cls, tz=None):
                 return datetime(2026, 12, 1, 11, 30)
 
-        with patch("pos_uniformes.ui.quote_satellite_libreta.datetime", _Reloj):
+        with patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.datetime", _Reloj):
             win = self._ventana()
             win.libreta_mes_button.click()
             self.assertEqual(win._libreta_periodo, "rango")

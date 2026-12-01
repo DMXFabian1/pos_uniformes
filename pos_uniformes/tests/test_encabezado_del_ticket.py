@@ -109,7 +109,7 @@ class NingunTicketArmaSuPropioEncabezadoTests(unittest.TestCase):
         "services/school_tariff_text_service.py",
         "services/layaway_receipt_text_service.py",
         "ui/views/quick_sale_view.py",
-        # Los tickets del kiosko (antes en ui/quote_satellite_window.py).
+        # Los tickets del kiosko (antes en ui/kiosko/quote_satellite_window.py).
         "ui/helpers/satelite_textos_helper.py",
     )
 
@@ -180,10 +180,10 @@ class LosDatosDelNegocioSalenDeUnSoloLadoTests(unittest.TestCase):
 
         # El kiosko vive en varios archivos desde 2026-11-30.
         for ruta in (
-            "ui/quote_satellite_window.py",
-            "ui/quote_satellite_presupuestos.py",
-            "ui/quote_satellite_carrito.py",
-            "ui/quote_satellite_libreta.py",
+            "ui/kiosko/quote_satellite_window.py",
+            "ui/kiosko/quote_satellite_presupuestos.py",
+            "ui/kiosko/quote_satellite_carrito.py",
+            "ui/kiosko/quote_satellite_libreta.py",
         ):
             with self.subTest(archivo=ruta):
                 codigo = Path(__file__).resolve().parents[1].joinpath(ruta).read_text(encoding="utf-8")

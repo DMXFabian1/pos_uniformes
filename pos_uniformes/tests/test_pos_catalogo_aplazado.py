@@ -15,9 +15,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QTableWidgetItem
 
-from pos_uniformes.ui import main_window as mw
+from pos_uniformes.ui.pos import main_window as mw
 from pos_uniformes.ui.helpers.refresco_pendiente import RefrescosPendientes
-from pos_uniformes.ui.main_window import MainWindow
+from pos_uniformes.ui.pos.main_window import MainWindow
 
 
 class RefrescosPendientesTests(unittest.TestCase):

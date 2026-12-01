@@ -5,9 +5,9 @@ usuarios, proveedores, clientes (ficha, QR, credencial, WhatsApp), empleadas
 (detalle, ventas del día, ranking, PIN, gafete), datos del negocio y logo,
 marketing, plantillas de WhatsApp y respaldos.
 
-Salió de `ui/main_window.py` el 2026-12-01, con el código idéntico (revisado
+Salió de `ui/pos/main_window.py` el 2026-12-01, con el código idéntico (revisado
 con el árbol de sintaxis). Una prueba que parchee algo para un método de aquí
-(por ejemplo `get_session`) parchea `pos_uniformes.ui.main_window_configuracion`.
+(por ejemplo `get_session`) parchea `pos_uniformes.ui.pos.main_window_configuracion`.
 """
 
 from __future__ import annotations

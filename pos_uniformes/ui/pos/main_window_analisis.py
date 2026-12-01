@@ -3,9 +3,9 @@
 `MainWindow` hereda este mixin: mismos métodos y mismo `self`. Aquí viven el
 tablero de análisis, su periodo (rápido o elegido) y la exportación a archivos.
 
-Salió de `ui/main_window.py` el 2026-12-01, con el código idéntico (revisado
+Salió de `ui/pos/main_window.py` el 2026-12-01, con el código idéntico (revisado
 con el árbol de sintaxis). Una prueba que parchee algo para un método de aquí
-(por ejemplo `QMessageBox`) parchea `pos_uniformes.ui.main_window_analisis`.
+(por ejemplo `QMessageBox`) parchea `pos_uniformes.ui.pos.main_window_analisis`.
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ class AnalisisDelPOSMixin:
 
     @staticmethod
     def _analytics_export_dir() -> Path:
-        output_dir = Path(__file__).resolve().parents[1] / "exports" / "analytics"
+        output_dir = Path(__file__).resolve().parents[2] / "exports" / "analytics"
         output_dir.mkdir(parents=True, exist_ok=True)
         return output_dir
 
