@@ -29,7 +29,7 @@ class CuadrosTests(unittest.TestCase):
         c = pa.cuadro_arbol(1.0, 80, 25, puntos)
         self.assertEqual((len(c), len(c[0])), (25, 80))
         texto = "\n".join("".join(ch for ch, _ in fila) for fila in c)
-        self.assertIn("root@maximoda", texto)
+        self.assertIn("arbol_maximoda", texto)
         self.assertTrue(any(ch in "MAXIMODA" for ch in texto))
 
     def test_maximoda_se_descifra_y_al_final_se_lee_completa(self) -> None:
@@ -52,6 +52,14 @@ class CuadrosTests(unittest.TestCase):
         self.assertIn("rotacion", "\n".join("".join(ch for ch, _ in f) for f in arbol))
         despues = pa.cuadro(pa.T_ARBOL + 5.0, 100, 40, True, puntos, hoy)
         self.assertIn("ACCESO CONCEDIDO", "\n".join("".join(ch for ch, _ in f) for f in despues))
+
+    def test_el_arbol_se_arma_solo_y_es_a_colores(self) -> None:
+        puntos = pa.armar_arbol()
+        celdas = lambda t: [cel for fila in pa.cuadro_arbol(t, 100, 40, puntos) for cel in fila]
+        letras = lambda t: sum(1 for ch, _ in celdas(t) if ch in pa.LETRAS)
+        self.assertLess(letras(0.3), letras(4.0))                    # va apareciendo
+        rojos = [col for ch, col in celdas(4.0) if ch in "@o" and col[0] > 2 * col[1] and col[0] > 120]
+        self.assertTrue(rojos, "faltan las esferas rojas")
 
     def test_todo_es_verde(self) -> None:
         for fila in pa.cuadro_hacker(4.0, 80, 30):

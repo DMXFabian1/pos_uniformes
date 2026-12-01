@@ -10,8 +10,9 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
 
 - Verde de monitor viejo: lluvia de caracteres tipo Matrix, MAXIMODA que se
   descifra de entre los caracteres y unas líneas que se teclean solas.
-- En temporada navideña (1 de diciembre al 6 de enero), antes sale un árbol
-  hecho con las letras de MAXIMODA que gira, en el mismo verde.
+- En temporada navideña (1 de diciembre al 6 de enero), antes sale el árbol a
+  colores como en el video: se arma solo (ramas, guirnalda, esferas, luces y
+  estrella), gira con luz de un lado, sobre un disco de nieve y bajo estrellas.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -38,14 +39,24 @@ VACIO: Celda = (" ", (0, 0, 0))
 LETRAS = "MAXIMODA"                 # el nombre de la tienda
 FPS = 25
 
-# Paleta
-VERDES: tuple[Color, ...] = ((24, 110, 48), (34, 139, 58), (46, 160, 72), (70, 180, 90), (18, 90, 40))
-ORO: Color = (255, 200, 60)
-ROJO: Color = (220, 40, 50)
-PLATA: Color = (210, 215, 230)
-SUELO: Color = (90, 100, 130)
-TEXTO_HUD: Color = (40, 170, 70)
-LUCES: tuple[Color, ...] = ((255, 80, 80), (255, 210, 80), (110, 200, 255), (255, 140, 220), (140, 255, 140))
+# Paleta del árbol (a color, como en el video)
+VERDE_OSCURO: Color = (8, 48, 22)
+VERDE_CLARO: Color = (120, 205, 95)
+ESCARCHA: Color = (225, 240, 225)
+ORO: Color = (255, 196, 70)
+ROJO: Color = (225, 35, 45)
+PLATA: Color = (215, 222, 238)
+SUELO: Color = (150, 160, 190)
+ESTRELLAS: Color = (200, 210, 235)
+TEXTO_HUD: Color = (125, 130, 145)
+TIEMPO_HUD: Color = (235, 90, 110)
+LUZ_CALIDA: Color = (255, 225, 150)
+LUCES: tuple[Color, ...] = (LUZ_CALIDA, LUZ_CALIDA, (255, 90, 90), (120, 190, 255), (255, 150, 220), LUZ_CALIDA)
+
+# El árbol se arma solo, como en el video: primero las ramas de abajo hacia
+# arriba, luego la guirnalda, las esferas, las luces y al final la estrella.
+ARMADO = {"aguja": (0.0, 1.7), "guirnalda": (1.3, 2.1), "esfera": (1.7, 2.4), "luz": (2.1, 2.9), "estrella": (2.9, 3.0)}
+DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 
 # ───────────────────────────────────────────────────────────── qué toca hoy
@@ -64,6 +75,17 @@ class Punto:
     letra: str
     color: Color
     tipo: str         # aguja | guirnalda | esfera | luz | estrella
+    aparece: float = 0.0    # segundo en que aparece
+    nx: float = 0.0         # hacia dónde mira (para la luz)
+    ny: float = 0.0
+    nz: float = 0.0
+
+
+def _normal(x: float, z: float, inclinacion: float = 0.45) -> tuple[float, float, float]:
+    r = math.hypot(x, z) or 1.0
+    nx, nz = x / r, z / r
+    n = math.sqrt(1 + inclinacion * inclinacion)
+    return nx / n, inclinacion / n, nz / n
 
 
 def armar_arbol(semilla: int = 7) -> list[Punto]:
@@ -76,36 +98,46 @@ def armar_arbol(semilla: int = 7) -> list[Punto]:
         # Cono con «faldas»: cada nivel se abre hacia abajo y se cierra arriba.
         base = 0.95 * (1.0 - h) ** 1.05
         nivel = (h * niveles) % 1.0
-        return base * (0.62 + 0.38 * (1.0 - nivel))
+        return base * (0.6 + 0.4 * (1.0 - nivel) ** 1.4)
 
-    for i in range(4200):
+    def cuando(tipo: str, avance: float) -> float:
+        a, b = ARMADO[tipo]
+        return a + (b - a) * min(1.0, max(0.0, avance))
+
+    for i in range(6500):
         h = rnd.random() ** 1.25 * 0.94
-        r = radio(h) * (0.55 + 0.45 * math.sqrt(rnd.random()))
+        r = radio(h) * (1.0 - 0.4 * rnd.random() ** 2)   # casi todo en la superficie, que es lo que se ve
         a = rnd.random() * math.tau
-        caida = (r / max(radio(h), 1e-6)) * 0.03          # las puntas cuelgan un poco
-        puntos.append(Punto(r * math.cos(a), h - caida, r * math.sin(a),
-                            LETRAS[i % len(LETRAS)], rnd.choice(VERDES), "aguja"))
+        caida = (r / max(radio(h), 1e-6)) * 0.035          # las puntas cuelgan un poco
+        x, z = r * math.cos(a), r * math.sin(a)
+        color = ESCARCHA if rnd.random() < 0.03 else VERDE_CLARO
+        puntos.append(Punto(x, h - caida, z, LETRAS[i % len(LETRAS)], color, "aguja",
+                            cuando("aguja", h + rnd.uniform(-0.12, 0.12)), *_normal(x, z)))
 
-    for i in range(200):                                  # guirnalda en espiral
-        s = i / 200
-        h = 0.05 + s * 0.85
-        a = s * math.tau * 5
-        r = radio(h) * 1.02
-        puntos.append(Punto(r * math.cos(a), h, r * math.sin(a), "~", ORO, "guirnalda"))
+    for i in range(320):                                  # guirnalda en espiral
+        s = i / 320
+        h = 0.04 + s * 0.84
+        a = s * math.tau * 5.5
+        r = radio(h) * 1.03
+        x, z = r * math.cos(a), r * math.sin(a)
+        puntos.append(Punto(x, h - 0.03, z, "~", ORO, "guirnalda", cuando("guirnalda", s), *_normal(x, z)))
 
-    for _ in range(38):                                   # esferas
+    for k in range(46):                                   # esferas
         h = rnd.uniform(0.05, 0.85)
         a = rnd.random() * math.tau
-        r = radio(h) * 1.03
-        puntos.append(Punto(r * math.cos(a), h, r * math.sin(a), "@", rnd.choice((ROJO, ORO, PLATA, ROJO)), "esfera"))
+        r = radio(h) * 1.04
+        x, z = r * math.cos(a), r * math.sin(a)
+        color = (ROJO, ORO, PLATA, ROJO, ORO)[k % 5]
+        puntos.append(Punto(x, h - 0.035, z, "@", color, "esfera", cuando("esfera", rnd.random()), *_normal(x, z, 0.2)))
 
     for i in range(170):                                  # luces
         h = rnd.uniform(0.03, 0.9)
         a = rnd.random() * math.tau
-        r = radio(h) * 1.01
-        puntos.append(Punto(r * math.cos(a), h, r * math.sin(a), "o", LUCES[i % len(LUCES)], "luz"))
+        r = radio(h) * 1.02
+        x, z = r * math.cos(a), r * math.sin(a)
+        puntos.append(Punto(x, h - 0.035, z, "*", LUCES[i % len(LUCES)], "luz", cuando("luz", i / 170), *_normal(x, z)))
 
-    puntos.append(Punto(0.0, 0.96, 0.0, "*", ORO, "estrella"))
+    puntos.append(Punto(0.0, 0.96, 0.0, "*", ORO, "estrella", ARMADO["estrella"][0]))
     return puntos
 
 
@@ -127,66 +159,126 @@ def _escala(color: Color, f: float) -> Color:
     return tuple(max(0, min(255, int(v * f))) for v in color)  # type: ignore[return-value]
 
 
+def _mezcla(a: Color, b: Color, f: float) -> Color:
+    f = min(1.0, max(0.0, f))
+    return (int(a[0] + (b[0] - a[0]) * f), int(a[1] + (b[1] - a[1]) * f), int(a[2] + (b[2] - a[2]) * f))
+
+
+def _cielo(c: Cuadro, t: float) -> None:
+    """Estrellas que titilan y unos copos que caen despacio."""
+    alto, ancho = len(c), len(c[0])
+    for k in range(ancho * alto // 28):
+        h = _hash(k, 41)
+        x, y = h % ancho, (h >> 8) % alto
+        b = 0.35 + 0.35 * math.sin(t * (1 + h % 3) + (h >> 16) % 7)
+        _poner(c, x, y, ("." if b < 0.6 else "+", _escala(ESTRELLAS, b)))
+    for k in range(ancho // 3):
+        h = _hash(k, 77)
+        y = int((h % alto) + t * (1.2 + (h >> 4) % 3)) % alto
+        x = int((h >> 9) % ancho + math.sin(t + k) * 1.2) % ancho
+        _poner(c, x, y, ("*" if h % 4 == 0 else ".", _escala(ESTRELLAS, 0.55 + (h % 40) / 100)))
+
+
+# Luz que viene de arriba a la izquierda y un poco de frente (en la vista).
+_LX, _LY, _LZ = -0.55, 0.55, 0.63
+_RAMPA = " .,:;+*"
+
+
 def cuadro_arbol(t: float, ancho: int, alto: int, puntos: list[Punto]) -> Cuadro:
     c = _nuevo(ancho, alto)
-    _lluvia(c, t, fuerza=0.5)
+    _cielo(c, t)
 
     alto_arbol = alto - 7
     cx = ancho // 2
     arriba = 2
     esc_y = alto_arbol * 0.95
-    esc_x = esc_y * 1.45                                  # las celdas son el doble de altas que anchas
-    giro = t * 0.9
+    esc_x = esc_y * 1.6                                   # las celdas son el doble de altas que anchas
+    giro = 2.4 + t * 0.55
     cs, sn = math.cos(giro), math.sin(giro)
 
-    # Suelo nevado: una elipse de puntos.
-    suelo_y = arriba + esc_y + 0.5
-    for i in range(int(ancho * 0.9)):
-        a = i / (ancho * 0.9) * math.tau
-        for k, rr in enumerate((1.25, 1.0, 0.75)):
-            x = cx + math.cos(a) * esc_x * rr * 0.95
-            y = suelo_y + math.sin(a) * 1.6 * rr
-            _poner(c, int(x), int(y), (".:"[k % 2], _fosforo(_escala(SUELO, 0.6 + 0.2 * k))))
+    # Suelo nevado: un disco de puntos, más claro al frente y al centro.
+    suelo_y = arriba + esc_y + 0.3
+    radio_suelo = esc_x * 1.05
+    for y in range(int(suelo_y - 3), int(suelo_y + 4)):
+        for x in range(int(cx - radio_suelo), int(cx + radio_suelo) + 1):
+            dx = (x - cx) / radio_suelo
+            dy = (y - suelo_y) / 3.0
+            d = dx * dx + dy * dy
+            if d > 1 or _hash(x, y, 5) % 3 == 0:
+                continue
+            luz = (1 - d) * (0.55 + 0.45 * max(0.0, dy + 0.4))
+            _poner(c, x, y, (".:"[_hash(x, y) % 2] if luz < 0.5 else ":", _escala(SUELO, 0.3 + 0.7 * luz)))
 
     zbuf = [[-9.0] * ancho for _ in range(alto)]
-    luces_on = 0
+    brillo_luz: list[tuple[int, int, Color]] = []
+    luces_on = letras = 0
     for p in puntos:
+        if t < p.aparece:
+            continue
         x = p.x * cs + p.z * sn
         z = -p.x * sn + p.z * cs                          # z > 0: hacia quien mira
         sx = int(round(cx + x * esc_x))
         sy = int(round(arriba + (1.0 - p.y) * esc_y))
-        if not (0 <= sy < alto and 0 <= sx < ancho) or z <= zbuf[sy][sx]:
+        adorno = 0.0 if p.tipo == "aguja" else 0.25     # los adornos van encima de las ramas
+        if not (0 <= sy < alto and 0 <= sx < ancho) or z + adorno <= zbuf[sy][sx]:
             continue
-        luz = 0.45 + 0.55 * (z + 1) / 2                   # lo de atrás, más oscuro
-        color, letra = p.color, p.letra
-        if p.tipo == "luz":
-            fase = math.sin(t * 6 + p.x * 40 + p.z * 30)
-            if fase < -0.2:
+        nx = p.nx * cs + p.nz * sn
+        nz = -p.nx * sn + p.nz * cs
+        difusa = max(0.0, nx * _LX + p.ny * _LY + nz * _LZ)
+        fondo = 0.55 + 0.45 * (z + 1) / 2                 # lo de atrás, más oscuro
+        nuevo = max(0.0, 1 - (t - p.aparece) / DESTELLO)  # al aparecer, un destello
+        letra, color = p.letra, p.color
+
+        if p.tipo == "aguja":
+            luz = (0.42 + 0.58 * difusa) * fondo
+            base = ESCARCHA if p.color == ESCARCHA else _mezcla(VERDE_OSCURO, VERDE_CLARO, luz)
+            color = _mezcla(base, ESCARCHA, nuevo)
+            letra = p.letra if luz > 0.45 else _RAMPA[max(1, min(len(_RAMPA) - 1, int(luz * 2.2 * len(_RAMPA))))]
+            letras += 1
+        elif p.tipo == "guirnalda":
+            color = _mezcla(_escala(ORO, 0.35 + 0.65 * difusa * fondo + 0.2), (255, 255, 230), nuevo)
+        elif p.tipo == "esfera":
+            luz = 0.35 + 0.65 * difusa * fondo
+            color = _mezcla(_escala(p.color, luz), (255, 255, 255), max(nuevo, difusa - 0.75))
+            letra = "@" if z > -0.1 else "o"
+        elif p.tipo == "luz":
+            fase = math.sin(t * 5 + p.x * 40 + p.z * 30)
+            if fase < -0.35:
                 continue                                  # apagada en este instante
             luces_on += 1
-            color = _escala(p.color, 0.6 + 0.4 * fase)
-            luz = 1.0
-        elif p.tipo == "aguja":
-            letra = p.letra if z > -0.2 else "."
+            color = _escala(p.color, (0.65 + 0.35 * fase) * (0.6 + 0.4 * fondo))
+            letra = "*" if fase > 0.4 else "o"
+            if z > -0.3:
+                brillo_luz.append((sx, sy, color))
         elif p.tipo == "estrella":
-            luz = 1.0
-        zbuf[sy][sx] = z
-        c[sy][sx] = (letra, _fosforo(_escala(color, luz)))
+            continue                                      # se dibuja aparte
+        zbuf[sy][sx] = z + adorno
+        c[sy][sx] = (letra, color)
 
-    # La estrella de la punta, con su brillo.
-    sy = int(round(arriba + 0.075 * esc_y))
-    brillo = 0.7 + 0.3 * math.sin(t * 5)
-    for dx, dy, ch in ((0, 0, "*"), (-1, 0, "-"), (1, 0, "-"), (0, -1, "|"), (-2, 0, "<"), (2, 0, ">")):
-        _poner(c, cx + dx, sy + dy, (ch, _escala(CABEZA, brillo if ch != "*" else 1.0)))
+    # Cada luz tiñe un poco lo que tiene alrededor: el brillo cálido del video.
+    for sx, sy, color in brillo_luz:
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            x, y = sx + dx, sy + dy
+            if 0 <= y < alto and 0 <= x < ancho and c[y][x][0] != " ":
+                ch, actual = c[y][x]
+                c[y][x] = (ch, _mezcla(actual, color, 0.35))
 
-    # HUD como en una pantalla de código.
+    if t >= ARMADO["estrella"][0]:
+        sy = int(round(arriba + 0.065 * esc_y))
+        b = 0.75 + 0.25 * math.sin(t * 4)
+        rayos = ((0, 0, "*", 1.0), (-1, 0, "-", b), (1, 0, "-", b), (0, -1, "|", b), (0, 1, "|", b * 0.7),
+                 (-2, 0, "-", b * 0.5), (2, 0, "-", b * 0.5), (-1, -1, "\\", b * 0.5), (1, -1, "/", b * 0.5))
+        for dx, dy, ch, f in rayos:
+            _poner(c, cx + dx, sy + dy, (ch, _escala((255, 230, 120), f)))
+
+    # HUD como en el video.
     grados = math.degrees(giro) % 360
-    _texto(c, ancho - 10, 0, f"t {t:5.2f}s", TEXTO_HUD)
+    _texto(c, ancho - 11, 0, f"t {t:05.2f}s", TIEMPO_HUD)
     base = alto - 4
     _texto(c, 1, base, "maximoda  -  uniformes  -  2026", TEXTO_HUD)
     _texto(c, 1, base + 1, f"rotacion {grados:6.1f}    luces {luces_on:3d}", TEXTO_HUD)
-    _texto(c, 1, base + 2, f"letras {len(puntos):,}", TEXTO_HUD)
-    _texto(c, 1, base + 3, "root@maximoda:~# ./actualizar_pos", (150, 255, 170))
+    _texto(c, 1, base + 2, f"letras {letras:,}", TEXTO_HUD)
+    _texto(c, 1, base + 3, "py arbol_maximoda.py", TEXTO_HUD)
     fps = f"corriendo  -  {FPS} fps"
     _texto(c, ancho - len(fps) - 1, base + 3, fps, TEXTO_HUD)
     return c
@@ -236,7 +328,7 @@ CABEZA: Color = (215, 255, 220)
 # Cuándo pasa cada cosa (segundos desde que empieza su parte).
 T_DESCIFRAR = 1.2       # antes, solo lluvia
 T_TECLEAR = 3.0         # MAXIMODA ya descifrada; empiezan las líneas
-T_ARBOL = 3.0           # en temporada, lo que dura el árbol antes del letrero
+T_ARBOL = 5.0           # en temporada, lo que dura el árbol antes del letrero
 
 
 def _hash(*n: int) -> int:
@@ -248,12 +340,6 @@ def _hash(*n: int) -> int:
 
 def _glifo(*n: int) -> str:
     return GLIFOS[_hash(*n) % len(GLIFOS)]
-
-
-def _fosforo(color: Color) -> Color:
-    """Cualquier color, en verde de monitor viejo (se conserva qué tan claro es)."""
-    luz = (0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2]) / 255
-    return _escala((60, 255, 110), min(1.0, 0.25 + luz * 1.3))
 
 
 def _lluvia(c: Cuadro, t: float, fuerza: float = 1.0) -> None:
