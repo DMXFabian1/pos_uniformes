@@ -146,7 +146,7 @@ def _fecha_local(fecha: datetime):
 def refrescar(session, entrada: EntradaVenta, *, cliente_id: int | None = None) -> EntradaVenta:
     """La misma venta con lo que dice la base hoy del cliente y de quien compra."""
     from pos_uniformes.services.nomina import incentivo_empleada_service as inc
-    from pos_uniformes.services import monedero_service as mon
+    from pos_uniformes.services.fidelizacion import monedero_service as mon
 
     sin_conexion = entrada.origen_calculo == ORIGEN_KIOSKO_SIN_CONEXION
     cambios: dict = {"origen_calculo": entrada.origen_calculo if sin_conexion else ORIGEN_SERVIDOR}

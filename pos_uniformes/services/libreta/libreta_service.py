@@ -468,7 +468,7 @@ def acreditar_cashback_sin_bloquear(session, entry: LibretaVenta):
     """Cashback de la venta en su propio tramo: si falla, la venta sigue."""
     if entry.cliente_id is None or str(entry.tipo) != "venta":
         return None
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     try:
         with session.begin_nested():
@@ -518,7 +518,7 @@ def registrar_venta_con_monedero(
     Repetirla con el mismo `operacion_uuid` devuelve lo ya registrado.
 
     Devuelve (venta, canje, cashback|None)."""
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     monto_total = Decimal(str(monto_total)).quantize(Decimal("0.01"))
     monto_monedero = Decimal(str(monto_monedero)).quantize(Decimal("0.01"))
@@ -886,7 +886,7 @@ def eliminar_operacion(session, operacion_id: int) -> bool:
     if entry is None:
         return False
     _no_si_hay_cambios(session, entry)
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     if monedero_service.tiene_movimientos(session, int(operacion_id)):
         raise monedero_service.OperacionConMonedero(
@@ -905,7 +905,7 @@ def anular_operacion_con_monedero(session, operacion_id: int, *, usuario_id: int
     se detiene sin tocar nada (`CashbackYaGastado`). No hace commit.
 
     Devuelve el `ResultadoAnulacion` o None si la operación no existe."""
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     entry = session.get(LibretaVenta, int(operacion_id))
     if entry is None:
@@ -931,7 +931,7 @@ def borrar_desde_libreta(session, operacion_id: int, *, actor: str):
 
     Devuelve (existía, ResultadoAnulacion | None)."""
     from pos_uniformes.database.models import RolUsuario, Usuario
-    from pos_uniformes.services import monedero_service
+    from pos_uniformes.services.fidelizacion import monedero_service
 
     entry = session.get(LibretaVenta, int(operacion_id))
     if entry is None:
