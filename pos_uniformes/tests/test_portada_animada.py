@@ -33,7 +33,9 @@ class PortadaDeHoyTests(unittest.TestCase):
         with patch("pos_uniformes.services.calendario.temporada_service.forzada", return_value=None):
             self.assertEqual(pa.portada_de(date(2026, 10, 20)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 10, 31)), pa.HALLOWEEN)
-            self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.NORMAL)     # Día de Muertos: aún no tiene
+            self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.MUERTOS)
+            self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
+            self.assertEqual(pa.portada_de(date(2026, 11, 3)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2026, 12, 1)), pa.NAVIDAD)
             self.assertEqual(pa.portada_de(date(2027, 1, 6)), pa.NAVIDAD)
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.NORMAL)
@@ -49,6 +51,7 @@ class PortadaDeHoyTests(unittest.TestCase):
         with patch("pos_uniformes.services.calendario.temporada_service.forzada", side_effect=OSError("sin disco")):
             self.assertEqual(pa.portada_de(date(2026, 10, 25)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
             self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
 
     def test_se_puede_pedir_una_para_verla(self) -> None:
@@ -97,6 +100,43 @@ class HalloweenTests(unittest.TestCase):
         for ancho, alto in ((60, 20), (80, 25), (110, 42)):
             for t in (0.0, 3.0, 6.4, 7.0, 11.0):
                 c = pa.cuadro(t, ancho, alto, pa.HALLOWEEN, cuerpo, self.hoy)
+                self.assertEqual((len(c), {len(f) for f in c}), (alto, {ancho}))
+
+
+class DiaDeMuertosTests(unittest.TestCase):
+    hoy = date(2026, 11, 1)
+
+    def texto(self, c) -> str:
+        return "\n".join("".join(ch for ch, _ in f) for f in c)
+
+    def test_primero_las_flores_y_luego_el_letrero(self) -> None:
+        escena = self.texto(pa.cuadro(3.0, 100, 40, pa.MUERTOS, [], self.hoy))
+        self.assertIn("MAXIMODA_DIA_DE_MUERTOS", escena)
+        letrero = self.texto(pa.cuadro(pa.T_ARBOL + 5.0, 100, 40, pa.MUERTOS, [], self.hoy))
+        self.assertIn("D I A   D E   M U E R T O S", letrero)
+        self.assertIn("ACCESO CONCEDIDO", letrero)
+        self.assertIn("01/11/2026", letrero)
+
+    def test_la_flor_se_abre_y_es_de_cempasuchil(self) -> None:
+        def naranjas(t: float) -> int:
+            c = pa.cuadro_cempasuchil(t, 100, 40, self.hoy)
+            return sum(1 for fila in c[8:30] for ch, col in fila[30:70]
+                       if ch in "&%#*()@" and col[0] > 150 and col[1] > 40 and col[2] < 60)
+        self.assertLess(naranjas(0.2), naranjas(3.0) / 2)          # al principio, apenas un botón
+        self.assertGreater(naranjas(3.0), 300)
+
+    def test_llueven_petalos_y_se_amontonan(self) -> None:
+        def abajo(t: float) -> int:
+            c = pa.cuadro_letrero_muertos(t, 100, 40, self.hoy)
+            return sum(1 for fila in c[-6:] for ch, _ in fila if ch in "o@*%&")
+        self.assertLess(abajo(0.1), abajo(4.5))
+        c = pa.cuadro_cempasuchil(3.0, 100, 40, self.hoy)
+        self.assertGreater(sum(1 for fila in c[8:30] for ch, _ in fila if ch in pa.PETALOS), 100)
+
+    def test_cabe_en_cualquier_ventana(self) -> None:
+        for ancho, alto in ((60, 20), (80, 25), (150, 42)):
+            for t in (0.0, 2.0, 6.4, 7.0, 11.0):
+                c = pa.cuadro(t, ancho, alto, pa.MUERTOS, [], self.hoy)
                 self.assertEqual((len(c), {len(f) for f in c}), (alto, {ancho}))
 
 

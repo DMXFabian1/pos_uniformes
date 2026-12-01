@@ -21,9 +21,13 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   y se incendia, frente a la luna llena y un cerro en espiral, con murciélagos
   y tumbas. Luego, MAXIMODA que se enciende a tirones y escurre, con rayo,
   araña y calabazas. Dibujos propios, sin personajes de la película.
+- En Día de Muertos (1 y 2 de noviembre), una flor de cempasúchil en 3D que se
+  abre y gira entre flores más chicas, lluvia de pétalos que se amontonan,
+  papel picado y velas; luego MAXIMODA que se llena de flor, calaveritas y la
+  cinta de DÍA DE MUERTOS. (Dany: «muchos pétalos y flores de cempasúchil».)
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
-  portada. `POS_PORTADA=navidad|halloween|normal` la fuerza para verla.
+  portada. `POS_PORTADA=navidad|halloween|muertos|normal` la fuerza para verla.
 - Una tecla la salta. Si la salida no es una consola (por ejemplo, cuando va al
   log), o con `POS_SIN_ANIMACION=1`, no hace nada.
 
@@ -74,10 +78,10 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 # ───────────────────────────────────────────────────────────── qué toca hoy
 
-NAVIDAD, HALLOWEEN, NORMAL = "navidad", "halloween", "normal"
+NAVIDAD, HALLOWEEN, MUERTOS, NORMAL = "navidad", "halloween", "muertos", "normal"
 
 #: Temporadas del POS (services/calendario/temporada_service.py) que tienen portada propia.
-_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN}
+_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS}
 
 
 def es_temporada_navidena(hoy: date) -> bool:
@@ -88,22 +92,28 @@ def es_halloween(hoy: date) -> bool:
     return hoy.month == 10 and hoy.day >= 20
 
 
+def es_dia_de_muertos(hoy: date) -> bool:
+    return hoy.month == 11 and hoy.day <= 2
+
+
 def _por_fecha(hoy: date) -> str:
     """Respaldo si no se puede leer el calendario del POS."""
-    return NAVIDAD if es_temporada_navidena(hoy) else HALLOWEEN if es_halloween(hoy) else NORMAL
+    if es_temporada_navidena(hoy):
+        return NAVIDAD
+    return HALLOWEEN if es_halloween(hoy) else MUERTOS if es_dia_de_muertos(hoy) else NORMAL
 
 
 def portada_de(hoy: date) -> str:
     """Qué portada toca, con el mismo calendario que los adornos del POS.
 
-    1. `POS_PORTADA=navidad|halloween|normal`, para verla cuando sea.
+    1. `POS_PORTADA=navidad|halloween|muertos|normal`, para verla cuando sea.
     2. La temporada forzada del POS (`scripts/probar_temporada.bat`), que vence sola.
     3. Las fechas del POS (`TEMPORADAS`). Aquí no se consulta la base: es una
        actualización y no debe esperar a nadie.
     Si algo de eso falla, las fechas de siempre.
     """
     pedida = os.environ.get("POS_PORTADA", "").strip().lower()
-    if pedida in (NAVIDAD, HALLOWEEN, NORMAL):
+    if pedida in (NAVIDAD, HALLOWEEN, MUERTOS, NORMAL):
         return pedida
     try:
         raiz = str(Path(__file__).resolve().parents[2])
@@ -1264,6 +1274,287 @@ def cuadro_letrero_halloween(t: float, ancho: int, alto: int, hoy: date | None =
     return c
 
 
+# ───────────────────────────────────────────────────────────── Día de Muertos
+
+# Dany: «quiero que haya muchos pétalos y flores de cempasúchil». Una flor de
+# cempasúchil en 3D que se abre y gira, flores más chicas alrededor, lluvia de
+# pétalos que se van amontonando, papel picado que ondea y velas.
+CEMPA_CENTRO: Color = (215, 70, 0)
+CEMPA_ORILLA: Color = (255, 200, 30)
+ROSA_MEXICANO: Color = (235, 30, 130)
+PAPEL_PICADO: tuple[Color, ...] = ((235, 30, 130), (255, 140, 0), (40, 170, 230), (120, 200, 60), (150, 60, 200), (255, 210, 40))
+PETALOS = "`',.~o*"
+T_FLOR = 1.8            # lo que tarda la flor grande en abrirse
+
+
+def _flor(c: Cuadro, cx: float, cy: float, radio: float, t: float, giro: float, abre: float) -> None:
+    """Una flor de cempasúchil vista de frente: un pompón de capas de pétalos
+    rizados. Cada capa gira al revés de la de junto, el pompón se mece y tiene
+    luz de arriba a la izquierda. `abre` (0 a 1): las capas salen del centro."""
+    if abre <= 0 or radio < 0.8:
+        return
+    alto, ancho = len(c), len(c[0])
+    capas = 5
+    r = radio * (0.3 + 0.7 * abre)
+    mx, my = math.sin(t * 1.3 + cx) * 0.18, math.cos(t * 1.1 + cy) * 0.12   # hacia dónde se mece
+    for y in range(int(cy - r) - 1, int(cy + r) + 2):
+        for x in range(int(cx - 2 * r) - 2, int(cx + 2 * r) + 3):
+            if not (0 <= y < alto and 0 <= x < ancho):
+                continue
+            u, v = (x - cx) / (2 * r), (cy - y) / r
+            ang = math.atan2(v, u)
+            d0 = math.hypot(u, v)
+            borde = 0.9 + 0.1 * abs(math.sin(ang * 11 + giro))   # la orilla rizada
+            if d0 > borde:
+                continue
+            w = math.sqrt(max(0.0, 1 - min(1.0, d0) ** 2))
+            # El centro se corre hacia donde se mece: así se ve redonda, no plana.
+            d = math.hypot(u - mx * w, v - my * w)
+            capa = min(capas - 1, int(d * capas))
+            if capa > abre * capas:
+                continue
+            dentro = d * capas - capa                         # 0 adentro, 1 a la orilla de la capa
+            n = 7 + capa * 4
+            fase = (ang / math.tau * n + capa * 0.5 + giro * (0.25 if capa % 2 else -0.25)) % 1
+            punta = math.sin(math.pi * fase)                  # 1 a media hoja
+            luz = 0.72 + 0.4 * max(0.0, -u * 0.45 + v * 0.55 + w * 0.7)
+            if d < 0.12:                                      # el botón del centro
+                c[y][x] = ("@", _escala(CEMPA_CENTRO, 0.75 * luz))
+                continue
+            if dentro > 0.45 + 0.5 * punta:                   # entre pétalo y pétalo: sombra
+                c[y][x] = (":", _escala(CEMPA_CENTRO, 0.55 * luz))
+                continue
+            tono = _mezcla(CEMPA_CENTRO, CEMPA_ORILLA, 0.3 + 0.5 * d + 0.35 * punta)
+            brillo = luz * (0.8 + 0.3 * punta) * (0.9 + 0.2 * dentro)
+            letra = "(" if fase < 0.22 else ")" if fase > 0.78 else "&%#*"[min(3, int(punta * 3.99))]
+            c[y][x] = (letra, _escala(tono, brillo))
+
+
+def _tallo(c: Cuadro, cx: int, cy: int, largo: int) -> None:
+    for k in range(largo):
+        x = cx + int(math.sin(k * 0.4) * 0.8)
+        _poner(c, x, cy + k, ("|" if k % 3 else "(", (70, 150, 50)))
+        if k % 4 == 2:                                       # hojitas
+            _texto(c, x + 1, cy + k, "\\_", (90, 170, 60))
+            _texto(c, x - 2, cy + k + 1, "_/", (90, 170, 60))
+
+
+def _papel_picado(c: Cuadro, t: float, y0: int = 0) -> None:
+    """Banderitas de papel picado colgadas de un hilo; ondean y tienen calados."""
+    ancho = len(c[0])
+    calados = (("#.#.#..#.#.#", "##.#.##.#.##", "#.#..##..#.#"),   # florecitas
+               ("#..######..#", "#.#.#..#.#.#", "##..#..#..##"),   # calaverita
+               ("##.##..##.##", "#.#.#.#.#.#.", ".#.#.#.#.#.#"))   # picos
+    _texto(c, 0, y0, "~" * ancho, (190, 180, 170))
+    for n in range(ancho // 14 + 1):
+        x0 = 1 + n * 14
+        color = PAPEL_PICADO[n % len(PAPEL_PICADO)]
+        dy = int(round(math.sin(t * 2.2 + n * 0.9) * 0.6 + 0.4))
+        patron = calados[n % len(calados)]
+        for j, fila in enumerate(patron):
+            for i, ch in enumerate(fila):
+                x, y = x0 + i, y0 + 1 + j + dy
+                if 0 <= y < len(c) and 0 <= x < ancho:
+                    if ch == "#":
+                        c.fondo[(x, y)] = color
+                        c[y][x] = VACIO
+                    else:
+                        c[y][x] = (".", _escala(color, 0.5))
+        for i in range(12):                                  # orilla en picos
+            _poner(c, x0 + i, y0 + 4 + dy, ("v" if i % 2 else "V", color))
+
+
+def _lluvia_petalos(c: Cuadro, t: float, cuantos: int, viento: float = 1.0) -> None:
+    """Pétalos que caen dando vueltas, con un remolino de viento."""
+    alto, ancho = len(c), len(c[0])
+    for k in range(cuantos):
+        h = _hash(k, 1102)
+        velocidad = 2.5 + (h % 40) / 10
+        y = ((h >> 8) % (alto * 10) / 10 + t * velocidad) % (alto + 2) - 1
+        x = ((h >> 4) % ancho + math.sin(t * 1.4 + k * 0.7) * 3 * viento + t * 4 * viento) % ancho
+        giro = int(t * 6 + k) % len(PETALOS)
+        tono = _mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 100) / 100)
+        if h % 11 == 0:
+            tono = ROSA_MEXICANO                               # unos de terciopelo
+        _poner(c, int(x), int(y), (PETALOS[giro], tono))
+
+
+def _montones(c: Cuadro, t: float, sube: float) -> None:
+    """Abajo se juntan los pétalos: un tapete que crece con el tiempo."""
+    alto, ancho = len(c), len(c[0])
+    for x in range(ancho):
+        altura = sube * (1.2 + 0.8 * math.sin(x * 0.13) + 0.5 * math.sin(x * 0.41 + 1))
+        for k in range(int(math.ceil(altura))):
+            y = alto - 1 - k
+            h = _hash(x, k, 3)
+            tono = _mezcla(CEMPA_CENTRO, CEMPA_ORILLA, (h % 100) / 100)
+            _poner(c, x, y, ("o@*%&"[h % 5], tono if h % 9 else ROSA_MEXICANO))
+
+
+def _vela(c: Cuadro, x: int, y: int, t: float, alto_vela: int = 3) -> None:
+    """Una vela con su flama que baila y su resplandor."""
+    flama = 0.7 + 0.3 * math.sin(t * 13 + x) * math.sin(t * 7.7 + x * 0.3)
+    lado = int(round(math.sin(t * 5 + x)))
+    _poner(c, x + lado, y - 2, ("'", (255, 240, 160)))
+    _poner(c, x, y - 1, ("^" if flama > 0.7 else "*", _mezcla((255, 140, 20), (255, 245, 190), flama)))
+    _halo(c, x, y - 1, 3.5, 1.6, (110, 55, 0), flama)
+    for k in range(alto_vela):
+        _texto(c, x - 1, y + k, "|█|" if k else "[_]", (240, 230, 205))
+
+
+def _calaverita(c: Cuadro, x: int, y: int, t: float) -> None:
+    """Calaverita de azúcar: blanca, con ojos de flor y sonrisa de colores."""
+    arte = (" .-\"\"-. ", "( @  @ )", " \\ <> / ", "  |''|  ")
+    for j, fila in enumerate(arte):
+        for i, ch in enumerate(fila):
+            if ch == " ":
+                continue
+            color = (245, 240, 235)
+            if ch == "@":
+                color = PAPEL_PICADO[(int(t * 3) + i) % len(PAPEL_PICADO)]
+            elif ch in "<>":
+                color = ROSA_MEXICANO
+            elif ch == "'":
+                color = (40, 170, 230)
+            _poner(c, x + i, y + j, (ch, color))
+
+
+def cuadro_cempasuchil(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: la flor grande se abre y gira, salen más flores y llueven pétalos."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    for y in range(alto):                                    # noche morada, más cálida abajo
+        color = _mezcla((18, 6, 28), (62, 18, 52), (y / max(1, alto - 1)) ** 1.6)
+        for x in range(ancho):
+            c.fondo[(x, y)] = color
+    _cielo_noche(c, t)
+    _papel_picado(c, t, 0)
+
+    # Flores chicas a los lados, que salen una tras otra.
+    radio = max(4.0, (alto - 12) * 0.36)
+    cx, cy = ancho / 2, 6 + radio * 1.05
+    lados = [(-0.36, 0.55, 0.5), (0.36, 0.55, 0.8), (-0.2, 0.85, 1.1), (0.2, 0.85, 1.4), (-0.44, 0.92, 1.7), (0.44, 0.92, 2.0)]
+    for dx, dyf, sale in lados:
+        fx, fy = cx + dx * ancho, 6 + (alto - 8) * dyf
+        rr = radio * (0.42 if dyf < 0.8 else 0.32)
+        if t > sale:
+            _tallo(c, int(fx), int(fy + rr), max(0, alto - int(fy + rr) - 1))
+        _flor(c, fx, fy, rr, t, t * (0.9 if dx > 0 else -0.9), min(1.0, (t - sale) / 0.9))
+
+    # La grande, en el centro, con su tallo.
+    abre = min(1.0, t / T_FLOR) ** 0.7
+    _tallo(c, int(cx), int(cy + radio), max(0, alto - int(cy + radio) - 1))
+    _flor(c, cx, cy, radio, t, t * 0.8, abre)
+
+    # Pétalos que se sueltan de la flor grande y vuelan.
+    if t > 1.0:
+        for k in range(60):
+            h = _hash(k, 2211)
+            vida = ((t - 1.0) * 0.8 + (h % 100) / 100) % 1
+            a = (h >> 7) % 628 / 100
+            d = radio * (0.9 + vida * 3)
+            x = cx + math.cos(a + vida * 2) * d * 2
+            y = cy + math.sin(a + vida * 2) * d * 0.8 + vida * vida * 8
+            _poner(c, int(x), int(y), (PETALOS[(k + int(t * 5)) % len(PETALOS)], _mezcla(CEMPA_ORILLA, CEMPA_CENTRO, vida)))
+
+    _lluvia_petalos(c, t, int(ancho * alto / 14))
+    _montones(c, t, min(3.0, t * 0.5))
+    for k, fx in enumerate((0.08, 0.92, 0.28, 0.72)):         # velas
+        _vela(c, int(ancho * fx), alto - 5, t + k)
+
+    for n, texto in enumerate(("cempasuchil", "ofrenda", "pan de muerto", "papel picado", "copal", "calaverita")):
+        h = _hash(n, 211)
+        y = int(alto - 6 - ((t * 1.2 + h % 13) % (alto - 12)))
+        x = (h >> 5) % max(1, ancho - len(texto))
+        if all(c[y][x + i][0] in " .+" for i in range(len(texto)) if x + i < ancho):
+            _texto(c, x, y, texto, (250, 190, 225))
+
+    _texto(c, 1, 6, "// MAXIMODA_DIA_DE_MUERTOS", CEMPA_ORILLA)
+    _texto(c, 1, 7, f"flores {sum(1 for _, _, s in lados if t > s) + 1}   petalos {int(ancho * alto / 14) + 60}", TEXTO_HUD)
+    _texto(c, 1, alto - 1, "py cempasuchil.py", TEXTO_HUD)
+    fps = f"corriendo  -  {FPS} fps"
+    _texto(c, ancho - len(fps) - 1, alto - 1, fps, TEXTO_HUD)
+    return c
+
+
+def cuadro_letrero_muertos(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: MAXIMODA de cempasúchil, papel picado, calaveritas, velas y
+    pétalos que no dejan de caer y se amontonan abajo."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    for y in range(alto):
+        color = _mezcla((18, 6, 28), (62, 18, 52), (y / max(1, alto - 1)) ** 1.6)
+        for x in range(ancho):
+            c.fondo[(x, y)] = color
+    _papel_picado(c, t + 3, 0)
+    _lluvia_petalos(c, t + 6.5, int(ancho * alto / 16), 0.6)   # atrás del letrero
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(7, alto // 2 - 8)
+    lineas = lineas_terminal(hoy)
+
+    # Las letras se van llenando de flor, de abajo hacia arriba, letra por letra.
+    inicio = 0
+    for k, letra in enumerate(LETRAS):
+        ancho_letra = len(_SOMBRA[letra][0])
+        lleno = min(1.0, max(0.0, (t - k * 0.1) / 0.6))
+        for j in range(6):
+            for i, ch in enumerate(_SOMBRA[letra][j]):
+                if ch == " ":
+                    continue
+                x, y = x0 + inicio + i, y0 + j
+                if ch == "█":
+                    if (5 - j) / 5 > lleno:
+                        _poner(c, x, y, (".", (90, 50, 60)))
+                        continue
+                    h = _hash(x, y, 31)
+                    tono = _mezcla(CEMPA_ORILLA, CEMPA_CENTRO, j / 4 + (h % 30) / 100)
+                    _poner(c, x, y, ("█" if h % 4 else "@", tono))
+                else:
+                    _poner(c, x, y, (ch, ROSA_MEXICANO))
+        inicio += ancho_letra
+
+    if ancho - w >= 24:                                       # calaveritas a los lados
+        _calaverita(c, x0 - 11, y0 + 1, t)
+        _calaverita(c, x0 + w + 3, y0 + 1, t + 1)
+
+    if t > 1.0:
+        cinta = " *~  D I A   D E   M U E R T O S  ~* "
+        sx = (ancho - len(cinta)) // 2
+        for k, ch in enumerate(cinta):
+            _poner(c, sx + k, y0 + 7, (ch, (255, 215, 60)))
+            c.fondo[(sx + k, y0 + 7)] = (160, 15, 95)
+
+    if t > 1.6:
+        letras = int((t - 1.6) * 80)
+        y = y0 + 9
+        _limpiar(c, x0 - 1, y, x0 + w, y + len(lineas))
+        for linea in lineas:
+            if letras <= 0:
+                break
+            visible = linea[:letras]
+            if linea.startswith("[>]"):
+                _texto(c, x0, y, visible, (255, 255, 255))
+                for k in range(len(visible)):
+                    c.fondo[(x0 + k, y)] = (190, 20, 110)
+            elif linea.startswith("root"):
+                _texto(c, x0, y, visible, CEMPA_ORILLA)
+            else:
+                _texto(c, x0, y, visible[:3], ROSA_MEXICANO)
+                _texto(c, x0 + 3, y, visible[3:], (245, 235, 225))
+            if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+                _poner(c, x0 + len(visible), y, ("█", CEMPA_ORILLA))
+            letras -= len(linea)
+            y += 1
+
+    _montones(c, t, 1.6 + min(1.4, t * 0.3))
+    for k in range(max(1, ancho // 22)):                      # velas sobre el tapete
+        _vela(c, 6 + k * 22, alto - 6, t + k)
+    return c
+
+
 def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Punto], hoy: date | None = None) -> Cuadro:
     """El cuadro que toca. En Navidad, el árbol y luego el letrero navideño; en
     Halloween, el rey calabaza y luego su letrero; el resto del año, cyberpunk.
@@ -1277,6 +1568,10 @@ def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Pu
         if t < T_ARBOL:
             return cuadro_rey_calabaza(t, ancho, alto, figura, hoy)
         return cuadro_letrero_halloween(t - T_ARBOL, ancho, alto, hoy)
+    if portada == MUERTOS:
+        if t < T_ARBOL:
+            return cuadro_cempasuchil(t, ancho, alto, hoy)
+        return cuadro_letrero_muertos(t - T_ARBOL, ancho, alto, hoy)
     return cuadro_hacker(t, ancho, alto, hoy)
 
 
@@ -1342,7 +1637,7 @@ def animar(segundos: float, hoy: date | None = None) -> None:
     if tam.columns < 60 or tam.lines < 20:
         return                                            # ventana muy chica: mejor nada
     portada = portada_de(hoy)
-    ancho = max(40, min(tam.columns - 1, 160 if portada == HALLOWEEN else 110))   # Halloween, panorámica
+    ancho = max(40, min(tam.columns - 1, 160 if portada in (HALLOWEEN, MUERTOS) else 110))   # panorámicas
     alto = max(20, min(tam.lines - 1, 42))
     figura = armar_arbol() if portada == NAVIDAD else armar_espantapajaros() if portada == HALLOWEEN else []
     if portada != NORMAL:
