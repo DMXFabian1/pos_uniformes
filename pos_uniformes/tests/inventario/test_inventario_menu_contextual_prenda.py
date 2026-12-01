@@ -19,7 +19,7 @@ from pos_uniformes.ui.helpers.inventory_context_menu_helper import (
     build_inventory_context_menu_actions,
 )
 from pos_uniformes.ui.pos.main_window import MainWindow
-from tests.test_inventario_tanda4_pantalla import FILAS
+from tests.inventario.test_inventario_tanda4_pantalla import FILAS
 
 MENU = "pos_uniformes.ui.helpers.inventario_pantalla.prompt_inventory_context_action"
 

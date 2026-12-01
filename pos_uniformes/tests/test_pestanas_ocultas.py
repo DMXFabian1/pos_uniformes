@@ -260,7 +260,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
 
     Aquí solo se revisa que el kiosko conserve sus puntos de entrada; la
     lógica del corte la ejercitan tests/test_corte_*.py,
-    test_historial_cortes*.py y test_telegram_cortes.py.
+    cortes/test_historial_cortes*.py y telegram/test_telegram_cortes.py.
     """
 
     def test_el_kiosko_conserva_corte_retiro_e_historial(self) -> None:
@@ -305,7 +305,7 @@ class KioskoConservaSuCorteTests(unittest.TestCase):
         self.assertTrue(callable(HistorialCortesDialog))
         for nombre in ("listar_cortes_mes", "totales_cortes", "periodo_del_corte", "borrar_corte"):
             self.assertTrue(callable(getattr(historial_cortes_service, nombre, None)), nombre)
-        pruebas = sorted(p.name for p in Path(__file__).parent.glob("test_historial_cortes*.py"))
+        pruebas = sorted(p.name for p in (Path(__file__).parent / "cortes").glob("test_historial_cortes*.py"))
         self.assertIn("test_historial_cortes.py", pruebas)
         self.assertIn("test_historial_cortes_totales.py", pruebas)
 
@@ -521,7 +521,7 @@ class KioskoConservaSusApartadosTests(unittest.TestCase):
 
     Aquí solo se revisan los puntos de entrada; el flujo real lo ejercitan
     test_quick_sale_print_tickets.py (ticket de apartado, anticipo y abono),
-    test_libreta*.py y test_api_movil.py.
+    libreta/test_libreta*.py y test_api_movil.py.
     """
 
     def test_el_kiosko_monta_venta_rapida(self) -> None:

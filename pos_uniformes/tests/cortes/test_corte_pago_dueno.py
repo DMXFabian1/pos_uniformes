@@ -23,7 +23,7 @@ from pos_uniformes.database.models import EmpleadaPago, LibretaCorte
 from pos_uniformes.services.nomina import pago_dueno_service as pd
 from pos_uniformes.ui.dialogs import corte_caja_dialog as ccd
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
-from tests.test_corte_pagos_de_hoy import HOY, _CorteBase
+from tests.cortes.test_corte_pagos_de_hoy import HOY, _CorteBase
 
 app = QApplication.instance() or QApplication([])
 

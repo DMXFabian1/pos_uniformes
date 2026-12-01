@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
-import tests.test_corte_remoto as tcr
+import tests.cortes.test_corte_remoto as tcr
 from pos_uniformes.scripts import corte_automatico as script
 from pos_uniformes.services.cortes import corte_remoto_service as crs
 from pos_uniformes.services.telegram import telegram_cajon_service as cj

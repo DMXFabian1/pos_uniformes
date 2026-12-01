@@ -70,7 +70,7 @@ class ElEncabezadoTest(unittest.TestCase):
         from pathlib import Path
 
         fuente = (
-            Path(__file__).resolve().parent.parent / "ui" / "dialogs" / "historial_cortes_dialog.py"
+            Path(__file__).resolve().parents[2] / "ui" / "dialogs" / "historial_cortes_dialog.py"
         ).read_text(encoding="utf-8")
         self.assertIn("Vendido: ${t.vendido:,.2f}", fuente)
         self.assertIn("tarjeta ${t.tarjeta:,.2f}", fuente)
