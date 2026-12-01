@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
+from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows
 
 logger = logging.getLogger(__name__)
 

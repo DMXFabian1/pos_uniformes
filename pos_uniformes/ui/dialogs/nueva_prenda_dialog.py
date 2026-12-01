@@ -60,7 +60,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from pos_uniformes.database.models import RolUsuario, Usuario
 from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import conjunto_service, hermanos_service
 from pos_uniformes.services import copiar_escuela_service as ce
 from pos_uniformes.services import nueva_prenda_service as nps

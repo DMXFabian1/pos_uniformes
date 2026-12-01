@@ -123,9 +123,9 @@ from pos_uniformes.services.employee_identity_service import EmployeeIdentitySer
 from pos_uniformes.services import conjunto_service
 from pos_uniformes.services import exportacion_libreta_service
 from pos_uniformes.services import resumen_pos_service
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
-from pos_uniformes.services.catalog_mutation_service import (
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows
+from pos_uniformes.services.catalogo.catalog_mutation_service import (
     delete_catalog_product,
     delete_catalog_variant,
     toggle_catalog_product_state,

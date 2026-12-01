@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 
 from pos_uniformes.services import alta_prenda_service as alta
 from pos_uniformes.services import nueva_prenda_service as np
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import MiniCaja
 
 JARAL = "Ignacio Allende (Jaral)"

@@ -36,7 +36,7 @@ def juntar(session, *, destino_id: int, origen_ids: list[int], nombre: str, usua
 
     from pos_uniformes.database.models import Producto, Variante
     from pos_uniformes.database.models import TipoCambioCatalogo, TipoEntidadCatalogo
-    from pos_uniformes.services.catalog_service import CatalogService as C
+    from pos_uniformes.services.catalogo.catalog_service import CatalogService as C
 
     ids = [destino_id] + [i for i in origen_ids if i != destino_id]
     productos = [session.get(Producto, i) for i in ids]

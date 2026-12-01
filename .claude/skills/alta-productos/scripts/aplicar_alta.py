@@ -176,7 +176,7 @@ def resolver_talla(escrita: str, usos: dict[str, int], confirmados: set[str]) ->
     escritura que ya usa la base (infantil → Infantil). Si ninguna talla de la
     base la usa, es error salvo que esté en `confirmados`, y se sugiere la que
     sí existe (sinónimos de la skill y parecidas)."""
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 
     limpia = valores.limpiar(escrita)
     if not limpia:
@@ -219,7 +219,7 @@ def resolver_talla(escrita: str, usos: dict[str, int], confirmados: set[str]) ->
 
 def resolver_color(escrito: str, usos: dict[str, int], confirmados: set[str]) -> tuple[str | None, str | None, str | None]:
     """El color como ya está en la base: (color, aviso, error)."""
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 
     oficial = valores.forma_oficial_color(escrito)
     if not oficial:
@@ -239,7 +239,7 @@ def buscar_producto(session, conf: dict):
     from sqlalchemy import select
 
     from pos_uniformes.database.models import Producto
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 
     if conf.get("producto_id") not in (None, ""):
         crudo = conf["producto_id"]
@@ -280,7 +280,7 @@ def planear_tallas(session, specs: list[dict]) -> PlanTallas:
     from sqlalchemy import select
 
     from pos_uniformes.database.models import ConjuntoComponente, Variante
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 
     plan = PlanTallas()
     usos_talla = valores.contar_usos(session, valores.CAMPO_TALLA)
@@ -456,7 +456,7 @@ def ver_prendas(session, texto: str, limite: int = 8) -> int:
     from sqlalchemy import select
 
     from pos_uniformes.database.models import Producto, Variante
-    from pos_uniformes.services import catalogo_valores_service as valores
+    from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 
     productos = session.scalars(select(Producto).order_by(Producto.nombre)).all()
     palabras = valores.normalizar(texto).split()
@@ -529,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     from pos_uniformes.database.models import Escuela, Producto, RolUsuario, Usuario, Variante
     from pos_uniformes.services import alta_prenda_service as alta
     from pos_uniformes.services import uniforme_service
-    from pos_uniformes.services.catalog_service import CatalogService
+    from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
     origen = args.origen or alta.ORIGEN_CLAUDE
 

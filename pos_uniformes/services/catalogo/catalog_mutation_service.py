@@ -63,7 +63,7 @@ def delete_catalog_variant(
 def _resolve_catalog_mutation_dependencies():
     try:
         from pos_uniformes.database.models import Producto, Usuario, Variante
-        from pos_uniformes.services.catalog_service import CatalogService
+        from pos_uniformes.services.catalogo.catalog_service import CatalogService
     except ModuleNotFoundError:
         Producto = object
         Usuario = object

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-# Las filas del snapshot se arman en services/catalog_snapshot_service.py
+# Las filas del snapshot se arman en services/catalogo/catalog_snapshot_service.py
 # (desde 2026-11-30); aquí se re-exportan con el mismo nombre.
-from pos_uniformes.services.catalog_snapshot_service import (  # noqa: F401
+from pos_uniformes.services.catalogo.catalog_snapshot_service import (  # noqa: F401
     _normalize_catalog_snapshot_row,
     build_catalog_snapshot_rows,
 )

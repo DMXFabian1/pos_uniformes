@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import Categoria, Escuela, Marca, Producto, TipoPieza, TipoPrenda
 from pos_uniformes.scripts import limpiar_nombres_productos as lim
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
 
 class NombresLimpiosTests(unittest.TestCase):

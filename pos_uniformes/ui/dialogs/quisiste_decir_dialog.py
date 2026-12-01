@@ -14,7 +14,7 @@ se parecen las letras, o no hay nada parecido, el botón por defecto es
 el usuario toque «Es otro, crearlo». Una escuela nueva pregunta «¿Es la
 misma que…?» y solo ADMIN la puede crear.
 
-La decisión (qué preguntar) vive en `services/catalogo_valores_service.py`;
+La decisión (qué preguntar) vive en `services/catalogo/catalogo_valores_service.py`;
 aquí solo está la ventanita y el recorrido de los campos del formulario.
 """
 
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
-from pos_uniformes.services.catalogo_valores_service import (
+from pos_uniformes.services.catalogo.catalogo_valores_service import (
     CAMPO_ESCUELA,
     Revision,
     limpiar,

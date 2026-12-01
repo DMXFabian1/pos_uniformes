@@ -82,17 +82,17 @@ if __package__ in {None, ""}:
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Cliente, Empleada, EstadoPresupuesto, RolUsuario, Usuario
-from pos_uniformes.services.catalog_local_cache_service import (
+from pos_uniformes.services.catalogo.catalog_local_cache_service import (
     catalog_cache_saved_at,
     format_cache_age_label,
     load_catalog_cache,
     save_catalog_cache,
 )
-from pos_uniformes.services.catalog_school_link_service import list_all_active_links
+from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_active_links
 from pos_uniformes.services.school_links_cache_service import load_school_links_cache, save_school_links_cache
 from pos_uniformes.ui.dialogs.school_product_link_dialog import prompt_school_product_link_admin
 from pos_uniformes.services.kiosko.satellite_favorites_service import load_favorites, seed_favorites_from_bundle, toggle_favorite
-from pos_uniformes.services.catalog_snapshot_service import load_catalog_snapshot_rows
+from pos_uniformes.services.catalogo.catalog_snapshot_service import load_catalog_snapshot_rows
 from pos_uniformes.services.nombres_empleadas_service import mostrar as _nombre_de
 from pos_uniformes.services.nombres_empleadas_service import nombres_por_codigo
 from pos_uniformes.services.pin_dueno_service import refrescar_copia_local as refrescar_copia_pin_dueno

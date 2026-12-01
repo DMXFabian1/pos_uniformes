@@ -56,9 +56,9 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services import catalogo_valores_service as valores
-from pos_uniformes.services.catalog_audit_service import CatalogAuditService
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo.catalog_audit_service import CatalogAuditService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
 REFERENCIA = "LIMPIEZA-VALORES-2026-11"
 SIN_COLOR = "Sin color"

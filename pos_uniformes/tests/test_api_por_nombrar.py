@@ -47,7 +47,7 @@ class ApiPorNombrarTests(unittest.TestCase):
         self.s.commit()
         app.dependency_overrides[get_db] = lambda: self.s
         self.client = TestClient(app)
-        self._quieto = patch("pos_uniformes.services.catalog_service.CatalogService._notify_meili")
+        self._quieto = patch("pos_uniformes.services.catalogo.catalog_service.CatalogService._notify_meili")
         self._quieto.start()
         self._tienda = patch("pos_uniformes.api.routers.movil._modo_servidor", return_value="tienda")
         self._tienda.start()

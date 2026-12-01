@@ -105,7 +105,7 @@ def _por_nombre(session: Session, modelo, nombre: str):
     API móvil regresen la sugerencia en vez de crear."""
     import unicodedata
 
-    from pos_uniformes.services.catalogo_valores_service import CAMPO_POR_MODELO, forma_oficial
+    from pos_uniformes.services.catalogo.catalogo_valores_service import CAMPO_POR_MODELO, forma_oficial
 
     nombre = " ".join((nombre or "").split())
     if not nombre:
@@ -146,7 +146,7 @@ def nombrar(
     Pasa por `CatalogService` (permiso de admin, historial de cambios y aviso
     a la búsqueda), no por SQL directo: es la regla desde la auditoría del
     alta de productos (2026-10-12)."""
-    from pos_uniformes.services.catalog_service import CatalogService
+    from pos_uniformes.services.catalogo.catalog_service import CatalogService
 
     producto = session.get(Producto, int(producto_id))
     if producto is None:
@@ -185,7 +185,7 @@ def nombrar(
     if color and not (activas and all((v.color or "") == color for v in activas)):
         # Una sola forma para lo nuevo («Blanca» → «Blanco», «Multicolor» →
         # «Surtido»); si ya todas traen ese color tal cual, no se toca.
-        from pos_uniformes.services.catalogo_valores_service import forma_oficial_color
+        from pos_uniformes.services.catalogo.catalogo_valores_service import forma_oficial_color
 
         color = forma_oficial_color(color)
     if color:

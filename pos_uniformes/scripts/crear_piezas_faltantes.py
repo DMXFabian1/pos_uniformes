@@ -37,7 +37,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.services import conjunto_service as cs
 from pos_uniformes.services import uniforme_service as us
 

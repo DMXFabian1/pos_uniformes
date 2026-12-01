@@ -28,8 +28,8 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.database.models import Producto
-from pos_uniformes.services.catalog_service import CatalogService
-from pos_uniformes.services.catalogo_valores_service import (
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalogo_valores_service import (
     CAMPO_COLOR,
     CAMPO_TALLA,
     COLORES_SUGERIDOS,

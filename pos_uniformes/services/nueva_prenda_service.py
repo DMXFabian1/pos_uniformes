@@ -24,8 +24,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Categoria, Escuela, Marca, NivelEducativo, Producto, TipoPieza, TipoPrenda
-from pos_uniformes.services import catalogo_valores_service as valores
-from pos_uniformes.services.catalogo_valores_service import normalizar
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo.catalogo_valores_service import normalizar
 
 MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 #: Cuántas «Últimas altas» se enseñan en la puerta.

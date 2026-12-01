@@ -44,7 +44,7 @@ from PyQt6.QtWidgets import (
 )
 
 from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
 from pos_uniformes.services import nueva_prenda_service as nps
 from pos_uniformes.ui.dialogs.quisiste_decir_dialog import ACCION_CREAR, ACCION_DEJAR, ACCION_USAR
 from pos_uniformes.ui.helpers.inventario_ficha_prenda import Flujo

@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import (
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.services import conjunto_service as cs
 from pos_uniformes.services import uniforme_service as us
-from pos_uniformes.services.catalog_school_link_service import list_all_schools, list_general_products
+from pos_uniformes.services.catalogo.catalog_school_link_service import list_all_schools, list_general_products
 
 COLS = ("Grupo", "Pieza", "Tipo", "Origen", "Color", "Oblig.", "Se arma de", "", "", "")
 

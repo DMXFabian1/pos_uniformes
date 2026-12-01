@@ -21,7 +21,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services import catalogo_valores_service as cv
+from pos_uniformes.services.catalogo import catalogo_valores_service as cv
 
 
 class NormalizarTests(unittest.TestCase):

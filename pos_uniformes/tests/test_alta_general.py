@@ -18,8 +18,8 @@ from pos_uniformes.database.models import (
     Variante,
 )
 from pos_uniformes.services import alta_prenda_service as alta
-from pos_uniformes.services import catalogo_valores_service as valores
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo import catalogo_valores_service as valores
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from tests._ayuda_mini_caja import MiniCaja
 
 D = Decimal

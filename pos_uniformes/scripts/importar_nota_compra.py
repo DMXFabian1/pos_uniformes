@@ -48,7 +48,7 @@ from pos_uniformes.database.models import (
     Usuario,
     Variante,
 )
-from pos_uniformes.services.catalog_service import CatalogService
+from pos_uniformes.services.catalogo.catalog_service import CatalogService
 from pos_uniformes.services.compra_service import CompraItemInput, CompraService
 
 DEFAULT_CATEGORIA = "Ropa casual"
