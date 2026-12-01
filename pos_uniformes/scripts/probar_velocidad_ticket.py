@@ -32,7 +32,7 @@ PRUEBAS = (("A", 128), ("B", 256), ("C", 512), ("D", None))
 
 def ticket_largo(letra: str, que: str) -> str:
     """30 productos, el dibujo de temporada y los términos: lo que tronaba."""
-    from pos_uniformes.services import temporada_service as temp
+    from pos_uniformes.services.calendario import temporada_service as temp
     from pos_uniformes.ui.helpers.ticket_print_layout_helper import (
         TICKET_CHAR_WIDTH as ANCHO,
     )

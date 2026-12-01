@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from datetime import date
 
-from pos_uniformes.services import temporada_service as t
+from pos_uniformes.services.calendario import temporada_service as t
 
 
 class CalendarioTests(unittest.TestCase):

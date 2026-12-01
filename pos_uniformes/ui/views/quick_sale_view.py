@@ -132,7 +132,7 @@ def _botones_sin_cortar(*botones) -> None:
 def _temporada_de_hoy():
     """La temporada del calendario, o None. Nunca estorba si algo falla."""
     try:
-        from pos_uniformes.services.temporada_service import actual
+        from pos_uniformes.services.calendario.temporada_service import actual
 
         return actual()
     except Exception:  # noqa: BLE001 — un adorno no puede impedir que se venda
@@ -3742,7 +3742,7 @@ class QuickSaleWidget(
         # (se vio el 20/10, primer día de Halloween, porque la prueba que lo
         # cuidaba nunca llegaba a esa línea).
         try:
-            from pos_uniformes.services.temporada_service import (
+            from pos_uniformes.services.calendario.temporada_service import (
                 actual,
                 marcador_de_ticket,
                 renglones_de_ticket,

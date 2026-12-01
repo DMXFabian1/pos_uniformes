@@ -23,7 +23,7 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pos_uniformes.services import temporada_service as temp  # noqa: E402
+from pos_uniformes.services.calendario import temporada_service as temp  # noqa: E402
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import (  # noqa: E402
     TICKET_CHAR_WIDTH as ANCHO,
 )

@@ -48,7 +48,7 @@ class TarjetaConTemporada(QFrame):
     @staticmethod
     def _leer_temporada():
         try:
-            from pos_uniformes.services.temporada_service import actual
+            from pos_uniformes.services.calendario.temporada_service import actual
 
             return actual()
         except Exception:  # noqa: BLE001 — el encabezado se dibuja igual

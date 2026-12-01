@@ -13,7 +13,7 @@ from __future__ import annotations
 import unittest
 
 from pos_uniformes.services.ventas.sale_ticket_text_service import encabezado_de_ticket
-from pos_uniformes.services.temporada_service import marcador_de
+from pos_uniformes.services.calendario.temporada_service import marcador_de
 from pos_uniformes.ui.helpers.ticket_print_layout_helper import TICKET_CHAR_WIDTH
 
 DIRECCION = "Belisario Dominguez 117, Colonia Centro, San Felipe Guanajuato"

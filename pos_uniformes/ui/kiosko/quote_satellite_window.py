@@ -1219,7 +1219,7 @@ class QuoteSatelliteWindow(
         permanente deja de notarse.
         """
         try:
-            from pos_uniformes.services.temporada_service import actual
+            from pos_uniformes.services.calendario.temporada_service import actual
 
             t = actual()
         except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra
@@ -1269,7 +1269,7 @@ class QuoteSatelliteWindow(
             # la marca se queda con la última (la raya y el saludo son chicos);
             # sin temporada al arrancar no hay marca, y eso sigue igual.
             try:
-                from pos_uniformes.services.temporada_service import actual as hoy
+                from pos_uniformes.services.calendario.temporada_service import actual as hoy
 
                 nueva = hoy()
             except Exception:  # noqa: BLE001
@@ -2291,7 +2291,7 @@ class QuoteSatelliteWindow(
     def _tema_de_hoy():
         """El tema de la temporada, o None (= Maximoda) si algo truena."""
         try:
-            from pos_uniformes.services.temporada_service import tema_activo
+            from pos_uniformes.services.calendario.temporada_service import tema_activo
 
             return tema_activo()
         except Exception:  # noqa: BLE001 — un adorno no puede impedir que abra
@@ -2335,7 +2335,7 @@ class QuoteSatelliteWindow(
                     logger.debug("Error ignorado en _repintar_si_cambio_la_temporada", exc_info=True)
                     pass
         try:
-            from pos_uniformes.services.temporada_service import anotar
+            from pos_uniformes.services.calendario.temporada_service import anotar
 
             anotar("aplicada", temporada=nombre or "Maximoda")
         except Exception:  # noqa: BLE001 — anotar no vale un error
@@ -2379,7 +2379,7 @@ class QuoteSatelliteWindow(
                 # puede tardar) y se repinta allá, que es donde se puede
                 # tocar la pantalla. El cruce de hilos va por señal, como el
                 # watchdog: es lo único que Qt entrega de un hilo al otro.
-                from pos_uniformes.services.temporada_service import actual
+                from pos_uniformes.services.calendario.temporada_service import actual
 
                 nombre = getattr(actual(), "nombre", "") or ""
                 self._temporada_leida.emit(str(nombre))

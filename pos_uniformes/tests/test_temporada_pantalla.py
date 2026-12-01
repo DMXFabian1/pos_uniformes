@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from pos_uniformes.services import temporada_service as temp
+from pos_uniformes.services.calendario import temporada_service as temp
 from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 
 _HALLOWEEN = next(t for t in temp.TEMPORADAS if t.nombre == "Halloween")

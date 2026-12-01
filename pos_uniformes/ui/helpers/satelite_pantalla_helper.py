@@ -121,7 +121,7 @@ def _icono_de_temporada(size: int) -> QPixmap:
     try:
         from PyQt6.QtGui import QBitmap, QColor, QImage
 
-        from pos_uniformes.services.temporada_service import (
+        from pos_uniformes.services.calendario.temporada_service import (
             ARCHIVOS,
             actual,
             imagen_para_marcador,

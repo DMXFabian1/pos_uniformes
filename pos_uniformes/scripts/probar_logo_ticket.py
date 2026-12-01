@@ -39,7 +39,7 @@ def texto_de_prueba() -> str:
     trazos delgados quedan en 1-2 puntos a cualquier tamaño que quepa en el
     papel. Eso no se arregla creciendo, y engordarlos la volvería otra letra.
     """
-    from pos_uniformes.services.temporada_service import marcador_de
+    from pos_uniformes.services.calendario.temporada_service import marcador_de
 
     marca = marcador_de("logo")
     if not marca:

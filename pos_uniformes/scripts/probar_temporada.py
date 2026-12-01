@@ -22,7 +22,7 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pos_uniformes.services import temporada_service as temp  # noqa: E402
+from pos_uniformes.services.calendario import temporada_service as temp  # noqa: E402
 
 
 def _lista() -> str:

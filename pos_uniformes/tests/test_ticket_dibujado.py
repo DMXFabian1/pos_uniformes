@@ -75,7 +75,7 @@ class LaRejillaDeColumnasTests(_ConApp):
 
 class ElDibujoNoSeTragaNadaTests(_ConApp):
     def test_un_dibujo_que_falta_se_dice_en_el_papel(self) -> None:
-        from pos_uniformes.services.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
+        from pos_uniformes.services.calendario.temporada_service import MARCADOR_FIN, MARCADOR_INICIO
 
         texto = f"ANTES\n{MARCADOR_INICIO}no_existe{MARCADOR_FIN}\nDESPUES"
         # No se puede leer el texto de una imagen, pero sí comprobar que ocupó
@@ -85,7 +85,7 @@ class ElDibujoNoSeTragaNadaTests(_ConApp):
         self.assertGreater(con, sin)
 
     def test_el_logo_entra_a_su_tamaño(self) -> None:
-        from pos_uniformes.services.temporada_service import marcador_de
+        from pos_uniformes.services.calendario.temporada_service import marcador_de
 
         alto_con = ti.render_ticket(marcador_de("logo") + "\nhola").height()
         alto_sin = ti.render_ticket("hola").height()

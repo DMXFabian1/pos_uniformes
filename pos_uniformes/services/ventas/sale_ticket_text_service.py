@@ -95,7 +95,7 @@ def _marcador_de_logo(business_name: str) -> str:
     Ahora el marcador va siempre y lleva el nombre dentro: quien imprima pone
     el logo si sabe poner puntos, y si no, escribe el nombre."""
     try:
-        from pos_uniformes.services.temporada_service import marcador_de
+        from pos_uniformes.services.calendario.temporada_service import marcador_de
 
         return marcador_de("logo", business_name)
     except Exception:  # noqa: BLE001 — sin logo, el nombre escrito de siempre

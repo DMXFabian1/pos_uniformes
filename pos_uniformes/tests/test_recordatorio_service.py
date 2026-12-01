@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
-from pos_uniformes.services.recordatorio_service import (
+from pos_uniformes.services.calendario.recordatorio_service import (
     actualizar_recordatorio,
     completados_todos,
     crear_recordatorio,

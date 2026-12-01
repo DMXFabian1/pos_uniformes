@@ -682,7 +682,7 @@ class DiaCalendarioTests(_Qt):
     HOY = date(2026, 9, 8)
 
     def _dlg(self, pin_ok: bool):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         self.pines = []
@@ -696,7 +696,7 @@ class DiaCalendarioTests(_Qt):
         return dlg
 
     def _vista_todas(self):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
 
         return svc.VistaPagos(True, "Daniel", [])
 
@@ -731,7 +731,7 @@ class DiaCalendarioTests(_Qt):
         self.assertEqual(self.pines, [])
 
     def test_sin_inyectar_usa_el_helper(self) -> None:
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         with patch.object(DiaCalendarioDialog, "_cargar_resumen", return_value=svc.ResumenDia(self.HOY)):
@@ -756,7 +756,7 @@ class DiaCalendarioSinConexionTests(_ConCopiaLocal):
     def _dlg(self):
         from PyQt6.QtWidgets import QWidget
 
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
         from pos_uniformes.ui.dialogs.dia_calendario_dialog import DiaCalendarioDialog
 
         class _Kiosko(QWidget):
@@ -769,7 +769,7 @@ class DiaCalendarioSinConexionTests(_ConCopiaLocal):
         return dlg
 
     def _escanea(self, dlg, pin: str):
-        from pos_uniformes.services import dia_calendario_service as svc
+        from pos_uniformes.services.calendario import dia_calendario_service as svc
 
         llamadas = []
         with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno", _teclea(pin, llamadas)), \

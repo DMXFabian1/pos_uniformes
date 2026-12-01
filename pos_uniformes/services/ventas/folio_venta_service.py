@@ -51,7 +51,7 @@ def folio_corto(operacion_uuid) -> str:
 def marcador_qr(operacion_uuid) -> str:
     """El renglón del ticket que pide el dibujo del QR (con el folio escrito
     de respaldo para la impresora que no sabe poner dibujos)."""
-    from pos_uniformes.services.temporada_service import MARCADOR_FIN, MARCADOR_INICIO, SEPARADOR_RESPALDO
+    from pos_uniformes.services.calendario.temporada_service import MARCADOR_FIN, MARCADOR_INICIO, SEPARADOR_RESPALDO
 
     return (
         f"{MARCADOR_INICIO}{PREFIJO_MARCADOR}{codigo_qr(operacion_uuid)}"
