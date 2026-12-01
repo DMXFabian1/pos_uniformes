@@ -198,8 +198,8 @@ class CorteRemotoTests(unittest.TestCase):
                 patch("pos_uniformes.services.cortes.corte_caja_service.cerrar_corte_automatico", return_value=auto), \
                 patch("pos_uniformes.services.cortes.corte_caja_service.operaciones_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.cortes.corte_caja_service.datos_ticket_encargado", return_value=datos), \
-                patch("pos_uniformes.services.retiros_service.retiros_del_periodo", return_value=[]), \
-                patch("pos_uniformes.services.entradas_service.entradas_del_periodo", return_value=[]), \
+                patch("pos_uniformes.services.cajon.retiros_service.retiros_del_periodo", return_value=[]), \
+                patch("pos_uniformes.services.cajon.entradas_service.entradas_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.cortes.corte_ticket_texto_service.pagos_previos_del_periodo", return_value=[]), \
                 patch("pos_uniformes.services.cortes.corte_ticket_texto_service.lineas_pago_dueno", return_value=lineas), \
                 patch("pos_uniformes.services.trabajos_service.enviar_corte") as enviar:

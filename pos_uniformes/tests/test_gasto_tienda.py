@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.connection import Base
 from pos_uniformes.database.models import CajaRetiro, Empleada
-from pos_uniformes.services.retiros_service import registrar_gasto, registrar_retiro
+from pos_uniformes.services.cajon.retiros_service import registrar_gasto, registrar_retiro
 
 _VISTA = Path(__file__).resolve().parent.parent / "ui" / "views" / "quick_sale_view.py"
 

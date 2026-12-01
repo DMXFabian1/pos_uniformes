@@ -256,7 +256,7 @@ class ProcesarTests(unittest.TestCase):
 
 class EnganchesTests(unittest.TestCase):
     def test_retiro_encola_alerta(self) -> None:
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         factory = _sqlite(CajaRetiro, AlertaTelegram)
         with factory() as s:
@@ -266,7 +266,7 @@ class EnganchesTests(unittest.TestCase):
             self.assertIn("$500.00 — Renta\n\nLo sacó ENC-1", pend[0].texto)
 
     def test_retiro_sin_tabla_de_alertas_sigue_funcionando(self) -> None:
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         factory = _sqlite(CajaRetiro)
         with factory() as s:

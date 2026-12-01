@@ -811,7 +811,7 @@ class CorteDelDuenoComoEnLaPCTests(unittest.TestCase):
 
         from pos_uniformes.database.models import CajaEntrada, EmpleadaHorario, EmpleadaPago, LibretaCorte
         from pos_uniformes.services.nomina.nomina_service import registrar_pago_con_monto
-        from pos_uniformes.services.retiros_service import registrar_retiro
+        from pos_uniformes.services.cajon.retiros_service import registrar_retiro
 
         self.session.add(CajaParametros(id=1, reactivo_actual=Decimal("1000.00")))
         # Un pago ya hecho en el periodo (Fanny, VEND-4) y un retiro.

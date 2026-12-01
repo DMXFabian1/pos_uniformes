@@ -67,7 +67,7 @@ class PagosTests(unittest.TestCase):
         self.assertIn("TOTAL: $1,412.00", texto)
 
     def test_el_retiro_hecho_lleva_encabezado_con_hora(self) -> None:
-        from pos_uniformes.services import retiros_service
+        from pos_uniformes.services.cajon import retiros_service
 
         with patch.object(retiros_service, "registrar_retiro"), \
              patch.object(pg, "_en_cajon", return_value=None):

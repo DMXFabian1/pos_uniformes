@@ -267,7 +267,7 @@ def pagar(session: Session, argumento: str, *, quien: str, hoy: date | None = No
 
 def retiro(session: Session, argumento: str, *, quien: str) -> str:
     """Saca dinero del cajón dejando dicho para qué: `/retiro 500 gasolina`."""
-    from pos_uniformes.services import retiros_service
+    from pos_uniformes.services.cajon import retiros_service
 
     partes = (argumento or "").split()
     if not partes:
@@ -336,7 +336,7 @@ def entrada(session: Session, argumento: str, *, quien: str) -> str:
 
     El fondo que deja el papá de Daniel para la nómina (2026-10-20). Los pagos
     siguen saliendo del cajón completos; el corte suma esto al esperado."""
-    from pos_uniformes.services import entradas_service
+    from pos_uniformes.services.cajon import entradas_service
 
     partes = (argumento or "").split()
     if not partes:
@@ -400,7 +400,7 @@ def deshacer(session: Session, argumento: str = "", *, quien: str, hoy: date | N
 
     Mismas redes que /deshacerpago: solo de hoy, nunca uno que ya entró en un
     corte, y el retiro de un préstamo no (ese se arregla con el préstamo)."""
-    from pos_uniformes.services import entradas_service, retiros_service
+    from pos_uniformes.services.cajon import entradas_service, retiros_service
 
     hoy_ = hoy or date.today()
     movimientos = _movimientos_de_hoy(session, hoy_)

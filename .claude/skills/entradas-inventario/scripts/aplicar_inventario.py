@@ -429,7 +429,7 @@ def aplicar(session, p: dict) -> dict:
     )
     from pos_uniformes.services.inventario import bodega_movil_service as bm
     from pos_uniformes.services import conjunto_service as cs
-    from pos_uniformes.services.compra_service import CompraItemInput, CompraService
+    from pos_uniformes.services.compras.compra_service import CompraItemInput, CompraService
     from pos_uniformes.services.inventario.conteo_service import confirmar_ajustes_lote, registrar_conteo
 
     max_mov = int(session.scalar(select(func.coalesce(func.max(MovimientoInventario.id), 0))))
