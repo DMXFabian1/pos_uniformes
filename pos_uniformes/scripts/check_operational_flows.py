@@ -27,7 +27,6 @@ FLOW_GROUPS: "OrderedDict[str, dict[str, object]]" = OrderedDict(
                     "cliente con y sin QR",
                 ),
                 "tests": (
-                    "pos_uniformes.tests.test_sale_payment_validation_service",
                     "pos_uniformes.tests.test_sale_client_sync_service",
                     "pos_uniformes.tests.test_scanned_client_flow_service",
                 ),
@@ -36,16 +35,14 @@ FLOW_GROUPS: "OrderedDict[str, dict[str, object]]" = OrderedDict(
         (
             "apartados_tickets",
             {
-                "title": "Apartados y Tickets",
+                "title": "Tickets",
+                # 2026-12-01: los servicios viejos de apartados (layaway_*) se
+                # borraron; nada del programa los usaba. Los apartados de hoy
+                # viven en la Libreta y los cubren sus propias pruebas.
                 "covers": (
-                    "crear, abonar, entregar y cancelar apartados",
                     "ver comprobante y ticket",
                 ),
                 "tests": (
-                    "pos_uniformes.tests.test_layaway_creation_service",
-                    "pos_uniformes.tests.test_layaway_payment_action_service",
-                    "pos_uniformes.tests.test_layaway_closure_service",
-                    "pos_uniformes.tests.test_layaway_detail_service",
                     "pos_uniformes.tests.test_sale_document_service",
                     "pos_uniformes.tests.test_sale_document_view_service",
                     "pos_uniformes.tests.test_sale_ticket_text_service",
