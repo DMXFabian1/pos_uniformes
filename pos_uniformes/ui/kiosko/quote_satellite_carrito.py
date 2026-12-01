@@ -752,4 +752,5 @@ def _oferta_de_linea(line_item):
     try:
         return oferta_de_linea_presupuesto(line_item)
     except Exception:  # noqa: BLE001 — un renglón raro se pinta como siempre
+        logger.debug("Renglón del presupuesto sin letrero de oferta", exc_info=True)
         return None
