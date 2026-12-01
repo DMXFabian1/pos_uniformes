@@ -92,7 +92,7 @@ class ReconnectWatchdogTests(unittest.TestCase):
         window._db_refresh_running = False
         window._db_refresh_ready = Mock()
         with patch(
-            "pos_uniformes.services.satellite_startup_service.probe_database_host",
+            "pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host",
             return_value=False,
         ):
             import threading

@@ -956,14 +956,14 @@ class WatchdogCopiaPinTests(_ConCopiaLocal):
         refresco = MagicMock()
         extra = [patch.object(qsw, "refrescar_copia_pin_dueno", refresco)] if parchear_refresco else []
         parches = [
-            patch("pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=True),
+            patch("pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host", return_value=True),
             patch.object(qsw, "get_session", lambda: nullcontext(sesion)),
             patch.object(qsw, "load_catalog_snapshot_rows", return_value=[{"sku": "SKU-1"}]),
             patch("pos_uniformes.services.foto_local_cache_service.sincronizar"),
             patch.object(qsw, "nombres_por_codigo"),
             patch.object(qsw, "list_all_active_links", return_value=["liga"]),
             # Los anuncios no se tocan aquí: que fallen al empezar (el ciclo los tolera).
-            patch("pos_uniformes.services.satellite_identity_service.get_satellite_id",
+            patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_id",
                   side_effect=RuntimeError("fuera de la prueba")),
             *extra,
         ]

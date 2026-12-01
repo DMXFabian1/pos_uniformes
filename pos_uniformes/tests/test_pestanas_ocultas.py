@@ -727,10 +727,10 @@ class KioskoConservaSusPresupuestosTests(unittest.TestCase):
     def test_los_helpers_y_servicios_del_kiosko_siguen(self) -> None:
         from pos_uniformes.database.models import Presupuesto
         from pos_uniformes.services.presupuesto_service import PresupuestoService
-        import pos_uniformes.services.quote_action_service  # noqa: F401
-        import pos_uniformes.services.quote_detail_service  # noqa: F401
-        import pos_uniformes.services.quote_snapshot_service  # noqa: F401
-        import pos_uniformes.services.quote_whatsapp_service  # noqa: F401
+        import pos_uniformes.services.kiosko.quote_action_service  # noqa: F401
+        import pos_uniformes.services.kiosko.quote_detail_service  # noqa: F401
+        import pos_uniformes.services.kiosko.quote_snapshot_service  # noqa: F401
+        import pos_uniformes.services.kiosko.quote_whatsapp_service  # noqa: F401
         import pos_uniformes.ui.helpers.quote_cart_view_helper  # noqa: F401
         import pos_uniformes.ui.helpers.quote_detail_helper  # noqa: F401
         import pos_uniformes.ui.helpers.quote_feedback_helper  # noqa: F401

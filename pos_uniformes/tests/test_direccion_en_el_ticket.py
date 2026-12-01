@@ -57,7 +57,7 @@ class DireccionLargaTests(unittest.TestCase):
     def test_el_presupuesto_usa_ese_encabezado(self) -> None:
         import inspect
 
-        from pos_uniformes.services import quote_text_service
+        from pos_uniformes.services.kiosko import quote_text_service
 
         self.assertIn("encabezado_de_ticket", inspect.getsource(quote_text_service))
 

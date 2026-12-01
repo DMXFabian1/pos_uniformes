@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import QMessageBox
 from sqlalchemy.exc import SQLAlchemyError
 
 from pos_uniformes.database.connection import get_session
-from pos_uniformes.services.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot, load_quote_kiosk_lookup_snapshot
+from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskLookupSnapshot, load_quote_kiosk_lookup_snapshot
 from pos_uniformes.ui.helpers.quote_kiosk_lookup_helper import (
     build_error_quote_kiosk_lookup_view,
     build_quote_kiosk_lookup_view,

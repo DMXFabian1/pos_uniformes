@@ -111,8 +111,8 @@ class ElServidorDeImpresionLateTests(unittest.TestCase):
         def fabrica():
             yield s
 
-        with patch("pos_uniformes.services.satellite_identity_service.get_satellite_id", return_value="pc-principal"), patch(
-            "pos_uniformes.services.satellite_identity_service.get_satellite_name", return_value="PC principal"
+        with patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_id", return_value="pc-principal"), patch(
+            "pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_name", return_value="PC principal"
         ), patch.object(registro, "_lo_que_imprime_esta_pc", return_value="TICKET"), patch.object(
             registro, "es_de_desarrollo", return_value=False
         ):

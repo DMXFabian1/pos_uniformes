@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.quote_snapshot_service import (
+from pos_uniformes.services.kiosko.quote_snapshot_service import (
     QuoteSnapshotRow,
     build_quote_history_input_rows,
     load_quote_snapshot_rows,
@@ -46,7 +46,7 @@ class QuoteSnapshotServiceTests(unittest.TestCase):
         fake_service = SimpleNamespace(listar_presupuestos=lambda session, limit=200: quotes)
 
         with patch(
-            "pos_uniformes.services.quote_snapshot_service._resolve_quote_snapshot_dependencies",
+            "pos_uniformes.services.kiosko.quote_snapshot_service._resolve_quote_snapshot_dependencies",
             return_value=fake_service,
         ):
             rows = load_quote_snapshot_rows(SimpleNamespace(), limit=200)

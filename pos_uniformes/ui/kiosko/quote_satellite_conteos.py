@@ -330,7 +330,7 @@ class ConteosDelKioskoMixin:
                 from pos_uniformes.services.inventario.conteo_calendario_service import (
                     escuelas_con_conteo_vencido,
                 )
-                from pos_uniformes.services.satellite_startup_service import probe_database_host
+                from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
                 if probe_database_host():
                     with get_session() as session:
@@ -370,7 +370,7 @@ class ConteosDelKioskoMixin:
         etiqueta = getattr(self, "conteos_pendiente_label", None)
         if etiqueta is None:
             return
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         # Sonda corta antes de tocar SQLAlchemy: con el servidor apagado, una
         # conexión sin límite congela la pantalla (esto corre en el hilo de UI).
@@ -623,7 +623,7 @@ class ConteosDelKioskoMixin:
         def _worker() -> None:
             datos = {"code": code, "abiertas": [], "por_revisar": [], "recientes": [], "toca": [], "sin_conexion": False}
             try:
-                from pos_uniformes.services.satellite_startup_service import probe_database_host
+                from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
                 if self.offline_mode or not probe_database_host(0.5):
                     datos["sin_conexion"] = True
@@ -710,7 +710,7 @@ class ConteosDelKioskoMixin:
             abierta = dlg.abierta_elegida()
             if abierta is not None and not self._conteos_confirmar_otra_hoja(abierta):
                 return
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         if self.offline_mode or not probe_database_host(0.5):
             QMessageBox.warning(self, "Sin conexión", "La hoja se arma con el catálogo de la PC principal. Enciéndela e intenta de nuevo.")

@@ -59,7 +59,7 @@ class DiaElegidoTests(unittest.TestCase):
 
         self._parches = [
             patch("pos_uniformes.database.connection.get_session", sesion),
-            patch("pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=True),
+            patch("pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host", return_value=True),
         ]
         for p in self._parches:
             p.start()

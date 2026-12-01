@@ -457,7 +457,7 @@ class CalendarioDelDuenoTests(unittest.TestCase):
             pd.guardar_config(s, fecha_inicio=INICIO)
         parches = [
             patch("pos_uniformes.database.connection.get_session", self.sesion),
-            patch("pos_uniformes.services.satellite_startup_service.probe_database_host", return_value=True),
+            patch("pos_uniformes.services.kiosko.satellite_startup_service.probe_database_host", return_value=True),
         ]
         for p in parches:
             p.start()

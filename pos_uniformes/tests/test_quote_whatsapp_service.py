@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from pos_uniformes.services.quote_whatsapp_service import build_quote_whatsapp_view
+from pos_uniformes.services.kiosko.quote_whatsapp_service import build_quote_whatsapp_view
 
 
 class QuoteWhatsappServiceTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class QuoteWhatsappServiceTests(unittest.TestCase):
         fake_service = SimpleNamespace(obtener_presupuesto=lambda session, quote_id: quote)
 
         with patch(
-            "pos_uniformes.services.quote_whatsapp_service._resolve_quote_whatsapp_dependencies",
+            "pos_uniformes.services.kiosko.quote_whatsapp_service._resolve_quote_whatsapp_dependencies",
             return_value=(fake_service, lambda session, default_ticket_footer: fake_settings),
         ):
             view = build_quote_whatsapp_view(object(), quote_id=1)
@@ -61,7 +61,7 @@ class QuoteWhatsappServiceTests(unittest.TestCase):
         fake_service = SimpleNamespace(obtener_presupuesto=lambda session, quote_id: quote)
 
         with patch(
-            "pos_uniformes.services.quote_whatsapp_service._resolve_quote_whatsapp_dependencies",
+            "pos_uniformes.services.kiosko.quote_whatsapp_service._resolve_quote_whatsapp_dependencies",
             return_value=(fake_service, lambda session, default_ticket_footer: fake_settings),
         ):
             with self.assertRaisesRegex(ValueError, "no tiene telefono"):

@@ -25,7 +25,7 @@ from pos_uniformes.database.models import RolUsuario
 from pos_uniformes.database.models import Usuario
 from pos_uniformes.database.preflight import DatabasePreflightError, assert_database_ready
 from pos_uniformes.services.catalog_local_cache_service import load_catalog_cache
-from pos_uniformes.services.satellite_startup_service import probe_database_host
+from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 from pos_uniformes.utils.config import settings
 from pos_uniformes.utils.app_metadata import satellite_display_name, satellite_windows_icon_path
@@ -185,7 +185,7 @@ def main() -> int:
     # y el kiosko —que bootea en segundos— probaba UNA vez y se quedaba en modo
     # local toda la mañana. Si ya está encendida, esto no cuesta nada: vuelve
     # en el primer intento.
-    from pos_uniformes.services.satellite_startup_service import ESPERA_ARRANQUE_SEG, esperar_base
+    from pos_uniformes.services.kiosko.satellite_startup_service import ESPERA_ARRANQUE_SEG, esperar_base
 
     def _esperando(intento: int, restan: int) -> None:
         # No solo cuánto falta: qué va a pasar cuando se acabe la espera.

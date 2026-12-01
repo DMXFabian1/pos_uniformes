@@ -127,7 +127,7 @@ class AvisosDelKioskoMixin:
 
         def _worker() -> None:
             try:
-                from pos_uniformes.services.satellite_identity_service import (
+                from pos_uniformes.services.kiosko.satellite_identity_service import (
                     get_satellite_id,
                     get_satellite_name,
                 )

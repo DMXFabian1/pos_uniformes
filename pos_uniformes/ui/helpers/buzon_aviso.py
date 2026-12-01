@@ -117,7 +117,7 @@ def _contar_no_leidos() -> int:
     from pos_uniformes.services import buzon_service as bz
 
     try:
-        from pos_uniformes.services.satellite_startup_service import probe_database_host
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
         if not probe_database_host(0.5):
             return 0

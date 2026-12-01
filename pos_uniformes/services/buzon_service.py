@@ -45,7 +45,7 @@ class NoSePuede(Exception):
 def mi_nombre() -> str:
     """Cómo se firma esta PC: el nombre que tiene en el menú admin."""
     try:
-        from pos_uniformes.services.satellite_identity_service import get_satellite_name
+        from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
 
         nombre = (get_satellite_name() or "").strip()
         if nombre:
