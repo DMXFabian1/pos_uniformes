@@ -320,7 +320,7 @@ def por_acabarse(vendidas_por_sku: dict[str, int], existencias: dict[str, dict],
 def vendidas_por_sku(session, *, hoy: date | None = None, dias: int = DIAS_DE_RITMO) -> dict[str, int]:
     """Piezas vendidas por SKU en la Libreta en los últimos `dias` días (una consulta)."""
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones
-    from pos_uniformes.services.analitica_libreta_service import desglosar
+    from pos_uniformes.services.analitica.analitica_libreta_service import desglosar
 
     hoy = hoy or date.today()
     desde, hasta = limites(hoy - timedelta(days=dias - 1), hoy)
@@ -392,7 +392,7 @@ class Tablero:
 
 def cargar(session, clave: str, ancla: date, *, manual: tuple[date, date] | None = None,
            real: bool = False, hoy: date | None = None, ahora: datetime | None = None) -> Tablero:
-    from pos_uniformes.services.analitica_libreta_service import filas_de_periodo
+    from pos_uniformes.services.analitica.analitica_libreta_service import filas_de_periodo
     from pos_uniformes.services.cortes.corte_caja_service import ajustes_en_rango, sin_compras_a_cuenta_tolerante
     from pos_uniformes.services.libreta.libreta_service import listar_operaciones
 

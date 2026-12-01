@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QGroupBox
 
-from pos_uniformes.services import analitica_libreta_service as an
+from pos_uniformes.services.analitica import analitica_libreta_service as an
 from pos_uniformes.ui.helpers import analytics_libreta_helper as helper
 
 
@@ -74,7 +74,7 @@ class PanelTests(unittest.TestCase):
 
     def test_si_la_consulta_falla_la_analitica_sigue_de_pie(self) -> None:
         ventana, _caja = self._ventana()
-        with patch("pos_uniformes.services.analitica_libreta_service.filas_de_periodo",
+        with patch("pos_uniformes.services.analitica.analitica_libreta_service.filas_de_periodo",
                    side_effect=RuntimeError("sin base")):
             helper.cargar_y_pintar(ventana, object(), datetime(2026, 9, 1), datetime(2026, 9, 30))
         self.assertIn("Sin ventas registradas", ventana.libreta_analytics_resumen_label.text())
@@ -87,7 +87,7 @@ class PanelTests(unittest.TestCase):
             return []
 
         ventana, _caja = self._ventana()
-        with patch("pos_uniformes.services.analitica_libreta_service.filas_de_periodo", _fake):
+        with patch("pos_uniformes.services.analitica.analitica_libreta_service.filas_de_periodo", _fake):
             helper.cargar_y_pintar(ventana, object(), datetime(2026, 9, 1), datetime(2026, 9, 30))
         self.assertIsNotNone(vistos["desde"].tzinfo)
         self.assertIsNotNone(vistos["hasta"].tzinfo)

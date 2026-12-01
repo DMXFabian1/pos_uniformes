@@ -84,14 +84,14 @@ from pos_uniformes.services.active_filter_service import (
     build_active_filters_summary,
     build_active_filter_tokens,
 )
-from pos_uniformes.services.analytics_snapshot_service import (
+from pos_uniformes.services.analitica.analytics_snapshot_service import (
     build_analytics_sales_snapshot,
     load_confirmed_sales_for_analytics,
 )
-from pos_uniformes.services.analytics_layaway_service import load_analytics_layaway_snapshot
-from pos_uniformes.services.analytics_top_clients_service import load_analytics_top_client_snapshot_rows
-from pos_uniformes.services.analytics_top_products_service import load_analytics_top_product_snapshot_rows
-from pos_uniformes.services.analytics_stock_service import load_analytics_stock_snapshot_rows
+from pos_uniformes.services.analitica.analytics_layaway_service import load_analytics_layaway_snapshot
+from pos_uniformes.services.analitica.analytics_top_clients_service import load_analytics_top_client_snapshot_rows
+from pos_uniformes.services.analitica.analytics_top_products_service import load_analytics_top_product_snapshot_rows
+from pos_uniformes.services.analitica.analytics_stock_service import load_analytics_stock_snapshot_rows
 from pos_uniformes.services.auth_service import AuthService
 from pos_uniformes.services.backup_service import (
     AutomaticBackupStatus,

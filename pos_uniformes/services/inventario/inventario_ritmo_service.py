@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Iterable, Mapping, MutableMapping
 
-from pos_uniformes.services.analitica_tablero_service import DIAS_DE_RITMO, SEMANAS_DE_ALERTA, VENDIDAS_MINIMAS
+from pos_uniformes.services.analitica.analitica_tablero_service import DIAS_DE_RITMO, SEMANAS_DE_ALERTA, VENDIDAS_MINIMAS
 from pos_uniformes.services.inventario.inventario_existencia_service import es_fila_virtual
 
 logger = logging.getLogger(__name__)
@@ -291,7 +291,7 @@ def cargar_vendidas() -> dict[str, int]:
     vendido tal cual.
     """
     from pos_uniformes.database.connection import get_session
-    from pos_uniformes.services.analitica_tablero_service import vendidas_por_sku
+    from pos_uniformes.services.analitica.analitica_tablero_service import vendidas_por_sku
 
     with get_session() as session:
         vendidas = vendidas_por_sku(session)
