@@ -466,11 +466,11 @@ class CarritoDelKioskoMixin:
         remove_button = QPushButton("")
         remove_button.setObjectName("sidebarItemRemoveButton")
         remove_button.setToolTip("Quitar esta pieza")
-        remove_button.setFixedSize(28, 28)
+        remove_button.setFixedSize(36, 36)
         remove_button.setStyleSheet(piezas.ESTILO_BOTE)
         try:
             remove_button.setIcon(_icon_from_asset("kiosk_icons/trash.svg"))
-            remove_button.setIconSize(QSize(14, 14))
+            remove_button.setIconSize(QSize(16, 16))
         except Exception:  # noqa: BLE001 — sin icono, cae al texto
             remove_button.setText("✕")
         remove_button.clicked.connect(lambda checked=False, index=row_index: self._remove_quote_item_at_index(index))
@@ -510,13 +510,15 @@ class CarritoDelKioskoMixin:
         qty_label = QLabel(str(quantity))
         qty_label.setObjectName("piezaCantidad")
         qty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        qty_label.setFixedWidth(24)
+        qty_label.setFixedWidth(26)
         plus_btn = QPushButton("+")
         plus_btn.setObjectName("sidebarItemQtyButton")
         plus_btn.setToolTip("Agregar 1 pieza")
         plus_btn.clicked.connect(lambda checked=False, index=row_index: self._change_sidebar_item_quantity(index, 1))
+        # Tamaño dedo (Dany, 2026-12-02: «fácil de mover con la pantalla
+        # táctil»): 40×38, como los del carrito de Venta rápida.
         for b in (minus_btn, plus_btn):
-            b.setFixedSize(30, 28)
+            b.setFixedSize(40, 38)
             b.setStyleSheet(piezas.ESTILO_MAS_MENOS)
         price_label = QLabel(piezas.html_precio(line_item, oferta))
         price_label.setObjectName("satSidebarItemQty")
@@ -594,12 +596,20 @@ class CarritoDelKioskoMixin:
         header_view.setHighlightSections(False)
         header_view.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         header_view.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col, width in ((1, 150), (2, 150), (3, 120), (4, 60)):
+        for col, width in ((1, 180), (2, 140), (3, 120), (4, 84)):
             table.setColumnWidth(col, width)
-        _ALTO_FILA = 68
+        _ALTO_FILA = 72
         vacio = QLabel("El presupuesto está vacío.\nEscanea o busca una pieza para agregarla.")
         vacio.setObjectName("piezasVacio")
         vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # Con el dedo: arrastrar la lista la mueve (como la barra del kiosko).
+        try:
+            from PyQt6.QtWidgets import QScroller
+
+            QScroller.grabGesture(table.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+        except Exception:  # noqa: BLE001 — sin gesto queda la barra de scroll
+            logger.debug("Ventana de piezas sin arrastre táctil", exc_info=True)
+        table.setVerticalScrollMode(QTableWidget.ScrollMode.ScrollPerPixel)
         tarjeta_ly.addWidget(table, 1)
         tarjeta_ly.addWidget(vacio, 1)
 
@@ -660,10 +670,10 @@ class CarritoDelKioskoMixin:
                 minus_btn.setToolTip("Quitar 1 pieza")
                 plus_btn.setToolTip("Agregar 1 pieza")
                 for b in (minus_btn, plus_btn):
-                    b.setFixedSize(44, 40)
+                    b.setFixedSize(52, 46)
                     b.setAutoDefault(False)
                     b.setStyleSheet(piezas.ESTILO_MAS_MENOS.replace("border-radius: 8px", "border-radius: 12px")
-                                    .replace("font-size: 16px", "font-size: 20px"))
+                                    .replace("font-size: 18px", "font-size: 22px"))
                 qty_lbl = QLabel(str(qty))
                 qty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 qty_lbl.setFixedWidth(32)
@@ -700,7 +710,7 @@ class CarritoDelKioskoMixin:
 
                 # Quitar la línea
                 remove_btn = QPushButton("")
-                remove_btn.setFixedSize(44, 40)
+                remove_btn.setFixedSize(52, 46)
                 remove_btn.setAutoDefault(False)
                 remove_btn.setStyleSheet(piezas.ESTILO_BOTE.replace("border-radius: 8px", "border-radius: 12px"))
                 remove_btn.setToolTip("Quitar esta pieza")

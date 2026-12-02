@@ -90,6 +90,13 @@ class RecuadroTest(_Base):
         self.assertEqual(window.quote_cart[1]["cantidad"], 3)
         self.assertEqual(window.sidebar_pieces_total_label.text(), "$754.00")
 
+    def test_botones_de_tamano_dedo(self) -> None:
+        # Dany (2026-12-02): «que sea fácil de mover con la pantalla táctil».
+        window = self._ventana()
+        tarjeta = window.sidebar_items_content.findChildren(QFrame, "satSidebarItemCard")[0]
+        for boton in tarjeta.findChildren(QPushButton):
+            self.assertGreaterEqual(min(boton.width(), boton.height()), 36, boton.objectName())
+
     def test_colores_iguales_a_la_oferta_llamativa(self) -> None:
         from pos_uniformes.ui.helpers import oferta_kiosko_widgets as ow
 
@@ -138,6 +145,16 @@ class VentanaDobleClicTest(_Base):
         self.assertEqual([l["sku"] for l in window.quote_cart], ["SKU001234"])
         self.assertEqual(lineas, [1])
         self.assertIn("$370.00", self._textos(dlg))
+
+    def test_la_lista_se_arrastra_con_el_dedo_y_botones_grandes(self) -> None:
+        from PyQt6.QtWidgets import QScroller, QTableWidget
+
+        dlg = self._abrir(self._ventana())
+        tabla = dlg.findChild(QTableWidget)
+        self.assertTrue(QScroller.hasScroller(tabla.viewport()))
+        for col in (1, 4):
+            for boton in tabla.cellWidget(0, col).findChildren(QPushButton):
+                self.assertGreaterEqual(min(boton.width(), boton.height()), 44)
 
     def test_vacia_muestra_aviso_y_apaga_acciones(self) -> None:
         dlg = self._abrir(self._ventana(carrito=[]))

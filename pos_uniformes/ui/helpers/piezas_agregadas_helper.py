@@ -178,7 +178,7 @@ QLabel#piezaChip {{
 
 ESTILO_BOTON_CHICO = (
     "QPushButton {{ background: #ffffff; border: 1.5px solid {borde}; border-radius: 8px;"
-    "  font-size: 16px; font-weight: 800; color: {color}; padding: 0; }}"
+    "  font-size: 18px; font-weight: 800; color: {color}; padding: 0; }}"
     "QPushButton:pressed {{ background: {press}; }}"
 )
 ESTILO_MAS_MENOS = ESTILO_BOTON_CHICO.format(borde=BORDE, color=TEXTO, press="#f1e6d6")
@@ -194,7 +194,7 @@ QLabel#piezasAhorro {{
 }}
 QPushButton#piezasVerDetalle {{
     background: transparent; color: {MARCA}; border: none; border-radius: 8px;
-    padding: 3px 8px; font-size: 12px; font-weight: 800;
+    min-height: 34px; padding: 0 10px; font-size: 13px; font-weight: 800;
 }}
 QPushButton#piezasVerDetalle:hover {{ background: #f1e6d6; }}
 QPushButton#piezasVerDetalle:disabled {{ color: #c9bcae; }}
