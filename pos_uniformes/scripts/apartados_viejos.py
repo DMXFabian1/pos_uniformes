@@ -1,0 +1,179 @@
+"""Los apartados de antes y sus abonos sueltos: propuesta para revisar (2026-12-02).
+
+Sin --aplicar SOLO LEE (la conexión va en modo solo lectura) y escribe la
+propuesta en dos archivos para que Daniel la revise:
+
+    <salida>/apartados_viejos.md   (para leer)
+    <salida>/apartados_viejos.csv  (un renglón por abono, para filtrar)
+
+Con --aplicar liga en la base SOLO los apartados cuyo número de Libreta
+(«L123») venga en el archivo de aprobados, uno por renglón. Hace falta
+también --confirmo. Nunca correrlo contra la caja sin el sí de Daniel.
+
+Uso (desde la raíz del repo):
+    python -m pos_uniformes.scripts.apartados_viejos --env-file <env> --salida <carpeta>
+    python -m pos_uniformes.scripts.apartados_viejos --env-file <env> --aplicar aprobados.txt --confirmo
+
+La lógica está en services/apartados/apartado_viejos_service.py.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import sys
+import warnings
+from pathlib import Path
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore", message=".*noload.*")
+
+
+def _cargar_env(ruta: str | None) -> None:
+    if not ruta:
+        return
+    archivo = Path(ruta).expanduser()
+    if not archivo.is_file():
+        raise SystemExit(f"ERROR: no existe el env «{archivo}».")
+    for linea in archivo.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        os.environ[clave.strip()] = valor.strip().strip('"').strip("'")
+
+
+def _motor(*, solo_lectura: bool):
+    from sqlalchemy import create_engine, make_url
+
+    from pos_uniformes.utils.config import Settings
+
+    url = Settings.from_env().database_url
+    args = {"connect_timeout": 5}
+    if solo_lectura:
+        args["options"] = "-c default_transaction_read_only=on"
+    print(f"Base: {make_url(url).host}/{make_url(url).database}" + ("  (solo lectura)" if solo_lectura else "  (ESCRITURA)"))
+    return create_engine(url, connect_args=args)
+
+
+def _fecha(m) -> str:
+    return m.astimezone().strftime("%d/%m/%Y")
+
+
+def _md(propuestas, sueltos) -> str:
+    pagados = [p for p in propuestas if p.pagado]
+    deben = [p for p in propuestas if not p.pagado]
+    revisar = [p for p in propuestas if p.revisar]
+    folio_de = {p.libreta_id: f"L{p.libreta_id}" for p in propuestas}
+    out = [
+        "# Apartados de antes: propuesta para revisar",
+        "",
+        f"- Apartados sin ficha: **{len(propuestas)}**. Pagados completos (se dan por entregados): **{len(pagados)}**. "
+        f"Todavía deben (quedan abiertos): **{len(deben)}**.",
+        f"- Para revisar con cuidado (nombre parecido o duda): **{len(revisar)}**, marcados con ⚠.",
+        f"- Abonos que no encontraron dueño: **{len(sueltos)}** (al final).",
+        "- Nada de esto se ha escrito. Para aprobar, dígame cuáles «L…» sí (o «todos menos…»).",
+        "",
+    ]
+    for titulo, grupo in (("Todavía deben", deben), ("Pagados completos", pagados)):
+        out += [f"## {titulo} ({len(grupo)})", ""]
+        for p in grupo:
+            marca = "⚠ " if p.revisar else ""
+            out.append(
+                f"### {marca}L{p.libreta_id} · {p.cliente} · {_fecha(p.fecha)} · {p.empleada}"
+            )
+            out.append(
+                f"Total ${p.total:,.2f} · abonado ${p.abonado:,.2f} · debe ${p.saldo:,.2f} · "
+                f"queda **{'ENTREGADO' if p.pagado else 'ABIERTO, venció ' + _fecha(p.vence)}**"
+            )
+            out.append("")
+            if p.abonos:
+                out.append("| Abono | Fecha | Monto | Como se anotó | Nombre |")
+                out.append("|---|---|---:|---|---|")
+                for a in p.abonos:
+                    out.append(
+                        f"| L{a.libreta_id} | {_fecha(a.fecha)} | ${a.monto:,.2f} | {a.cliente} | {a.coincidencia} |"
+                    )
+            else:
+                out.append("_Sin abonos encontrados._")
+            for duda in p.dudas:
+                out.append(f"- ⚠ {duda}")
+            out.append("")
+    out += [f"## Abonos sin dueño ({len(sueltos)})", ""]
+    if sueltos:
+        out.append("| Abono | Fecha | Monto | Como se anotó | Empleada | Posibles |")
+        out.append("|---|---|---:|---|---|---|")
+        for a in sueltos:
+            posibles = ", ".join(folio_de.get(i, f"L{i}") for i in a.posibles) or "ninguno"
+            out.append(f"| L{a.libreta_id} | {_fecha(a.fecha)} | ${a.monto:,.2f} | {a.cliente} | {a.empleada} | {posibles} |")
+    return "\n".join(out) + "\n"
+
+
+def _csv(ruta: Path, propuestas, sueltos) -> None:
+    with ruta.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["apartado", "fecha_apartado", "cliente", "total", "abonado", "debe", "propuesta", "revisar",
+                    "abono", "fecha_abono", "monto_abono", "como_se_anoto", "nombre"])
+        for p in propuestas:
+            base = [f"L{p.libreta_id}", _fecha(p.fecha), p.cliente, p.total, p.abonado, p.saldo,
+                    "ENTREGADO" if p.pagado else "ABIERTO", "sí" if p.revisar else ""]
+            for a in p.abonos or [None]:
+                if a is None:
+                    w.writerow(base + ["", "", "", "", ""])
+                else:
+                    w.writerow(base + [f"L{a.libreta_id}", _fecha(a.fecha), a.monto, a.cliente, a.coincidencia])
+        for a in sueltos:
+            w.writerow(["", "", "", "", "", "", "SIN DUEÑO", "", f"L{a.libreta_id}", _fecha(a.fecha), a.monto, a.cliente, ""])
+
+
+def _aprobados(ruta: str) -> set[int]:
+    texto = Path(ruta).expanduser().read_text(encoding="utf-8")
+    return {int(n) for n in re.findall(r"L?(\d+)", texto)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--env-file", help="pos_uniformes.env a cargar (p. ej. el de la caja)")
+    ap.add_argument("--salida", default=".", help="carpeta para el .md y el .csv")
+    ap.add_argument("--aplicar", metavar="APROBADOS", help="archivo con los «L123» aprobados por Daniel")
+    ap.add_argument("--confirmo", action="store_true", help="obligatorio con --aplicar")
+    args = ap.parse_args(argv)
+    _cargar_env(args.env_file)
+
+    from sqlalchemy.orm import Session
+
+    from pos_uniformes.services.apartados import apartado_viejos_service as v
+
+    if args.aplicar and not args.confirmo:
+        print("ERROR: --aplicar escribe en la base; agrega --confirmo (solo con el sí de Daniel).")
+        return 2
+
+    engine = _motor(solo_lectura=not args.aplicar)
+    with Session(engine) as session:
+        propuestas, sueltos = v.proponer(session)
+        if not args.aplicar:
+            salida = Path(args.salida).expanduser()
+            salida.mkdir(parents=True, exist_ok=True)
+            (salida / "apartados_viejos.md").write_text(_md(propuestas, sueltos), encoding="utf-8")
+            _csv(salida / "apartados_viejos.csv", propuestas, sueltos)
+            pagados = sum(1 for p in propuestas if p.pagado)
+            print(f"{len(propuestas)} apartados sin ficha ({pagados} pagados, {len(propuestas) - pagados} deben), "
+                  f"{sum(1 for p in propuestas if p.revisar)} para revisar, {len(sueltos)} abonos sin dueño.")
+            print(f"Propuesta en {salida / 'apartados_viejos.md'} y .csv. No se escribió nada en la base.")
+            return 0
+        aprobados = _aprobados(args.aplicar)
+        conocidos = {p.libreta_id for p in propuestas}
+        faltan = sorted(aprobados - conocidos)
+        if faltan:
+            print("Aviso: estos no están en la propuesta (ya ligados o no son apartados): "
+                  + ", ".join(f"L{n}" for n in faltan))
+        hechos = v.aplicar(session, propuestas, aprobados=aprobados)
+        session.commit()
+        print(f"Listo: {hechos} apartados con su ficha y sus abonos ligados.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
