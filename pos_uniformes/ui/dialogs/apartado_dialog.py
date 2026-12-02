@@ -203,16 +203,6 @@ class ApartadoDialog(QDialog):
         )
         cerrar.clicked.connect(self.reject)
         botones.addWidget(cerrar)
-        self.btn_cancelar = None
-        if r.abierto and self._cancelar is not None:
-            self.btn_cancelar = QPushButton("✕  Cancelar apartado")
-            self.btn_cancelar.setAutoDefault(False)
-            self.btn_cancelar.setStyleSheet(
-                f"QPushButton {{ background: #ffffff; color: {ROJO}; border: 2px solid {ROJO}; border-radius: 14px;"
-                "  min-height: 52px; padding: 0 16px; font-size: 15px; font-weight: 800; }"
-            )
-            self.btn_cancelar.clicked.connect(self._on_cancelar)
-            botones.addWidget(self.btn_cancelar)
         if self._reimprimir is not None:
             reimp = QPushButton("🖨  Ticket")
             reimp.setAutoDefault(False)
@@ -241,6 +231,20 @@ class ApartadoDialog(QDialog):
         self.btn_entregar.clicked.connect(self._on_entregar)
         botones.addWidget(self.btn_entregar, 1)
         ly.addLayout(botones)
+        # Aparte y discreto, para no tocarlo por error al abonar.
+        self.btn_cancelar = None
+        if r.abierto and self._cancelar is not None:
+            self.btn_cancelar = QPushButton("✕  Cancelar apartado (PIN del dueño)")
+            self.btn_cancelar.setAutoDefault(False)
+            self.btn_cancelar.setStyleSheet(
+                f"QPushButton {{ background: transparent; color: {ROJO}; border: 1.5px solid #e3b8b1; border-radius: 12px;"
+                "  min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; }"
+            )
+            self.btn_cancelar.clicked.connect(self._on_cancelar)
+            abajo = QHBoxLayout()
+            abajo.addStretch(1)
+            abajo.addWidget(self.btn_cancelar)
+            ly.addLayout(abajo)
         if self.monto is not None:
             self.monto.setFocus()
             self.monto.returnPressed.connect(self._on_abonar)
