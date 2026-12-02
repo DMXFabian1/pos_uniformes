@@ -309,6 +309,10 @@ def _subir(session, entry: dict):
         descuento_programa=entry.get("descuento_programa") or None,
         # M2: la fotografía del motor; el servidor la recalcula al subir.
         calculo=entry.get("calculo") or None,
+        # Apartados: el abono trae el folio (operacion_uuid) de su apartado.
+        apartado_uuid=entry.get("apartado_uuid") or None,
+        # y el apartado, el plazo elegido (junio y julio: 1, 2 o 3 meses).
+        plazo_dias=entry.get("plazo_dias") or None,
     )
 
 
