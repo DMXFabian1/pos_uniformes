@@ -133,6 +133,25 @@ class CambioTests(_Base):
         self.assertEqual(self._saldo(), D("250.00"))
         self.assertEqual((r.cambio.cliente_id, r.cambio.cliente), (self.cliente.id, "Ana"))
 
+    def test_saldo_a_favor_de_mas_de_300_solo_con_el_dueno(self):
+        """2026-12-02 (Daniel: «te doy libertad»): regresar todo sin llevarse
+        nada volvía la venta saldo sin autorización."""
+        venta = self._venta([self._linea(self.v[0], "450")], "450", cliente=True)
+        with self.assertRaises(cs.SaldoNecesitaDueno):
+            self._cambio(venta, {0: 1}, [])
+        self.assertEqual(self._saldo(), D("45.00"))                 # no se abonó nada
+        r = self._cambio(venta, {0: 1}, [], autorizo_dueno=True)
+        self.assertEqual(r.cuenta.a_favor, D("405.00"))
+        self.assertEqual(self._saldo(), D("450.00"))
+
+    def test_razon_saldo_con_dueno(self):
+        f = cs.razon_saldo_con_dueno
+        self.assertIsNone(f(D("0"), 1, 1))
+        self.assertIsNone(f(D("300.00"), 1, 1))                     # el tope sí pasa
+        self.assertIn("más de $300", f(D("300.01"), 1, 1))
+        self.assertIn("otro cliente", f(D("50"), 1, 2))
+        self.assertIsNone(f(D("50"), None, 2))                      # venta sin cliente: basta el tope
+
     def test_plazo_de_15_dias(self):
         venta = self._venta([self._linea(self.v[0], "450")], "450", hace_dias=20)
         with self.assertRaises(cs.FueraDePlazo):
