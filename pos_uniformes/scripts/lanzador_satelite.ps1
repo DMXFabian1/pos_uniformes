@@ -262,16 +262,6 @@ $script:PUN = [string][char]0x00B7   # punto medio
 $script:o_ = [string][char]0x00F3
 $script:a_ = [string][char]0x00E1
 
-# MAXIMODA en letras de 5x5 ("X" = bloque). Ancho total: 54 columnas.
-$script:LETRAS = @{
-    "M" = @("X   X", "XX XX", "X X X", "X   X", "X   X")
-    "A" = @(" XXX ", "X   X", "XXXXX", "X   X", "X   X")
-    "X" = @("X   X", " X X ", "  X  ", " X X ", "X   X")
-    "I" = @("XXX", " X ", " X ", " X ", "XXX")
-    "O" = @(" XXX ", "X   X", "X   X", "X   X", " XXX ")
-    "D" = @("XXXX ", "X   X", "X   X", "X   X", "XXXX ")
-}
-
 function Format-Version($v) {
     # "2026.12.02+1a1b0211" -> "2 dic - 1a1b0211" (lo mismo que muestra el kiosko).
     if ("$v" -match '^(\d{4})\.(\d{2})\.(\d{2})\+(\w+)') {
@@ -282,84 +272,122 @@ function Format-Version($v) {
     if ("$v") { return "$v" } else { return "(sin version)" }
 }
 
-# Arte en pixeles: un uniforme (polo) colgado, con la M en la bolsa. Cada
-# letra es un pixel de color; dos renglones de pixeles caben en uno de texto
-# con medio bloque (fondo = pixel de abajo). 22 x 18 pixeles = 22 x 9 letras.
-$script:ARTE = @(
-    "..........YY..........",
-    ".........Y..Y.........",
-    "............Y.........",
-    "...........Y..........",
-    "......YYYYYYYYYY......",
-    "....YYNNNNWWNNNNYY....",
-    "..YWWWWNNNWWNNNWWWWY..",
-    ".WWWWWWWWNWWNWWWWWWWW.",
-    "WWWWWWWWWWGGWWWWWWWWWW",
-    "WWWWGWWWWWWNWWWWWGWWWW",
-    "NNNWGWWWWWWGWWWWWGWNNN",
-    "....GWWWWWWNMWWWMG....",
-    "....GWWWWWWWMMWMMG....",
-    "....GWWWWWWWMWMWMG....",
-    "....GWWWWWWWMWWWMG....",
-    "....GWWWWWWWWWWWWG....",
-    "....GGWWWWWWWWWWGG....",
-    "....NNNNNNNNNNNNNN...."
+# Dibujo de la tienda en pixeles: un digito hexadecimal por pixel = numero de
+# [ConsoleColor]. Dos filas de pixeles caben en un renglon con medio bloque
+# (letra = pixel de arriba, fondo = el de abajo). 78 x 32 pixeles = 78 x 16.
+# Del 1 al 25 de diciembre sale de noche y con nieve.
+# --- ESCENA (la escribe scripts/arte_kiosko.py; no editar a mano) ---
+$script:ESCENA_NORMAL = @(
+    "999999999999999999999999999999999FFFFFFF99999999999999999999999999999999999999",
+    "99999FFF999999999999999999999999FFFFFFFFF99999999999999999999999999999E9999999",
+    "999FFFFFFF999999999999999999999FFFFFFFFFFF999999999999999999999999E9999999E999",
+    "99FFFFFFFFF999999999999999999999FFFFFFFFF9999999999999999999999999999666999999",
+    "9FFFFFFFFFFF999999999999999999997777777779999999999999999999999999996EEE699999",
+    "99FFFFFFFFF999998888888888888888888888888888888888888888888888899996EEEEE69999",
+    "99777777777999998888888888888888888888888888888888888888888888899E96EEEEE69E99",
+    "99B999B999B999B99777555555555555555555555555555555555555555777B999B6EEEEE6B999",
+    "B999B9222229B999B7775DFDDDFDDFDDFDFDFFFDFDDDFDFFFDFFDDDFDD577799B9996EEE6999B9",
+    "99B99AAAA22299B997775DFFDFFDFDFDFDFDDFDDFFDFFDFDFDFDFDFDFD5777B999B9966699B999",
+    "9BBBAAAAA2222BBB97775DFDFDFDFFFDDFDDDFDDFDFDFDFDFDFDFDFFFD5777BB9BEB9BBB9BEB9B",
+    "BB9AAAAAAAA2229BB7775DFDDDFDFDFDFDFDDFDDFDDDFDFDFDFDFDFDFD57779BBB9BBBEBBB9BBB",
+    "9B2AAAAAAAA2222B97775DFDDDFDFDFDFDFDFFFDFDDDFDFFFDFFDDFDFD5777BB9BBB9BBB9BBB9B",
+    "BB2A2AAAAAAAA22BB777555555555555555555555555555555555555555777BBBBBBBBBBBBBBBB",
+    "BB22AAAAAAAAAA2BBFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDBBBBBBBBBBBBBBBB",
+    "BB222AAAAAAAAA2BBFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDBBBBBBBBBBBBBBBB",
+    "BB2222222AAAAA2BB7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DDBBBBBBBBBBBBBBBB",
+    "BBB2222222AAA2BBB777777777777777777777777777777888888888888777BBBBBBBBBBBBBBBB",
+    "BBBB222222222BBBB778888888888888888888888888887866666666668777BBBBBBBBBBBBBBBB",
+    "BBBBB2222222BBBBB878333333333333333333BB3333387863333333368877BBEEEEEEEEEEEEEE",
+    "BBBBBB22222BBBBBB778388888888888888888888888387863333333368777BB66666666666666",
+    "BBBBBBB866BBBBBBB778333338333333338333338B33387863333333368777BB6B116B116B1111",
+    "BBBBBBB866BBBBBBB7783FFF1F1FFF311111222AFA22287863333333368777BB61116111611111",
+    "BBBBBBB866BBBBBBB77837FFF1FFF73111112822A228287863333333368777BB61116111611111",
+    "BBBBBBB860BBBBBBB778333FF1FF3319191928222228287866666666668777BB66666666666611",
+    "BBBBBBB866BBBBBBB788333FFFFD3319191928222228288866FCCF6E668787BB00000000000000",
+    "BBBBBBB866BBBBBBB778333FFFFF3319191928222228287866FFFF66668777BBC666666666666F",
+    "BBBBBBB866BBBBBBB778666666666666666666666666687866666666668777BB66666666666666",
+    "BBBBBBB866BBBBBBB778888888888888888888888888887866666666668777BB66000666600066",
+    "777777777777777777777777777777777777777777777777777777777777777777070777707077",
+    "888888888888888888888888888888888888888888888888888888888888888888000888800088",
+    "00EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE"
 )
-$script:ARTE_COLOR = @{ "W" = "White"; "N" = "Blue"; "G" = "Gray"; "M" = "Magenta"; "Y" = "DarkGray" }
-$script:ARRIBA = [string][char]0x2580   # medio bloque de arriba
-$script:ABAJO  = [string][char]0x2584   # medio bloque de abajo
+$script:ESCENA_NAVIDAD = @(
+    "000000000000000000000000000000000E00000000000000F000000000000000000000F0000000",
+    "00000000000000000000000000E0000000000000000000000000000000F000000F000000000000",
+    "000FF00000000000000000000000000000000000000000000E0000000000000000000000000000",
+    "000000000000000000000F000000000000000F000000000000000000000000000000000000000F",
+    "00000000000000E0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000FF00000000",
+    "00000000F00F00008888888888888888888888888888888888888888888888800000F000000000",
+    "00000000000000008888FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF88880000FFF00000000",
+    "005000500050005007775555555555555555555555555F5555555555555777500050FF00005000",
+    "50F050FFFFF0500057775DFDDDFDDFDDFDFDFFFDFDDDFDFFFDFFDDDFDD5777F05000FFFFF00050",
+    "00500FAAA22F005007775DFFDFFDFDFDFDFDDFDDFFDFFDFDFDFDFDFDFD577750005000F0005000",
+    "0555FAEAA222F55507775DFDFDFDFFFDDFDDDFDDFDFDFDFDFDFDFDFFFD577755F555055505F505",
+    "550FAAAAAAE22F0557775DFDDDFDFDFDFDFDDFDDFDDDFDFDFDFDFDFDFD57770555055F05550555",
+    "05FAAAAAAAA222F507775DFDDDFDFDFDFDFDFFFDFDDDFDFFFDFFDDFDFD57775505550555055E05",
+    "552A2AAAAAAAA225577755555F5555555555555555555555555555555557775555555555555555",
+    "5522ACAAABAAAA255FDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDD5555555555555555",
+    "55222AAAAAAAAA255FDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDD5555555555555555",
+    "552222222AAACA2557DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD5555555555555555",
+    "5552E222D2AAA2555C7E7A7B7D7C7E7A7B7D7C7E7A7B7D7C8E8A8B8D8C8E7A5555555555555555",
+    "5555222222222555577888888888888888888888888888786666666666877755FFFFFFFFFFFFFF",
+    "55555222222255555878333333333333333333BB333338786332222336887755EEEEEEEEEEEEEE",
+    "F55555222225555557783888888888888888888888883878633222233687775566666666666666",
+    "55555558665555555778333338333333338333338B33387863223322368777556B116B116B1111",
+    "555555586655F55557783FFF1F1FFF311111222AFA222878633222233687775561116111611111",
+    "5555555866555555577837FFF1FFF73111112822A22828786332CC233687775561116111611111",
+    "55555558605555555778333FF1FF33191919282222282878666C66C66687775566666666666611",
+    "55555558665555555788333FFFFD3319191928222228288866FCCF6E6687875500000000000000",
+    "55555558665555555778333FFFFF3319191928222228287866FFFF6666877755C666666666666F",
+    "555555586655555557786666666666666666666666666878666666666687775566666666666666",
+    "555555586655555557788888888888888888888888888878666666666687775566000666600066",
+    "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF070FFFF070FF",
+    "888888888888888888888888888888888888888888888888888888888888888888000888800088",
+    "00EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE"
+)
+# --- FIN ESCENA ---
 
-function Write-ArteFila($fila) {
-    # Una fila de texto del dibujo = pixeles 2*fila (arriba) y 2*fila+1 (abajo).
-    $arriba = $script:ARTE[2 * $fila]
-    $abajo = $script:ARTE[2 * $fila + 1]
-    for ($x = 0; $x -lt $arriba.Length; $x++) {
-        $a = "$($arriba[$x])"
-        $b = "$($abajo[$x])"
-        if ($a -eq "." -and $b -eq ".") {
-            Write-Host " " -NoNewline
-        } elseif ($b -eq ".") {
-            Write-Host $script:ARRIBA -NoNewline -ForegroundColor $script:ARTE_COLOR[$a]
-        } elseif ($a -eq ".") {
-            Write-Host $script:ABAJO -NoNewline -ForegroundColor $script:ARTE_COLOR[$b]
-        } else {
-            Write-Host $script:ARRIBA -NoNewline -ForegroundColor $script:ARTE_COLOR[$a] -BackgroundColor $script:ARTE_COLOR[$b]
+$script:ARRIBA = [string][char]0x2580   # medio bloque de arriba
+
+function Write-Escena($filas) {
+    for ($r = 0; $r + 1 -lt $filas.Count; $r += 2) {
+        $arriba = $filas[$r]
+        $abajo = $filas[$r + 1]
+        Write-Host " " -NoNewline
+        $x = 0
+        while ($x -lt $arriba.Length) {
+            # Un solo Write-Host por tramo del mismo par de colores (es mas rapido).
+            $a = $arriba[$x]
+            $b = $abajo[$x]
+            $n = 1
+            while (($x + $n) -lt $arriba.Length -and $arriba[$x + $n] -eq $a -and $abajo[$x + $n] -eq $b) { $n++ }
+            $ca = [System.ConsoleColor][Convert]::ToInt32("$a", 16)
+            $cb = [System.ConsoleColor][Convert]::ToInt32("$b", 16)
+            if ($a -eq $b) {
+                Write-Host (" " * $n) -NoNewline -BackgroundColor $ca
+            } else {
+                Write-Host ($script:ARRIBA * $n) -NoNewline -ForegroundColor $ca -BackgroundColor $cb
+            }
+            $x += $n
         }
+        Write-Host ""
     }
 }
 
 function Show-Portada($de, $a) {
-    # Solo estetica: el kiosko no tiene Python, asi que es una portada sencilla.
-    # A la izquierda el uniforme; a la derecha MAXIMODA y que se esta haciendo.
+    # Solo estetica: el kiosko no tiene Python; el dibujo viene hecho (arriba).
     try { Clear-Host } catch {}
+    $hoy = Get-Date
+    $escena = $script:ESCENA_NORMAL
+    if ($hoy.Month -eq 12 -and $hoy.Day -le 25) { $escena = $script:ESCENA_NAVIDAD }
+    try { Write-Escena $escena } catch {}
     Write-Host ""
-    $palabra = "MAXIMODA"
-    for ($fila = 0; $fila -lt 9; $fila++) {
-        Write-Host " " -NoNewline
-        Write-ArteFila $fila
-        Write-Host "   " -NoNewline
-        $f = $fila - 1   # las letras van de la fila 1 a la 5 del dibujo
-        if ($f -ge 0 -and $f -lt 5) {
-            for ($i = 0; $i -lt $palabra.Length; $i++) {
-                $p = $script:LETRAS["$($palabra[$i])"][$f].Replace("X", $script:BLQ)
-                $color = "Magenta"
-                if ($i -ge 4) { $color = "Cyan" }
-                if ($i -lt $palabra.Length - 1) { $p += "  " }   # sin espacio al final: 78 columnas
-                Write-Host $p -NoNewline -ForegroundColor $color
-            }
-        } elseif ($fila -eq 7) {
-            Write-Host "KIOSKO  $script:PUN  actualizando a la versi$($script:o_)n nueva" -NoNewline -ForegroundColor White
-        } elseif ($fila -eq 8) {
-            Write-Host ($script:LIN * 52) -NoNewline -ForegroundColor DarkGray
-        }
-        Write-Host ""
-    }
-    Write-Host ""
-    Write-Host "   Ten$($script:a_)a:  $(Format-Version $de)" -ForegroundColor DarkGray
-    Write-Host "   Nueva:  $(Format-Version $a)" -ForegroundColor Green
-    Write-Host ""
+    Write-Host "   KIOSKO MAXIMODA  $script:PUN  actualizando a la versi$($script:o_)n nueva" -ForegroundColor White
+    Write-Host "   Ten$($script:a_)a " -NoNewline -ForegroundColor DarkGray
+    Write-Host "$(Format-Version $de)" -NoNewline -ForegroundColor DarkGray
+    Write-Host "   >   " -NoNewline -ForegroundColor DarkGray
+    Write-Host "Nueva $(Format-Version $a)" -ForegroundColor Green
     Write-Host "   No cierres esta ventana. El kiosko se abre solo al terminar." -ForegroundColor Yellow
-    Write-Host ""
 }
 
 function Show-Paso($n, $texto) {

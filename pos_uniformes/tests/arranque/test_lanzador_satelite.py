@@ -464,16 +464,23 @@ class PantallaDeActualizarTests(unittest.TestCase):
         self.assertIn('"copiando: " + (Split-Path', self.ps1)
         self.assertIn("Split-Path $Matches[2] -Leaf", self.ps1)
 
-    def test_el_dibujo_del_uniforme_esta_bien_formado(self) -> None:
-        # Dany (02/12): «pongámosle arte ascii». Filas del mismo ancho, en
-        # pares (medio bloque) y solo con colores definidos.
-        import re
+    def test_la_escena_del_lanzador_es_la_del_generador(self) -> None:
+        # Dany (02/12): «¿no se puede algo más elaborado?». El dibujo se arma
+        # con scripts/arte_kiosko.py y vive dentro del .ps1; si alguien cambia
+        # uno sin el otro, esto lo avisa: correr `arte_kiosko.py --escribir`.
+        import importlib.util
 
-        bloque = self.ps1.split("$script:ARTE = @(")[1].split(")")[0]
-        filas = re.findall(r'"([^"]*)"', bloque)
-        self.assertEqual(len(filas) % 2, 0)
-        self.assertEqual(len({len(f) for f in filas}), 1)
-        colores = set(re.findall(r'"(\w)" = "\w+"', self.ps1.split("$script:ARTE_COLOR = @{")[1].split("}")[0]))
-        self.assertTrue(set("".join(filas)) <= colores | {"."})
-        # Dibujo (1 + ancho) + 3 + letras (54 - 2 del final) cabe en 80 columnas.
-        self.assertLessEqual(1 + len(filas[0]) + 3 + 52, 79)
+        ruta = Path(__file__).resolve().parents[2] / "scripts" / "arte_kiosko.py"
+        spec = importlib.util.spec_from_file_location("arte_kiosko", ruta)
+        arte = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(arte)
+        self.assertIn(arte.bloque_ps1().replace("\r\n", "\n"), self.ps1.replace("\r\n", "\n"))
+        for navidad in (False, True):
+            filas = arte.dibujar(navidad)
+            self.assertEqual(len(filas) % 2, 0)
+            self.assertTrue(all(len(f) == arte.ANCHO for f in filas))
+            self.assertTrue(all(set(f) <= set("0123456789ABCDEF") for f in filas))
+            self.assertLessEqual(arte.ANCHO + 1, 79)  # cabe en 80 columnas
+
+    def test_diciembre_sale_la_escena_de_navidad(self) -> None:
+        self.assertIn("$hoy.Month -eq 12 -and $hoy.Day -le 25", self.ps1)
