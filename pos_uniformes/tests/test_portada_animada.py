@@ -41,7 +41,10 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
             self.assertEqual(pa.portada_de(date(2026, 11, 3)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2026, 12, 1)), pa.NAVIDAD)
-            self.assertEqual(pa.portada_de(date(2027, 1, 6)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2026, 12, 26)), pa.ANIO_NUEVO)
+            self.assertEqual(pa.portada_de(date(2027, 1, 6)), pa.ANIO_NUEVO)
+            self.assertEqual(pa.portada_de(date(2027, 1, 7)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.NORMAL)
 
     def test_la_temporada_forzada_del_pos_tambien_cambia_la_portada(self) -> None:
@@ -55,6 +58,8 @@ class PortadaDeHoyTests(unittest.TestCase):
         with patch("pos_uniformes.services.calendario.temporada_service.forzada", side_effect=OSError("sin disco")):
             self.assertEqual(pa.portada_de(date(2026, 10, 25)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 12, 25)), pa.NAVIDAD)
+            self.assertEqual(pa.portada_de(date(2026, 12, 31)), pa.ANIO_NUEVO)
+            self.assertEqual(pa.portada_de(date(2027, 1, 2)), pa.ANIO_NUEVO)
             self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
             self.assertEqual(pa.portada_de(date(2027, 8, 20)), pa.CLASES)
             self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
@@ -62,6 +67,41 @@ class PortadaDeHoyTests(unittest.TestCase):
     def test_se_puede_pedir_una_para_verla(self) -> None:
         with patch.dict("os.environ", {"POS_PORTADA": "halloween"}):
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.HALLOWEEN)
+
+
+class AnioNuevoTests(unittest.TestCase):
+    """Dany (02/12/2026): «año nuevo lucete, quiero algo vistoso»."""
+
+    def texto(self, c) -> str:
+        return "\n".join("".join(ch for ch, _ in fila) for fila in c)
+
+    def test_el_anio_que_se_festeja(self) -> None:
+        self.assertEqual(pa.anio_que_llega(date(2026, 12, 31)), 2027)
+        self.assertEqual(pa.anio_que_llega(date(2027, 1, 3)), 2027)
+
+    def test_cuenta_regresiva_3_2_1_y_luego_maximoda(self) -> None:
+        hoy = date(2026, 12, 31)
+        self.assertIn("C U E N T A   R E G R E S I V A   A   2 0 2 7", self.texto(pa.cuadro_cuenta_regresiva(0.5, 110, 37, hoy)))
+        final = self.texto(pa.cuadro_cuenta_regresiva(pa.T_ARBOL - 0.1, 110, 37, hoy))
+        self.assertIn("F E L I Z   2 0 2 7", final)
+        self.assertIn("███╗   ███╗", final)
+
+    def test_el_letrero_trae_el_anio_y_el_saludo(self) -> None:
+        c = pa.cuadro_letrero_anio_nuevo(4.5, 110, 37, date(2027, 1, 2))
+        texto = self.texto(c)
+        self.assertIn("F E L I Z   A Ñ O   N U E V O", texto)
+        self.assertIn("MAXIMODA_2027", texto)
+        self.assertIn("[>] ACCESO CONCEDIDO", texto)
+
+    def test_cabe_en_ventanas_chicas_y_grandes(self) -> None:
+        for ancho, alto in ((60, 20), (110, 37), (160, 42)):
+            for t in (0.0, 1.5, 3.05, 4.0, 6.0, 7.0, 10.0):
+                c = pa.cuadro(t, ancho, alto, pa.ANIO_NUEVO, [], date(2026, 12, 31))
+                self.assertEqual((len(c), len(c[0])), (alto, ancho))
+
+    def test_se_puede_pedir_para_verla(self) -> None:
+        with patch.dict("os.environ", {"POS_PORTADA": "anio_nuevo"}):
+            self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.ANIO_NUEVO)
 
 
 class HalloweenTests(unittest.TestCase):

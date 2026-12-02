@@ -11,7 +11,7 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
 - El resto del año, neón cyberpunk: lluvia de caracteres cian y magenta, piso de rejilla que
   corre hacia el horizonte, MAXIMODA que se descifra con glitch y colores
   desfasados, cinta amarilla y unas líneas que se teclean solas.
-- En temporada navideña (1 de diciembre al 6 de enero), en su lugar, el árbol a
+- En Navidad (1 al 25 de diciembre), en su lugar, el árbol a
   colores como en el video: se arma solo (ramas, guirnalda, esferas, luces y
   estrella), gira con luz de un lado, sobre un disco de nieve y bajo estrellas.
   Luego, un letrero navideño: MAXIMODA de bastón de dulce que cae letra por
@@ -30,9 +30,15 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   escribe MAXIMODA con gis, cuentas y dibujitos, aviones de papel y el camión
   escolar que pasa; luego una hoja de cuaderno donde un lápiz escribe MAXIMODA,
   con regla, dibujitos y la cinta de REGRESO A CLASES.
+- En Año nuevo (26 de diciembre al 6 de enero), una ciudad de noche: cuenta
+  regresiva 3, 2, 1 con números enormes, un estallido y las chispas que vuelan a
+  formar MAXIMODA en dorado entre fuegos artificiales; luego el año nuevo
+  gigante, dos copas que brindan, confeti y serpentinas. (Dany: «año nuevo
+  lucete, quiero algo vistoso».)
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
-  portada. `POS_PORTADA=navidad|halloween|muertos|clases|normal` la fuerza para verla.
+  portada. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|normal` la fuerza
+  para verla.
 - Con `--mientras LOG -- comando...` (lo usa `abrir_pos.bat` en el paso de
   build) corre el comando con su texto a LOG y, mientras trabaja, la portada
   da vueltas con el paso actual abajo. Si sale mal, enseña el final del LOG.
@@ -92,9 +98,10 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 # ───────────────────────────────────────────────────────────── qué toca hoy
 
 NAVIDAD, HALLOWEEN, MUERTOS, CLASES, NORMAL = "navidad", "halloween", "muertos", "clases", "normal"
+ANIO_NUEVO = "anio_nuevo"
 
 #: Temporadas del POS (services/calendario/temporada_service.py) que tienen portada propia.
-_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": NAVIDAD, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS,
+_PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": ANIO_NUEVO, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS,
                          "Regreso a clases": CLASES}
 
 
@@ -113,7 +120,7 @@ def es_dia_de_muertos(hoy: date) -> bool:
 def _por_fecha(hoy: date) -> str:
     """Respaldo si no se puede leer el calendario del POS."""
     if es_temporada_navidena(hoy):
-        return NAVIDAD
+        return NAVIDAD if hoy.month == 12 and hoy.day <= 25 else ANIO_NUEVO
     if (7, 15) <= (hoy.month, hoy.day) <= (9, 10):
         return CLASES
     return HALLOWEEN if es_halloween(hoy) else MUERTOS if es_dia_de_muertos(hoy) else NORMAL
@@ -122,14 +129,14 @@ def _por_fecha(hoy: date) -> str:
 def portada_de(hoy: date) -> str:
     """Qué portada toca, con el mismo calendario que los adornos del POS.
 
-    1. `POS_PORTADA=navidad|halloween|muertos|clases|normal`, para verla cuando sea.
+    1. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|normal`, para verla cuando sea.
     2. La temporada forzada del POS (`scripts/probar_temporada.bat`), que vence sola.
     3. Las fechas del POS (`TEMPORADAS`). Aquí no se consulta la base: es una
        actualización y no debe esperar a nadie.
     Si algo de eso falla, las fechas de siempre.
     """
     pedida = os.environ.get("POS_PORTADA", "").strip().lower()
-    if pedida in (NAVIDAD, HALLOWEEN, MUERTOS, CLASES, NORMAL):
+    if pedida in (NAVIDAD, ANIO_NUEVO, HALLOWEEN, MUERTOS, CLASES, NORMAL):
         return pedida
     try:
         raiz = str(Path(__file__).resolve().parents[2])
@@ -2015,6 +2022,310 @@ def cuadro_letrero_clases(t: float, ancho: int, alto: int, hoy: date | None = No
     return c
 
 
+# ───────────────────────────────────────────────────────────── Año nuevo
+
+# Del 26 de diciembre al 6 de enero (Dany: «año nuevo lucete, quiero algo
+# vistoso»). Una ciudad de noche: cuenta regresiva 3, 2, 1 con números enormes,
+# un estallido, y las chispas vuelan a formar MAXIMODA en dorado entre fuegos
+# artificiales; luego el letrero con el año nuevo gigante, dos copas que
+# brindan, confeti y serpentinas.
+ORO_VIEJO: Color = (200, 140, 20)
+ORO_BRILLO: Color = (255, 236, 150)
+NOCHE: Color = (8, 10, 32)
+NOCHE_BAJA: Color = (40, 14, 60)
+EDIFICIO: Color = (16, 16, 34)
+VENTANA: Color = (255, 205, 110)
+CONFETI: tuple[Color, ...] = ((255, 70, 90), (90, 200, 255), (255, 210, 60), (180, 110, 255), (90, 255, 150), (255, 140, 40))
+T_CERO = 3.0            # cuando la cuenta llega a cero y revienta
+T_FORMAR = 1.5          # lo que tardan las chispas en formar MAXIMODA
+
+# Números de 5×7 puntos: cada punto se pinta con bloques, del tamaño que quepa.
+_DIGITOS = {
+    "0": (" ### ", "#   #", "#  ##", "# # #", "##  #", "#   #", " ### "),
+    "1": ("  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "),
+    "2": (" ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####"),
+    "3": ("#####", "   # ", "  #  ", "   # ", "    #", "#   #", " ### "),
+    "4": ("   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # "),
+    "5": ("#####", "#    ", "#### ", "    #", "    #", "#   #", " ### "),
+    "6": ("  ## ", " #   ", "#    ", "#### ", "#   #", "#   #", " ### "),
+    "7": ("#####", "    #", "   # ", "  #  ", " #   ", " #   ", " #   "),
+    "8": (" ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### "),
+    "9": (" ### ", "#   #", "#   #", " ####", "    #", "   # ", " ##  "),
+}
+_COPA = (
+    "\\:::::/",
+    " \\:::/",
+    "  \\_/",
+    "   |",
+    "   |",
+    " __|__",
+)
+
+
+def anio_que_llega(hoy: date) -> int:
+    """El año que se festeja: en diciembre, el que viene; en enero, el que empezó."""
+    return hoy.year + 1 if hoy.month == 12 else hoy.year
+
+
+def ancho_numeros(texto: str, sx: int) -> int:
+    return len(texto) * 5 * sx + (len(texto) - 1) * sx
+
+
+def _numeros(c: Cuadro, x0: int, y0: int, texto: str, sx: int, sy: int, color_de, sombra: Color | None = None) -> None:
+    """Números grandes de bloques; `color_de(i, j)` da el color de cada punto."""
+    for n, d in enumerate(texto):
+        filas = _DIGITOS.get(d)
+        if not filas:
+            continue
+        bx = x0 + n * 6 * sx
+        for j, fila in enumerate(filas):
+            for i, p in enumerate(fila):
+                if p != "#":
+                    continue
+                for dy in range(sy):
+                    for dx in range(sx):
+                        x, y = bx + i * sx + dx, y0 + j * sy + dy
+                        if sombra is not None and 0 <= y + 1 < len(c) and 0 <= x + 1 < len(c[0]) and c[y + 1][x + 1][0] == " ":
+                            c[y + 1][x + 1] = ("▓", sombra)
+                        _poner(c, x, y, ("█", color_de(bx + i * sx + dx, j)))
+
+
+def _noche(c: Cuadro, t: float) -> None:
+    """Cielo de noche que baja de azul a morado, con estrellas que titilan."""
+    alto, ancho = len(c), len(c[0])
+    for y in range(alto):
+        tono = _mezcla(NOCHE, NOCHE_BAJA, y / max(1, alto - 1))
+        for x in range(ancho):
+            c.fondo[(x, y)] = tono
+    for k in range(ancho * alto // 30):
+        h = _hash(k, 2026)
+        x, y = h % ancho, (h >> 8) % max(1, alto - 6)
+        b = 0.3 + 0.35 * math.sin(t * (1.5 + h % 3) + (h >> 16) % 7)
+        _poner(c, x, y, ("." if b < 0.5 else "+" if b < 0.62 else "*", _escala(ESTRELLAS, b)))
+
+
+def _ciudad(c: Cuadro, t: float, brillo: float = 0.0) -> None:
+    """Edificios recortados abajo, con ventanas que se prenden y se apagan.
+    `brillo` los ilumina (el destello de los fuegos)."""
+    alto, ancho = len(c), len(c[0])
+    x = 0
+    k = 0
+    while x < ancho:
+        h = _hash(k, 1231)
+        w = 4 + h % 6
+        alto_ed = 3 + (h >> 4) % max(1, min(8, alto // 4))
+        if k % 7 == 3:
+            alto_ed += 3                                  # alguna torre más alta
+        color = _mezcla(EDIFICIO, (90, 60, 120), brillo)
+        for y in range(alto - alto_ed, alto):
+            for xx in range(x, min(ancho, x + w)):
+                c.fondo[(xx, y)] = color
+                c[y][xx] = VACIO
+                if y > alto - alto_ed and 0 < xx - x < w - 1 and (xx - x) % 2 == 1 and y % 2 == 0:
+                    hv = _hash(xx, y, int(t * 0.7 + (_hash(xx, y) % 5)))
+                    if hv % 3:
+                        _poner(c, xx, y, ("■", _escala(VENTANA, 0.55 + (hv % 40) / 100)))
+        if k % 7 == 3:                                    # la antena con su foquito
+            ax = x + w // 2
+            _poner(c, ax, alto - alto_ed - 1, ("|", (120, 120, 150)))
+            _poner(c, ax, alto - alto_ed - 2, ("o", (255, 40, 60) if int(t * 2) % 2 else (90, 20, 30)))
+        x += w + (h >> 9) % 2
+        k += 1
+
+
+def _destinos_maximoda(x0: int, y0: int) -> list[tuple[int, int, str]]:
+    return [(x0 + i, y0 + j, ch) for j, fila in enumerate(filas_letrero()) for i, ch in enumerate(fila) if ch != " "]
+
+
+def _dorado(x: int, y: int, t: float) -> Color:
+    """Dorado con un brillo que barre de izquierda a derecha."""
+    base = _mezcla(ORO, ORO_VIEJO, (y % 6) / 5)
+    barrido = (t * 40) % 160 - 30
+    f = max(0.0, 1 - abs(x - y * 0.6 - barrido) / 6)
+    return _mezcla(base, ORO_BRILLO, f)
+
+
+def cuadro_cuenta_regresiva(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: 3, 2, 1 enormes sobre la ciudad, el estallido, y las chispas
+    que vuelan a formar MAXIMODA en dorado entre fuegos artificiales."""
+    hoy = hoy or date.today()
+    anio = anio_que_llega(hoy)
+    c = _nuevo(ancho, alto)
+    estallido = max(0.0, 1 - (t - T_CERO) / 0.5) if t >= T_CERO else 0.0
+    _noche(c, t)
+    _fuegos(c, t + (1.5 if t > T_CERO else 0.0))
+    _ciudad(c, t, brillo=estallido * 0.8)
+
+    filas = filas_letrero()
+    w = len(filas[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(2, alto // 2 - 7)
+
+    if t < T_CERO:                                        # 3, 2, 1
+        n = 3 - int(t)
+        dentro = t % 1.0
+        sy = 2 if alto >= 30 else 1
+        sx = 2 * sy
+        cx = (ancho - ancho_numeros(str(n), sx)) // 2
+        cy = max(1, (alto - 7 * sy) // 2 - 3)
+        pulso = max(0.0, 1 - dentro * 3)                  # cada número entra con destello
+        color = _mezcla(ORO, (255, 255, 255), pulso)
+        _halo(c, ancho // 2, cy + 7 * sy // 2, 14 + 8 * pulso, 7 + 4 * pulso, (120, 80, 10), 0.6 * (1 - dentro))
+        _numeros(c, cx, cy, str(n), sx, sy, lambda x, j: _escala(_mezcla(color, (255, 110, 30), j / 8), 1 - dentro * 0.45),
+                 sombra=(70, 40, 10))
+        for k in range(int(dentro * 24)):                 # tic-tac: las chispitas del segundero
+            a = k / 24 * math.tau - math.pi / 2
+            _poner(c, int(ancho / 2 + math.cos(a) * (8 * sx + 4)), int(cy + 7 * sy / 2 + math.sin(a) * (4 * sy + 2)),
+                   ("·", _escala(ORO_BRILLO, 0.7)))
+        titulo = f"C U E N T A   R E G R E S I V A   A   {' '.join(str(anio))}"
+        _texto(c, (ancho - len(titulo)) // 2, max(0, cy - 2), titulo, _escala(ORO_BRILLO, 0.75))
+    else:
+        e = t - T_CERO
+        centro = (ancho / 2, alto / 2 - 2)
+        if estallido > 0:                                 # el flashazo
+            _halo(c, int(centro[0]), int(centro[1]), ancho * 0.6 * (1.2 - estallido * 0.5), alto * 0.6, (255, 240, 200), estallido)
+        avance = min(1.0, e / T_FORMAR)
+        for k, (dx, dy, ch) in enumerate(_destinos_maximoda(x0, y0)):
+            h = _hash(k, 7)
+            retraso = (h % 100) / 100 * 0.35
+            s = min(1.0, max(0.0, (avance - retraso) / (1 - 0.35)))
+            if s <= 0:
+                continue
+            s = 1 - (1 - s) ** 3                          # frena al llegar
+            ang = (h >> 7) % 628 / 100
+            radio = 10 + (h >> 3) % 22
+            mx = centro[0] + math.cos(ang) * radio * 2.0  # primero salen disparadas
+            my = centro[1] + math.sin(ang) * radio * 0.8
+            px = (1 - s) ** 2 * centro[0] + 2 * (1 - s) * s * mx + s * s * dx
+            py = (1 - s) ** 2 * centro[1] + 2 * (1 - s) * s * my + s * s * dy
+            if s >= 1:
+                color = _dorado(dx, dy - y0, e) if ch == "█" else (120, 70, 10)
+                _poner(c, dx, dy, (ch, color))
+            else:
+                chispa = COLORES_FUEGOS[h % len(COLORES_FUEGOS)]
+                _poner(c, int(px), int(py), ("*" if s < 0.7 else "+", _mezcla(chispa, ORO_BRILLO, s)))
+        if avance >= 1:
+            cinta = f" *  F E L I Z   {' '.join(str(anio))}  * "
+            sx_ = (ancho - len(cinta)) // 2
+            for k, chh in enumerate(cinta):
+                _poner(c, sx_ + k, y0 + 7, (chh, (20, 12, 30)))
+                c.fondo[(sx_ + k, y0 + 7)] = _dorado(sx_ + k, 3, e)
+    if hoy.month == 12:
+        _texto(c, 1, 0, _cuenta_regresiva(datetime(hoy.year, hoy.month, hoy.day, 12)), TEXTO_HUD)
+    else:
+        _texto(c, 1, 0, f"// feliz {anio}", TEXTO_HUD)
+    _texto(c, ancho - 17, 0, "py anio_nuevo.py", TEXTO_HUD)
+    return c
+
+
+def _confeti(c: Cuadro, t: float, cuantos: int) -> None:
+    alto, ancho = len(c), len(c[0])
+    for k in range(cuantos):
+        h = _hash(k, 1225)
+        v = 3 + h % 5
+        y = int((h >> 5) % alto + t * v) % alto
+        x = int((h >> 11) % ancho + math.sin(t * 2 + k) * 2) % ancho
+        ch = "■,'`~"[(h >> 3) % 5]
+        if c[y][x][0] == " ":
+            _poner(c, x, y, (ch, CONFETI[h % len(CONFETI)]))
+
+
+def _serpentina(c: Cuadro, t: float, y: int, fase: float) -> None:
+    ancho = len(c[0])
+    for x in range(ancho):
+        yy = y + int(round(math.sin(x / 5 + fase + t * 1.5) * 1.2))
+        color = CONFETI[(x // 9 + int(fase)) % len(CONFETI)]
+        _poner(c, x, yy, ("~", color))
+
+
+def cuadro_letrero_anio_nuevo(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: el año nuevo gigante en dorado, dos copas que brindan, confeti
+    y serpentinas; abajo MAXIMODA y las líneas de la terminal."""
+    hoy = hoy or date.today()
+    anio = str(anio_que_llega(hoy))
+    c = _nuevo(ancho, alto)
+    _noche(c, t + 10)
+    _serpentina(c, t, 1, 0.0)
+    _serpentina(c, t, alto - 2, 2.5)
+    _fuegos(c, t + 4)
+    _confeti(c, t, ancho * alto // 25)                    # antes que lo demás: no tapa letras
+
+    sy = 2 if alto >= 34 else 1
+    sx = 2
+    w = ancho_numeros(anio, sx)
+    ax = (ancho - w) // 2
+    ay = 3
+    entra = min(1.0, t / 0.6)
+    _halo(c, ancho // 2, ay + 7 * sy // 2, w * 0.7, 7 * sy * 0.9, (110, 70, 0), 0.7 * entra)
+    if entra > 0:
+        _numeros(c, ax, ay + int((1 - entra) * -8), anio, sx, sy, lambda x, j: _dorado(x, j, t), sombra=(90, 50, 0))
+
+    # Las copas: se acercan, chocan y salen chispas y burbujas.
+    choque = 1.0
+    junta = min(1.0, t / choque)
+    abajo = ay + 7 * sy + 1
+    gx_izq = int(ax - 14 + junta * 6)
+    gx_der = int(ax + w + 7 - junta * 6)
+    if gx_izq > 1 and gx_der + 8 < ancho:
+        for j, fila in enumerate(_COPA):
+            for gx in (gx_izq, gx_der):
+                for i, chh in enumerate(fila):
+                    if chh == ":":                        # la champaña
+                        _poner(c, gx + i, ay + 3 + j, ("▒", _mezcla(ORO_BRILLO, ORO, j / 2)))
+                    elif chh != " ":
+                        _poner(c, gx + i, ay + 3 + j, (chh, (210, 230, 255)))
+        for k in range(6):                                # burbujitas
+            for gx in (gx_izq, gx_der):
+                by = ay + 3 + 1 - int((t * 3 + k) % 3)
+                _poner(c, gx + 2 + k % 3, by - 1, ("°", (255, 230, 140)))
+        if choque <= t < choque + 0.7:                    # ¡chin chin!
+            for gx in (gx_izq + 7, gx_der - 1):
+                for k in range(8):
+                    a = k / 8 * math.tau
+                    r = (t - choque) * 8
+                    _poner(c, int(gx + math.cos(a) * r * 1.6), int(ay + 3 + math.sin(a) * r * 0.7), ("*", ORO_BRILLO))
+
+    # MAXIMODA en letra de banner, blanca, y la cinta.
+    if t > 0.5:
+        filas = [_GRANDE[ch] for ch in LETRAS]
+        mw = sum(len(f[0]) + 1 for f in filas) - 1
+        mx = (ancho - mw) // 2
+        my = abajo + 1
+        x = mx
+        for f in filas:
+            for j, fila in enumerate(f):
+                _texto(c, x, my + j, fila, (245, 245, 255))
+            x += len(f[0]) + 1
+        cinta = "  ¡ F E L I Z   A Ñ O   N U E V O !  "
+        cx = (ancho - len(cinta)) // 2
+        for k, chh in enumerate(cinta):
+            _poner(c, cx + k, my + 6, (chh, (255, 255, 255)))
+            c.fondo[(cx + k, my + 6)] = _mezcla((150, 20, 50), (200, 40, 80), k / len(cinta))
+        if t > 1.4:
+            letras = int((t - 1.4) * 80)
+            y = my + 8
+            lineas = lineas_terminal(hoy)
+            for linea in lineas:
+                if letras <= 0 or y >= alto - 3:
+                    break
+                visible = linea[:letras]
+                if linea.startswith("[>]"):
+                    _texto(c, mx, y, visible, (20, 12, 30))
+                    for k in range(len(visible)):
+                        c.fondo[(mx + k, y)] = ORO
+                elif linea.startswith("root"):
+                    _texto(c, mx, y, visible, ORO_BRILLO)
+                else:
+                    _texto(c, mx, y, visible[:3], ORO)
+                    _texto(c, mx + 3, y, visible[3:], (225, 225, 240))
+                if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+                    _poner(c, mx + len(visible), y, ("█", ORO_BRILLO))
+                letras -= len(linea)
+                y += 1
+    _texto(c, 1, 0, f"// MAXIMODA_{anio}", ORO)
+    return c
+
+
 def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Punto], hoy: date | None = None) -> Cuadro:
     """El cuadro que toca. En Navidad, el árbol y luego el letrero navideño; en
     Halloween, el rey calabaza y luego su letrero; el resto del año, cyberpunk.
@@ -2032,6 +2343,10 @@ def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Pu
         if t < T_ARBOL:
             return cuadro_cempasuchil(t, ancho, alto, hoy)
         return cuadro_letrero_muertos(t - T_ARBOL, ancho, alto, hoy)
+    if portada == ANIO_NUEVO:
+        if t < T_ARBOL:
+            return cuadro_cuenta_regresiva(t, ancho, alto, hoy)
+        return cuadro_letrero_anio_nuevo(t - T_ARBOL, ancho, alto, hoy)
     if portada == CLASES:
         if t < T_ARBOL:
             return cuadro_pizarron(t, ancho, alto, hoy)
@@ -2163,7 +2478,7 @@ ETAPAS: tuple[tuple[str, tuple[str, ...], float], ...] = (
 ALTO_PANEL = 5
 FONDO_PANEL: Color = (14, 16, 26)
 ACENTO: dict[str, Color] = {NAVIDAD: (235, 70, 80), HALLOWEEN: (255, 140, 30), MUERTOS: (255, 160, 20),
-                            CLASES: (255, 195, 40), NORMAL: (0, 225, 255)}
+                            CLASES: (255, 195, 40), ANIO_NUEVO: (255, 200, 60), NORMAL: (0, 225, 255)}
 
 
 def etapa_de(texto: str, actual: int = -1) -> int:
