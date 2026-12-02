@@ -79,6 +79,12 @@ foreach ($f in Get-ChildItem -LiteralPath $BundleDir -Recurse -File) {
             $iguales++
         }
     }
+    if ((Test-Path -LiteralPath $publicado) -and ((Get-Item -LiteralPath $publicado).LastWriteTimeUtc -eq $f.LastWriteTimeUtc) -and
+        ((Get-FileHash -LiteralPath $publicado -Algorithm SHA256).Hash -ne $hash)) {
+        # Misma fecha pero otro contenido (lo publicado se dano): fecha nueva
+        # para que robocopy no lo salte, aqui ni en los kioskos.
+        $f.LastWriteTimeUtc = [DateTime]::UtcNow
+    }
     $manifiesto.Add("$hash`t$($f.Length)`t$rel")
 }
 [System.IO.File]::WriteAllLines((Join-Path $BundleDir "MANIFIESTO.txt"), $manifiesto)

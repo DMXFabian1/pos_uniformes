@@ -146,3 +146,26 @@ class PruebaEnWindowsTests(unittest.TestCase):
         self.assertIn("probar_actualizacion_kiosko.ps1", flujo)
         for guion in ("lanzador_satelite.ps1", "publicar_satelite.ps1"):
             self.assertIn(f"pos_uniformes/scripts/{guion}", flujo)
+
+
+class LoQueSalioEnWindowsTests(unittest.TestCase):
+    """Lo que encontró la prueba en Windows (2026-12-02)."""
+
+    def setUp(self) -> None:
+        self.lanz = _leer("lanzador_satelite.ps1")
+
+    def test_el_arreglo_del_apagon_va_antes_de_leer_el_servidor(self) -> None:
+        # Sin la carpeta de la app no hay .env y se usaría el servidor por defecto.
+        self.assertLess(
+            self.lanz.index("Arreglo de un cambio de carpetas interrumpido"),
+            self.lanz.index('$envFile = Join-Path $appDir "pos_uniformes.env"'),
+        )
+
+    def test_lo_que_no_cuadra_se_borra_de_la_preparacion_y_se_reintenta(self) -> None:
+        revisar = _funcion(self.lanz, "Test-CopiaCompleta")
+        self.assertEqual(revisar.count("Remove-Item -LiteralPath $f -Force"), 2)
+        self.assertIn("for ($intento = 1; $intento -le 2; $intento++)", self.lanz)
+
+    def test_publicado_danado_con_la_misma_fecha_recibe_fecha_nueva(self) -> None:
+        pub = _leer("publicar_satelite.ps1")
+        self.assertIn("$f.LastWriteTimeUtc = [DateTime]::UtcNow", pub)

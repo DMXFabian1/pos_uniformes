@@ -22,6 +22,37 @@ $ErrorActionPreference = "SilentlyContinue"
 # app); 192.168.0.10 solo como default de primera instalacion.
 $serverHost = "192.168.0.10"
 $appDir = Join-Path $env:LOCALAPPDATA "PresupuestosSatelite\app"
+# --- Actualizar sin quedar a medias y copiando solo lo que cambio -----------
+# (Dany, 02/12: "que sea sumamente seguro y eficiente".)
+#   - Lo nuevo se copia a una carpeta APARTE ($prepDir), nunca encima de la que
+#     usa el kiosko. Esa carpeta es la version anterior: robocopy solo trae lo
+#     que cambio (la PC principal publica lo identico con su fecha de antes).
+#   - Se revisa archivo por archivo contra MANIFIESTO.txt (tamano y SHA256) de
+#     ESA version. Si algo no cuadra, no se toca la app: se reintenta despues.
+#   - Solo entonces se cambian las carpetas, con dos renombres en el mismo
+#     disco. Si se va la luz entre los dos, al arrancar se arregla solo (abajo).
+$prepDir = "$appDir.prep"
+$viejaDir = "$appDir.vieja"
+$hoja = Split-Path $appDir -Leaf
+Set-Location $PSScriptRoot   # nada de este proceso debe tener abierta la carpeta de la app
+
+# Arreglo de un cambio de carpetas interrumpido: falta la app, pero quedo la
+# nueva (verificada: tiene VERSION.txt) o la vieja.
+if (-not (Test-Path $appDir)) {
+    if (Test-Path (Join-Path $prepDir "VERSION.txt")) {
+        Rename-Item $prepDir $hoja -ErrorAction SilentlyContinue
+    } elseif (Test-Path $viejaDir) {
+        Rename-Item $viejaDir $hoja -ErrorAction SilentlyContinue
+    }
+}
+# Lo que sobre de la vez pasada se recicla como carpeta de preparacion.
+if ((Test-Path $appDir) -and (Test-Path $viejaDir)) {
+    if (Test-Path $prepDir) { Remove-Item $viejaDir -Recurse -Force -ErrorAction SilentlyContinue }
+    else { Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue }
+}
+# (Va ANTES de leer el .env: tras un apagon a medio cambio la carpeta de la
+# app no existe, y sin este arreglo se usaria el servidor por defecto.)
+
 $envFile = Join-Path $appDir "pos_uniformes.env"
 if (Test-Path $envFile) {
     foreach ($line in Get-Content $envFile) {
@@ -200,34 +231,6 @@ function Get-VersionDe($dir) {
     if (Test-Path $file) { (Get-Content $file -Raw).Trim() } else { "" }
 }
 
-# --- Actualizar sin quedar a medias y copiando solo lo que cambio -----------
-# (Dany, 02/12: "que sea sumamente seguro y eficiente".)
-#   - Lo nuevo se copia a una carpeta APARTE ($prepDir), nunca encima de la que
-#     usa el kiosko. Esa carpeta es la version anterior: robocopy solo trae lo
-#     que cambio (la PC principal publica lo identico con su fecha de antes).
-#   - Se revisa archivo por archivo contra MANIFIESTO.txt (tamano y SHA256) de
-#     ESA version. Si algo no cuadra, no se toca la app: se reintenta despues.
-#   - Solo entonces se cambian las carpetas, con dos renombres en el mismo
-#     disco. Si se va la luz entre los dos, al arrancar se arregla solo (abajo).
-$prepDir = "$appDir.prep"
-$viejaDir = "$appDir.vieja"
-$hoja = Split-Path $appDir -Leaf
-Set-Location $PSScriptRoot   # nada de este proceso debe tener abierta la carpeta de la app
-
-# Arreglo de un cambio de carpetas interrumpido: falta la app, pero quedo la
-# nueva (verificada: tiene VERSION.txt) o la vieja.
-if (-not (Test-Path $appDir)) {
-    if (Test-Path (Join-Path $prepDir "VERSION.txt")) {
-        Rename-Item $prepDir $hoja -ErrorAction SilentlyContinue
-    } elseif (Test-Path $viejaDir) {
-        Rename-Item $viejaDir $hoja -ErrorAction SilentlyContinue
-    }
-}
-# Lo que sobre de la vez pasada se recicla como carpeta de preparacion.
-if ((Test-Path $appDir) -and (Test-Path $viejaDir)) {
-    if (Test-Path $prepDir) { Remove-Item $viejaDir -Recurse -Force -ErrorAction SilentlyContinue }
-    else { Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue }
-}
 
 function Close-AppSatelite {
     # Cierra la app (y su servidor de impresion, que es el mismo .exe) y
@@ -307,14 +310,27 @@ function Test-CopiaCompleta($dir, $version, $share) {
     $total = ($m.archivos | ForEach-Object { $_[1] } | Measure-Object -Sum).Sum
     $hecho = 0
     $nombres = @{}
+    $malos = @()
     foreach ($a in $m.archivos) {
         $nombres[$a[2].ToLower()] = $true
         $f = Join-Path $dir $a[2]
         Show-Barra "revisando: $($a[2])" $hecho $total
-        if (-not (Test-Path -LiteralPath $f)) { return "falta $($a[2])" }
-        if ((Get-Item -LiteralPath $f).Length -ne $a[1]) { return "tamano distinto: $($a[2])" }
-        if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $a[0]) { return "contenido distinto: $($a[2])" }
+        # Lo que no cuadra se borra de la preparacion (nunca de la app): asi
+        # robocopy lo vuelve a traer aunque tenga la misma fecha y tamano.
+        if (-not (Test-Path -LiteralPath $f)) { $malos += "falta $($a[2])"; continue }
+        if ((Get-Item -LiteralPath $f).Length -ne $a[1]) {
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            $malos += "tamano distinto: $($a[2])"; continue
+        }
+        if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $a[0]) {
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            $malos += "contenido distinto: $($a[2])"; continue
+        }
         $hecho += $a[1]
+    }
+    if ($malos.Count -gt 0) {
+        Write-Host ""
+        return $malos[0]
     }
     # Y nada de mas (robocopy /MIR ya lo asegura; esto es por si acaso).
     $base = (Resolve-Path $dir).Path.TrimEnd('\') + '\'
@@ -368,12 +384,19 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
         robocopy $appDir $prepDir /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XF VERSION.txt | Out-Null
     }
     Write-Host "   Trayendo lo que cambio de la PC principal..." -ForegroundColor White
-    $codigo = Copy-ConAvance $share $prepDir
+    # Si algo no cuadra (copia danada en el camino) se intenta una vez mas: lo
+    # que no cuadro ya se borro, asi que solo viaja eso.
     $motivo = ""
-    if ($codigo -ge 8) { $motivo = "robocopy no pudo copiar todo (codigo $codigo)" }
-    if (-not $motivo) {
-        Write-Host "   Revisando cada archivo contra la lista de la PC principal..." -ForegroundColor White
-        $motivo = Test-CopiaCompleta $prepDir $versionRemota $share
+    for ($intento = 1; $intento -le 2; $intento++) {
+        if ($intento -gt 1) { Write-Host "   Volviendo a traer lo que no cuadro ($motivo)..." -ForegroundColor White }
+        $codigo = Copy-ConAvance $share $prepDir
+        $motivo = ""
+        if ($codigo -ge 8) { $motivo = "robocopy no pudo copiar todo (codigo $codigo)" }
+        if (-not $motivo) {
+            Write-Host "   Revisando cada archivo contra la lista de la PC principal..." -ForegroundColor White
+            $motivo = Test-CopiaCompleta $prepDir $versionRemota $share
+        }
+        if (-not $motivo) { break }
     }
     if (-not $motivo) {
         # VERSION.txt al final: es la marca de "esta carpeta esta completa y revisada".
