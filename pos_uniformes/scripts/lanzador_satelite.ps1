@@ -484,7 +484,7 @@ try {
             $lnk.Save()
             Write-Host "Acceso directo al dia en el Escritorio: Kiosko MAXIMODA"
         }
-        # Los viejos: "Presupuestos Satelite" (y sus copias) en este Escritorio
+        # Los viejos: "Presupuestos Satelite" (con o sin acento, y sus copias) en este Escritorio
         # y en el de todos los usuarios. setup_satelite.ps1 los hacia apuntando
         # directo al .exe, por eso antes no se iban. Se quitan solo si abren
         # este kiosko: el lanzador, el exe PresupuestosSatelite o algo dentro
@@ -492,7 +492,7 @@ try {
         if (Test-Path $lnkPath) {
             $escritorios = @($desktop, [Environment]::GetFolderPath("CommonDesktopDirectory")) | Where-Object { $_ } | Select-Object -Unique
             foreach ($e in $escritorios) {
-                Get-ChildItem -LiteralPath $e -Filter "Presupuestos Satelite*.lnk" -ErrorAction SilentlyContinue | ForEach-Object {
+                Get-ChildItem -LiteralPath $e -Filter "Presupuestos Sat*.lnk" -ErrorAction SilentlyContinue | ForEach-Object {
                     $t = "$($shell.CreateShortcut($_.FullName).TargetPath)"
                     $esNuestro = ($t -like "*lanzador_satelite.bat") -or ($t -like "*PresupuestosSatelite*.exe") -or ($t -like "*\PresupuestosSatelite\*")
                     if ($esNuestro) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }

@@ -48,7 +48,7 @@ class KioskoTests(unittest.TestCase):
         self.assertIn("$actual.IconLocation -ne $iconLoc", self.lanzador)
 
     def test_el_acceso_viejo_solo_se_quita_si_abre_este_kiosko(self) -> None:
-        i = self.lanzador.index('"Presupuestos Satelite*.lnk"')
+        i = self.lanzador.index('"Presupuestos Sat*.lnk"')  # también «Satélite» con acento
         bloque = self.lanzador[i:]
         self.assertIn('-like "*lanzador_satelite.bat"', bloque)
         # setup_satelite.ps1 los hacía apuntando directo al exe: por eso no se iban (Dany, 02/12).
