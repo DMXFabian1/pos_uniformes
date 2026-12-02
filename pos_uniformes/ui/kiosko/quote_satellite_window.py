@@ -832,7 +832,7 @@ class QuoteSatelliteWindow(
         self.nav_catalog_button.setVisible(False)
         self.sidebar_total_label = QLabel("$0.00")
         self.sidebar_summary_label = QLabel("Sin piezas en el presupuesto actual.")
-        self.sidebar_items_count_label = QLabel("0 lineas | 0 pzas")
+        self.sidebar_items_count_label = QLabel("Sin piezas todavía")
         self.sidebar_items_scroll = QScrollArea()
         self.sidebar_items_content = QWidget()
         self.sidebar_items_layout = QVBoxLayout()
@@ -1206,9 +1206,13 @@ class QuoteSatelliteWindow(
         self.sidebar_items_content.setLayout(self.sidebar_items_layout)
         self.sidebar_items_scroll.setWidget(self.sidebar_items_content)
         self.sidebar_items_scroll.setMinimumHeight(180)
+        # Rediseño 2026-12-02: el pie lleva el total y lo ahorrado; junto al
+        # conteo va «Ver todo», que abre lo mismo que el doble clic.
+        pieces_footer = self._build_sidebar_pieces_footer()
         items_layout.addLayout(items_header)
-        items_layout.addWidget(self.sidebar_items_count_label)
+        items_layout.addLayout(self._build_sidebar_pieces_count_row())
         items_layout.addWidget(self.sidebar_items_scroll, 1)
+        items_layout.addWidget(pieces_footer)
         items_card.setLayout(items_layout)
 
         layout.addWidget(budget_card)

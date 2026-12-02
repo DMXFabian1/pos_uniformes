@@ -37,6 +37,7 @@ from pos_uniformes.database.connection import get_session
 from pos_uniformes.services.presupuesto_service import PresupuestoService
 from pos_uniformes.services.ventas.sale_cart_update_service import update_sale_cart_item_quantity
 from pos_uniformes.ui.dialogs.printable_text_dialog import open_printable_text_dialog
+from pos_uniformes.ui.helpers import piezas_agregadas_helper as piezas
 from pos_uniformes.ui.helpers.quote_cart_view_helper import build_quote_cart_view, normalize_cart_row_index
 from pos_uniformes.ui.helpers.quote_feedback_helper import build_quote_guard_feedback
 from pos_uniformes.ui.helpers.quote_sports_uniform_helper import add_quote_scan_variants
@@ -364,13 +365,65 @@ class CarritoDelKioskoMixin:
         )
         self._apply_action_state()
 
+    def _build_sidebar_pieces_footer(self) -> QFrame:
+        """Pie del recuadro «Piezas agregadas»: total, ahorro y «Ver detalle»."""
+        pie = QFrame()
+        pie.setObjectName("piezasPie")
+        pie.setStyleSheet(piezas.ESTILO_PIE)
+        ly = QVBoxLayout(pie)
+        ly.setContentsMargins(0, 10, 0, 0)
+        ly.setSpacing(6)
+        fila = QHBoxLayout()
+        fila.setContentsMargins(0, 0, 0, 0)
+        etiqueta = QLabel("TOTAL")
+        etiqueta.setObjectName("piezasPieEtiqueta")
+        self.sidebar_pieces_total_label = QLabel("$0.00")
+        self.sidebar_pieces_total_label.setObjectName("piezasPieTotal")
+        fila.addWidget(etiqueta, 0, Qt.AlignmentFlag.AlignVCenter)
+        fila.addStretch(1)
+        fila.addWidget(self.sidebar_pieces_total_label)
+        ly.addLayout(fila)
+        self.sidebar_pieces_savings_label = QLabel("")
+        self.sidebar_pieces_savings_label.setObjectName("piezasAhorro")
+        self.sidebar_pieces_savings_label.setWordWrap(True)
+        self.sidebar_pieces_savings_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.sidebar_pieces_savings_label.setVisible(False)
+        ly.addWidget(self.sidebar_pieces_savings_label)
+        # «Ver todo» va arriba, junto al conteo (lo pone la ventana con
+        # `_build_sidebar_pieces_count_row`); abre lo mismo que el doble clic.
+        self.sidebar_pieces_detail_button = QPushButton("Ver todo ⤢")
+        self.sidebar_pieces_detail_button.setObjectName("piezasVerDetalle")
+        self.sidebar_pieces_detail_button.setStyleSheet(piezas.ESTILO_PIE)
+        self.sidebar_pieces_detail_button.setToolTip("También se abre con doble clic en una pieza")
+        self.sidebar_pieces_detail_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.sidebar_pieces_detail_button.setAutoDefault(False)
+        self.sidebar_pieces_detail_button.setEnabled(False)
+        self.sidebar_pieces_detail_button.clicked.connect(lambda checked=False: self._show_cart_popup())
+        return pie
+
+    def _build_sidebar_pieces_count_row(self) -> QHBoxLayout:
+        """«5 líneas · 6 piezas» …… «Ver todo ⤢». Llamar después del pie."""
+        fila = QHBoxLayout()
+        fila.setContentsMargins(0, 0, 0, 0)
+        fila.addWidget(self.sidebar_items_count_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        fila.addStretch(1)
+        fila.addWidget(self.sidebar_pieces_detail_button)
+        return fila
+
     def _refresh_sidebar_quote_items(self) -> None:
+        # Al apretar −/+ el recuadro se vuelve a armar; sin esto la lista
+        # brincaba hasta arriba y la empleada perdía la pieza que tocaba.
+        barra = self.sidebar_items_scroll.verticalScrollBar()
+        posicion = barra.value()
         _clear_layout(self.sidebar_items_layout)
-        line_count = len(self.quote_cart)
-        piece_count = sum(max(int(item.get("cantidad") or 0), 0) for item in self.quote_cart)
-        line_label = "linea" if line_count == 1 else "lineas"
-        piece_label = "pza" if piece_count == 1 else "pzas"
-        self.sidebar_items_count_label.setText(f"{line_count} {line_label} | {piece_count} {piece_label}")
+        resumen = piezas.resumir(self.quote_cart)
+        self.sidebar_items_count_label.setText(resumen.texto_conteo)
+        total_label = getattr(self, "sidebar_pieces_total_label", None)
+        if total_label is not None:
+            total_label.setText(resumen.texto_total)
+            self.sidebar_pieces_savings_label.setText(resumen.texto_ahorro)
+            self.sidebar_pieces_savings_label.setVisible(bool(resumen.texto_ahorro))
+            self.sidebar_pieces_detail_button.setEnabled(bool(self.quote_cart))
         if not self.quote_cart:
             empty_label = QLabel("Aun no agregas piezas.\nAqui veras el armado listo para revisar.")
             empty_label.setObjectName("satSidebarItemEmpty")
@@ -381,98 +434,109 @@ class CarritoDelKioskoMixin:
         for row_index, line_item in enumerate(self.quote_cart):
             self.sidebar_items_layout.addWidget(self._build_sidebar_quote_item_card(row_index, line_item))
         self.sidebar_items_layout.addStretch()
+        if posicion:
+            from PyQt6.QtCore import QTimer
+
+            QTimer.singleShot(0, lambda: barra.setValue(min(posicion, barra.maximum())))
 
     def _build_sidebar_quote_item_card(self, row_index: int, line_item: dict[str, object]) -> QFrame:
+        """Una pieza en la barra (rediseño 2026-12-02): renglón compacto.
+
+        ┌──────────────────────────────┐
+        │ Chamarra Acolchada       [🗑] │
+        │ Talla Surtida  ★ −50%         │
+        │ [−] 1 [+]      $̶3̶9̶9̶ $199.00 │
+        └──────────────────────────────┘
+        """
         card = _DoubleClickFrame()
         card.setObjectName("satSidebarItemCard")
+        card.setStyleSheet(piezas.ESTILO_TARJETA)
+        card.setToolTip("Doble clic para ver todas las piezas")
         layout = QVBoxLayout()
-        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setContentsMargins(10, 8, 8, 8)
         layout.setSpacing(4)
 
         quantity = max(int(line_item.get("cantidad") or 0), 0)
-        unit_price = Decimal(str(line_item.get("precio_unitario") or "0")).quantize(Decimal("0.01"))
-        subtotal = (unit_price * Decimal(quantity)).quantize(Decimal("0.01"))
+        oferta = _oferta_de_linea(line_item)
 
-        product_name = str(
-            line_item.get("producto_nombre")
-            or line_item.get("descripcion")
-            or line_item.get("sku")
-            or "Producto"
-        )
-        talla = str(line_item.get("talla") or "").strip()
-        sku = str(line_item.get("sku") or "").strip()
-
-        # Fila superior: nombre + quitar
-        name_label = QLabel(product_name)
-        name_label.setObjectName("satSidebarItemName")
+        # Fila 1: nombre + quitar la línea
+        name_label = QLabel(piezas.nombre_de(line_item))
+        name_label.setObjectName("piezaNombre")
         name_label.setWordWrap(True)
-        remove_button = QPushButton("✕")
+        remove_button = QPushButton("")
         remove_button.setObjectName("sidebarItemRemoveButton")
-        remove_button.setFixedSize(26, 26)
+        remove_button.setToolTip("Quitar esta pieza")
+        remove_button.setFixedSize(36, 36)
+        remove_button.setStyleSheet(piezas.ESTILO_BOTE)
+        try:
+            remove_button.setIcon(_icon_from_asset("kiosk_icons/trash.svg"))
+            remove_button.setIconSize(QSize(16, 16))
+        except Exception:  # noqa: BLE001 — sin icono, cae al texto
+            remove_button.setText("✕")
         remove_button.clicked.connect(lambda checked=False, index=row_index: self._remove_quote_item_at_index(index))
         name_row = QHBoxLayout()
         name_row.setContentsMargins(0, 0, 0, 0)
-        name_row.setSpacing(4)
+        name_row.setSpacing(6)
         name_row.addWidget(name_label, 1)
         name_row.addWidget(remove_button, 0, Qt.AlignmentFlag.AlignTop)
 
-        # Fila meta: talla + sku
-        meta_parts = []
-        if talla and talla != "-":
-            meta_parts.append(f"Talla {talla}")
-        if sku:
-            meta_parts.append(sku)
-        if meta_parts:
-            meta_label = QLabel(" · ".join(meta_parts))
-            meta_label.setObjectName("satSidebarItemMeta")
-
-        # Precio en SU PROPIA fila: con "c/u" ensanchaba la tarjeta y
-        # empujaba los botones ± fuera del sidebar (bug de 2 piezas).
-        price_label = QLabel(
-            f"${subtotal}" + (f"  (${unit_price} c/u)" if quantity > 1 else "")
-        )
-        price_label.setObjectName("satSidebarItemQty")
-        price_label.setWordWrap(True)
-        oferta = _oferta_de_linea(line_item)
+        # Fila 2: talla y la cinta de la oferta …… el de antes tachado / c/u
+        meta_row = QHBoxLayout()
+        meta_row.setContentsMargins(0, 0, 0, 0)
+        meta_row.setSpacing(6)
+        detalle = piezas.detalle_de(line_item, con_sku=False)
+        if detalle:
+            meta_label = QLabel(detalle)
+            meta_label.setObjectName("piezaDetalle")
+            meta_row.addWidget(meta_label)
         if oferta is not None:
-            # Rebajada (2026-12-01): el de antes tachado junto al de hoy, en rojo.
-            from pos_uniformes.ui.helpers.oferta_kiosko_widgets import GRIS_ANTES, ROJO
+            chip = QLabel(f"★ {oferta.porcentaje}" if oferta.porcentaje else f"★ {oferta.titulo}")
+            chip.setObjectName("piezaChip")
+            chip.setToolTip(f"{oferta.titulo} {oferta.porcentaje} · {oferta.ahorro}")
+            meta_row.addWidget(chip)
+        meta_row.addStretch(1)
+        nota = piezas.html_nota_precio(line_item, oferta)
+        if nota:
+            nota_label = QLabel(nota)
+            nota_label.setObjectName("piezaDetalle")
+            nota_label.setTextFormat(Qt.TextFormat.RichText)
+            meta_row.addWidget(nota_label)
 
-            antes = (Decimal(str(line_item.get("precio_normal"))) * Decimal(quantity)).quantize(Decimal("0.01"))
-            price_label.setTextFormat(Qt.TextFormat.RichText)
-            price_label.setText(
-                f"<span style='color:{GRIS_ANTES}; text-decoration:line-through;'>${antes}</span>&nbsp; "
-                f"<span style='color:{ROJO}; font-weight:900;'>${subtotal}</span>"
-                f"<br><span style='color:{ROJO}; font-weight:900;'>★ {oferta.titulo} {oferta.porcentaje}</span>"
-            )
-
+        # Fila 3: − n +  ……  importe
         minus_btn = QPushButton("−")
-        minus_btn.setObjectName("sidebarItemRemoveButton")
-        minus_btn.setFixedSize(34, 34)
+        minus_btn.setObjectName("sidebarItemQtyButton")
+        minus_btn.setToolTip("Quitar 1 pieza")
         minus_btn.clicked.connect(lambda checked=False, index=row_index: self._change_sidebar_item_quantity(index, -1))
-
         qty_label = QLabel(str(quantity))
-        qty_label.setObjectName("satSidebarItemQty")
+        qty_label.setObjectName("piezaCantidad")
         qty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        qty_label.setFixedWidth(28)
-
+        qty_label.setFixedWidth(26)
         plus_btn = QPushButton("+")
-        plus_btn.setObjectName("sidebarItemRemoveButton")
-        plus_btn.setFixedSize(34, 34)
+        plus_btn.setObjectName("sidebarItemQtyButton")
+        plus_btn.setToolTip("Agregar 1 pieza")
         plus_btn.clicked.connect(lambda checked=False, index=row_index: self._change_sidebar_item_quantity(index, 1))
-
+        # Tamaño dedo (Dany, 2026-12-02: «fácil de mover con la pantalla
+        # táctil»): 40×38, como los del carrito de Venta rápida.
+        for b in (minus_btn, plus_btn):
+            b.setFixedSize(40, 38)
+            b.setStyleSheet(piezas.ESTILO_MAS_MENOS)
+        price_label = QLabel(piezas.html_precio(line_item, oferta))
+        price_label.setObjectName("satSidebarItemQty")
+        price_label.setTextFormat(Qt.TextFormat.RichText)
+        price_label.setStyleSheet("background: transparent; padding: 0; font-size: 15px;")
+        price_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         qty_row = QHBoxLayout()
-        qty_row.setContentsMargins(0, 0, 0, 0)
-        qty_row.setSpacing(6)
-        qty_row.addStretch()
+        qty_row.setContentsMargins(0, 2, 0, 0)
+        qty_row.setSpacing(4)
         qty_row.addWidget(minus_btn)
         qty_row.addWidget(qty_label)
         qty_row.addWidget(plus_btn)
+        qty_row.addStretch(1)
+        qty_row.addWidget(price_label)
 
         layout.addLayout(name_row)
-        if meta_parts:
-            layout.addWidget(meta_label)
-        layout.addWidget(price_label)
+        if meta_row.count() > 1:
+            layout.addLayout(meta_row)
         layout.addLayout(qty_row)
         card.setLayout(layout)
 
@@ -480,142 +544,140 @@ class CarritoDelKioskoMixin:
         return card
 
     def _show_cart_popup(self) -> None:
-        """Popup "Piezas agregadas" — rediseño táctil (2026-09-06): tabla
-        limpia (sin columna Color), cantidad con −/+ grandes, bote por
-        renglón y solo las acciones útiles: Imprimir, WhatsApp, Limpiar y
-        Cerrar. "Guardar borrador" y "Ticket de venta" se RETIRARON (Daniel
-        no los usa; sus handlers siguen vivos por si se reviven)."""
+        """Ventana «Piezas agregadas» (doble clic en una pieza o «Ver detalle»).
+
+        Rediseño 2026-12-02: el mismo lenguaje que el carrito de Venta rápida.
+        Nombre con talla y SKU debajo (ya no se corta), precio rebajado en
+        rojo con el de antes tachado, el total con lo que se ahorra y las
+        mismas acciones de antes: Imprimir, WhatsApp, Limpiar y Cerrar.
+        """
         dlg = QDialog(self)
         dlg.setWindowTitle("Piezas agregadas")
-        dlg.setMinimumWidth(820)
-        dlg.setMinimumHeight(520)
-        dlg.setStyleSheet(
-            "QDialog { background: #f4ede2; }"
-            "QLabel { color: #2c2a27; background: transparent; }"
-            "QTableWidget { background: #fffdf8; border: 1px solid #ddd0c0;"
-            "  border-radius: 12px; font-size: 16px; color: #2c2a27; }"
-            "QTableWidget::item { padding: 6px 10px; border-bottom: 1px solid #f0e6db; }"
-            "QTableWidget::item:selected { background: #f7e3d8; color: #2c2a27; }"
-            "QHeaderView::section { background: #f4ede2; color: #73341c;"
-            "  font-weight: 800; font-size: 13px; padding: 10px 10px; border: none;"
-            "  border-bottom: 2px solid #ddd0c0; }"
-        )
+        dlg.setMinimumWidth(900)
+        dlg.setMinimumHeight(560)
+        primario = piezas.PRIMARIO_DE_FABRICA
+        try:
+            tema = self._tema_de_hoy()
+            primario = getattr(tema, "color_barra", "") or primario
+        except Exception:  # noqa: BLE001 — sin tema, la terracota de siempre
+            logger.debug("Ventana de piezas sin tema", exc_info=True)
+        dlg.setStyleSheet(piezas.estilo_ventana(primario))
         dlg_layout = QVBoxLayout()
-        dlg_layout.setContentsMargins(18, 16, 18, 16)
-        dlg_layout.setSpacing(12)
+        dlg_layout.setContentsMargins(22, 18, 22, 18)
+        dlg_layout.setSpacing(14)
 
-        # --- Resumen superior ---
-        summary_frame = QFrame()
-        summary_frame.setStyleSheet(
-            "QFrame { background: #fffdf8; border: 1px solid #ddd0c0; border-radius: 14px; }"
-        )
-        summary_layout = QHBoxLayout()
-        summary_layout.setContentsMargins(16, 12, 16, 12)
-        summary_layout.setSpacing(24)
-        lines_label = QLabel()
-        pieces_label = QLabel()
-        for lbl in (lines_label, pieces_label):
-            lbl.setStyleSheet("font-size: 15px; font-weight: 600; color: #5f594f; border: none;")
-        summary_total_label = QLabel()
-        summary_total_label.setStyleSheet(
-            "font-size: 22px; font-weight: 800; color: #87492c; border: none;"
-        )
-        summary_layout.addWidget(lines_label)
-        summary_layout.addWidget(pieces_label)
-        summary_layout.addStretch()
-        summary_layout.addWidget(summary_total_label)
-        summary_frame.setLayout(summary_layout)
+        # --- Encabezado ---
+        header = QHBoxLayout()
+        header.setSpacing(12)
+        titulo = QLabel("Piezas agregadas")
+        titulo.setObjectName("piezasTitulo")
+        conteo = QLabel()
+        conteo.setObjectName("piezasConteo")
+        header.addWidget(titulo)
+        header.addWidget(conteo, 0, Qt.AlignmentFlag.AlignBottom)
+        header.addStretch(1)
 
-        # --- Tabla ---
-        columns = ["Producto", "Talla", "SKU", "Cantidad", "Precio", "Subtotal", ""]
+        # --- Tabla dentro de su tarjeta ---
+        tarjeta = QFrame()
+        tarjeta.setObjectName("piezasTarjeta")
+        tarjeta_ly = QVBoxLayout(tarjeta)
+        tarjeta_ly.setContentsMargins(12, 8, 12, 8)
+        columns = ["Producto", "Cantidad", "Precio c/u", "Subtotal", ""]
         table = QTableWidget(0, len(columns))
         table.setHorizontalHeaderLabels(columns)
-        table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        table.setAlternatingRowColors(False)
+        table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         table.verticalHeader().setVisible(False)
         table.setShowGrid(False)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        header = table.horizontalHeader()
-        header.setStretchLastSection(False)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col, width in ((1, 80), (2, 130), (3, 170), (4, 110), (5, 120), (6, 64)):
+        table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        header_view = table.horizontalHeader()
+        header_view.setStretchLastSection(False)
+        header_view.setHighlightSections(False)
+        header_view.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        header_view.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for col, width in ((1, 180), (2, 140), (3, 120), (4, 84)):
             table.setColumnWidth(col, width)
-        # Fila = botones(40) + padding(6+6) + holgura (misma lección del carrito)
-        _ALTO_FILA = 56
+        _ALTO_FILA = 72
+        vacio = QLabel("El presupuesto está vacío.\nEscanea o busca una pieza para agregarla.")
+        vacio.setObjectName("piezasVacio")
+        vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # Con el dedo: arrastrar la lista la mueve (como la barra del kiosko).
+        try:
+            from PyQt6.QtWidgets import QScroller
 
-        _BTN_QTY = (
-            "QPushButton { background: #ffffff; color: #2c2a27;"
-            "  border: 1.5px solid #ddd0c0; border-radius: 10px;"
-            "  font-size: 20px; font-weight: 800; }"
-            "QPushButton:pressed { background: #f1e6d6; }"
-        )
-        _BTN_DEL = (
-            "QPushButton { background: #ffffff; color: #a33b25;"
-            "  border: 1.5px solid #e2b7ad; border-radius: 10px;"
-            "  font-size: 18px; font-weight: 800; }"
-            "QPushButton:pressed { background: #fde3dd; }"
-        )
+            QScroller.grabGesture(table.viewport(), QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+        except Exception:  # noqa: BLE001 — sin gesto queda la barra de scroll
+            logger.debug("Ventana de piezas sin arrastre táctil", exc_info=True)
+        table.setVerticalScrollMode(QTableWidget.ScrollMode.ScrollPerPixel)
+        tarjeta_ly.addWidget(table, 1)
+        tarjeta_ly.addWidget(vacio, 1)
+
+        # --- Pie: acciones a la izquierda, total a la derecha ---
+        total_etiqueta = QLabel("TOTAL")
+        total_etiqueta.setObjectName("piezasTotalEtiqueta")
+        total_label = QLabel()
+        total_label.setObjectName("piezasTotal")
+        ahorro_label = QLabel()
+        ahorro_label.setObjectName("piezasAhorro")
+
+        def _celda(widget: QWidget, alinear=Qt.AlignmentFlag.AlignLeft) -> QWidget:
+            caja = QWidget()
+            ly = QHBoxLayout(caja)
+            ly.setContentsMargins(10, 0, 10, 0)
+            ly.setSpacing(4)
+            ly.setAlignment(alinear | Qt.AlignmentFlag.AlignVCenter)
+            ly.addWidget(widget)
+            return caja
+
+        def _rich(texto: str, nombre: str = "") -> QLabel:
+            lbl = QLabel(texto)
+            lbl.setTextFormat(Qt.TextFormat.RichText)
+            if nombre:
+                lbl.setObjectName(nombre)
+            return lbl
 
         def _refresh_table():
             table.setRowCount(0)
-            total = Decimal("0")
-            total_pieces = 0
             for original_idx, item in enumerate(self.quote_cart):
                 qty = max(int(item.get("cantidad") or 0), 0)
-                unit_price = Decimal(str(item.get("precio_unitario") or "0")).quantize(Decimal("0.01"))
-                subtotal = (unit_price * Decimal(qty)).quantize(Decimal("0.01"))
-                total += subtotal
-                total_pieces += qty
-                pname = str(
-                    item.get("producto_nombre") or item.get("descripcion") or item.get("sku") or "Producto"
-                )
-                talla = str(item.get("talla") or "—").strip()
-                sku = str(item.get("sku") or "—").strip()
-
+                oferta = _oferta_de_linea(item)
                 row = table.rowCount()
                 table.insertRow(row)
-                values = [pname, talla, sku, "", f"${unit_price:,.2f}", f"${subtotal:,.2f}"]
-                for col_idx, value in enumerate(values):
-                    cell = QTableWidgetItem(value)
-                    align = Qt.AlignmentFlag.AlignVCenter | (
-                        Qt.AlignmentFlag.AlignRight if col_idx >= 4
-                        else Qt.AlignmentFlag.AlignCenter if col_idx == 1
-                        else Qt.AlignmentFlag.AlignLeft
-                    )
-                    cell.setTextAlignment(align)
-                    if col_idx == 5:
-                        font = cell.font(); font.setBold(True); cell.setFont(font)
-                    table.setItem(row, col_idx, cell)
-                oferta = _oferta_de_linea(item)
+
+                # Producto: nombre y debajo talla · SKU (y la cinta si va rebajada)
+                detalle = piezas.detalle_de(item, con_sku=True)
                 if oferta is not None:
-                    # Rebajada (2026-12-01): «★ $199.00 · antes $399» en rojo.
-                    from PyQt6.QtGui import QColor as _QColor
-
-                    from pos_uniformes.ui.helpers.oferta_kiosko_widgets import ROJO
-
-                    table.setColumnWidth(4, max(table.columnWidth(4), 190))
-                    precio_cell = table.item(row, 4)
-                    precio_cell.setText(f"★ ${unit_price:,.2f} · antes {oferta.antes}")
-                    precio_cell.setToolTip(f"{oferta.titulo} {oferta.porcentaje} · {oferta.ahorro}")
-                    for col_idx in (4, 5):
-                        table.item(row, col_idx).setForeground(_QColor(ROJO))
+                    detalle += (
+                        f"&nbsp;&nbsp;<span style='color:{piezas.ROJO}; font-weight:900;'>"
+                        f"★ {oferta.titulo} {oferta.porcentaje}</span>"
+                    )
+                producto = _rich(
+                    f"<div style='font-size:15px; font-weight:700; color:{piezas.TEXTO};'>"
+                    f"{piezas.nombre_de(item)}</div>"
+                    f"<div style='font-size:12px; color:{piezas.TENUE};'>{detalle}</div>"
+                )
+                producto.setWordWrap(True)
+                celda_producto = QWidget()
+                cp = QHBoxLayout(celda_producto)
+                cp.setContentsMargins(10, 0, 10, 0)
+                cp.addWidget(producto, 1)
+                table.setCellWidget(row, 0, celda_producto)
 
                 # Cantidad: − [n] + (tamaño dedo)
-                qty_widget = QWidget()
-                qty_hl = QHBoxLayout(qty_widget)
-                qty_hl.setContentsMargins(0, 0, 0, 0)
-                qty_hl.setSpacing(4)
-                qty_hl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 minus_btn = QPushButton("−")
                 plus_btn = QPushButton("+")
+                minus_btn.setToolTip("Quitar 1 pieza")
+                plus_btn.setToolTip("Agregar 1 pieza")
                 for b in (minus_btn, plus_btn):
-                    b.setFixedSize(44, 40)
+                    b.setFixedSize(52, 46)
                     b.setAutoDefault(False)
-                    b.setStyleSheet(_BTN_QTY)
+                    b.setStyleSheet(piezas.ESTILO_MAS_MENOS.replace("border-radius: 8px", "border-radius: 12px")
+                                    .replace("font-size: 18px", "font-size: 22px"))
                 qty_lbl = QLabel(str(qty))
                 qty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                qty_lbl.setFixedWidth(34)
-                qty_lbl.setStyleSheet("font-weight: 800; font-size: 18px; color: #2c2a27;")
+                qty_lbl.setFixedWidth(32)
+                qty_lbl.setStyleSheet(f"font-weight: 800; font-size: 18px; color: {piezas.TEXTO};")
 
                 # clicked pasa checked como primer argumento posicional:
                 # sin absorberlo, index recibiría False (== fila 0).
@@ -629,20 +691,28 @@ class CarritoDelKioskoMixin:
 
                 minus_btn.clicked.connect(_on_minus)
                 plus_btn.clicked.connect(_on_plus)
+                qty_widget = QWidget()
+                qty_hl = QHBoxLayout(qty_widget)
+                qty_hl.setContentsMargins(0, 0, 0, 0)
+                qty_hl.setSpacing(4)
+                qty_hl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 qty_hl.addWidget(minus_btn)
                 qty_hl.addWidget(qty_lbl)
                 qty_hl.addWidget(plus_btn)
-                table.setCellWidget(row, 3, qty_widget)
+                table.setCellWidget(row, 1, qty_widget)
 
-                # Eliminar línea
-                remove_holder = QWidget()
-                rh = QHBoxLayout(remove_holder)
-                rh.setContentsMargins(0, 0, 0, 0)
-                rh.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                # Precio c/u y subtotal (rebajado: rojo con el de antes tachado)
+                table.setCellWidget(row, 2, _celda(
+                    _rich(piezas.html_unitario(item, oferta)), Qt.AlignmentFlag.AlignRight))
+                subtotal = _rich(piezas.html_precio(item, oferta, apilado=True))
+                subtotal.setStyleSheet("font-size: 16px;")
+                table.setCellWidget(row, 3, _celda(subtotal, Qt.AlignmentFlag.AlignRight))
+
+                # Quitar la línea
                 remove_btn = QPushButton("")
-                remove_btn.setFixedSize(44, 40)
+                remove_btn.setFixedSize(52, 46)
                 remove_btn.setAutoDefault(False)
-                remove_btn.setStyleSheet(_BTN_DEL)
+                remove_btn.setStyleSheet(piezas.ESTILO_BOTE.replace("border-radius: 8px", "border-radius: 12px"))
                 remove_btn.setToolTip("Quitar esta pieza")
                 try:
                     remove_btn.setIcon(_icon_from_asset("kiosk_icons/trash.svg"))
@@ -655,24 +725,23 @@ class CarritoDelKioskoMixin:
                     _refresh_table()
 
                 remove_btn.clicked.connect(_on_remove)
-                rh.addWidget(remove_btn)
-                table.setCellWidget(row, 6, remove_holder)
+                celda_bote = _celda(remove_btn, Qt.AlignmentFlag.AlignCenter)
+                celda_bote.layout().setContentsMargins(0, 0, 0, 0)
+                table.setCellWidget(row, 4, celda_bote)
                 table.setRowHeight(row, _ALTO_FILA)
 
-            n_lines = len(self.quote_cart)
-            lines_label.setText(f"{n_lines} línea{'s' if n_lines != 1 else ''}")
-            pieces_label.setText(f"{total_pieces} pieza{'s' if total_pieces != 1 else ''}")
-            summary_total_label.setText(f"Total: ${total.quantize(Decimal('0.01')):,.2f}")
-            if not self.quote_cart:
-                lines_label.setText("Presupuesto vacío")
-                pieces_label.setText("")
-                summary_total_label.setText("$0.00")
+            resumen = piezas.resumir(self.quote_cart)
+            conteo.setText(resumen.texto_conteo)
+            total_label.setText(resumen.texto_total)
+            ahorro_label.setText(resumen.texto_ahorro)
+            ahorro_label.setVisible(bool(resumen.texto_ahorro))
+            hay = bool(self.quote_cart)
+            table.setVisible(hay)
+            vacio.setVisible(not hay)
+            for b in (print_btn, whatsapp_btn, clear_btn):
+                b.setEnabled(hay)
 
-        _refresh_table()
-
-        # --- Acciones (solo las útiles) ---
-        actions_layout = QHBoxLayout()
-        actions_layout.setSpacing(10)
+        # --- Acciones (las mismas de antes) ---
         _post_action = None
 
         def _close_and_run(action):
@@ -680,35 +749,16 @@ class CarritoDelKioskoMixin:
             _post_action = action
             dlg.accept()
 
-        _BTN_PRIMARIO = (
-            "QPushButton { background: #a84f2d; color: #ffffff; border: none;"
-            "  border-radius: 14px; min-height: 58px; padding: 0 26px;"
-            "  font-size: 17px; font-weight: 800; }"
-            "QPushButton:pressed { background: #8a4326; }"
-        )
-        _BTN_SUAVE = (
-            "QPushButton { background: #f8f2e9; color: #73341c;"
-            "  border: 1px solid #ddd0c0; border-radius: 14px; min-height: 58px;"
-            "  padding: 0 22px; font-size: 16px; font-weight: 700; }"
-            "QPushButton:pressed { background: #e8dbc7; }"
-        )
-        _BTN_PELIGRO = (
-            "QPushButton { background: #ffffff; color: #a33b25;"
-            "  border: 1.5px solid #e2b7ad; border-radius: 14px; min-height: 58px;"
-            "  padding: 0 22px; font-size: 16px; font-weight: 700; }"
-            "QPushButton:pressed { background: #fde3dd; }"
-        )
-
         print_btn = QPushButton("🖨  Imprimir")
-        print_btn.setStyleSheet(_BTN_PRIMARIO)
+        print_btn.setObjectName("piezasPrimario")
         print_btn.clicked.connect(lambda: _close_and_run(self._handle_print_cart))
 
         whatsapp_btn = QPushButton("WhatsApp")
-        whatsapp_btn.setStyleSheet(_BTN_SUAVE)
+        whatsapp_btn.setObjectName("piezasSuave")
         whatsapp_btn.clicked.connect(lambda: _close_and_run(self._handle_open_quote_whatsapp))
 
-        clear_btn = QPushButton("Limpiar")
-        clear_btn.setStyleSheet(_BTN_PELIGRO)
+        clear_btn = QPushButton("Limpiar todo")
+        clear_btn.setObjectName("piezasPeligro")
 
         def _handle_clear():
             confirm = QMessageBox.question(
@@ -725,25 +775,39 @@ class CarritoDelKioskoMixin:
         clear_btn.clicked.connect(_handle_clear)
 
         close_btn = QPushButton("Cerrar")
-        close_btn.setStyleSheet(_BTN_SUAVE)
+        close_btn.setObjectName("piezasSuave")
         close_btn.clicked.connect(dlg.accept)
         for b in (print_btn, whatsapp_btn, clear_btn, close_btn):
             b.setAutoDefault(False)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        actions_layout.addWidget(print_btn, 2)
-        actions_layout.addWidget(whatsapp_btn, 1)
-        actions_layout.addWidget(clear_btn, 1)
-        actions_layout.addStretch(1)
+        _refresh_table()
+
+        total_box = QVBoxLayout()
+        total_box.setSpacing(2)
+        total_box.addWidget(total_etiqueta, 0, Qt.AlignmentFlag.AlignRight)
+        total_box.addWidget(total_label, 0, Qt.AlignmentFlag.AlignRight)
+        total_box.addWidget(ahorro_label, 0, Qt.AlignmentFlag.AlignRight)
+        resumen_row = QHBoxLayout()
+        resumen_row.addWidget(clear_btn, 0, Qt.AlignmentFlag.AlignBottom)
+        resumen_row.addStretch(1)
+        resumen_row.addLayout(total_box)
+
+        actions_layout = QHBoxLayout()
+        actions_layout.setSpacing(10)
         actions_layout.addWidget(close_btn, 1)
+        actions_layout.addStretch(1)
+        actions_layout.addWidget(whatsapp_btn, 1)
+        actions_layout.addWidget(print_btn, 2)
 
-        dlg_layout.addWidget(summary_frame)
-        dlg_layout.addWidget(table, 1)
+        dlg_layout.addLayout(header)
+        dlg_layout.addWidget(tarjeta, 1)
+        dlg_layout.addLayout(resumen_row)
         dlg_layout.addLayout(actions_layout)
         dlg.setLayout(dlg_layout)
         dlg.exec()
         if _post_action is not None:
             _post_action()
-
 
 def _oferta_de_linea(line_item):
     """El letrero de un renglón rebajado del presupuesto, o None."""

@@ -290,7 +290,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
 
         window._refresh_quote_cart_table()
 
-        self.assertEqual(window.sidebar_items_count_label.text(), "0 lineas | 0 pzas")
+        self.assertEqual(window.sidebar_items_count_label.text(), "Sin piezas todavía")
         empty_labels = [label.text() for label in window.sidebar_items_content.findChildren(type(window.sidebar_total_label))]
         self.assertTrue(any("Aun no agregas piezas." in text for text in empty_labels))
 
@@ -313,7 +313,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
         self.assertEqual(window.quote_cart_table.item(0, 2).text(), "CH")
         cards = window.sidebar_items_content.findChildren(QFrame, "satSidebarItemCard")
         self.assertEqual(len(cards), 1)
-        self.assertEqual(window.sidebar_items_count_label.text(), "1 linea | 2 pzas")
+        self.assertEqual(window.sidebar_items_count_label.text(), "1 línea · 2 piezas")
         texts = [label.text() for label in cards[0].findChildren(type(window.sidebar_total_label))]
         self.assertTrue(any("Bata Infantil Blanca" in text for text in texts))
         self.assertTrue(any("$130.00" in text for text in texts))
@@ -339,7 +339,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
         QTest.mouseClick(remove_button, Qt.MouseButton.LeftButton)
 
         self.assertEqual(window.quote_cart, [])
-        self.assertEqual(window.sidebar_items_count_label.text(), "0 lineas | 0 pzas")
+        self.assertEqual(window.sidebar_items_count_label.text(), "Sin piezas todavía")
 
     def test_quote_line_buttons_require_selected_row(self) -> None:
         window = QuoteSatelliteWindow(user_id=1)
