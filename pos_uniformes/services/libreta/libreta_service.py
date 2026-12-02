@@ -359,6 +359,7 @@ def registrar_operacion(
     recalcular_calculo: bool = True,
     apartado_uuid: str | None = None,
     plazo_dias: int | None = None,
+    cliente_por: str | None = None,
 ) -> LibretaVenta:
     """Anota una operación. `items` = líneas del carrito de venta rápida.
 
@@ -377,7 +378,10 @@ def registrar_operacion(
     con `apartado_uuid` (el `operacion_uuid` del apartado) baja su saldo.
     `plazo_dias`: el plazo elegido al apartar (30, 60 o 90; 30 si no viene).
     Ver services/apartados/apartado_libreta_service.py; si falla, la
-    operación se anota igual."""
+    operación se anota igual.
+
+    `cliente_por` (2026-12-02): «qr» o «busqueda», cómo se identificó al
+    cliente. Solo se guarda (ver `normalizar_cliente_por`)."""
     detalle = [
         {
             "sku": str(it.get("sku", "")),
@@ -424,6 +428,7 @@ def registrar_operacion(
         monto_monedero=Decimal("0.00"),
         descuento_programa=_pct_o_nada(descuento_programa),
         compradora_code=(str(compradora_code).upper() if compradora_code and descuento_empleada else None),
+        cliente_por=normalizar_cliente_por(cliente_por, cliente_id),
     )
     if calculo:
         foto = recalcular_en_servidor(session, calculo, cliente_id=cliente_id)[0] if recalcular_calculo else calculo
@@ -448,6 +453,22 @@ def registrar_operacion(
 
         avisar_venta_con_qr(session, entry)
     return entry
+
+
+#: Cómo se puede identificar al cliente de una venta (2026-12-02).
+CLIENTE_POR_QR = "qr"
+CLIENTE_POR_BUSQUEDA = "busqueda"
+_CLIENTE_POR = (CLIENTE_POR_QR, CLIENTE_POR_BUSQUEDA)
+
+
+def normalizar_cliente_por(valor, cliente_id) -> str | None:
+    """Lo que se guarda en `libreta_venta.cliente_por`: «qr», «busqueda» o
+    None (sin cliente, o un valor que no se reconoce: mejor vacío que
+    inventado). Nunca tumba la venta."""
+    if cliente_id is None:
+        return None
+    texto = str(valor or "").strip().lower()
+    return texto if texto in _CLIENTE_POR else None
 
 
 def recalcular_en_servidor(session, calculo: dict, *, cliente_id: int | None = None) -> tuple[dict, dict]:
@@ -576,6 +597,8 @@ def registrar_venta_con_monedero(
         compradora_code=compradora_code,
         calculo=calculo,
         recalcular_calculo=False,
+        # Usar saldo exige el QR del cliente (quick_sale_monedero_helper).
+        cliente_por=CLIENTE_POR_QR,
     )
     entry.monto_monedero = monto_monedero
     session.flush()
@@ -682,14 +705,31 @@ def descontar_stock(session, entry: LibretaVenta) -> int:
     return hechas
 
 
-def devolver_stock(session, entry: LibretaVenta) -> int:
-    """Regresa al stock lo que descontó una operación (cuando el dueño la
-    borra). Devuelve cuántas tallas regresaron."""
+_DEVOLUCIONES = {
+    "borrada": "Operación borrada de la Libreta",
+    "cancelada": "Apartado cancelado en el kiosko",
+}
+
+
+def devolver_stock(session, entry: LibretaVenta, *, motivo: str = "borrada") -> int:
+    """Regresa al stock lo que descontó una operación: cuando el dueño la
+    borra (`borrada`) o cuando se cancela su apartado (`cancelada`, 2026-12-02).
+    Solo una vez: si ya regresó por cualquiera de los dos, no vuelve a sumar.
+    Devuelve cuántas tallas regresaron."""
     from pos_uniformes.database.models import MovimientoInventario, TipoMovimientoInventario, Variante
     from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = _referencia(entry)
     if referencia is None:
+        return 0
+    if motivo not in _DEVOLUCIONES:
+        raise ValueError(f"Motivo de devolución desconocido: {motivo}")
+    ya_regreso = session.scalar(
+        select(MovimientoInventario.id).where(
+            MovimientoInventario.referencia.in_([f"{referencia}:{m}" for m in _DEVOLUCIONES])
+        ).limit(1)
+    )
+    if ya_regreso is not None:
         return 0
     # Todo lo que la operación movió con su referencia: la salida de cada talla
     # y, si vendió una chamarra, el pants suelto que dejó (AJUSTE_ENTRADA).
@@ -714,8 +754,8 @@ def devolver_stock(session, entry: LibretaVenta) -> int:
                     session, variante,
                     TipoMovimientoInventario.CANCELACION_VENTA if regresa > 0 else TipoMovimientoInventario.AJUSTE_SALIDA,
                     regresa,
-                    referencia=f"{referencia}:borrada",
-                    observacion="Operación borrada de la Libreta",
+                    referencia=f"{referencia}:{motivo}",
+                    observacion=_DEVOLUCIONES[motivo],
                     creado_por="dueno",
                     allow_negative_stock=True,
                 )

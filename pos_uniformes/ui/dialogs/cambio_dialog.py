@@ -93,6 +93,8 @@ class CambioDialog(QDialog):
         self._abono, self._ya = abono, ya_quitado
         self._dias = dias
         self._cliente = cliente
+        # El cliente de la venta: si el saldo a favor va a otro, pide al dueño.
+        self._cliente_venta = cliente[0] if cliente else None
         self._buscar_producto = buscar_producto
         self._elegir_cliente = elegir_cliente
         self._es_dueno = es_dueno
@@ -135,7 +137,7 @@ class CambioDialog(QDialog):
         self.gafete.returnPressed.connect(self._autorizar)
         plazo.addWidget(self.gafete)
         ly.addWidget(self.aviso_plazo)
-        self.aviso_plazo.setVisible(dias > cs.PLAZO_DIAS or self._hay_liquidacion)
+        self.aviso_plazo.setVisible(dias > cs.PLAZO_DIAS or self._hay_liquidacion)   # _pintar lo pone al día
 
         # ── Regresa | Se lleva ──
         columnas = QHBoxLayout()
@@ -409,15 +411,30 @@ class CambioDialog(QDialog):
         self.nota.setText(" ".join(notas))
         self.nota.setVisible(bool(notas))
         self._pintar_plazo()
-        self.btn_hacer.setEnabled(bool(self.regresa) and self.autorizado and (not favor or self._cliente is not None))
+        self.btn_hacer.setEnabled(
+            bool(self.regresa) and self.autorizado and (not favor or self._cliente is not None)
+            and (self.dueno or not self._razon_saldo(c))
+        )
+
+    def _razon_saldo(self, c=None) -> str | None:
+        """2026-12-02: saldo a favor de más de $300 o a otro cliente → dueño."""
+        c = c or self.calcular()
+        return cs.razon_saldo_con_dueno(
+            c.a_favor, self._cliente_venta, self._cliente[0] if self._cliente else None
+        )
 
     def _pintar_plazo(self) -> None:
-        if self.autorizado and (self.dueno or not self._hay_liquidacion):
+        razon = self._razon_saldo()
+        razon_saldo = None if self.dueno else razon   # la que falta autorizar
+        self.aviso_plazo.setVisible(self._dias > cs.PLAZO_DIAS or self._hay_liquidacion or bool(razon))
+        if self.autorizado and (self.dueno or not self._hay_liquidacion) and not razon_saldo:
             self.aviso_plazo.setStyleSheet("QFrame#plazo { background: #e3f1e6; border-radius: 12px; }")
             if self._dias > cs.PLAZO_DIAS:
                 self.texto_plazo.setText(f"✓ Esta venta tiene {self._dias} días: el dueño autorizó el cambio.")
-            else:
+            elif self._hay_liquidacion:
                 self.texto_plazo.setText("✓ El dueño autorizó el cambio de la prenda en Liquidación.")
+            else:
+                self.texto_plazo.setText("✓ El dueño autorizó el saldo a favor.")
             self.texto_plazo.setStyleSheet("background: transparent; color: #2f5d3a; font-size: 14px; font-weight: 700;")
             self.gafete.setVisible(False)
         else:
@@ -427,7 +444,10 @@ class CambioDialog(QDialog):
                 partes.append(f"Esta venta tiene {self._dias} días y el plazo de cambio es de {cs.PLAZO_DIAS}.")
             if self._hay_liquidacion and not self.dueno:
                 partes.append("Las prendas en Liquidación no tienen cambio ni devolución.")
+            if razon_saldo:
+                partes.append(razon_saldo.split(":")[0] + ".")
             partes.append("Solo el dueño lo puede autorizar: escanea su gafete y escribe su PIN.")
+            self.gafete.setVisible(True)
             self.texto_plazo.setText(" ".join(partes))
             self.texto_plazo.setStyleSheet("background: transparent; color: #8a5a00; font-size: 14px; font-weight: 700;")
 
@@ -465,6 +485,7 @@ class CambioDialog(QDialog):
             "pago_tarjeta": self.tarjeta and c.a_pagar > 0,
             "autorizo_dueno": self.dueno and (
                 self._dias > cs.PLAZO_DIAS or any(self._renglones[i].liquidacion for i in self.regresa)
+                or bool(self._razon_saldo(c))
             ),
         })
         if error:

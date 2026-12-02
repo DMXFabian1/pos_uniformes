@@ -25,7 +25,7 @@
 |---|---|---:|
 | Infantil | `Uni` | 65 |
 | Manga Corta | `12–46` | 395 |
-| Manga Larga | `12–46` | 439 |
+| Manga Larga | `12–46` | 365 |
 
 ## Nota
 

@@ -120,31 +120,33 @@ def crear_desde_libreta(session, entry: LibretaVenta, *, plazo_dias: int | None 
     # Una fila por talla (la tabla no deja repetir variante): se suman.
     por_variante: dict[int, ApartadoDetalle] = {}
     subtotal = Decimal("0.00")
-    for linea in entry.detalle or []:
-        sku = str(linea.get("sku") or "").strip()
-        try:
-            cantidad = int(linea.get("cantidad") or 0)
-        except (TypeError, ValueError):
-            continue
-        if not sku or cantidad <= 0:
-            continue
-        variante = session.scalar(select(Variante).where(Variante.sku == sku))
-        if variante is None:
-            logger.warning("Apartado %s: el SKU %s ya no existe; queda fuera del detalle", apartado.folio, sku)
-            continue
-        precio = _d(linea.get("precio"))
-        renglon = (precio * cantidad).quantize(_CENTAVOS)
-        subtotal += renglon
-        detalle = por_variante.get(variante.id)
-        if detalle is None:
-            detalle = ApartadoDetalle(
-                variante=variante, cantidad=cantidad, precio_unitario=precio, subtotal_linea=renglon
-            )
-            por_variante[variante.id] = detalle
-            apartado.detalles.append(detalle)
-        else:
-            detalle.cantidad += cantidad
-            detalle.subtotal_linea = _d(detalle.subtotal_linea) + renglon
+    # Sin autoflush: buscar la variante no debe empujar un detalle a medio armar.
+    with session.no_autoflush:
+        for linea in entry.detalle or []:
+            sku = str(linea.get("sku") or "").strip()
+            try:
+                cantidad = int(linea.get("cantidad") or 0)
+            except (TypeError, ValueError):
+                continue
+            if not sku or cantidad <= 0:
+                continue
+            variante = session.scalar(select(Variante).where(Variante.sku == sku))
+            if variante is None:
+                logger.warning("Apartado %s: el SKU %s ya no existe; queda fuera del detalle", apartado.folio, sku)
+                continue
+            precio = _d(linea.get("precio"))
+            renglon = (precio * cantidad).quantize(_CENTAVOS)
+            subtotal += renglon
+            detalle = por_variante.get(variante.id)
+            if detalle is None:
+                detalle = ApartadoDetalle(
+                    variante=variante, cantidad=cantidad, precio_unitario=precio, subtotal_linea=renglon
+                )
+                por_variante[variante.id] = detalle
+                apartado.detalles.append(detalle)
+            else:
+                detalle.cantidad += cantidad
+                detalle.subtotal_linea = _d(detalle.subtotal_linea) + renglon
     if subtotal > 0:
         apartado.subtotal = subtotal
 
@@ -199,18 +201,26 @@ def _anticipo_sin_liga(session, entry: LibretaVenta) -> Apartado | None:
     return None
 
 
-def abonar_desde_libreta(session, entry: LibretaVenta, *, apartado_uuid: str | None = None) -> ApartadoAbono | None:
+def abonar_desde_libreta(
+    session,
+    entry: LibretaVenta,
+    *,
+    apartado_uuid: str | None = None,
+    apartado: Apartado | None = None,
+) -> ApartadoAbono | None:
     """Liga un renglón «abono» a su apartado y baja el saldo.
 
     `apartado_uuid`: el `operacion_uuid` del renglón «apartado» (lo manda el
-    kiosko). Sin él, solo se liga un anticipo reconocible. None si el abono
-    se queda suelto (como siempre)."""
+    kiosko). Sin él, solo se liga un anticipo reconocible. `apartado`: la
+    ficha ya elegida (al ligar los abonos de antes, revisados por el dueño).
+    None si el abono se queda suelto (como siempre)."""
     if str(getattr(entry, "tipo", "")) != "abono" or getattr(entry, "id", None) is None:
         return None
     ya = session.scalar(select(ApartadoAbono).where(ApartadoAbono.libreta_venta_id == entry.id))
     if ya is not None:
         return ya
-    apartado = apartado_por_uuid(session, apartado_uuid) if apartado_uuid else _anticipo_sin_liga(session, entry)
+    if apartado is None:
+        apartado = apartado_por_uuid(session, apartado_uuid) if apartado_uuid else _anticipo_sin_liga(session, entry)
     if apartado is None:
         return None
     if apartado.estado in (EstadoApartado.ENTREGADO, EstadoApartado.CANCELADO):

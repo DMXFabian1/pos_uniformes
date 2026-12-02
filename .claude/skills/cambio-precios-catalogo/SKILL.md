@@ -93,7 +93,7 @@ La vista previa ya dice, por SKU, si está en `Gestor_de_Inventarios/data/produc
 | Guía rápida de la familia | `Gestor_de_Inventarios/guias/guia_rapida_<familia>_compacta.md` (es la única copia) |
 | Generadores con precios escritos en el código | `Gestor_de_Inventarios/generadores/generar_tarifarios{,_html}.py` (y su copia en `pos_uniformes/scripts/`), solo si la excepción tiene que aparecer en esos tarifarios |
 
-Desde el 2026-12-01 reglas y guías viven solo en `Gestor_de_Inventarios/guias/`; ya no se copian a `pos_uniformes/docs/`. Las copias viejas de `docs/` que diferían quedaron en `_archivo/precios_divergentes_docs/` (ver su README): si un cambio toca una de esas familias, revisar ahí lo que solo existía en la copia. La copia de los generadores en `pos_uniformes/scripts/` sigue aparte: al copiar, revisar con `diff` y no pisar algo que solo exista en la copia.
+Desde el 2026-12-01 reglas y guías viven solo en `Gestor_de_Inventarios/guias/`; ya no se copian a `pos_uniformes/docs/`. Las copias viejas de `docs/` que diferían se resolvieron contra la caja el 2026-12-02 y se borraron. La copia de los generadores en `pos_uniformes/scripts/` sigue aparte: al copiar, revisar con `diff` y no pisar algo que solo exista en la copia.
 Una excepción se anota con la fecha, por ejemplo: `` - `Escuela` Nivel: 2pz `650` en linea completa (2026-11-10); 3pz sigue la escalera … ``.
 
 ## 5. Regenerar los tarifarios

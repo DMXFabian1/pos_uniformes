@@ -159,6 +159,14 @@ class LaLibretaGuardaElFolioImpresoTests(_Qt):
         self.assertIsNone(w._tomar_folio_venta("apartado"))
         self.assertEqual(w._tomar_folio_venta("venta"), U)
 
+    def test_el_apartado_toma_su_propio_folio(self):
+        # Desde 2026-12-01 el ticket de apartado lleva QR: la Libreta lo guarda.
+        w = self._kiosko()
+        w._folio_venta, w._folio_tipo = U, "apartado"
+        self.assertIsNone(w._tomar_folio_venta("venta"))
+        self.assertEqual(w._tomar_folio_venta("apartado"), U)
+        self.assertIsNone(w._tomar_folio_venta("apartado"))
+
     def test_imprimir_venta_usa_el_mismo_folio_en_ticket_y_libreta(self):
         w = self._kiosko()
         capturado = {}
