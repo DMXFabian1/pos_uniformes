@@ -459,12 +459,12 @@ if ($exe -and (Test-Path $share)) {
 # si su icono no es el bueno: antes se creaba solo la primera vez, con el
 # icono del exe, y si el exe aun no estaba quedaba en blanco para siempre.
 # El acceso viejo "Presupuestos Satelite" se quita solo si abre este mismo
-# lanzador (Dany, 02/12: "genuinamente ya es un kiosko").
+# kiosko (Dany, 02/12: "genuinamente ya es un kiosko"; y "no borraron los
+# anteriores": ver abajo).
 try {
     $desktop = [Environment]::GetFolderPath("Desktop")
     if ($desktop) {
         $lnkPath = Join-Path $desktop "Kiosko MAXIMODA.lnk"
-        $lnkViejo = Join-Path $desktop "Presupuestos Satelite.lnk"
         $destinoBat = Join-Path $PSScriptRoot "lanzador_satelite.bat"
         $icono = Join-Path $appDir "kiosko_maximoda.ico"
         $iconLoc = ""
@@ -484,9 +484,20 @@ try {
             $lnk.Save()
             Write-Host "Acceso directo al dia en el Escritorio: Kiosko MAXIMODA"
         }
-        if ((Test-Path $lnkViejo) -and (Test-Path $lnkPath)) {
-            $viejo = $shell.CreateShortcut($lnkViejo)
-            if ($viejo.TargetPath -like "*lanzador_satelite.bat") { Remove-Item $lnkViejo -Force }
+        # Los viejos: "Presupuestos Satelite" (y sus copias) en este Escritorio
+        # y en el de todos los usuarios. setup_satelite.ps1 los hacia apuntando
+        # directo al .exe, por eso antes no se iban. Se quitan solo si abren
+        # este kiosko: el lanzador, el exe PresupuestosSatelite o algo dentro
+        # de la carpeta de la app.
+        if (Test-Path $lnkPath) {
+            $escritorios = @($desktop, [Environment]::GetFolderPath("CommonDesktopDirectory")) | Where-Object { $_ } | Select-Object -Unique
+            foreach ($e in $escritorios) {
+                Get-ChildItem -LiteralPath $e -Filter "Presupuestos Satelite*.lnk" -ErrorAction SilentlyContinue | ForEach-Object {
+                    $t = "$($shell.CreateShortcut($_.FullName).TargetPath)"
+                    $esNuestro = ($t -like "*lanzador_satelite.bat") -or ($t -like "*PresupuestosSatelite*.exe") -or ($t -like "*\PresupuestosSatelite\*")
+                    if ($esNuestro) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+                }
+            }
         }
     }
 } catch {
