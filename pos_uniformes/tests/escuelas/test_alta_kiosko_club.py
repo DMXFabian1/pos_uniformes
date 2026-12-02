@@ -133,11 +133,12 @@ class DialogoTests(_Qt):
 
 class MensajeTests(unittest.TestCase):
     def test_el_mensaje_dice_que_ya_es_miembro_sin_prometer(self) -> None:
+        # Sin beneficios (Monedero apagado) no promete ningún %.
         texto = cws.mensaje_bienvenida("Ana López", "CLI-000007", "Maximoda", "Maximoda Club")
-        self.assertIn("Ya eres miembro de Maximoda Club.", texto)
+        self.assertIn("Ya eres parte de *Maximoda Club*", texto)
         for prohibido in ("%", "descuento", "Descuento", "gratis"):
             self.assertNotIn(prohibido, texto)
-        self.assertNotIn("miembro", cws.mensaje_bienvenida("Ana López", "CLI-000007", "Maximoda"))
+        self.assertNotIn("parte de", cws.mensaje_bienvenida("Ana López", "CLI-000007", "Maximoda"))
 
 
 if __name__ == "__main__":
