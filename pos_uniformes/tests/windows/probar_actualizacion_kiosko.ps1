@@ -134,6 +134,9 @@ function Nueva-Build($version, [switch]$SinLista) {
         [System.IO.File]::WriteAllBytes((Join-Path $dir "_internal\grande$i.bin"), $grandes[$i - 1])
     }
     [System.IO.File]::WriteAllText((Join-Path $dir "_internal\cambia.txt"), "contenido de la $version")
+    # Un nombre con "n" con tilde, como assets\qr_icons\mo<n~>o.png del kiosko de
+    # verdad: la lista va en UTF-8 y el lanzador debe leerla asi (02/12).
+    [System.IO.File]::WriteAllText((Join-Path $dir ("_internal\mo" + [char]0x00F1 + "o.png")), "icono")
     [System.IO.File]::WriteAllText((Join-Path $dir "VERSION.txt"), $version)
     return $dir
 }
@@ -189,7 +192,7 @@ try {
     Titulo "2. Version 2: solo cambio un archivo chico"
     $fechaAntes = (Get-Item (Join-Path $publicado "_internal\grande1.bin")).LastWriteTimeUtc
     $pub = Publicar (Nueva-Build "v2")
-    Revisar ($pub -like "*5 de 6 archivos salieron identicos*") "la PC principal ve 5 de 6 archivos identicos"
+    Revisar ($pub -like "*6 de 7 archivos salieron identicos*") "la PC principal ve 6 de 7 archivos identicos"
     Revisar ((Get-Item (Join-Path $publicado "_internal\grande1.bin")).LastWriteTimeUtc -eq $fechaAntes) "lo identico conserva su fecha publicada"
     $faltan = Por-Copiar $publicado $appDir
     Revisar (Lado-A-Lado $faltan @("cambia.txt", "MANIFIESTO.txt")) "de la red solo falta traer cambia.txt y la lista (faltan: $($faltan -join ', '))"
