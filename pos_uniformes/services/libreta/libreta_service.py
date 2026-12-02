@@ -357,6 +357,8 @@ def registrar_operacion(
     compradora_code: str | None = None,
     calculo: dict | None = None,
     recalcular_calculo: bool = True,
+    apartado_uuid: str | None = None,
+    plazo_dias: int | None = None,
 ) -> LibretaVenta:
     """Anota una operación. `items` = líneas del carrito de venta rápida.
 
@@ -369,7 +371,13 @@ def registrar_operacion(
     Monedero: con `cliente_id` (cliente identificado con su QR) una venta
     gana cashback. Si acreditarlo falla, la venta NO se pierde: se anota en
     el log y `monedero_service.acreditar_faltantes` lo repone después.
-    Esta vía nunca usa saldo: el canje es `registrar_venta_con_monedero`."""
+    Esta vía nunca usa saldo: el canje es `registrar_venta_con_monedero`.
+
+    Apartados (2026-12-02): un «apartado» crea su ficha formal y un «abono»
+    con `apartado_uuid` (el `operacion_uuid` del apartado) baja su saldo.
+    `plazo_dias`: el plazo elegido al apartar (30, 60 o 90; 30 si no viene).
+    Ver services/apartados/apartado_libreta_service.py; si falla, la
+    operación se anota igual."""
     detalle = [
         {
             "sku": str(it.get("sku", "")),
@@ -426,6 +434,10 @@ def registrar_operacion(
     session.add(entry)
     session.flush()
     descontar_stock(session, entry)
+    if tipo in ("apartado", "abono"):
+        from pos_uniformes.services.apartados.apartado_libreta_service import ligar_sin_bloquear
+
+        ligar_sin_bloquear(session, entry, apartado_uuid=apartado_uuid, plazo_dias=plazo_dias)
     if acreditar_cashback:
         acreditar_cashback_sin_bloquear(session, entry)
         subir_de_programa_sin_bloquear(session, entry)
@@ -670,14 +682,31 @@ def descontar_stock(session, entry: LibretaVenta) -> int:
     return hechas
 
 
-def devolver_stock(session, entry: LibretaVenta) -> int:
-    """Regresa al stock lo que descontó una operación (cuando el dueño la
-    borra). Devuelve cuántas tallas regresaron."""
+_DEVOLUCIONES = {
+    "borrada": "Operación borrada de la Libreta",
+    "cancelada": "Apartado cancelado en el kiosko",
+}
+
+
+def devolver_stock(session, entry: LibretaVenta, *, motivo: str = "borrada") -> int:
+    """Regresa al stock lo que descontó una operación: cuando el dueño la
+    borra (`borrada`) o cuando se cancela su apartado (`cancelada`, 2026-12-02).
+    Solo una vez: si ya regresó por cualquiera de los dos, no vuelve a sumar.
+    Devuelve cuántas tallas regresaron."""
     from pos_uniformes.database.models import MovimientoInventario, TipoMovimientoInventario, Variante
     from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = _referencia(entry)
     if referencia is None:
+        return 0
+    if motivo not in _DEVOLUCIONES:
+        raise ValueError(f"Motivo de devolución desconocido: {motivo}")
+    ya_regreso = session.scalar(
+        select(MovimientoInventario.id).where(
+            MovimientoInventario.referencia.in_([f"{referencia}:{m}" for m in _DEVOLUCIONES])
+        ).limit(1)
+    )
+    if ya_regreso is not None:
         return 0
     # Todo lo que la operación movió con su referencia: la salida de cada talla
     # y, si vendió una chamarra, el pants suelto que dejó (AJUSTE_ENTRADA).
@@ -702,8 +731,8 @@ def devolver_stock(session, entry: LibretaVenta) -> int:
                     session, variante,
                     TipoMovimientoInventario.CANCELACION_VENTA if regresa > 0 else TipoMovimientoInventario.AJUSTE_SALIDA,
                     regresa,
-                    referencia=f"{referencia}:borrada",
-                    observacion="Operación borrada de la Libreta",
+                    referencia=f"{referencia}:{motivo}",
+                    observacion=_DEVOLUCIONES[motivo],
                     creado_por="dueno",
                     allow_negative_stock=True,
                 )
@@ -1010,6 +1039,11 @@ def _borrar_operacion(session, entry: LibretaVenta, operacion_id: int) -> bool:
     from pos_uniformes.services.libreta.libreta_unir_service import soltar_sin_permiso
 
     soltar_sin_permiso(session, entry)
+    # Su ficha de apartado (2026-12-02): el apartado queda cancelado o el
+    # abono anulado, antes de que la FK suelte la liga.
+    from pos_uniformes.services.apartados.apartado_libreta_service import al_borrar_de_libreta
+
+    al_borrar_de_libreta(session, entry)
     try:
         devolver_stock(session, entry)   # lo que se llevó, regresa
     except Exception:  # noqa: BLE001 — borrar la operación vale más que el número

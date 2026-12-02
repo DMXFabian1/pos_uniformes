@@ -173,6 +173,50 @@ class QuickSaleTicketDialogTests(unittest.TestCase):
         tickets = opd.call_args.args[2]
         self.assertEqual(len(tickets), 2)
 
+    def _apartar_eligiendo(self, meses_disponibles, elegir=None):
+        widget = self._make_widget()
+
+        def _exec(*_a):
+            if elegir is not None:
+                widget._botones_plazo_apartado[elegir].click()
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(widget, "_load_business_info", return_value=("MAXIMODA", "", "")), \
+                patch("pos_uniformes.services.apartados.apartado_plazo_service.meses_disponibles",
+                      return_value=meses_disponibles), \
+                patch(f"{_MOD}.QDialog.exec", side_effect=_exec), \
+                patch.object(QLineEdit, "text", return_value="Ana Lopez"), \
+                patch(f"{_MOD}.route_tickets") as opd:
+            widget._on_ticket_apartado()
+        cliente, _tienda = opd.call_args.args[2]
+        cliente = " ".join(cliente.split())  # los términos van en varios renglones
+        with patch.object(widget, "_registrar_y_vaciar") as reg:
+            opd.call_args.kwargs["on_printed"]()
+        return widget, cliente, reg.call_args.kwargs
+
+    def test_en_temporada_se_elige_el_plazo_y_sale_en_el_ticket(self) -> None:
+        widget, cliente, kw = self._apartar_eligiendo((1, 2, 3), elegir=3)
+        self.assertEqual(sorted(widget._botones_plazo_apartado), [1, 2, 3])
+        self.assertIn("90 dias naturales", cliente)
+        self.assertNotIn("30 dias naturales", cliente)
+        self.assertEqual(kw["plazo_dias"], 90)
+
+    def test_fuera_de_temporada_no_se_pregunta_y_es_un_mes(self) -> None:
+        widget, cliente, kw = self._apartar_eligiendo((1,))
+        self.assertFalse(hasattr(widget, "_botones_plazo_apartado"))
+        self.assertIn("30 dias naturales", cliente)
+        self.assertEqual(kw["plazo_dias"], 30)
+
+    def test_el_plazo_viaja_en_la_cola_del_apartado(self) -> None:
+        w = self._make_widget()
+        with patch.object(w, "_drenar_libreta_en_background"), \
+                patch.object(w, "_flash_scan_hint"), \
+                patch("pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion") as enc:
+            w._registrar_y_vaciar("apartado", cliente="Blanca", anticipo=Decimal("200"), plazo_dias=60)
+        apartado, abono = (c.args[0] for c in enc.call_args_list)
+        self.assertEqual(apartado["plazo_dias"], 60)
+        self.assertNotIn("plazo_dias", abono)
+
     def test_empty_cart_does_not_open_dialog(self) -> None:
         widget = self._make_widget()
         widget._items = []
@@ -840,6 +884,8 @@ class AnticipoApartadoTests(unittest.TestCase):
         self.assertIn("Blanca", abono["cliente"])
         self.assertIn("anticipo", abono["cliente"])
         self.assertFalse(abono["pago_tarjeta"])
+        # El anticipo viaja ligado a SU apartado (2026-12-02).
+        self.assertEqual(abono["apartado_uuid"], apartado["operacion_uuid"])
 
     def test_apartado_sin_anticipo_no_anota_abono(self) -> None:
         w = self._make_widget()

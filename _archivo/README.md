@@ -13,4 +13,3 @@ Nada de aquí se usa en producción; se conserva por si acaso.
 | `checador_precios/` | Esqueleto vacío de un proyecto que no arrancó (jun 2026) |
 | `tarifarios/` | Generador viejo Escolta/Maximoda; lo reemplazan los generadores de `Gestor_de_Inventarios/` |
 | `etiqueta_caja_preview.html`, `piezas_por_escuela.html` | Vistas previas sueltas de `pos_uniformes/`; nadie las abre ni las genera (salieron el 2026-12-01) |
-| [`precios_divergentes_docs/`](precios_divergentes_docs/README.md) | Copias de reglas y guías de `pos_uniformes/docs/` que no coincidían con las buenas (2026-12-01); pendientes de confirmar contra la caja |

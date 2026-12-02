@@ -1162,7 +1162,7 @@ GENERAL_PAGES = [
              ["13-18, CH-GD, Dama", "$139"]]),
          _s("Bata", ["Tipo / Tallas", "Precio"],
             [["Infantil (Uni)", "$65"], ["Manga Corta (12-46)", "$395"],
-             ["Manga Larga (12-46)", "$439"]]),
+             ["Manga Larga (12-46)", "$365"]]),
      ],
      "notes": ["Si una pieza ya tiene precio mayor marcado, se respeta."]},
 

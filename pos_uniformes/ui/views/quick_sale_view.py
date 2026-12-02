@@ -55,6 +55,7 @@ from pos_uniformes.ui.helpers.quick_sale_programa_helper import ProgramaClienteM
 from pos_uniformes.ui.helpers.quick_sale_compradora_helper import CompradoraEmpleadaMixin
 from pos_uniformes.ui.helpers.quick_sale_rebaja_helper import RebajaVentaMixin
 from pos_uniformes.ui.helpers.quick_sale_folio_helper import FolioVentaMixin
+from pos_uniformes.ui.helpers.quick_sale_apartado_helper import ApartadoKioskoMixin
 from pos_uniformes.ui.helpers.quick_sale_motor_helper import MotorVentaMixin
 from pos_uniformes.ui.helpers.quick_sale_descuento_qr_helper import DescuentoQrMixin
 from pos_uniformes.ui.helpers.quick_sale_monedero_helper import (
@@ -337,7 +338,7 @@ def _totales_de_fotografia(foto: dict | None):
 
 class QuickSaleWidget(
     ClienteRapidoMixin, ProgramaClienteMixin, MonederoVentaMixin, CompradoraEmpleadaMixin, RebajaVentaMixin,
-    MotorVentaMixin, FolioVentaMixin, DescuentoQrMixin, QWidget
+    MotorVentaMixin, FolioVentaMixin, ApartadoKioskoMixin, DescuentoQrMixin, QWidget
 ):
     #: Lo de hoy para el pie del gafete, leído en un hilo (el kiosko sin red no se congela).
     _pie_gafete_leido = pyqtSignal(object)
@@ -1483,6 +1484,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
     ) -> bool:
         """Anota la operación en la Libreta: local primero (nunca bloquea el
         mostrador), y un hilo la sube a la base.
@@ -1505,6 +1507,7 @@ class QuickSaleWidget(
             entradas = self._armar_anotacion(
                 tipo, cliente=cliente, pago_tarjeta=pago_tarjeta,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+                plazo_dias=plazo_dias,
             )
         except Exception:  # noqa: BLE001 — la Libreta nunca rompe el flujo de tickets
             _logger.exception("No se pudo preparar la operacion para la Libreta")
@@ -1525,6 +1528,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool,
         anticipo: Decimal | None,
         anticipo_tarjeta: bool,
+        plazo_dias: int | None = None,
     ) -> list[dict]:
         """Foto completa de la operación, tomada del carrito UNA sola vez.
 
@@ -1591,6 +1595,8 @@ class QuickSaleWidget(
                 # venta con ticket es el folio que ya va impreso en el QR.
                 "operacion_uuid": self._tomar_folio_venta(tipo) or str(_uuid.uuid4()),
                 **self._datos_cliente_para_cola(tipo, total, bool(pago_tarjeta)),
+                # Apartado: el plazo elegido (junio y julio: 1, 2 o 3 meses).
+                **({"plazo_dias": int(plazo_dias)} if tipo == "apartado" and plazo_dias else {}),
             }
         ]
         if tipo == "apartado" and anticipo is not None and anticipo > 0:
@@ -1601,6 +1607,8 @@ class QuickSaleWidget(
                     pago_tarjeta=anticipo_tarjeta,
                     origen=origen,
                     operacion_uuid=str(_uuid.uuid4()),
+                    # El anticipo queda ligado a SU apartado (2026-12-02).
+                    apartado_uuid=entradas[0]["operacion_uuid"],
                 )
             )
         return entradas
@@ -2081,6 +2089,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
     ) -> bool:
         """Anota en la Libreta y vacía el carrito en el mismo acto.
 
@@ -2098,6 +2107,8 @@ class QuickSaleWidget(
             if tipo == "apartado"
             else {}
         )
+        if tipo == "apartado" and plazo_dias:
+            extra["plazo_dias"] = plazo_dias
         retenidas_antes = len(self._anotaciones_pendientes)
         anotada = bool(
             self._registrar_en_libreta(tipo, cliente=cliente, pago_tarjeta=pago_tarjeta, **extra)
@@ -2546,7 +2557,8 @@ class QuickSaleWidget(
                     fecha_str=fecha_str, reimpresion=True, monedero=monedero, folio=operacion_uuid
                 )
             return self._build_apartado_text(
-                cliente or "", copy_label="CLIENTE", fecha_str=fecha_str, reimpresion=True
+                cliente or "", copy_label="CLIENTE", fecha_str=fecha_str, reimpresion=True,
+                folio=operacion_uuid,
             )
         finally:
             (
@@ -2995,10 +3007,14 @@ class QuickSaleWidget(
 
     #: El folio de la venta que se está imprimiendo (lo toma la anotación).
     _folio_venta: str | None = None
+    #: De qué es ese folio: "venta" o "apartado".
+    _folio_tipo: str | None = None
 
     def _tomar_folio_venta(self, tipo: str) -> str | None:
-        """El folio ya impreso, una sola vez y solo para una venta."""
-        folio = self._folio_venta if tipo == "venta" else None
+        """El folio ya impreso, una sola vez, y solo para lo que se imprimió:
+        el de una venta no lo toma un apartado ni al revés (el apartado
+        lleva folio desde 2026-12-01)."""
+        folio = self._folio_venta if tipo == (self._folio_tipo or "venta") else None
         if folio:
             self._folio_venta = None
         return folio
@@ -3065,6 +3081,7 @@ class QuickSaleWidget(
 
         folio = str(_uuid.uuid4())
         self._folio_venta = folio
+        self._folio_tipo = "venta"
         tickets = [self._build_venta_text(monedero=self._monedero_para_ticket(total_venta, card), folio=folio)]
         if wants_copy:
             tickets.append(self._build_venta_text(store_copy=True, terminal_commission=card, folio=folio))
@@ -3103,11 +3120,12 @@ class QuickSaleWidget(
         aviso.raise_()
         QTimer.singleShot(3500, aviso.deleteLater)
 
-    def _on_abono(self) -> None:
-        """Registra en la Libreta un abono a un apartado (sin comisión).
+    def _on_abono_suelto(self) -> None:
+        """Registra en la Libreta un abono SIN ligar a un apartado (sin comisión).
 
-        No requiere carrito: la empleada anota cliente y monto — sustituye
-        la anotación a mano en el ticket físico del apartado."""
+        Desde 2026-12-01 el botón «Abono» busca primero el apartado
+        (`ApartadoKioskoMixin._on_abono`); este es el abono de siempre, para
+        sin conexión o para un apartado de antes de esa versión."""
         if not self._employee_code:
             QMessageBox.warning(self, "Sin autorizar", "Escanea primero tu QR de empleada.")
             return
@@ -3240,22 +3258,31 @@ class QuickSaleWidget(
         *,
         pago_tarjeta: bool,
         aviso: str = "Abono registrado",
-    ) -> None:
+        apartado_uuid: str | None = None,
+    ) -> bool:
+        """Encola el abono. True si quedó anotado."""
         try:
+            import uuid as _uuid
+
             from pos_uniformes.services.libreta import libreta_local_queue_service as cola
 
             cola.encolar_operacion(
                 self._entrada_abono(
-                    cliente, monto, pago_tarjeta=pago_tarjeta, origen=self._origen_satelite()
+                    cliente, monto, pago_tarjeta=pago_tarjeta, origen=self._origen_satelite(),
+                    # Abono a un apartado elegido: su identidad y su liga.
+                    operacion_uuid=str(_uuid.uuid4()) if apartado_uuid else None,
+                    apartado_uuid=apartado_uuid,
                 )
             )
             self._despues_de_encolar()
             self._flash_scan_hint(aviso)
+            return True
         except Exception:  # noqa: BLE001
             _logger.exception("No se pudo registrar el abono en la Libreta")
             QMessageBox.warning(
                 self, "Abono no registrado", "No se pudo guardar el abono; intentalo de nuevo."
             )
+            return False
 
     def _entrada_abono(
         self,
@@ -3265,6 +3292,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool,
         origen: str | None,
         operacion_uuid: str | None = None,
+        apartado_uuid: str | None = None,
     ) -> dict:
         from datetime import timezone as _tz
 
@@ -3287,6 +3315,9 @@ class QuickSaleWidget(
         if operacion_uuid:
             # El anticipo de un apartado: identidad propia para reintentar.
             entrada["operacion_uuid"] = operacion_uuid
+        if apartado_uuid:
+            # El folio de su apartado: el abono baja el saldo de ESE apartado.
+            entrada["apartado_uuid"] = apartado_uuid
         return entrada
 
     def _on_ticket_apartado(self) -> None:
@@ -3403,6 +3434,38 @@ class QuickSaleWidget(
         btn_tarjeta.clicked.connect(lambda: _set_pago(True))
         ly.addLayout(pago_row)
 
+        # Plazo (Daniel, 2026-12-01): en junio y julio se elige 1, 2 o 3
+        # meses; el resto del año es 1 mes y no se pregunta.
+        from pos_uniformes.services.apartados import apartado_plazo_service as plazos
+
+        plazo_meses = {"valor": 1}
+        opciones_plazo = plazos.meses_disponibles()
+        if len(opciones_plazo) > 1:
+            plazo_label = QLabel("Plazo para liquidar")
+            plazo_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #4a3f35;")
+            ly.addWidget(plazo_label)
+            plazo_row = QHBoxLayout()
+            plazo_row.setSpacing(10)
+            botones_plazo: dict[int, QPushButton] = {}
+
+            def _set_plazo(meses: int) -> None:
+                plazo_meses["valor"] = meses
+                for m, b in botones_plazo.items():
+                    b.setChecked(m == meses)
+                    b.setText(("✓ " if m == meses else "") + plazos.etiqueta(m))
+
+            for meses in opciones_plazo:
+                b = QPushButton(plazos.etiqueta(meses))
+                b.setCheckable(True)
+                b.setAutoDefault(False)
+                b.setStyleSheet(_TOGGLE)
+                b.clicked.connect(lambda _=False, m=meses: _set_plazo(m))
+                botones_plazo[meses] = b
+                plazo_row.addWidget(b)
+            _set_plazo(1)
+            ly.addLayout(plazo_row)
+            self._botones_plazo_apartado = botones_plazo
+
         error_label = QLabel("")
         error_label.setStyleSheet(f"font-size: 13px; color: {_DANGER}; font-weight: 700;")
         error_label.setVisible(False)
@@ -3463,13 +3526,23 @@ class QuickSaleWidget(
         if anticipo is not None and anticipo <= 0:
             anticipo = None
         anticipo_tarjeta = btn_tarjeta.isChecked()
+        plazo_dias = plazos.dias_de(plazo_meses["valor"])
+        # El folio (QR) del apartado se decide antes de imprimir y la Libreta
+        # lo guarda como su identidad: con él se abona y se entrega (2026-12-01).
+        import uuid as _uuid
+
+        folio = str(_uuid.uuid4())
+        self._folio_venta = folio
+        self._folio_tipo = "apartado"
         cliente_text = self._build_apartado_text(
             nombre, copy_label="CLIENTE", include_terms=True,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+            plazo_dias=plazo_dias, folio=folio,
         )
         tienda_text = self._build_apartado_text(
             nombre, copy_label="COPIA TIENDA", include_terms=False,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+            plazo_dias=plazo_dias, folio=folio,
         )
         route_tickets(
             self,
@@ -3478,6 +3551,7 @@ class QuickSaleWidget(
             on_printed=lambda: self._registrar_y_vaciar(
                 "apartado", cliente=nombre,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+                plazo_dias=plazo_dias,
             ),
         )
         self._scan_input.setFocus()
@@ -3595,6 +3669,19 @@ class QuickSaleWidget(
             if it["talla"]:
                 meta = f"T.{it['talla']}  {meta}"
             tk_product_price(meta, f"${tk_fmt(sub)}", lines)
+
+    @classmethod
+    def _terminos_apartado(cls, plazo_dias: int | None) -> str:
+        """Los términos con el plazo elegido (60 o 90 días en junio-julio).
+        Sin plazo o con 30 días, el texto de siempre."""
+        if not plazo_dias:
+            return cls._TERMS_APARTADO
+        from pos_uniformes.services.apartados.apartado_plazo_service import termino_ticket
+
+        return "\n".join(
+            termino_ticket(plazo_dias) if linea.strip().startswith("2.1.") else linea
+            for linea in cls._TERMS_APARTADO.split("\n")
+        )
 
     @staticmethod
     def _append_terms(lines: list[str], terms: str) -> None:
@@ -3793,6 +3880,8 @@ class QuickSaleWidget(
         reimpresion: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
+        folio: str | None = None,
     ) -> str:
         biz_name, biz_phone, biz_addr = self._load_business_info()
         now = fecha_str or datetime.now().strftime("%d/%m/%Y %H:%M")
@@ -3865,8 +3954,12 @@ class QuickSaleWidget(
             lines.append(tk_line(""))
         lines.append(tk_bot())
 
+        # El folio: la copia de la clienta lleva el QR para abonar y recoger;
+        # la de la tienda, el folio escrito.
+        self._append_folio(lines, folio, con_qr=include_terms)
+
         if include_terms:
-            self._append_terms(lines, self._TERMS_APARTADO)
+            self._append_terms(lines, self._terminos_apartado(plazo_dias))
 
         lines.append("")
         lines.append("")

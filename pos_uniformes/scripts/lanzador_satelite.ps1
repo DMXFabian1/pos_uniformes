@@ -454,20 +454,40 @@ if ($exe -and (Test-Path $share)) {
     }
 }
 
-# Acceso directo en el Escritorio (se crea solo la primera vez, con el
-# icono de la app): el kiosko queda auto-instalado sin pasos manuales.
+# Acceso directo en el Escritorio: "Kiosko MAXIMODA" con su icono. Se revisa
+# en CADA arranque (es barato) y se corrige si falta, si apunta a otro lado o
+# si su icono no es el bueno: antes se creaba solo la primera vez, con el
+# icono del exe, y si el exe aun no estaba quedaba en blanco para siempre.
+# El acceso viejo "Presupuestos Satelite" se quita solo si abre este mismo
+# lanzador (Dany, 02/12: "genuinamente ya es un kiosko").
 try {
     $desktop = [Environment]::GetFolderPath("Desktop")
-    $lnkPath = Join-Path $desktop "Presupuestos Satelite.lnk"
-    if ($desktop -and -not (Test-Path $lnkPath)) {
+    if ($desktop) {
+        $lnkPath = Join-Path $desktop "Kiosko MAXIMODA.lnk"
+        $lnkViejo = Join-Path $desktop "Presupuestos Satelite.lnk"
+        $destinoBat = Join-Path $PSScriptRoot "lanzador_satelite.bat"
+        $icono = Join-Path $appDir "kiosko_maximoda.ico"
+        $iconLoc = ""
+        if (Test-Path $icono) { $iconLoc = "$icono,0" } elseif ($exe) { $iconLoc = "$($exe.FullName),0" }
         $shell = New-Object -ComObject WScript.Shell
-        $lnk = $shell.CreateShortcut($lnkPath)
-        $lnk.TargetPath = Join-Path $PSScriptRoot "lanzador_satelite.bat"
-        $lnk.WorkingDirectory = $PSScriptRoot
-        $lnk.Description = "Abre el satelite (se actualiza solo)"
-        if ($exe) { $lnk.IconLocation = "$($exe.FullName),0" }
-        $lnk.Save()
-        Write-Host "Acceso directo creado en el Escritorio."
+        $rehacer = -not (Test-Path $lnkPath)
+        if (-not $rehacer) {
+            $actual = $shell.CreateShortcut($lnkPath)
+            $rehacer = ($actual.TargetPath -ne $destinoBat) -or ($iconLoc -and ($actual.IconLocation -ne $iconLoc))
+        }
+        if ($rehacer) {
+            $lnk = $shell.CreateShortcut($lnkPath)
+            $lnk.TargetPath = $destinoBat
+            $lnk.WorkingDirectory = $PSScriptRoot
+            $lnk.Description = "Abre el kiosko MAXIMODA (se actualiza solo)"
+            if ($iconLoc) { $lnk.IconLocation = $iconLoc }
+            $lnk.Save()
+            Write-Host "Acceso directo al dia en el Escritorio: Kiosko MAXIMODA"
+        }
+        if ((Test-Path $lnkViejo) -and (Test-Path $lnkPath)) {
+            $viejo = $shell.CreateShortcut($lnkViejo)
+            if ($viejo.TargetPath -like "*lanzador_satelite.bat") { Remove-Item $lnkViejo -Force }
+        }
     }
 } catch {
     # Sin acceso directo no pasa nada: la app abre igual.
