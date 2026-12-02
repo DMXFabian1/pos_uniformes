@@ -412,11 +412,11 @@ def aplicar(*, forzar: bool = False) -> list[str]:
         hechos.append(f"infraestructura en la version {INFRA_VERSION}")
     else:
         hechos.append(f"infraestructura ya en la version {INFRA_VERSION}")
-    hechos.extend(limpiar_registro_satelites())
     # Cada vez (es barato y no hace nada si ya está bien): el acceso del
     # Escritorio se llama «Oficina MAXIMODA» y lleva su icono.
     if not acceso_oficina():
         hechos.append("no se pudo revisar el acceso del Escritorio (Oficina MAXIMODA)")
+    hechos.extend(limpiar_registro_satelites())
     return hechos
 
 
