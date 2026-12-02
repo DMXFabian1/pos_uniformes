@@ -1,0 +1,37 @@
+name: Actualización del kiosko (Windows)
+
+# Prueba de punta a punta, en un Windows de verdad y con carpetas falsas, de
+# cómo la PC principal publica y cómo el kiosko se actualiza: que solo baje
+# lo que cambió y que nunca quede a medias (copia que no cuadra, app abierta,
+# carpeta ocupada, apagón a medio cambio). No toca la tienda.
+# Corre con Windows PowerShell 5.1, el mismo de los kioskos.
+
+on:
+  pull_request:
+    branches:
+      - chore/reorganizacion-repo
+    paths:
+      - pos_uniformes/scripts/lanzador_satelite.ps1
+      - pos_uniformes/scripts/publicar_satelite.ps1
+      - pos_uniformes/tests/windows/**
+      - .github/workflows/kiosko-actualizacion.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiosko-actualizacion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kiosko:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publicar y actualizar un kiosko de prueba
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File pos_uniformes\tests\windows\probar_actualizacion_kiosko.ps1

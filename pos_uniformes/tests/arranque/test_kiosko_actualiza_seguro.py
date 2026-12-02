@@ -117,3 +117,32 @@ class MismoFormatoTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebaEnWindowsTests(unittest.TestCase):
+    """La prueba de punta a punta corre en GitHub con Windows PowerShell 5.1."""
+
+    _PRUEBA = Path(__file__).resolve().parents[1] / "windows" / "probar_actualizacion_kiosko.ps1"
+    _FLUJO = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "kiosko-actualizacion.yml"
+
+    def test_la_prueba_es_ascii_con_crlf(self) -> None:
+        # PowerShell 5.1 lee sin BOM como ANSI: un acento la rompe.
+        crudo = self._PRUEBA.read_bytes()
+        crudo.decode("ascii")
+        self.assertNotIn(b"\n", crudo.replace(b"\r\n", b""))
+
+    def test_usa_los_guiones_reales_y_no_la_tienda(self) -> None:
+        texto = self._PRUEBA.read_bytes().decode("ascii")
+        self.assertIn('"publicar_satelite.ps1"', texto)
+        self.assertIn('"lanzador_satelite.ps1"', texto)
+        self.assertIn("$env:POS_UNIFORMES_UPDATES_DIR = $updates", texto)
+        self.assertIn("$env:LOCALAPPDATA = $localApp", texto)
+        self.assertNotIn("C:\\pos_updates", texto.split("param(", 1)[1])
+
+    def test_el_flujo_corre_en_windows_con_powershell_51(self) -> None:
+        flujo = self._FLUJO.read_text(encoding="utf-8")
+        self.assertIn("runs-on: windows-latest", flujo)
+        self.assertIn("shell: powershell", flujo)
+        self.assertIn("probar_actualizacion_kiosko.ps1", flujo)
+        for guion in ("lanzador_satelite.ps1", "publicar_satelite.ps1"):
+            self.assertIn(f"pos_uniformes/scripts/{guion}", flujo)
