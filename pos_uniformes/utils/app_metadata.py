@@ -11,9 +11,16 @@ from pathlib import Path
 import logging
 logger = logging.getLogger(__name__)
 
-APP_DISPLAY_NAME = "POS Uniformes"
+# Lo que se lee en pantalla: el mismo nombre que el acceso del Escritorio
+# (Dany, 02/12: el acceso decía «Oficina MAXIMODA» y adentro «POS Uniformes»).
+APP_DISPLAY_NAME = "Oficina MAXIMODA"
+SATELLITE_DISPLAY_NAME = "Kiosko MAXIMODA"
+# Nombres internos para Qt (setApplicationName). NO cambiarlos: con el de la
+# organización deciden la carpeta de datos (QStandardPaths), donde vive p. ej.
+# la sesión de WhatsApp; cambiarlos la dejaría sin sesión.
 APP_ORGANIZATION_NAME = "POSUniformes"
-SATELLITE_DISPLAY_NAME = "Kiosko de Presupuestos"
+APP_INTERNAL_NAME = "POS Uniformes"
+SATELLITE_INTERNAL_NAME = "Kiosko de Presupuestos"
 DEFAULT_APP_VERSION = "2026.03.18"
 
 
@@ -99,6 +106,10 @@ def satellite_display_name() -> str:
     return SATELLITE_DISPLAY_NAME
 
 
+def satellite_internal_name() -> str:
+    return SATELLITE_INTERNAL_NAME
+
+
 def satellite_build_label() -> str:
     return app_build_label()
 
@@ -106,6 +117,7 @@ def satellite_build_label() -> str:
 def satellite_windows_icon_path() -> Path | None:
     assets_root = project_root() / "assets"
     candidates = (
+        assets_root / "kiosko_maximoda.ico",
         assets_root / "kiosk_app_icon.ico",
         assets_root / "satellite_app_icon.ico",
         app_windows_icon_path(),
@@ -119,6 +131,7 @@ def satellite_windows_icon_path() -> Path | None:
 def app_windows_icon_path() -> Path | None:
     assets_root = project_root() / "assets"
     candidates = (
+        assets_root / "oficina_maximoda.ico",
         assets_root / "app_icon.ico",
         assets_root / "logo.ico",
         assets_root / "customer_card_template" / "brand" / "store-logo.ico",
