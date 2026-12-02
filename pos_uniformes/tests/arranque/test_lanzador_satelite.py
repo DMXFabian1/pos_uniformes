@@ -431,3 +431,56 @@ class ForzarPrefiereRespaldoACortadoTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PantallaDeActualizarTests(unittest.TestCase):
+    """Dany (02/12): «podemos mejorar esta vista». Letras de bloque, tres
+    pasos numerados y barras llenas, sin romper lo que ya cuidaba."""
+
+    def setUp(self) -> None:
+        self.ps1 = _texto(_PS1)
+
+    def test_tres_pasos_en_orden(self) -> None:
+        p1 = self.ps1.index('Show-Paso 1 "Trayendo lo que cambio de la PC principal"')
+        p2 = self.ps1.index('Show-Paso 2 "Revisando cada archivo')
+        p3 = self.ps1.index("Show-Paso 3 ")
+        self.assertLess(p1, p2)
+        self.assertLess(p2, p3)
+        # El paso 3 va antes de cerrar el kiosko abierto.
+        self.assertLess(p3, self.ps1.index("if (-not (Close-AppSatelite))"))
+
+    def test_bloques_y_acentos_se_arman_con_char(self) -> None:
+        # El archivo sigue en ASCII (PowerShell 5.1 lo lee como ANSI).
+        self.assertIn("[char]0x2588", self.ps1)
+        self.assertTrue(self.ps1.isascii())
+
+    def test_no_cambia_la_codificacion_de_la_consola(self) -> None:
+        # La barra de robocopy se lee de su salida: cambiar OutputEncoding
+        # podría desfigurar nombres de archivo y la cuenta de bytes.
+        self.assertNotIn("OutputEncoding", self.ps1)
+
+    def test_la_barra_sigue_diciendo_que_archivo_copia(self) -> None:
+        # La prueba de Windows busca «copiando: <archivo>» en la salida.
+        self.assertIn('"copiando: " + (Split-Path', self.ps1)
+        self.assertIn("Split-Path $Matches[2] -Leaf", self.ps1)
+
+    def test_la_escena_del_lanzador_es_la_del_generador(self) -> None:
+        # Dany (02/12): «¿no se puede algo más elaborado?». El dibujo se arma
+        # con scripts/arte_kiosko.py y vive dentro del .ps1; si alguien cambia
+        # uno sin el otro, esto lo avisa: correr `arte_kiosko.py --escribir`.
+        import importlib.util
+
+        ruta = Path(__file__).resolve().parents[2] / "scripts" / "arte_kiosko.py"
+        spec = importlib.util.spec_from_file_location("arte_kiosko", ruta)
+        arte = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(arte)
+        self.assertIn(arte.bloque_ps1().replace("\r\n", "\n"), self.ps1.replace("\r\n", "\n"))
+        for navidad in (False, True):
+            filas = arte.dibujar(navidad)
+            self.assertEqual(len(filas) % 2, 0)
+            self.assertTrue(all(len(f) == arte.ANCHO for f in filas))
+            self.assertTrue(all(set(f) <= set("0123456789ABCDEF") for f in filas))
+            self.assertLessEqual(arte.ANCHO + 1, 79)  # cabe en 80 columnas
+
+    def test_diciembre_sale_la_escena_de_navidad(self) -> None:
+        self.assertIn("$hoy.Month -eq 12 -and $hoy.Day -le 25", self.ps1)

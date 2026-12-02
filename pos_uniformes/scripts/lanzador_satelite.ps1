@@ -250,33 +250,168 @@ function Close-AppSatelite {
     return $false
 }
 
+# --- La pantalla mientras se actualiza (Dany, 02/12: "podemos mejorar esta
+# vista"). Letras de bloque, tres pasos numerados y barras llenas. Este
+# archivo es ASCII a proposito (PowerShell 5.1 lo lee como ANSI): los
+# bloques y acentos se arman en tiempo de ejecucion con [char].
+$script:BLQ = [string][char]0x2588   # bloque lleno
+$script:VAC = [string][char]0x2591   # bloque claro (lo que falta)
+$script:LIN = [string][char]0x2500   # linea
+$script:OK  = [string][char]0x221A   # palomita (esta en las fuentes de consola)
+$script:PUN = [string][char]0x00B7   # punto medio
+$script:o_ = [string][char]0x00F3
+$script:a_ = [string][char]0x00E1
+
+function Format-Version($v) {
+    # "2026.12.02+1a1b0211" -> "2 dic - 1a1b0211" (lo mismo que muestra el kiosko).
+    if ("$v" -match '^(\d{4})\.(\d{2})\.(\d{2})\+(\w+)') {
+        $meses = @("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+        $mes = $meses[[int]$Matches[2] - 1]
+        return "$([int]$Matches[3]) $mes $script:PUN $($Matches[4].Substring(0, [Math]::Min(8, $Matches[4].Length)))"
+    }
+    if ("$v") { return "$v" } else { return "(sin version)" }
+}
+
+# Dibujo de la tienda en pixeles: un digito hexadecimal por pixel = numero de
+# [ConsoleColor]. Dos filas de pixeles caben en un renglon con medio bloque
+# (letra = pixel de arriba, fondo = el de abajo). 78 x 32 pixeles = 78 x 16.
+# Del 1 al 25 de diciembre sale de noche y con nieve.
+# --- ESCENA (la escribe scripts/arte_kiosko.py; no editar a mano) ---
+$script:ESCENA_NORMAL = @(
+    "999999999999999999999999999999999FFFFFFF99999999999999999999999999999999999999",
+    "99999FFF999999999999999999999999FFFFFFFFF99999999999999999999999999999E9999999",
+    "999FFFFFFF999999999999999999999FFFFFFFFFFF999999999999999999999999E9999999E999",
+    "99FFFFFFFFF999999999999999999999FFFFFFFFF9999999999999999999999999999666999999",
+    "9FFFFFFFFFFF999999999999999999997777777779999999999999999999999999996EEE699999",
+    "99FFFFFFFFF999998888888888888888888888888888888888888888888888899996EEEEE69999",
+    "99777777777999998888888888888888888888888888888888888888888888899E96EEEEE69E99",
+    "99B999B999B999B99777555555555555555555555555555555555555555777B999B6EEEEE6B999",
+    "B999B9222229B999B7775DFDDDFDDFDDFDFDFFFDFDDDFDFFFDFFDDDFDD577799B9996EEE6999B9",
+    "99B99AAAA22299B997775DFFDFFDFDFDFDFDDFDDFFDFFDFDFDFDFDFDFD5777B999B9966699B999",
+    "9BBBAAAAA2222BBB97775DFDFDFDFFFDDFDDDFDDFDFDFDFDFDFDFDFFFD5777BB9BEB9BBB9BEB9B",
+    "BB9AAAAAAAA2229BB7775DFDDDFDFDFDFDFDDFDDFDDDFDFDFDFDFDFDFD57779BBB9BBBEBBB9BBB",
+    "9B2AAAAAAAA2222B97775DFDDDFDFDFDFDFDFFFDFDDDFDFFFDFFDDFDFD5777BB9BBB9BBB9BBB9B",
+    "BB2A2AAAAAAAA22BB777555555555555555555555555555555555555555777BBBBBBBBBBBBBBBB",
+    "BB22AAAAAAAAAA2BBFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDBBBBBBBBBBBBBBBB",
+    "BB222AAAAAAAAA2BBFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDBBBBBBBBBBBBBBBB",
+    "BB2222222AAAAA2BB7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DDBBBBBBBBBBBBBBBB",
+    "BBB2222222AAA2BBB777777777777777777777777777777888888888888777BBBBBBBBBBBBBBBB",
+    "BBBB222222222BBBB778888888888888888888888888887866666666668777BBBBBBBBBBBBBBBB",
+    "BBBBB2222222BBBBB878333333333333333333BB3333387863333333368877BBEEEEEEEEEEEEEE",
+    "BBBBBB22222BBBBBB778388888888888888888888888387863333333368777BB66666666666666",
+    "BBBBBBB866BBBBBBB778333338333333338333338B33387863333333368777BB6B116B116B1111",
+    "BBBBBBB866BBBBBBB7783FFF1F1FFF311111222AFA22287863333333368777BB61116111611111",
+    "BBBBBBB866BBBBBBB77837FFF1FFF73111112822A228287863333333368777BB61116111611111",
+    "BBBBBBB860BBBBBBB778333FF1FF3319191928222228287866666666668777BB66666666666611",
+    "BBBBBBB866BBBBBBB788333FFFFD3319191928222228288866FCCF6E668787BB00000000000000",
+    "BBBBBBB866BBBBBBB778333FFFFF3319191928222228287866FFFF66668777BBC666666666666F",
+    "BBBBBBB866BBBBBBB778666666666666666666666666687866666666668777BB66666666666666",
+    "BBBBBBB866BBBBBBB778888888888888888888888888887866666666668777BB66000666600066",
+    "777777777777777777777777777777777777777777777777777777777777777777070777707077",
+    "888888888888888888888888888888888888888888888888888888888888888888000888800088",
+    "00EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE"
+)
+$script:ESCENA_NAVIDAD = @(
+    "000000000000000000000000000000000E00000000000000F000000000000000000000F0000000",
+    "00000000000000000000000000E0000000000000000000000000000000F000000F000000000000",
+    "000FF00000000000000000000000000000000000000000000E0000000000000000000000000000",
+    "000000000000000000000F000000000000000F000000000000000000000000000000000000000F",
+    "00000000000000E0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000FF00000000",
+    "00000000F00F00008888888888888888888888888888888888888888888888800000F000000000",
+    "00000000000000008888FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF88880000FFF00000000",
+    "005000500050005007775555555555555555555555555F5555555555555777500050FF00005000",
+    "50F050FFFFF0500057775DFDDDFDDFDDFDFDFFFDFDDDFDFFFDFFDDDFDD5777F05000FFFFF00050",
+    "00500FAAA22F005007775DFFDFFDFDFDFDFDDFDDFFDFFDFDFDFDFDFDFD577750005000F0005000",
+    "0555FAEAA222F55507775DFDFDFDFFFDDFDDDFDDFDFDFDFDFDFDFDFFFD577755F555055505F505",
+    "550FAAAAAAE22F0557775DFDDDFDFDFDFDFDDFDDFDDDFDFDFDFDFDFDFD57770555055F05550555",
+    "05FAAAAAAAA222F507775DFDDDFDFDFDFDFDFFFDFDDDFDFFFDFFDDFDFD57775505550555055E05",
+    "552A2AAAAAAAA225577755555F5555555555555555555555555555555557775555555555555555",
+    "5522ACAAABAAAA255FDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDD5555555555555555",
+    "55222AAAAAAAAA255FDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDDDFFFDD5555555555555555",
+    "552222222AAACA2557DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD7FF7DD5555555555555555",
+    "5552E222D2AAA2555C7E7A7B7D7C7E7A7B7D7C7E7A7B7D7C8E8A8B8D8C8E7A5555555555555555",
+    "5555222222222555577888888888888888888888888888786666666666877755FFFFFFFFFFFFFF",
+    "55555222222255555878333333333333333333BB333338786332222336887755EEEEEEEEEEEEEE",
+    "F55555222225555557783888888888888888888888883878633222233687775566666666666666",
+    "55555558665555555778333338333333338333338B33387863223322368777556B116B116B1111",
+    "555555586655F55557783FFF1F1FFF311111222AFA222878633222233687775561116111611111",
+    "5555555866555555577837FFF1FFF73111112822A22828786332CC233687775561116111611111",
+    "55555558605555555778333FF1FF33191919282222282878666C66C66687775566666666666611",
+    "55555558665555555788333FFFFD3319191928222228288866FCCF6E6687875500000000000000",
+    "55555558665555555778333FFFFF3319191928222228287866FFFF6666877755C666666666666F",
+    "555555586655555557786666666666666666666666666878666666666687775566666666666666",
+    "555555586655555557788888888888888888888888888878666666666687775566000666600066",
+    "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF070FFFF070FF",
+    "888888888888888888888888888888888888888888888888888888888888888888000888800088",
+    "00EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE0000EEEE"
+)
+# --- FIN ESCENA ---
+
+$script:ARRIBA = [string][char]0x2580   # medio bloque de arriba
+
+function Write-Escena($filas) {
+    for ($r = 0; $r + 1 -lt $filas.Count; $r += 2) {
+        $arriba = $filas[$r]
+        $abajo = $filas[$r + 1]
+        Write-Host " " -NoNewline
+        $x = 0
+        while ($x -lt $arriba.Length) {
+            # Un solo Write-Host por tramo del mismo par de colores (es mas rapido).
+            $a = $arriba[$x]
+            $b = $abajo[$x]
+            $n = 1
+            while (($x + $n) -lt $arriba.Length -and $arriba[$x + $n] -eq $a -and $abajo[$x + $n] -eq $b) { $n++ }
+            $ca = [System.ConsoleColor][Convert]::ToInt32("$a", 16)
+            $cb = [System.ConsoleColor][Convert]::ToInt32("$b", 16)
+            if ($a -eq $b) {
+                Write-Host (" " * $n) -NoNewline -BackgroundColor $ca
+            } else {
+                Write-Host ($script:ARRIBA * $n) -NoNewline -ForegroundColor $ca -BackgroundColor $cb
+            }
+            $x += $n
+        }
+        Write-Host ""
+    }
+}
+
 function Show-Portada($de, $a) {
-    # Solo estetica: el kiosko no tiene Python, asi que es una portada sencilla.
+    # Solo estetica: el kiosko no tiene Python; el dibujo viene hecho (arriba).
     try { Clear-Host } catch {}
-    $c = "Cyan"
+    $hoy = Get-Date
+    $escena = $script:ESCENA_NORMAL
+    if ($hoy.Month -eq 12 -and $hoy.Day -le 25) { $escena = $script:ESCENA_NAVIDAD }
+    try { Write-Escena $escena } catch {}
     Write-Host ""
-    Write-Host "   ##   ##   ####   ##  ##  ##  ##   ##   ####   #####    ####  " -ForegroundColor Magenta
-    Write-Host "   ### ###  ##  ##   ####   ##  ### ###  ##  ##  ##  ##  ##  ## " -ForegroundColor Magenta
-    Write-Host "   ## # ##  ######    ##    ##  ## # ##  ##  ##  ##  ##  ###### " -ForegroundColor $c
-    Write-Host "   ##   ##  ##  ##   ####   ##  ##   ##  ##  ##  ##  ##  ##  ## " -ForegroundColor $c
-    Write-Host "   ##   ##  ##  ##  ##  ##  ##  ##   ##   ####   #####   ##  ## " -ForegroundColor $c
+    Write-Host "   KIOSKO MAXIMODA  $script:PUN  actualizando a la versi$($script:o_)n nueva" -ForegroundColor White
+    Write-Host "   Ten$($script:a_)a " -NoNewline -ForegroundColor DarkGray
+    Write-Host "$(Format-Version $de)" -NoNewline -ForegroundColor DarkGray
+    Write-Host "   >   " -NoNewline -ForegroundColor DarkGray
+    Write-Host "Nueva $(Format-Version $a)" -ForegroundColor Green
+    Write-Host "   No cierres esta ventana. El kiosko se abre solo al terminar." -ForegroundColor Yellow
+}
+
+function Show-Paso($n, $texto) {
+    # Encabezado de cada paso: " 1/3  Trayendo lo que cambio de la PC principal"
     Write-Host ""
-    Write-Host "   >>  K I O S K O   M A X I M O D A   --   A C T U A L I Z A N D O  <<" -ForegroundColor Yellow
-    Write-Host ""
-    Write-Host "   de:  $de" -ForegroundColor DarkGray
-    Write-Host "   a:   $a" -ForegroundColor DarkGray
-    Write-Host ""
+    Write-Host "   $n/3  " -NoNewline -ForegroundColor Magenta
+    Write-Host $texto -ForegroundColor White
 }
 
 function Show-Barra($texto, $hecho, $total) {
-    $ancho = 40
+    $ancho = 34
     $f = 0
     if ($total -gt 0) { $f = [Math]::Min(1.0, $hecho / $total) }
     $llenos = [int]($f * $ancho)
-    $barra = ("#" * $llenos) + ("-" * ($ancho - $llenos))
-    $linea = "   [{0}] {1,3}%  {2}" -f $barra, [int]($f * 100), $texto
+    $barra = ($script:BLQ * $llenos) + ($script:VAC * ($ancho - $llenos))
+    # Del detalle ("copiando: _internal\PyQt6\Qt6Core.dll") solo el nombre.
+    $detalle = "$texto"
+    if ($detalle -match '^(\w+): (.+)$') { $detalle = "$($Matches[1]): $(Split-Path $Matches[2] -Leaf)" }
+    if ($f -ge 1.0) { $detalle = "$script:OK $detalle" }
+    $linea = "        {0} {1,3}%  {2}" -f $barra, [int]($f * 100), $detalle
     if ($linea.Length -gt 78) { $linea = $linea.Substring(0, 78) }
-    Write-Host ("`r" + $linea.PadRight(79)) -NoNewline -ForegroundColor Cyan
+    $color = "Cyan"
+    if ($f -ge 1.0) { $color = "Green" }
+    Write-Host ("`r" + $linea.PadRight(79)) -NoNewline -ForegroundColor $color
 }
 
 function Read-Manifiesto($dir) {
@@ -387,17 +522,17 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
         Write-Host "   Preparando (solo la primera vez, copia local)..." -ForegroundColor DarkGray
         robocopy $appDir $prepDir /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XF VERSION.txt | Out-Null
     }
-    Write-Host "   Trayendo lo que cambio de la PC principal..." -ForegroundColor White
+    Show-Paso 1 "Trayendo lo que cambio de la PC principal"
     # Si algo no cuadra (copia danada en el camino) se intenta una vez mas: lo
     # que no cuadro ya se borro, asi que solo viaja eso.
     $motivo = ""
     for ($intento = 1; $intento -le 2; $intento++) {
-        if ($intento -gt 1) { Write-Host "   Volviendo a traer lo que no cuadro ($motivo)..." -ForegroundColor White }
+        if ($intento -gt 1) { Show-Paso 1 "Volviendo a traer lo que no cuadro ($motivo)" }
         $codigo = Copy-ConAvance $share $prepDir
         $motivo = ""
         if ($codigo -ge 8) { $motivo = "robocopy no pudo copiar todo (codigo $codigo)" }
         if (-not $motivo) {
-            Write-Host "   Revisando cada archivo contra la lista de la PC principal..." -ForegroundColor White
+            Show-Paso 2 "Revisando cada archivo contra la lista de la PC principal"
             $motivo = Test-CopiaCompleta $prepDir $versionRemota $share
         }
         if (-not $motivo) { break }
@@ -408,6 +543,7 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
         if ((Get-VersionDe $prepDir) -ne $versionRemota) { $motivo = "no se pudo escribir la version" }
     }
     if (-not $motivo) {
+        Show-Paso 3 "Cambiando a la versi$($script:o_)n nueva"
         # El cambio de carpetas: la app (y su servidor de impresion) cerrados de verdad.
         if (-not (Close-AppSatelite)) { $motivo = "el kiosko no se dejo cerrar" }
     }
@@ -429,7 +565,10 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
             # La version de antes se queda como preparacion para la proxima vez.
             Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue
             Write-Host ""
-            Write-Host "   Actualizado a $versionRemota." -ForegroundColor Green
+            Write-Host "        $script:OK Listo" -ForegroundColor Green
+            Write-Host ""
+            Write-Host "   Actualizado a $(Format-Version $versionRemota). Abriendo el kiosko..." -ForegroundColor Green
+            Start-Sleep -Seconds 2
         }
     }
     if ($motivo) {
