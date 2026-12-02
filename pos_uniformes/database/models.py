@@ -1799,10 +1799,19 @@ class Apartado(Base):
     __tablename__ = "apartado"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    usuario_id: Mapped[int] = mapped_column(
+    #: NULL en los apartados que nacen de la Libreta del kiosko: ahí quien
+    #: apartó es la empleada (`seller_employee_code`), no un usuario del POS.
+    usuario_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuario.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
+    )
+    #: El renglón «apartado» de la Libreta del que nació (2026-12-02). Una
+    #: sola fila formal por renglón. NULL en los apartados del POS viejo.
+    libreta_venta_id: Mapped[int | None] = mapped_column(
+        ForeignKey("libreta_venta.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
     )
     cancelado_por_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuario.id", ondelete="RESTRICT"),
@@ -1850,7 +1859,7 @@ class Apartado(Base):
         nullable=False,
     )
 
-    usuario: Mapped["Usuario"] = relationship(
+    usuario: Mapped["Usuario | None"] = relationship(
         back_populates="apartados",
         foreign_keys=[usuario_id],
     )
@@ -2036,10 +2045,17 @@ class ApartadoAbono(Base):
         nullable=False,
         index=True,
     )
-    usuario_id: Mapped[int] = mapped_column(
+    #: NULL en los abonos que vienen de la Libreta del kiosko.
+    usuario_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuario.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
+    )
+    #: El renglón «abono» de la Libreta que lo registró (2026-12-02).
+    libreta_venta_id: Mapped[int | None] = mapped_column(
+        ForeignKey("libreta_venta.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
     )
     monto: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     metodo_pago: Mapped[str | None] = mapped_column(String(30))
@@ -2062,7 +2078,7 @@ class ApartadoAbono(Base):
     anulado_observacion: Mapped[str | None] = mapped_column(Text(), nullable=True)
 
     apartado: Mapped["Apartado"] = relationship(back_populates="abonos")
-    usuario: Mapped["Usuario"] = relationship(back_populates="apartados_abonos", foreign_keys=[usuario_id])
+    usuario: Mapped["Usuario | None"] = relationship(back_populates="apartados_abonos", foreign_keys=[usuario_id])
     anulado_por: Mapped["Usuario | None"] = relationship(foreign_keys=[anulado_por_id])
 
 

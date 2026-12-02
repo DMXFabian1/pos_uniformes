@@ -357,6 +357,8 @@ def registrar_operacion(
     compradora_code: str | None = None,
     calculo: dict | None = None,
     recalcular_calculo: bool = True,
+    apartado_uuid: str | None = None,
+    plazo_dias: int | None = None,
 ) -> LibretaVenta:
     """Anota una operación. `items` = líneas del carrito de venta rápida.
 
@@ -369,7 +371,13 @@ def registrar_operacion(
     Monedero: con `cliente_id` (cliente identificado con su QR) una venta
     gana cashback. Si acreditarlo falla, la venta NO se pierde: se anota en
     el log y `monedero_service.acreditar_faltantes` lo repone después.
-    Esta vía nunca usa saldo: el canje es `registrar_venta_con_monedero`."""
+    Esta vía nunca usa saldo: el canje es `registrar_venta_con_monedero`.
+
+    Apartados (2026-12-02): un «apartado» crea su ficha formal y un «abono»
+    con `apartado_uuid` (el `operacion_uuid` del apartado) baja su saldo.
+    `plazo_dias`: el plazo elegido al apartar (30, 60 o 90; 30 si no viene).
+    Ver services/apartados/apartado_libreta_service.py; si falla, la
+    operación se anota igual."""
     detalle = [
         {
             "sku": str(it.get("sku", "")),
@@ -426,6 +434,10 @@ def registrar_operacion(
     session.add(entry)
     session.flush()
     descontar_stock(session, entry)
+    if tipo in ("apartado", "abono"):
+        from pos_uniformes.services.apartados.apartado_libreta_service import ligar_sin_bloquear
+
+        ligar_sin_bloquear(session, entry, apartado_uuid=apartado_uuid, plazo_dias=plazo_dias)
     if acreditar_cashback:
         acreditar_cashback_sin_bloquear(session, entry)
         subir_de_programa_sin_bloquear(session, entry)
@@ -1010,6 +1022,11 @@ def _borrar_operacion(session, entry: LibretaVenta, operacion_id: int) -> bool:
     from pos_uniformes.services.libreta.libreta_unir_service import soltar_sin_permiso
 
     soltar_sin_permiso(session, entry)
+    # Su ficha de apartado (2026-12-02): el apartado queda cancelado o el
+    # abono anulado, antes de que la FK suelte la liga.
+    from pos_uniformes.services.apartados.apartado_libreta_service import al_borrar_de_libreta
+
+    al_borrar_de_libreta(session, entry)
     try:
         devolver_stock(session, entry)   # lo que se llevó, regresa
     except Exception:  # noqa: BLE001 — borrar la operación vale más que el número

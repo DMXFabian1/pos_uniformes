@@ -1483,6 +1483,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
     ) -> bool:
         """Anota la operación en la Libreta: local primero (nunca bloquea el
         mostrador), y un hilo la sube a la base.
@@ -1505,6 +1506,7 @@ class QuickSaleWidget(
             entradas = self._armar_anotacion(
                 tipo, cliente=cliente, pago_tarjeta=pago_tarjeta,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+                plazo_dias=plazo_dias,
             )
         except Exception:  # noqa: BLE001 — la Libreta nunca rompe el flujo de tickets
             _logger.exception("No se pudo preparar la operacion para la Libreta")
@@ -1525,6 +1527,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool,
         anticipo: Decimal | None,
         anticipo_tarjeta: bool,
+        plazo_dias: int | None = None,
     ) -> list[dict]:
         """Foto completa de la operación, tomada del carrito UNA sola vez.
 
@@ -1591,6 +1594,8 @@ class QuickSaleWidget(
                 # venta con ticket es el folio que ya va impreso en el QR.
                 "operacion_uuid": self._tomar_folio_venta(tipo) or str(_uuid.uuid4()),
                 **self._datos_cliente_para_cola(tipo, total, bool(pago_tarjeta)),
+                # Apartado: el plazo elegido (junio y julio: 1, 2 o 3 meses).
+                **({"plazo_dias": int(plazo_dias)} if tipo == "apartado" and plazo_dias else {}),
             }
         ]
         if tipo == "apartado" and anticipo is not None and anticipo > 0:
@@ -1601,6 +1606,8 @@ class QuickSaleWidget(
                     pago_tarjeta=anticipo_tarjeta,
                     origen=origen,
                     operacion_uuid=str(_uuid.uuid4()),
+                    # El anticipo queda ligado a SU apartado (2026-12-02).
+                    apartado_uuid=entradas[0]["operacion_uuid"],
                 )
             )
         return entradas
@@ -2081,6 +2088,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
     ) -> bool:
         """Anota en la Libreta y vacía el carrito en el mismo acto.
 
@@ -2098,6 +2106,8 @@ class QuickSaleWidget(
             if tipo == "apartado"
             else {}
         )
+        if tipo == "apartado" and plazo_dias:
+            extra["plazo_dias"] = plazo_dias
         retenidas_antes = len(self._anotaciones_pendientes)
         anotada = bool(
             self._registrar_en_libreta(tipo, cliente=cliente, pago_tarjeta=pago_tarjeta, **extra)
@@ -3265,6 +3275,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool,
         origen: str | None,
         operacion_uuid: str | None = None,
+        apartado_uuid: str | None = None,
     ) -> dict:
         from datetime import timezone as _tz
 
@@ -3287,6 +3298,9 @@ class QuickSaleWidget(
         if operacion_uuid:
             # El anticipo de un apartado: identidad propia para reintentar.
             entrada["operacion_uuid"] = operacion_uuid
+        if apartado_uuid:
+            # El folio de su apartado: el abono baja el saldo de ESE apartado.
+            entrada["apartado_uuid"] = apartado_uuid
         return entrada
 
     def _on_ticket_apartado(self) -> None:
@@ -3403,6 +3417,38 @@ class QuickSaleWidget(
         btn_tarjeta.clicked.connect(lambda: _set_pago(True))
         ly.addLayout(pago_row)
 
+        # Plazo (Daniel, 2026-12-01): en junio y julio se elige 1, 2 o 3
+        # meses; el resto del año es 1 mes y no se pregunta.
+        from pos_uniformes.services.apartados import apartado_plazo_service as plazos
+
+        plazo_meses = {"valor": 1}
+        opciones_plazo = plazos.meses_disponibles()
+        if len(opciones_plazo) > 1:
+            plazo_label = QLabel("Plazo para liquidar")
+            plazo_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #4a3f35;")
+            ly.addWidget(plazo_label)
+            plazo_row = QHBoxLayout()
+            plazo_row.setSpacing(10)
+            botones_plazo: dict[int, QPushButton] = {}
+
+            def _set_plazo(meses: int) -> None:
+                plazo_meses["valor"] = meses
+                for m, b in botones_plazo.items():
+                    b.setChecked(m == meses)
+                    b.setText(("✓ " if m == meses else "") + plazos.etiqueta(m))
+
+            for meses in opciones_plazo:
+                b = QPushButton(plazos.etiqueta(meses))
+                b.setCheckable(True)
+                b.setAutoDefault(False)
+                b.setStyleSheet(_TOGGLE)
+                b.clicked.connect(lambda _=False, m=meses: _set_plazo(m))
+                botones_plazo[meses] = b
+                plazo_row.addWidget(b)
+            _set_plazo(1)
+            ly.addLayout(plazo_row)
+            self._botones_plazo_apartado = botones_plazo
+
         error_label = QLabel("")
         error_label.setStyleSheet(f"font-size: 13px; color: {_DANGER}; font-weight: 700;")
         error_label.setVisible(False)
@@ -3463,13 +3509,16 @@ class QuickSaleWidget(
         if anticipo is not None and anticipo <= 0:
             anticipo = None
         anticipo_tarjeta = btn_tarjeta.isChecked()
+        plazo_dias = plazos.dias_de(plazo_meses["valor"])
         cliente_text = self._build_apartado_text(
             nombre, copy_label="CLIENTE", include_terms=True,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+            plazo_dias=plazo_dias,
         )
         tienda_text = self._build_apartado_text(
             nombre, copy_label="COPIA TIENDA", include_terms=False,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+            plazo_dias=plazo_dias,
         )
         route_tickets(
             self,
@@ -3478,6 +3527,7 @@ class QuickSaleWidget(
             on_printed=lambda: self._registrar_y_vaciar(
                 "apartado", cliente=nombre,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
+                plazo_dias=plazo_dias,
             ),
         )
         self._scan_input.setFocus()
@@ -3595,6 +3645,19 @@ class QuickSaleWidget(
             if it["talla"]:
                 meta = f"T.{it['talla']}  {meta}"
             tk_product_price(meta, f"${tk_fmt(sub)}", lines)
+
+    @classmethod
+    def _terminos_apartado(cls, plazo_dias: int | None) -> str:
+        """Los términos con el plazo elegido (60 o 90 días en junio-julio).
+        Sin plazo o con 30 días, el texto de siempre."""
+        if not plazo_dias:
+            return cls._TERMS_APARTADO
+        from pos_uniformes.services.apartados.apartado_plazo_service import termino_ticket
+
+        return "\n".join(
+            termino_ticket(plazo_dias) if linea.strip().startswith("2.1.") else linea
+            for linea in cls._TERMS_APARTADO.split("\n")
+        )
 
     @staticmethod
     def _append_terms(lines: list[str], terms: str) -> None:
@@ -3793,6 +3856,7 @@ class QuickSaleWidget(
         reimpresion: bool = False,
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
+        plazo_dias: int | None = None,
     ) -> str:
         biz_name, biz_phone, biz_addr = self._load_business_info()
         now = fecha_str or datetime.now().strftime("%d/%m/%Y %H:%M")
@@ -3866,7 +3930,7 @@ class QuickSaleWidget(
         lines.append(tk_bot())
 
         if include_terms:
-            self._append_terms(lines, self._TERMS_APARTADO)
+            self._append_terms(lines, self._terminos_apartado(plazo_dias))
 
         lines.append("")
         lines.append("")
