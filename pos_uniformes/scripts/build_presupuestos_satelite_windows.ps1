@@ -6,6 +6,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Sin barras de progreso (la de Compress-Archive se pintaba encima de la
+# portada del actualizador, 02/12). No cambia ningun paso; de paso, comprime mas rapido.
+$ProgressPreference = "SilentlyContinue"
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $venvPython = Join-Path $projectRoot ".venv\Scripts\python.exe"
@@ -66,6 +69,11 @@ if ($LASTEXITCODE -ne 0) {
 # %APPDATA%\PresupuestosSatelite\pos_uniformes.env, ese gana sobre este.
 Copy-Item (Join-Path $projectRoot "pos_uniformes.env.example") `
     (Join-Path $bundleDir "pos_uniformes.env") -Force
+
+# Icono del acceso "Kiosko MAXIMODA": viaja con el bundle y el lanzador lo
+# pone en el acceso del Escritorio (02/12: salia en blanco).
+$iconoKiosko = Join-Path $projectRoot "assets\kiosko_maximoda.ico"
+if (Test-Path $iconoKiosko) { Copy-Item $iconoKiosko (Join-Path $bundleDir "kiosko_maximoda.ico") -Force }
 
 # VERSION.txt (version+commit) va DENTRO del bundle: la app lo lee como su
 # version instalada y lo compara contra el publicado en el share. Si la build
