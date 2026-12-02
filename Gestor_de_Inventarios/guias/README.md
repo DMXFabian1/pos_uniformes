@@ -24,12 +24,10 @@ corrige la guía. Se actualizan con la skill `cambio-precios-catalogo`.
 - [Playeras](guia_rapida_playeras_compacta.md)
 - [Suéteres](guia_rapida_sueteres_compacta.md)
 
-## Pendiente de revisar
+## Notas
 
-> [!WARNING]
-> Seis copias viejas de `pos_uniformes/docs/` tenían precios o secciones que no
-> están aquí (por ejemplo la sección de Bata en las reglas). Se guardaron en
-> [precios divergentes](../../_archivo/precios_divergentes_docs/README.md) para
-> confirmarlas contra la caja.
+- 2026-12-02: las copias viejas que diferían se resolvieron contra la caja. La
+  Bata Manga Larga queda en 365, como en la caja, aunque cueste menos que la
+  Manga Corta (395): así lo decidió Daniel.
 
 Related: [Generadores de tarifarios](../generadores/README.md), [Costos de proveedores](../../pos_uniformes/docs/costos_proveedores.md), [Plantillas por patrón](../../pos_uniformes/docs/plantillas_por_patron.md)
