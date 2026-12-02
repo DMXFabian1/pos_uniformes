@@ -381,8 +381,8 @@ def build_chalecos():
               [["4, 6, 8","$240"],["10, 12","$250"],["14, 16","$260"],
                ["CH, MD, GD, EXG","$270"]]),
         block("Excepciones activas", ["Escuela", "Tallas", "Precio"],
-              [["Huizache","6, 8","$240"],["Huizache","10, 12","$245"],
-               ["Huizache","14, 16","$250"],["Huizache","34, 36","$270"]], exc=True),
+              [["Huizache","6, 8","$249"],["Huizache","10–16","$269"],
+               ["Huizache","34","$289"],["Huizache","36","$299"]], exc=True),
     )
     return page("Chalecos", "Chalecos", RULE, body)
 
@@ -543,7 +543,7 @@ def build_jumper_malla_bata():
                ["13-18, CH-MD, GD-EXG, Dama","$139"]]),
         block("Bata", ["Tipo", "Tallas", "Precio"],
               [["Infantil","Uni","$65"],["Manga Corta","12 – 46","$395"],
-               ["Manga Larga","12 – 46","$439"]]),
+               ["Manga Larga","12 – 46","$365"]]),
     ) + notes("Si una pieza ya tiene precio mayor marcado, se respeta.")
     return page("Jumper · Malla · Bata", "Jumper · Malla · Bata", RULE, body)
 

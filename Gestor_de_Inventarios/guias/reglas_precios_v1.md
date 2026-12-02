@@ -206,11 +206,11 @@ Aplicar por `tipo_pieza='Chaleco'`, `tipo_prenda='Oficial'`, `nivel_educativo` y
 
 Nota:
 
-- Si aparece `Huizache` sin `nivel_educativo`, normalizarlo como `Chaleco Oficial Primaria`:
-- `6, 8` -> 240
-- `10, 12` -> 245
-- `14, 16` -> 250
-- `34, 36` -> 270
+- `Huizache` es escuela propia (Primaria) y su «Chaleco Negro» tiene precios propios, confirmados en la caja el 2026-12-02:
+- `6, 8` -> 249
+- `10, 12, 14, 16` -> 269
+- `34` -> 289
+- `36` -> 299
 - Excepciones activas detectadas en `Primaria`: `Albino García Ramos`, `Francisco Villa`, `Justo Sierra`, `Miguel Campuzano` y `Miguel Hidalgo`.
 
 ## 6. Faldas
