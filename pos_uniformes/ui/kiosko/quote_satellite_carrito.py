@@ -165,6 +165,7 @@ class CarritoDelKioskoMixin:
             QMessageBox.warning(self, "No se pudo agregar", str(exc))
             return
 
+        self._rebajar_presupuesto()
         self._refresh_quote_cart_table()
         self.kiosk_scan_input.setFocus()
         self._set_status(result.feedback_message)
@@ -196,9 +197,22 @@ class CarritoDelKioskoMixin:
                 "escuela_nombre": str(row.get("escuela_nombre") or ""),
                 "tipo_pieza_nombre": str(row.get("tipo_pieza_nombre") or ""),
             })
+        self._rebajar_presupuesto()
         self._refresh_quote_cart_table()
         self.kiosk_scan_input.setFocus()
         self._set_status(f"Agregado: {product_name} ({normalized_sku})")
+
+    def _rebajar_presupuesto(self) -> None:
+        """Oferta y Liquidación también en el presupuesto (Daniel, 2026-12-01:
+        «Sí, cotizar a precio de liquidación»). Lee la rebaja de la fila del
+        catálogo del kiosko, igual con o sin conexión. Si algo falla, el
+        presupuesto sigue con el precio normal."""
+        from pos_uniformes.services.rebaja_service import rebajar_lineas_presupuesto
+
+        try:
+            rebajar_lineas_presupuesto(self.quote_cart, self._find_row_by_sku)
+        except Exception:  # noqa: BLE001 — sin rebaja, precio normal
+            logger.warning("No se pudo poner la rebaja en el presupuesto", exc_info=True)
 
     def _handle_remove_quote_item(self) -> None:
         selected_row = self.quote_cart_table.currentRow()
@@ -419,6 +433,18 @@ class CarritoDelKioskoMixin:
         )
         price_label.setObjectName("satSidebarItemQty")
         price_label.setWordWrap(True)
+        oferta = _oferta_de_linea(line_item)
+        if oferta is not None:
+            # Rebajada (2026-12-01): el de antes tachado junto al de hoy, en rojo.
+            from pos_uniformes.ui.helpers.oferta_kiosko_widgets import GRIS_ANTES, ROJO
+
+            antes = (Decimal(str(line_item.get("precio_normal"))) * Decimal(quantity)).quantize(Decimal("0.01"))
+            price_label.setTextFormat(Qt.TextFormat.RichText)
+            price_label.setText(
+                f"<span style='color:{GRIS_ANTES}; text-decoration:line-through;'>${antes}</span>&nbsp; "
+                f"<span style='color:{ROJO}; font-weight:900;'>${subtotal}</span>"
+                f"<br><span style='color:{ROJO}; font-weight:900;'>★ {oferta.titulo} {oferta.porcentaje}</span>"
+            )
 
         minus_btn = QPushButton("−")
         minus_btn.setObjectName("sidebarItemRemoveButton")
@@ -560,6 +586,19 @@ class CarritoDelKioskoMixin:
                     if col_idx == 5:
                         font = cell.font(); font.setBold(True); cell.setFont(font)
                     table.setItem(row, col_idx, cell)
+                oferta = _oferta_de_linea(item)
+                if oferta is not None:
+                    # Rebajada (2026-12-01): «★ $199.00 · antes $399» en rojo.
+                    from PyQt6.QtGui import QColor as _QColor
+
+                    from pos_uniformes.ui.helpers.oferta_kiosko_widgets import ROJO
+
+                    table.setColumnWidth(4, max(table.columnWidth(4), 190))
+                    precio_cell = table.item(row, 4)
+                    precio_cell.setText(f"★ ${unit_price:,.2f} · antes {oferta.antes}")
+                    precio_cell.setToolTip(f"{oferta.titulo} {oferta.porcentaje} · {oferta.ahorro}")
+                    for col_idx in (4, 5):
+                        table.item(row, col_idx).setForeground(_QColor(ROJO))
 
                 # Cantidad: − [n] + (tamaño dedo)
                 qty_widget = QWidget()
@@ -704,3 +743,14 @@ class CarritoDelKioskoMixin:
         dlg.exec()
         if _post_action is not None:
             _post_action()
+
+
+def _oferta_de_linea(line_item):
+    """El letrero de un renglón rebajado del presupuesto, o None."""
+    from pos_uniformes.services.rebaja_service import oferta_de_linea_presupuesto
+
+    try:
+        return oferta_de_linea_presupuesto(line_item)
+    except Exception:  # noqa: BLE001 — un renglón raro se pinta como siempre
+        logger.debug("Renglón del presupuesto sin letrero de oferta", exc_info=True)
+        return None
