@@ -286,7 +286,8 @@ def _pcts(w):
     """El % de empleada de cada renglón que va a la Libreta (M2: lo decide el motor)."""
     from pos_uniformes.services.beneficios_carrito import detalle_por_renglon
 
-    return [D(str(r["desc_empleada_pct"])) for r in detalle_por_renglon(w._items, w._calculo_motor())]
+    renglones = detalle_por_renglon(w._items, w._calculo_motor(), pct_base=w._pct_base_renglones())
+    return [D(str(r["desc_empleada_pct"])) for r in renglones]
 
 
 ANA = inc.EstadoCompradora("VEND-3", "Ana", D("15"), D("3000"), D("2500"))  # le quedan 500
@@ -415,6 +416,61 @@ class KioskoTests(_Qt):
              patch.object(QDialog, "exec", return_value=QDialog.DialogCode.Rejected):
             w._elegir_compradora()
         self.assertIsNone(w._compradora)
+
+    def test_otra_persona_con_10_y_15(self) -> None:
+        """2026-12-02 (Daniel: «añadimos otros dos botones, uno del 10 y 15»)."""
+        from PyQt6.QtWidgets import QDialog
+
+        for pct, descuento in ((D("10"), D("110.00")), (D("15"), D("165.00"))):
+            with self.subTest(pct=pct):
+                w = self._kiosko(ANA)
+
+                def tocar(dlg, p=pct):
+                    w._botones_otra_persona[p].click()
+                    return dlg.result()
+
+                with patch.object(w, "_cargar_empleadas_compradoras", return_value=[("VEND-3", "Ana")]), \
+                     patch.object(QDialog, "exec", tocar):
+                    w._elegir_compradora()
+                self.assertIsNone(w._compradora)
+                self.assertEqual(w._pct_otra_persona, pct)
+                # Parejo sobre todo el carrito, sin tope (como el 5 % de siempre).
+                self.assertEqual(w._compute_totals()[1], descuento)
+                self.assertEqual(_pcts(w), [pct, pct, pct])
+                entrada = _entrada(w)
+                self.assertNotIn("compradora_code", entrada)
+                self.assertEqual([D(i["desc_empleada_pct"]) for i in entrada["items"]], [pct, pct, pct])
+                self.assertEqual(D(str(entrada["calculo"]["entrada"]["reglas"]["pct_otra_persona"])), pct)
+                # El cálculo de respaldo cobra lo mismo.
+                self.assertEqual(w._compute_totals_legado(w._items)[1], descuento)
+                # La siguiente venta vuelve al 5 %.
+                w._vaciar_carrito()
+                self.assertEqual(w._pct_otra_persona, D("5"))
+
+    def test_otra_persona_los_tres_botones(self) -> None:
+        from PyQt6.QtWidgets import QDialog
+
+        w = self._kiosko()
+        textos = {}
+
+        def ver(dlg):
+            textos.update({p: b.text() for p, b in w._botones_otra_persona.items()})
+            return QDialog.DialogCode.Rejected
+
+        with patch.object(w, "_cargar_empleadas_compradoras", return_value=[("VEND-3", "Ana")]), \
+             patch.object(QDialog, "exec", ver):
+            w._elegir_compradora()
+        self.assertEqual(textos, {D("5"): "5 %", D("10"): "10 %", D("15"): "15 %"})
+        # Cerrar la ventana sin elegir: el 5 % de siempre.
+        self.assertEqual(w._pct_otra_persona, D("5"))
+        self.assertEqual(w._compute_totals()[1], D("55.00"))
+
+    def test_quitar_el_descuento_regresa_al_5(self) -> None:
+        w = self._kiosko()
+        w._pct_otra_persona = D("15")
+        w._discount_check.setChecked(True)
+        w._discount_check.click()
+        self.assertEqual(w._pct_otra_persona, D("5"))
 
     def test_sin_conexion_queda_el_5(self) -> None:
         w = self._kiosko(ANA)

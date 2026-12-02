@@ -1371,10 +1371,10 @@ class QuickSaleWidget(
             from pos_uniformes.services.fidelizacion import descuento_programa_service as dps
 
             discount = dps.descuento(
-                items, empleada=(self._DISCOUNT_PERCENT if self._discount_active else None), programa=pct_programa
+                items, empleada=(self._pct_base_renglones() if self._discount_active else None), programa=pct_programa
             )
         elif self._discount_active:
-            discount = (subtotal * self._DISCOUNT_PERCENT / Decimal("100")).quantize(Decimal("0.01"))
+            discount = (subtotal * self._pct_base_renglones() / Decimal("100")).quantize(Decimal("0.01"))
         else:
             discount = Decimal("0.00")
         total = self._round_total(subtotal - discount)
@@ -1556,7 +1556,7 @@ class QuickSaleWidget(
 
             total = calculo.total
             neto = calculo.neto_tienda
-            renglones = detalle_por_renglon(self._items, calculo)
+            renglones = detalle_por_renglon(self._items, calculo, pct_base=self._pct_base_renglones())
             foto = self._fotografia_motor(entrada, calculo)
         origen = self._origen_satelite()
         from pos_uniformes.services.beneficios_carrito import descuento_programa_a_guardar
@@ -2152,6 +2152,7 @@ class QuickSaleWidget(
         self._items.clear()
         self._limpiar_descuento_qr()
         self._compradora = None
+        self._pct_otra_persona = self._DISCOUNT_PERCENT
         self._discount_active = False
         self._discount_check.setChecked(False)
         # El cliente es de ESTA venta: la siguiente no hereda su monedero.
@@ -2526,6 +2527,7 @@ class QuickSaleWidget(
         )
         respaldo_programa = getattr(self, "_descuento_programa_fijo", None)
         respaldo_compradora = self._compradora
+        respaldo_otra = self._pct_otra_persona
         respaldo_motor = (self._calculo_fijo, self._reimpresion_legada)
         respaldo_qr = self._descuento_qr_pct
         try:
@@ -2537,6 +2539,8 @@ class QuickSaleWidget(
             self._calculo_fijo = _totales_de_fotografia(calculo)
             self._reimpresion_legada = self._calculo_fijo is None
             self._compradora = None  # la reimpresión no recalcula niveles
+            # Sin fotografía ni % por renglón, las ventas de antes iban con el 5 %.
+            self._pct_otra_persona = self._DISCOUNT_PERCENT
             self._items = items
             self._discount_active = bool(descuento_empleada)
             # E5-A: el % de mayoreo como quedó guardado, no el de hoy.
@@ -2566,6 +2570,7 @@ class QuickSaleWidget(
             ) = respaldo
             self._descuento_programa_fijo = respaldo_programa
             self._compradora = respaldo_compradora
+            self._pct_otra_persona = respaldo_otra
             self._calculo_fijo, self._reimpresion_legada = respaldo_motor
             self._descuento_qr_pct = respaldo_qr
 
@@ -3990,6 +3995,7 @@ class QuickSaleWidget(
         self._items.clear()
         self._limpiar_descuento_qr()
         self._compradora = None
+        self._pct_otra_persona = self._DISCOUNT_PERCENT
         self._discount_active = False
         self._discount_check.setChecked(False)
         self._cliente = None

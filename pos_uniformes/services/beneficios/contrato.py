@@ -25,6 +25,11 @@ QR_VENCE = date(2027, 1, 6)
 #: Ropa normal. «accesorio» no entra: calcetas y corbatas escolares son de uniforme.
 QR_CATEGORIAS_ROPA_NORMAL = frozenset({"ropa casual", "temporada", "deportivo casual", "ropa interior"})
 
+# «¿Quién compra?» → «Otra persona» (Daniel, 2026-12-02: «añadimos otros dos
+# botones, uno del 10 y 15»). Quien no es empleada compra con uno de estos %,
+# parejo y sin tope; el 5 % sigue siendo el de siempre.
+PCT_OTRA_PERSONA_OPCIONES = (Decimal("5"), Decimal("10"), Decimal("15"))
+
 OFERTA = "oferta"
 LIQUIDACION = "liquidacion"
 TIPOS_REBAJA = (OFERTA, LIQUIDACION)
@@ -247,6 +252,8 @@ def validar(entrada: EntradaVenta) -> None:
     r = entrada.reglas
     for nombre in ("pct_base_empleada", "tope_pct_uniforme", "pct_comision_tarjeta", "pct_otra_persona"):
         _pct(nombre, getattr(r, nombre))
+    if r.pct_otra_persona not in PCT_OTRA_PERSONA_OPCIONES:
+        raise EntradaInvalida("pct_otra_persona debe ser 5, 10 o 15")
     if entrada.descuento_qr_pct is not None:
         if not isinstance(entrada.descuento_qr_pct, Decimal) or entrada.descuento_qr_pct not in QR_PORCENTAJES:
             raise EntradaInvalida("descuento_qr_pct debe ser 5, 10 o 15")

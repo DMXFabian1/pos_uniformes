@@ -745,7 +745,7 @@ class MonederoVentaMixin:
             return
         from pos_uniformes.services.beneficios_carrito import detalle_por_renglon
 
-        renglones = detalle_por_renglon(self._items, calculo)
+        renglones = detalle_por_renglon(self._items, calculo, pct_base=self._pct_base_renglones())
         foto = self._fotografia_motor(entrada, calculo)
         items = [
             {"sku": it["sku"], "nombre": it["nombre"], "talla": it["talla"],
