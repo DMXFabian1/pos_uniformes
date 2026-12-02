@@ -355,11 +355,35 @@ class AcompanarElBuildTests(unittest.TestCase):
         self.assertEqual(paso, "Build del kiosko (unos minutos)...")
         self.assertEqual(ultima, "7145 INFO: Building Analysis")
 
-    def test_la_barra_cabe_en_la_ventana(self) -> None:
+    def test_el_build_no_pinta_barras_de_progreso_encima_de_la_portada(self) -> None:
+        # 02/12: la barra azul de Compress-Archive tapaba la portada en la tienda.
+        texto = (SCRIPTS / "build_presupuestos_satelite_windows.ps1").read_text(encoding="utf-8")
+        self.assertIn('$ProgressPreference = "SilentlyContinue"', texto)
+        self.assertLess(texto.index("$ProgressPreference"), texto.index("Compress-Archive -Path"))
+
+    def test_el_panel_cabe_en_la_ventana_y_dice_cuanto_va(self) -> None:
         for ancho in (60, 110, 160):
-            arriba, abajo = pa.barra_de_estado("x" * 300, "y" * 300, 125.0, ancho, 1.0)
-            self.assertEqual((len(arriba), len(abajo)), (ancho, ancho))
-            self.assertIn("02:05", arriba)
+            c = pa.panel_avance(ancho, 2, 0.52, 125.0, "y" * 300, 1.0)
+            self.assertEqual((len(c), {len(f) for f in c}), (pa.ALTO_PANEL, {ancho}))
+            texto = "\n".join("".join(ch for ch, _ in f) for f in c)
+            self.assertIn("02:05", texto)
+            self.assertIn("52%", texto)
+            self.assertIn("paso 3 de 7", texto)
+
+    def test_las_etapas_salen_del_log_y_no_se_regresan(self) -> None:
+        self.assertEqual(pa.etapa_de("nada todavía"), -1)
+        self.assertEqual(pa.etapa_de("Build del kiosko (unos minutos)..."), 0)
+        self.assertEqual(pa.etapa_de("123 INFO: PyInstaller: 6.10"), 1)
+        self.assertEqual(pa.etapa_de("190709 INFO: Build complete! The results"), 3)
+        self.assertEqual(pa.etapa_de("Publicando a los kioskos..."), 6)
+        self.assertEqual(pa.etapa_de("Build del kiosko", actual=3), 3)
+
+    def test_la_barra_avanza_y_solo_llega_al_cien_al_terminar(self) -> None:
+        valores = [pa.porcentaje(-1, 0), pa.porcentaje(0, 10), pa.porcentaje(1, 60), pa.porcentaje(3, 0),
+                   pa.porcentaje(6, 5)]
+        self.assertEqual(valores, sorted(valores))
+        self.assertLess(pa.porcentaje(6, 10_000), 1.0)           # nunca promete de más
+        self.assertEqual(pa.porcentaje(6, 0, terminado=True), 1.0)
 
     def test_abrir_pos_envuelve_el_build_despues_del_pull(self) -> None:
         texto = (SCRIPTS / "abrir_pos.bat").read_text(encoding="utf-8")

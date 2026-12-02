@@ -2133,28 +2133,121 @@ COLA_SI_FALLA = 40        # renglones del log que se enseñan si algo sale mal
 def paso_de_log(texto: str) -> tuple[str, str]:
     """(el último paso que anunció el actualizador, el último renglón cualquiera).
 
-    Los pasos son lo que escribe `scripts/actualizar.py` ("Build del kiosko...",
-    "Aplicando migraciones..."); el ruido de PyInstaller no cuenta como paso."""
+    Los pasos son lo que anuncia `scripts/actualizar.py`, que siempre terminan en
+    "..." ("Build del kiosko...", "Aplicando migraciones..."); el ruido de
+    PyInstaller o un aviso de una librería no cuentan como paso."""
     paso = ultima = ""
     for renglon in texto.splitlines():
         r = renglon.strip()
         if not r:
             continue
         ultima = r
-        if not _RUIDO.match(renglon):
+        if not _RUIDO.match(renglon) and r.endswith(("...", "…")):
             paso = r
     return paso, ultima
 
 
-def barra_de_estado(paso: str, ultima: str, segundos: float, ancho: int, t: float) -> tuple[str, str]:
-    """Los dos renglones de abajo mientras la portada acompaña al comando."""
-    giro = "|/-\\"[int(t * 6) % 4]
-    reloj = f"{int(segundos) // 60:02d}:{int(segundos) % 60:02d}"
-    arriba = f" {giro} {paso or 'Trabajando...'}"
-    cola = f"{reloj}  (una tecla: ver el texto) "
-    arriba = arriba[: max(0, ancho - len(cola) - 1)].ljust(max(0, ancho - len(cola))) + cola
-    abajo = ("   > " + ultima)[:ancho].ljust(ancho)
-    return arriba[:ancho], abajo
+#: Las etapas de una actualización, como se ven en el panel de abajo. Cada una
+#: empieza cuando aparece en el log alguno de sus marcadores (lo que escriben
+#: `actualizar.py`, el build y PyInstaller) y trae lo que suele tardar en la PC
+#: de la tienda, para que la barra avance también dentro de una etapa larga.
+ETAPAS: tuple[tuple[str, tuple[str, ...], float], ...] = (
+    ("Preparar", ("Build del kiosko",), 45),
+    ("Construir", ("INFO: PyInstaller",), 150),
+    ("Empaquetar", ("Building PYZ", "Building EXE", "Building COLLECT"), 60),
+    ("Comprimir", ("Build complete",), 25),
+    ("Respaldo", ("Respaldando la base",), 20),
+    ("Migrar", ("Aplicando migraciones",), 20),
+    ("Publicar", ("Publicando a los kioskos",), 30),
+)
+ALTO_PANEL = 5
+FONDO_PANEL: Color = (14, 16, 26)
+ACENTO: dict[str, Color] = {NAVIDAD: (235, 70, 80), HALLOWEEN: (255, 140, 30), MUERTOS: (255, 160, 20),
+                            CLASES: (255, 195, 40), NORMAL: (0, 225, 255)}
+
+
+def etapa_de(texto: str, actual: int = -1) -> int:
+    """La etapa más avanzada que ya apareció en `texto` (nunca se regresa)."""
+    for i in range(len(ETAPAS) - 1, actual, -1):
+        if any(m in texto for m in ETAPAS[i][1]):
+            return i
+    return actual
+
+
+def porcentaje(etapa: int, en_etapa: float, terminado: bool = False) -> float:
+    """De 0 a 1. Las etapas que ya pasaron cuentan completas (aunque se hayan
+    saltado, como migrar cuando no hay migraciones); la actual avanza con el
+    tiempo hasta el 90 % de lo que suele tardar, para no prometer de más."""
+    if terminado:
+        return 1.0
+    total = sum(e[2] for e in ETAPAS)
+    hecho = sum(e[2] for e in ETAPAS[:max(0, etapa)])
+    if etapa >= 0:
+        esperado = ETAPAS[etapa][2]
+        hecho += esperado * min(0.9, en_etapa / esperado)
+    return max(0.0, min(1.0, hecho / total))
+
+
+def panel_avance(ancho: int, etapa: int, avance: float, segundos: float, ultima: str, t: float,
+                 acento: Color = (0, 225, 255)) -> Cuadro:
+    """El panel de abajo: las etapas (hechas, la actual y las que faltan), una
+    barra con su porcentaje y el último renglón del log."""
+    c = _nuevo(ancho, ALTO_PANEL)
+    borde, tenue, hecho_c, apagado = _escala(acento, 0.75), (120, 125, 140), (90, 220, 120), (75, 80, 95)
+    for y in range(ALTO_PANEL):
+        for x in range(ancho):
+            c.fondo[(x, y)] = FONDO_PANEL
+    reloj = f" {int(segundos) // 60:02d}:{int(segundos) % 60:02d} "
+    _texto(c, 0, 0, "╭" + "─" * (ancho - 2) + "╮", borde)
+    _texto(c, 2, 0, " ACTUALIZANDO MAXIMODA ", acento)
+    _texto(c, ancho - len(reloj) - 2, 0, reloj, (235, 235, 240))
+    for y in (1, 2, 3):
+        _poner(c, 0, y, ("│", borde))
+        _poner(c, ancho - 1, y, ("│", borde))
+    _texto(c, 0, 4, "╰" + "─" * (ancho - 2) + "╯", borde)
+    ayuda = " una tecla: ver el texto "
+    _texto(c, ancho - len(ayuda) - 2, 4, ayuda, tenue)
+
+    # Las etapas: ✓ hechas, ▶ la actual (parpadea suave), · las que faltan.
+    x = 2
+    for i, (nombre, _, _) in enumerate(ETAPAS):
+        if i < etapa:
+            marca, color = "✓", hecho_c
+        elif i == etapa:
+            marca, color = "▶", _mezcla(acento, (255, 255, 255), 0.25 + 0.25 * math.sin(t * 5))
+        else:
+            marca, color = "·", apagado
+        pieza = f"{marca} {nombre}"
+        if x + len(pieza) > ancho - 3:
+            break
+        _texto(c, x, 1, pieza, color)
+        x += len(pieza) + 3
+
+    # La barra, con brillo que corre y el porcentaje.
+    cuenta = f" {int(avance * 100):3d}%  paso {max(1, etapa + 1)} de {len(ETAPAS)}"
+    largo = max(10, ancho - 4 - len(cuenta))
+    lleno = avance * largo
+    for i in range(largo):
+        if i < int(lleno):
+            brillo = 0.75 + 0.25 * math.sin(i * 0.35 - t * 6)
+            _poner(c, 2 + i, 2, ("█", _escala(_mezcla(_escala(acento, 0.7), acento, i / largo), brillo)))
+        elif i == int(lleno):
+            parcial = " ▏▎▍▌▋▊▉"[int((lleno - int(lleno)) * 8)]
+            _poner(c, 2 + i, 2, (parcial if parcial != " " else "░", acento))
+        else:
+            _poner(c, 2 + i, 2, ("░", (45, 50, 65)))
+    _texto(c, 2 + largo, 2, cuenta, (235, 235, 240))
+    _texto(c, 2, 3, ("> " + ultima)[: ancho - 4], tenue)
+    return c
+
+
+def _apilar(arriba: Cuadro, abajo: Cuadro) -> Cuadro:
+    """Un cuadro debajo de otro (con sus fondos)."""
+    c = Lienzo([list(f) for f in arriba] + [list(f) for f in abajo])
+    c.fondo = dict(getattr(arriba, "fondo", {}))
+    for (x, y), color in getattr(abajo, "fondo", {}).items():
+        c.fondo[(x, y + len(arriba))] = color
+    return c
 
 
 def _tamano(ruta: Path) -> int:
@@ -2238,19 +2331,25 @@ def _mirar(proc: subprocess.Popen, log: Path, salida, hoy: date | None) -> None:
             portada = portada_de(hoy)
             figura = armar_arbol() if portada == NAVIDAD else armar_espantapajaros() if portada == HALLOWEEN else []
             out.write("\x1b[?25l\x1b[2J")
+            etapa, desde, ultima = -1, time.monotonic(), ""
             while proc.poll() is None:
                 t = time.monotonic() - inicio
                 tam = os.get_terminal_size()
-                if tam.columns < 60 or tam.lines < 22:
+                if tam.columns < 60 or tam.lines < 20 + ALTO_PANEL + 1:
                     break
                 ancho = max(40, min(tam.columns - 1, 160 if portada in (HALLOWEEN, MUERTOS) else 110))
-                alto = max(20, min(tam.lines - 3, 42))
-                leer()
-                paso, ultima = paso_de_log(texto[-4000:])
-                arriba, abajo = barra_de_estado(paso, ultima, t, ancho, t)
-                cuadro_ = cuadro(t % SEGUNDOS_POR_VUELTA, ancho, alto, portada, figura, hoy)
-                out.write("\x1b[H" + a_ansi(cuadro_) + "\x1b[0m\n\x1b[1;96m" + arriba
-                          + "\x1b[0m\n\x1b[90m" + abajo + "\x1b[0m")
+                alto = max(20, min(tam.lines - 1, 42 + ALTO_PANEL) - ALTO_PANEL)
+                nuevo_ = leer()
+                if nuevo_:
+                    antes = etapa
+                    etapa = etapa_de(texto[-(len(nuevo_) + 200):], etapa)
+                    if etapa != antes:
+                        desde = time.monotonic()
+                    _, ultima = paso_de_log(texto[-4000:])
+                panel = panel_avance(ancho, etapa, porcentaje(etapa, time.monotonic() - desde), t,
+                                     ultima, t, ACENTO.get(portada, ACENTO[NORMAL]))
+                arte = cuadro(t % SEGUNDOS_POR_VUELTA, ancho, alto, portada, figura, hoy)
+                out.write("\x1b[H" + a_ansi(_apilar(arte, panel)) + "\x1b[0m")
                 out.flush()
                 if _tecla():
                     break
