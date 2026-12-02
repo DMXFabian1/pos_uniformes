@@ -139,7 +139,8 @@ class LasQueFaltabanTests(unittest.TestCase):
     def test_maximoda_aparece_en_la_escena(self) -> None:
         for portada, (hoy, _, _) in self.PORTADAS.items():
             with self.subTest(portada):
-                self.assertIn("███╗   ███╗", self.texto(pa.cuadro(pa.T_ARBOL - 0.2, 110, 37, portada, [], hoy)))
+                # (sobre los pixeles, los huecos de las letras dejan ver el fondo)
+                self.assertIn("██╔████╔██║", self.texto(pa.cuadro(pa.T_ARBOL - 0.2, 110, 37, portada, [], hoy)))
 
     def test_el_dia_mismo_dice_hoy(self) -> None:
         self.assertEqual(pa._faltan_para(date(2027, 5, 10), 5, 10, "el 10 de mayo"), "hoy es el 10 de mayo")

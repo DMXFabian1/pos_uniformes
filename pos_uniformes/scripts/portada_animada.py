@@ -72,6 +72,7 @@ import time
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
+from typing import Callable
 
 Color = tuple[int, int, int]
 Celda = tuple[str, Color]
@@ -2429,163 +2430,379 @@ def _fondo_degradado(c: Cuadro, arriba: Color, abajo: Color) -> None:
             c.fondo[(x, y)] = tono
 
 
+# ───────────────────────────────────────────── pixeles a doble resolución
+
+# Las tres de abajo se pintan como la de Día de Muertos: en pixeles cuadrados
+# (dos por celda, con ▀) y al final se pasan a celdas; encima van las letras.
+
+def _lienzo(ancho: int, alto: int) -> Pixeles:
+    return [[(0, 0, 0)] * ancho for _ in range(2 * alto)]
+
+
+def _px_cielo(px: Pixeles, arriba: Color, abajo: Color, hasta: int | None = None) -> None:
+    alto = len(px) if hasta is None else hasta
+    for y in range(alto):
+        tono = _mezcla(arriba, abajo, y / max(1, alto - 1))
+        fila = px[y]
+        for x in range(len(fila)):
+            fila[x] = tono
+
+
+def _px_luz(px: Pixeles, x: int, y: int, color: Color, f: float) -> None:
+    """Mezcla un color sobre el pixel (f de 0 a 1)."""
+    if 0 <= y < len(px) and 0 <= x < len(px[0]) and f > 0:
+        px[y][x] = _mezcla(px[y][x], color, f)
+
+
+def _px_resplandor(px: Pixeles, cx: float, cy: float, r: float, color: Color, fuerza: float) -> None:
+    for y in range(int(cy - r), int(cy + r) + 1):
+        for x in range(int(cx - r), int(cx + r) + 1):
+            d = math.hypot(x - cx, y - cy) / r
+            if d < 1:
+                _px_luz(px, x, y, color, (1 - d) ** 2 * fuerza)
+
+
+def _px_estrellas(px: Pixeles, t: float, hasta: int, semilla: int) -> None:
+    ancho = len(px[0])
+    for k in range(ancho * hasta // 140):
+        h = _hash(k, semilla)
+        x, y = h % ancho, (h >> 8) % max(1, hasta)
+        b = 0.12 + 0.3 * (0.5 + 0.5 * math.sin(t * (1.3 + h % 3) + (h >> 16) % 7)) * (1.0 if h % 3 else 1.8)
+        _px_luz(px, x, y, (210, 215, 255), min(0.75, b))
+
+
+def _px_fuegos(px: Pixeles, t: float, colores: tuple[Color, ...], techo: int, piso: int, cuantos: int = 4) -> None:
+    """Fuegos artificiales en pixeles: el cohete sube con chispas, revienta en una
+    palmera con estela que cae y titila, y el cielo se ilumina un instante."""
+    ancho = len(px[0])
+    for n in range(cuantos):
+        h = _hash(n, 1810)
+        periodo = 2.6 + (h % 10) / 8
+        salida = 0.2 + n * 0.55
+        if t < salida:
+            continue
+        ronda = int((t - salida) / periodo)
+        fase = (t - salida) % periodo
+        h = _hash(n, ronda, 16)
+        x0 = ancho * (0.12 + 0.76 * ((h % 1000) / 1000))
+        cima = techo + (h >> 10) % max(1, (piso - techo) // 2)
+        color = colores[(h >> 4) % len(colores)]
+        subida = 0.7
+        if fase < subida:
+            y = piso - (piso - cima) * (fase / subida) ** 0.8
+            for k in range(6):                            # la estela del cohete
+                _px_luz(px, int(x0 + math.sin(k + t * 30) * 0.5), int(y + k), (255, 220, 160), 1 - k / 6)
+            continue
+        e = fase - subida
+        if e > 1.9:
+            continue
+        if e < 0.35:                                       # el cielo se prende
+            _px_resplandor(px, x0, cima, 26, color, 0.35 * (1 - e / 0.35))
+        rayos = 30
+        for k in range(rayos):
+            a = k / rayos * math.tau + (h % 7) / 10
+            v = 13 + (_hash(n, ronda, k) % 6)
+            for paso in range(3):                         # la estela: dónde estuvo antes
+                ee = max(0.0, e - paso * 0.06)
+                d = v * (1 - math.exp(-ee * 2.2)) * 1.1
+                x = x0 + math.cos(a) * d
+                y = cima + math.sin(a) * d + 5 * ee * ee
+                vida = max(0.0, 1 - e / 1.9)
+                titila = 0.6 + 0.4 * math.sin(t * 40 + k) if e > 1.1 else 1.0
+                tono = _mezcla((255, 255, 235), color, min(1.0, e * 5))
+                _px_luz(px, int(x), int(y), tono, vida * titila * (1 - paso / 3) * 0.95)
+
+
+def _banda_oscura(c: Cuadro, y0: int, y1: int, f: float) -> None:
+    """Oscurece el fondo detrás de un letrero para que se lea sobre cualquier dibujo."""
+    for y in range(max(0, y0), min(len(c), y1)):
+        f_y = f * (0.5 if y in (y0, y1 - 1) else 1.0)       # orillas suaves
+        for x in range(len(c[0])):
+            fondo = c.fondo.get((x, y))
+            if fondo:
+                c.fondo[(x, y)] = _escala(fondo, 1 - f_y)
+            if c[y][x][0] == "▀":
+                c[y][x] = ("▀", _escala(c[y][x][1], 1 - f_y))
+
+
 # ───────────────────────────────────────────────────────────── Independencia
 
-# Del 11 al 17 de septiembre: el Grito. Una campana que repica en la torre de
-# Palacio, fuegos verdes, blancos y rojos, ¡VIVA MÉXICO! y MAXIMODA tricolor
-# que se abre del centro a las orillas; luego papel picado tricolor.
-VERDE_MX: Color = (0, 150, 75)
-BLANCO_MX: Color = (245, 245, 240)
-ROJO_MX: Color = (215, 30, 45)
+# Del 11 al 17 de septiembre: la noche del Grito en el Zócalo. El Palacio de
+# tezontle con sus balcones, series de foquitos tricolor y la campana de bronce
+# que se mece en su espadaña; la bandera monumental con su escudo ondea; la
+# gente abajo agita banderitas y revientan fuegos verdes, blancos, rojos y
+# dorados. Tres ¡VIVA! y MAXIMODA tricolor de metal. Luego el letrero con
+# papel picado de estrellas, los años de independencia y la cinta.
+VERDE_MX: Color = (0, 135, 70)
+BLANCO_MX: Color = (240, 240, 235)
+ROJO_MX: Color = (205, 25, 45)
 TRICOLOR: tuple[Color, ...] = (VERDE_MX, BLANCO_MX, ROJO_MX)
-CANTERA: Color = (78, 58, 50)
-_CAMPANA = (
-    "  _|_  ",
-    " /   \\ ",
-    " |   | ",
-    "/_____\\",
-    "   o   ",
-)
+FUEGOS_PATRIOS: tuple[Color, ...] = ((40, 220, 110), (255, 50, 70), (255, 200, 60), (40, 220, 110), (255, 50, 70), (255, 230, 160))
+TEZONTLE: Color = (118, 52, 44)
+CANTERA_CLARA: Color = (196, 170, 140)
+BRONCE: Color = (190, 130, 45)
 
 
 def _tricolor(i: int, j: int, ancho_letrero: int) -> Color:
+    """MAXIMODA tricolor con brillo de metal: más claro arriba, más oscuro abajo."""
     tercio = min(2, i * 3 // max(1, ancho_letrero))
-    return _escala(TRICOLOR[tercio], 1.0 - 0.06 * j)
+    base = TRICOLOR[tercio]
+    if j <= 1:
+        return _mezcla(base, (255, 255, 255), 0.35 - 0.15 * j)
+    return _escala(base, 1.0 - 0.09 * (j - 1))
 
 
-def _palacio(c: Cuadro, t: float) -> tuple[int, int]:
-    """Palacio de cantera abajo, con su torre al centro. Devuelve dónde va la campana."""
-    alto, ancho = len(c), len(c[0])
-    piso = alto - 7
-    x0, x1 = ancho // 10, ancho - ancho // 10
-    for y in range(piso, alto):
-        for x in range(x0, x1):
-            c.fondo[(x, y)] = _escala(CANTERA, 0.85 + 0.15 * ((y - piso) % 2))
-            c[y][x] = VACIO
-            if y in (piso + 2, piso + 4) and (x - x0) % 4 == 2:
-                h = _hash(x, y, int(t * 0.6))
-                _poner(c, x, y, ("■", _escala((255, 200, 110), 0.6 + (h % 40) / 100)))
-            if y == alto - 1 and (x - x0) % 6 in (2, 3):
-                _poner(c, x, y, ("▀", (35, 25, 20)))      # los arcos de la entrada
-    for x in range(x0, x1):                                # cornisa
-        _poner(c, x, piso, ("▄", (150, 120, 100)))
-    tx0, tx1 = ancho // 2 - 6, ancho // 2 + 6              # la torre
-    techo = max(2, piso - 8)
+def _px_bandera(px: Pixeles, x0: int, y0: int, w: int, h: int, t: float) -> None:
+    """La bandera ondeando: tres franjas, sombras de los pliegues y el escudo."""
+    escudo = ("..bbb...", ".bbbbbb.", "bbwbbbb.", ".bbbbbbb", "..bbbb..", "...gg...", ".gggggg.", "gg.gg.gg", ".nnnnnn.")
+    for u in range(w):
+        ola = math.sin(u * 0.32 - t * 4.2)
+        dy = ola * 1.6 * (u / w) + math.sin(u * 0.11 - t * 2.1) * 1.2 * (u / w)
+        luz = 0.78 + 0.22 * math.cos(u * 0.32 - t * 4.2)
+        franja = TRICOLOR[min(2, u * 3 // w)]
+        for v in range(h):
+            y = int(round(y0 + v + dy))
+            _pintar(px, x0 + u, y, _escala(franja, luz * (0.96 if v % 6 == 0 else 1.0)))
+        # el escudo en la franja blanca
+        eu = u - (w // 2 - 4)
+        if 0 <= eu < 8:
+            for ev, fila in enumerate(escudo):
+                ch = fila[eu]
+                if ch == ".":
+                    continue
+                color = {"b": (120, 75, 30), "w": (230, 200, 120), "g": (45, 125, 55), "n": (60, 120, 170)}[ch]
+                _pintar(px, x0 + u, int(round(y0 + (h - len(escudo)) // 2 + ev + dy)), _escala(color, luz))
+
+
+def _px_campana(px: Pixeles, cx: float, top: float, t: float) -> float:
+    """La campana de bronce que se mece desde su yugo; devuelve el ángulo."""
+    ang = math.sin(t * 3.0) * 0.5
+    s, co = math.sin(ang), math.cos(ang)
+    perfil = (1.5, 2.2, 2.6, 2.8, 3.0, 3.2, 3.5, 4.0, 4.8, 5.4)   # media anchura en cada renglón
+    for u in range(-6, 7):                                 # el yugo de madera
+        _pintar(px, int(cx + u), int(top), (95, 62, 32))
+        _pintar(px, int(cx + u), int(top) + 1, (70, 45, 25))
+    for v, media in enumerate(perfil):
+        for u10 in range(int(-media * 2), int(media * 2) + 1):
+            u = u10 / 2
+            x = cx + u * co - (v + 2) * s
+            y = top + 2 + u * s + v * co
+            luz = 1.0 - abs(u / media + 0.35) * 0.55        # brillo a la izquierda, sombra a la derecha
+            color = _mezcla(_escala(BRONCE, 0.55 + 0.6 * luz), (255, 230, 160), 0.35 if abs(u / media + 0.45) < 0.12 else 0.0)
+            if v == len(perfil) - 1:
+                color = _escala(color, 0.7)               # el labio de abajo
+            _pintar(px, int(round(x)), int(round(y)), color)
+    bx = cx - (len(perfil) + 2) * s                       # el badajo
+    by = top + 2 + (len(perfil) + 0.5) * co
+    _pintar(px, int(round(bx)), int(round(by)), (55, 40, 28))
+    return ang
+
+
+def _px_palacio(px: Pixeles, t: float, piso: int) -> tuple[float, float]:
+    """El Palacio: tezontle, cantera en marcos y cornisas, balcones y foquitos.
+    Devuelve dónde cuelga la campana."""
+    ancho, alto = len(px[0]), len(px)
+    x0, x1 = 2, ancho - 2
+    techo = max(int(alto * 0.45), piso - 26)
     for y in range(techo, piso):
-        for x in range(tx0, tx1):
-            c.fondo[(x, y)] = CANTERA
-            c[y][x] = VACIO
-    for x in range(tx0 + 2, tx1 - 2):                      # el hueco de la campana
-        for y in range(techo + 1, techo + 7):
-            c.fondo[(x, y)] = (25, 18, 22)
-    for y in range(max(0, techo - 4), techo):              # el asta con su bandera
-        _poner(c, ancho // 2, y, ("|", (200, 200, 200)))
-    for j in range(3):
-        for i in range(9):
-            ola = int(round(math.sin(t * 4 - i * 0.7) * 0.5))
-            y = max(0, techo - 4) + j + ola
-            if 0 <= y < techo:
-                _poner(c, ancho // 2 + 1 + i, y, ("█", _escala(TRICOLOR[i // 3], 0.8 + 0.2 * math.sin(t * 4 - i))))
-    return ancho // 2 - 3, techo + 1
+        for x in range(x0, x1):
+            ruido = (_hash(x // 2, y // 2, 9) % 20) / 100
+            px[y][x] = _escala(TEZONTLE, 0.82 + ruido)
+    niveles = (techo + 3, techo + 11, techo + 19)
+    for ny in niveles:                                     # cornisas de cantera
+        for x in range(x0, x1):
+            _pintar(px, x, ny - 2, CANTERA_CLARA)
+            if (x + int(t * 6)) % 4 == 0:                  # series de foquitos tricolor
+                foco = TRICOLOR[(x // 4 + ny) % 3]
+                prende = (_hash(x, ny, int(t * 3)) % 5) != 0
+                _pintar(px, x, ny - 3, foco if prende else _escala(foco, 0.35))
+        for x in range(x0 + 3, x1 - 4, 7):                 # ventanas con marco y balcón
+            prendida = _hash(x, ny, int(t * 0.5)) % 4 != 0
+            for dy in range(4):
+                for dx in range(3):
+                    _pintar(px, x + dx, ny + dy, (255, 205, 120) if prendida and dy else (60, 40, 35))
+            for dx in range(-1, 4):
+                _pintar(px, x + dx, ny - 1, CANTERA_CLARA)
+                _pintar(px, x + dx, ny + 4, (30, 25, 25))  # el barandal
+    cx = ancho / 2                                         # el cuerpo central más alto y la espadaña
+    for y in range(techo - 14, techo):
+        media = 14 if y > techo - 6 else 9
+        for x in range(int(cx - media), int(cx + media)):
+            px[y][x] = _escala(TEZONTLE, 0.9 + (_hash(x, y) % 10) / 100)
+    for y in range(techo - 13, techo - 1):                 # el arco donde va la campana
+        for x in range(int(cx - 6), int(cx + 6)):
+            if (x - cx) ** 2 / 36 + ((y - (techo - 7)) ** 2) / 49 < 1 or y > techo - 7:
+                px[y][x] = (22, 16, 22)
+    for x in range(int(cx - 10), int(cx + 10)):
+        _pintar(px, x, techo - 15, CANTERA_CLARA)
+    for y in range(techo - 21, techo - 15):                # el asta de la espadaña
+        _pintar(px, int(cx), y, (210, 210, 210))
+    for u in range(7):
+        for v in range(4):
+            _pintar(px, int(cx) + 1 + u, techo - 21 + v + int(math.sin(t * 5 - u) * 0.6), TRICOLOR[u * 3 // 7])
+    for y in range(techo + 22, piso):                      # la puerta central
+        for x in range(int(cx - 4), int(cx + 4)):
+            px[y][x] = (35, 25, 25)
+    return cx, techo - 12
+
+
+def _px_gente(px: Pixeles, t: float, piso: int) -> None:
+    """La gente en el Zócalo, en dos filas de siluetas que se mecen, con
+    banderitas que se agitan."""
+    ancho, alto = len(px[0]), len(px)
+    for y in range(piso, alto):
+        for x in range(ancho):
+            px[y][x] = _mezcla((60, 55, 70), (30, 26, 36), (y - piso) / max(1, alto - piso))
+    for fila, (tono, paso, sube) in enumerate((((52, 44, 60), 3, 1), ((22, 18, 26), 4, 4))):
+        for k in range(ancho // paso + 1):
+            h = _hash(k, fila, 1521)
+            x = k * paso + h % 2
+            brinca = int(round(math.sin(t * 5 + k * 1.7) * 0.6)) if h % 3 == 0 else 0
+            y = piso + sube - (h >> 3) % 2 + brinca
+            for dx in (0, 1):                              # la cabeza
+                for dy in (0, 1):
+                    _pintar(px, x + dx, y + dy, tono)
+            for yy in range(y + 2, alto):                  # hombros y cuerpo
+                for dx in (-1, 0, 1, 2):
+                    _pintar(px, x + dx, yy, tono)
+            if h % 3 == 0:                                 # un brazo arriba con su banderita
+                mueve = int(round(math.sin(t * 9 + k) * 1.2))
+                for yy in range(y - 4, y + 2):
+                    _pintar(px, x + 3, yy, tono)
+                for u in range(3):
+                    for v in range(2):
+                        _pintar(px, x + 4 + u + mueve, y - 5 + v, TRICOLOR[u])
 
 
 def cuadro_grito(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """La escena: la campana repica, salen fuegos tricolor, se oye el ¡VIVA MÉXICO!
-    y MAXIMODA se abre del centro hacia las orillas."""
+    """La escena: la noche del Grito en el Zócalo, y MAXIMODA tricolor."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _noche(c, t)
-    _fuegos(c, t, TRICOLOR)
-    bx, by = _palacio(c, t)
-    giro = math.sin(t * 3.4)                               # la campana se mece
-    for j, fila in enumerate(_CAMPANA):
-        dx = int(round(giro * (j + 1) * 0.45))
-        for i, ch in enumerate(fila):
-            if ch != " ":
-                _poner(c, bx + i + dx, by + j, (ch, (230, 180, 60) if j < 4 else (200, 200, 200)))
-    if abs(giro) > 0.85:                                   # ¡dong!
-        lado = 1 if giro > 0 else -1
+    px = _lienzo(ancho, alto)
+    piso = 2 * alto - max(6, alto // 3)
+    _px_cielo(px, (6, 8, 30), (55, 25, 60))
+    _px_estrellas(px, t, piso - 26, 1810)
+    _px_fuegos(px, t, FUEGOS_PATRIOS, 4, piso - 30, cuantos=5)
+    # La bandera monumental, en su asta, a un lado.
+    ax = int(ancho * 0.12)
+    for y in range(6, piso):
+        _pintar(px, ax, y, (200, 200, 205))
+        _pintar(px, ax + 1, y, (140, 140, 150))
+    _px_bandera(px, ax + 2, 7, min(36, ancho // 3), 18, t)
+    cx, cy = _px_palacio(px, t, piso)
+    ang = _px_campana(px, cx, cy, t)
+    _px_gente(px, t, piso)
+    _a_celdas(c, px, 0)
+    if abs(ang) > 0.5:                                     # ¡dong!
+        lado = 1 if ang < 0 else -1
         for k in range(3):
-            x = bx + 3 + lado * (6 + k * 2)
-            _poner(c, x, by + 2, (")" if lado > 0 else "(", _escala((255, 230, 150), 1 - k * 0.3)))
-    if 1.0 <= t:                                           # el grito, letra por letra
-        grito = "¡ V I V A   M É X I C O !"
-        n = int((t - 1.0) * 14)
-        gx = (ancho - len(grito)) // 2
-        gy = 2
-        for k, ch in enumerate(grito[:n]):
-            _poner(c, gx + k, gy, (ch, TRICOLOR[min(2, k * 3 // len(grito))]))
-    if t >= 3.0:                                           # MAXIMODA, del centro a las orillas
+            _poner(c, int(cx + lado * (9 + 3 * k)), int(cy / 2) + 3, (")" if lado > 0 else "(", _escala((255, 225, 140), 1 - k * 0.28)))
+    gritos = ((0.9, "¡ V I V A !"), (1.7, "¡ V I V A !"), (2.5, "¡ V I V A   M É X I C O !"))
+    for k, (cuando, grito) in enumerate(gritos):
+        if cuando <= t < 3.4:
+            n = int((t - cuando) * 22)
+            gx = (ancho - len(grito)) // 2
+            _cinta(c, 2 + k * 2, grito[:n].ljust(len(grito)) if n < len(grito) else grito,
+                   lambda f: (20, 20, 20) if 1 / 3 <= f < 2 / 3 else (255, 255, 255),
+                   lambda f: TRICOLOR[min(2, int(f * 3))])
+    if t >= 3.4:                                           # MAXIMODA, del centro a las orillas
         filas = filas_letrero()
         w = len(filas[0])
-        x0, y0 = max(0, (ancho - w) // 2), 4
-        abre = min(1.0, (t - 3.0) / 1.0)
+        x0, y0 = max(0, (ancho - w) // 2), 2
+        _banda_oscura(c, y0 - 1, y0 + 9, min(0.55, (t - 3.4) * 1.2))
+        abre = min(1.0, (t - 3.4) / 0.9)
         mitad = w / 2
         for j, fila in enumerate(filas):
             for i, ch in enumerate(fila):
                 if ch == " " or abs(i - mitad) > abre * mitad + 1:
                     continue
-                color = _tricolor(i, j, w) if ch == "█" else (90, 90, 95)
-                _poner(c, x0 + i, y0 + j, (ch, color))
-    _texto(c, 1, 0, _faltan_para(hoy, 9, 16, "el 16 de septiembre"), TEXTO_HUD)
-    _texto(c, ancho - 11, 0, "py grito.py", TEXTO_HUD)
+                if ch == "█" and _hash(i, j, int(t * 6)) % 70 == 0:
+                    _poner(c, x0 + i, y0 + j, ("*", (255, 255, 255)))
+                    continue
+                _poner(c, x0 + i, y0 + j, (ch, _tricolor(i, j, w) if ch == "█" else (150, 150, 160)))
+        if t > 4.4:
+            _cinta(c, y0 + 7, "  ¡  V I V A   M É X I C O  !  ",
+                   lambda f: (20, 20, 20) if 1 / 3 <= f < 2 / 3 else (255, 255, 255),
+                   lambda f: TRICOLOR[min(2, int(f * 3))])
+    _texto(c, 1, 0, _faltan_para(hoy, 9, 16, "el 16 de septiembre"), (170, 170, 190))
+    _texto(c, ancho - 11, 0, "py grito.py", (170, 170, 190))
     return c
 
 
+def _papel_picado_patrio(c: Cuadro, t: float) -> None:
+    """Papel picado tricolor con estrellas, campanas y la palabra MÉXICO calada."""
+    ancho = len(c[0])
+    calados = (("#.#.###.#.#.", "##.#####.###", "#.#.###.#.#."),     # estrella
+               ("####..######", "###....#####", "##......####"),     # campana
+               ("#.#.#.#.#.#.", ".#.#.#.#.#.#", "#.#.#.#.#.#."))     # rombos
+    _texto(c, 0, 0, "~" * ancho, (190, 180, 170))
+    for n in range(ancho // 14 + 1):
+        x0 = 1 + n * 14
+        color = TRICOLOR[n % 3]
+        dy = int(round(math.sin(t * 2.2 + n * 0.9) * 0.6 + 0.4))
+        patron = calados[n % len(calados)]
+        for j, fila in enumerate(patron):
+            for i, ch in enumerate(fila):
+                x, y = x0 + i, 1 + j + dy
+                if 0 <= y < len(c) and 0 <= x < ancho:
+                    if ch == "#":
+                        c.fondo[(x, y)] = _escala(color, 0.9 + 0.1 * math.sin(t * 3 + i))
+                        c[y][x] = VACIO
+                    else:
+                        c[y][x] = (".", _escala(color, 0.45))
+        for i in range(12):
+            _poner(c, x0 + i, 4 + dy, ("v" if i % 2 else "V", color))
+
+
 def cuadro_letrero_independencia(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """El letrero: papel picado tricolor, fuegos, MAXIMODA tricolor y ¡VIVA MÉXICO!"""
+    """El letrero: papel picado patrio, fuegos, la bandera chica, MAXIMODA
+    tricolor de metal, los años de independencia y la gente."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _noche(c, t + 6)
-    _fuegos(c, t + 3, TRICOLOR)
-    _papel_picado(c, t, 0, TRICOLOR)
+    px = _lienzo(ancho, alto)
+    piso = 2 * alto - 5
+    _px_cielo(px, (6, 8, 30), (45, 20, 55))
+    _px_estrellas(px, t + 4, piso, 916)
     w = len(filas_letrero()[0])
     x0 = max(0, (ancho - w) // 2)
     y0 = max(7, alto // 2 - 6)
+    _px_fuegos(px, t + 2, FUEGOS_PATRIOS, 12, max(14, 2 * y0 - 6), cuantos=3)
+    _px_palacio(px, t, piso)                               # el Palacio, de noche, detrás del letrero
+    _px_gente(px, t, piso)
+    _a_celdas(c, px, 0)
+    _papel_picado_patrio(c, t)
     hasta = int(w * min(1.0, t / 0.6))
-    _maximoda(c, x0, y0, lambda i, j: _tricolor(i, j, w), (110, 110, 115), hasta, t, destellos=60)
+    _banda_oscura(c, y0 - 1, y0 + 15, 0.72)
+    _maximoda(c, x0, y0, lambda i, j: _tricolor(i, j, w), (150, 150, 160), hasta, t, destellos=60)
     if t > 0.6:
         _cinta(c, y0 + 7, "  ¡  V I V A   M É X I C O  !  ",
                lambda f: (20, 20, 20) if 1 / 3 <= f < 2 / 3 else (255, 255, 255),
                lambda f: TRICOLOR[min(2, int(f * 3))])
+        anios = f"1810 - {hoy.year}  *  {hoy.year - 1810} años de independencia"
+        _texto(c, (ancho - len(anios)) // 2, y0 - 2, anios, (230, 200, 120))
     if t > 1.2:
-        _teclear(c, x0, y0 + 9, t - 1.2, hoy, BLANCO_MX, VERDE_MX, (220, 220, 220), ((255, 255, 255), ROJO_MX), VERDE_MX)
-    _texto(c, 1, alto - 1, "// MAXIMODA_MX", (120, 200, 140))
+        _teclear(c, x0, y0 + 9, t - 1.2, hoy, BLANCO_MX, (60, 200, 120), (220, 220, 220), ((255, 255, 255), ROJO_MX), (60, 200, 120))
+    _texto(c, 1, alto - 1, "// MAXIMODA_MX", (150, 220, 170))
     return c
 
 
 # ───────────────────────────────────────────────────────────── San Valentín
 
-# Del 10 al 14 de febrero: un corazón grande se arma de chispas y late (tun-tún),
-# revienta en corazoncitos y queda MAXIMODA en rosa; luego el letrero con la
-# flecha de Cupido y la cinta del 14 de febrero.
+# Del 10 al 14 de febrero: un corazón de cristal rojo, con volumen y brillo,
+# se arma de chispas sobre luces desenfocadas, late (tun-tún), revienta en
+# corazoncitos y pétalos de rosa, y queda MAXIMODA en rosa metálico. Luego el
+# letrero: el corazón atravesado por la flecha de Cupido (con plumas y punta
+# de plata), pétalos que caen y la cinta del 14 de febrero.
 ROSA: Color = (255, 95, 160)
-ROSA_CLARO: Color = (255, 200, 225)
+ROSA_CLARO: Color = (255, 205, 225)
 ROJO_AMOR: Color = (225, 25, 75)
 VINO: Color = (120, 15, 50)
 CORAZONES: tuple[Color, ...] = (ROSA, ROJO_AMOR, ROSA_CLARO, (255, 140, 190))
+_CORAZONCITO = (".#.#.", "#####", "#####", ".###.", "..#..")
 
 
 def _dentro_corazon(nx: float, ny: float) -> bool:
     return (nx * nx + ny * ny - 1) ** 3 - nx * nx * ny ** 3 <= 0
-
-
-def _celdas_corazon(cx: float, cy: float, ry: float) -> list[tuple[int, int, float, float]]:
-    """Las celdas de un corazón (x, y, nx, ny); las celdas son el doble de altas que anchas."""
-    rx = ry * 2.1
-    celdas = []
-    for y in range(int(cy - ry * 1.3), int(cy + ry * 1.2) + 1):
-        for x in range(int(cx - rx * 1.2), int(cx + rx * 1.2) + 1):
-            nx, ny = (x - cx) / rx, -(y - cy) / ry
-            if _dentro_corazon(nx, ny):
-                celdas.append((x, y, nx, ny))
-    return celdas
-
-
-def _color_corazon(nx: float, ny: float) -> Color:
-    base = _mezcla(ROSA, ROJO_AMOR, (1.1 - ny) / 2.3)
-    brillo = max(0.0, 1 - math.hypot(nx + 0.45, ny - 0.55) / 0.35)   # la luz de arriba a la izquierda
-    return _mezcla(base, ROSA_CLARO, brillo)
 
 
 def _latido(t: float) -> float:
@@ -2594,91 +2811,202 @@ def _latido(t: float) -> float:
     return math.exp(-((f - 0.05) / 0.06) ** 2) + 0.6 * math.exp(-((f - 0.28) / 0.06) ** 2)
 
 
-def _corazoncitos(c: Cuadro, t: float, cuantos: int) -> None:
-    """Corazoncitos que suben meciéndose."""
-    alto, ancho = len(c), len(c[0])
+def _rosa_metal(i: int, j: int) -> Color:
+    if j <= 1:
+        return _mezcla(ROSA_CLARO, (255, 255, 255), 0.4 - 0.2 * j)
+    return _mezcla(ROSA, ROJO_AMOR, (j - 2) / 3)
+
+
+def _px_bokeh(px: Pixeles, t: float, cuantos: int) -> None:
+    """Luces desenfocadas que flotan despacio (como foto de noche)."""
+    ancho, alto = len(px[0]), len(px)
     for k in range(cuantos):
         h = _hash(k, 214)
-        v = 1.5 + h % 3
-        y = alto - 1 - int((h >> 4) % alto + t * v) % alto
-        x = int((h >> 9) % ancho + math.sin(t * 1.5 + k) * 2) % ancho
-        if c[y][x][0] == " ":
-            _poner(c, x, y, ("♥", _escala(CORAZONES[h % len(CORAZONES)], 0.5 + (h % 40) / 100)))
+        r = 3 + h % 6
+        cx = (h % ancho + t * (1 + h % 3)) % (ancho + 2 * r) - r
+        cy = ((h >> 8) % alto - t * (0.8 + (h >> 4) % 2)) % (alto + 2 * r) - r
+        color = CORAZONES[(h >> 3) % 4]
+        fuerza = 0.10 + 0.08 * math.sin(t * 1.5 + k)
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                d = math.hypot(x - cx, y - cy) / r
+                if d < 1:
+                    _px_luz(px, x, y, color, fuerza * (1.25 if d > 0.8 else 1.0))   # la orilla del bokeh brilla
+
+
+def _px_corazon(px: Pixeles, cx: float, cy: float, r: float, aparece: float = 1.0, semilla: int = 0) -> None:
+    """Corazón con volumen: orilla oscura, cuerpo rojo, brillo de cristal arriba a
+    la izquierda. Con `aparece` < 1 se va armando de chispas que llegan volando."""
+    ancho, alto = len(px[0]), len(px)
+    for y in range(int(cy - r * 1.25), int(cy + r * 1.2) + 1):
+        for x in range(int(cx - r * 1.2), int(cx + r * 1.2) + 1):
+            nx, ny = (x - cx) / r, -(y - cy) / r
+            f = (nx * nx + ny * ny - 1) ** 3 - nx * nx * ny ** 3
+            if f > 0:
+                continue
+            hondo = min(1.0, (-f * 5) ** 0.5)
+            color = _mezcla((95, 0, 28), (232, 35, 85), hondo)
+            color = _escala(color, 0.82 + 0.25 * max(0.0, -nx * 0.45 + ny * 0.4 + 0.3))
+            brillo = max(0.0, 1 - math.hypot((nx + 0.5) * 1.1, (ny - 0.78) * 1.6) / 0.32)
+            color = _mezcla(color, (255, 225, 235), brillo ** 1.3 * 0.85)
+            if math.hypot(nx + 0.6, ny - 0.86) < 0.08:
+                color = (255, 255, 255)
+            if aparece >= 1:
+                _pintar(px, x, y, color)
+                continue
+            h = _hash(x, y, semilla)
+            s = min(1.0, max(0.0, (aparece - (h % 100) / 100 * 0.45) / 0.55))
+            if s >= 1:
+                _pintar(px, x, y, color)
+            elif s > 0 and h % 3 == 0:
+                s = 1 - (1 - s) ** 2
+                ox, oy = (h >> 7) % ancho, (h >> 15) % alto
+                _px_luz(px, int(ox + (x - ox) * s), int(oy + (y - oy) * s), _mezcla(ROSA_CLARO, color, s), 0.9)
+
+
+def _px_petalos(px: Pixeles, t: float, cuantos: int) -> None:
+    """Pétalos de rosa que caen girando (se ven más anchos o más delgados)."""
+    ancho, alto = len(px[0]), len(px)
+    for k in range(cuantos):
+        h = _hash(k, 1402)
+        y = int((h % alto) + t * (5 + h % 4)) % alto
+        x = int((h >> 8) % ancho + math.sin(t * 1.3 + k) * 3) % ancho
+        color = ((205, 20, 55), (235, 70, 110), (180, 10, 45))[h % 3]
+        gira = abs(math.sin(t * 3 + k))
+        _pintar(px, x, y, color)
+        if gira > 0.4:
+            _pintar(px, x + 1, y, _escala(color, 0.8))
+        _pintar(px, x, y + 1, _escala(color, 0.7))
+
+
+def _px_flecha(px: Pixeles, x0: float, y0: float, x1: float, y1: float, plumas: bool = True) -> None:
+    """La flecha de Cupido: plumas rosas atrás, vara dorada y punta de plata."""
+    largo = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / largo, (y1 - y0) / largo
+    for k in range(int(largo)):
+        _pintar(px, int(round(x0 + ux * k)), int(round(y0 + uy * k)), (230, 190, 90) if k % 4 else (200, 150, 60))
+    for k in range(6 if plumas else 0):                    # las plumas
+        for lado in (-1, 1):
+            for p in range(3):
+                x = x0 + ux * (k + p) - uy * lado * (3 - p * 0.8)
+                y = y0 + uy * (k + p) + ux * lado * (3 - p * 0.8)
+                _pintar(px, int(round(x)), int(round(y)), (255, 150, 190) if p else (220, 90, 140))
+    for k in range(5):                                     # la punta
+        for w in range(-(4 - k), 5 - k):
+            x = x1 + ux * k - uy * w * 0.6
+            y = y1 + uy * k + ux * w * 0.6
+            _pintar(px, int(round(x)), int(round(y)), (235, 240, 250) if w <= 0 else (160, 170, 190))
+
+
+def _px_rosas(px: Pixeles, t: float, piso: int) -> None:
+    """Una fila de rosas rojas abajo: botón en espiral, hojas y tallo; se mecen."""
+    ancho = len(px[0])
+    for k, x0 in enumerate(range(4, ancho, 11)):
+        h = _hash(k, 1302)
+        mece = math.sin(t * 1.6 + k) * 1.2
+        alto_tallo = 7 + h % 5
+        cx, cy = x0 + (h % 4) + mece, piso - alto_tallo - 4
+        for j in range(alto_tallo + 4):                    # tallo
+            _pintar(px, int(round(x0 + (h % 4) + mece * (1 - j / (alto_tallo + 4)))), int(cy) + 3 + j, (40, 120, 50))
+        for lado in (-1, 1):                               # hojas
+            hy = int(cy) + 6 + (h >> 4) % 3 + (lado > 0)
+            for d in range(4):
+                _pintar(px, int(cx) + lado * (1 + d), hy - (d == 3), (60, 160, 70) if d < 2 else (35, 110, 45))
+                if d < 3:
+                    _pintar(px, int(cx) + lado * (1 + d), hy + 1, (30, 95, 40))
+        r = 3.6 + (h % 3) * 0.4
+        rojo = ((200, 15, 50), (225, 30, 80), (235, 60, 120))[(h >> 6) % 3]
+        for y in range(int(cy - r) - 1, int(cy + r) + 2):
+            for x in range(int(cx - r) - 1, int(cx + r) + 2):
+                dx, dy = x - cx, (y - cy) * 1.15
+                d = math.hypot(dx, dy)
+                if d > r:
+                    continue
+                espiral = 0.5 + 0.5 * math.sin(math.atan2(dy, dx) * 2 + d * 2.2 - t * 0.3)
+                luz = 0.55 + 0.45 * espiral * (1 - 0.4 * d / r) + 0.15 * (dy < 0)
+                _pintar(px, x, y, _escala(rojo, min(1.15, luz)))
+
+
+def _px_corazoncitos(px: Pixeles, t: float, cx: float, cy: float, e: float) -> None:
+    """El corazón revienta en corazoncitos que salen volando y caen."""
+    for k in range(34):
+        h = _hash(k, 1214)
+        a = k / 34 * math.tau + (h % 10) / 15
+        v = 22 + h % 18
+        x = cx + math.cos(a) * v * (1 - math.exp(-e * 2.5)) * 1.3
+        y = cy + math.sin(a) * v * (1 - math.exp(-e * 2.5)) + 9 * e * e
+        vida = max(0.0, 1 - e / 2.4)
+        color = CORAZONES[h % 4]
+        for j, fila in enumerate(_CORAZONCITO):
+            for i, ch in enumerate(fila):
+                if ch == "#":
+                    _px_luz(px, int(x) + i - 2, int(y) + j - 2, color, vida)
 
 
 def cuadro_corazon(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """La escena: chispas que forman un corazón que late, revienta y deja MAXIMODA."""
+    """La escena: el corazón de cristal se arma, late, revienta y deja MAXIMODA."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _fondo_degradado(c, (28, 4, 22), (75, 10, 45))
-    _corazoncitos(c, t, ancho // 4)
-    cx, cy = ancho / 2, alto * 0.48
-    ry = alto * 0.3
-    revienta = 3.6
+    px = _lienzo(ancho, alto)
+    _px_cielo(px, (26, 3, 22), (80, 10, 48))
+    _px_bokeh(px, t, ancho // 6)
+    cx, cy = ancho / 2, alto * 0.95
+    r = alto * 0.62
+    revienta = 3.7
     if t < revienta:
-        escala = 1 + 0.1 * _latido(t) if t > 1.3 else 1.0
-        celdas = _celdas_corazon(cx, cy, ry * escala)
-        if t > 1.3:
-            _halo(c, int(cx), int(cy), ry * 3.2 * escala, ry * 1.5 * escala, (120, 10, 50), 0.5 + 0.4 * _latido(t))
-        for k, (x, y, nx, ny) in enumerate(celdas):
-            h = _hash(k, 14)
-            s = min(1.0, max(0.0, (t - (h % 100) / 100 * 0.5) / 0.8))
-            if s >= 1:
-                _poner(c, x, y, ("█", _color_corazon(nx, ny)))
-            elif s > 0:
-                s = 1 - (1 - s) ** 2
-                ox, oy = h % ancho, (h >> 8) % alto
-                _poner(c, int(ox + (x - ox) * s), int(oy + (y - oy) * s), ("*", _mezcla(ROSA_CLARO, ROSA, s)))
+        late = 1 + 0.07 * _latido(t) if t > 1.4 else 1.0
+        if t > 1.4:
+            _px_resplandor(px, cx, cy, r * 1.9 * late, (200, 20, 80), 0.35 + 0.35 * _latido(t))
+        _px_corazon(px, cx, cy, r * late, min(1.0, t / 1.4), semilla=14)
     else:
         e = t - revienta
-        for k in range(46):                                # revienta en corazoncitos
-            h = _hash(k, 1402)
-            a = k / 46 * math.tau + (h % 10) / 20
-            v = 8 + h % 10
-            x = cx + math.cos(a) * v * e * 2.2
-            y = cy + math.sin(a) * v * e + 3 * e * e
-            if e < 2.2:
-                _poner(c, int(x), int(y), ("♥", _escala(CORAZONES[h % 4], max(0.25, 1 - e / 2.2))))
-        if e < 0.25:
-            _halo(c, int(cx), int(cy), ancho * 0.5, alto * 0.5, (255, 150, 200), 1 - e / 0.25)
+        if e < 0.3:
+            _px_resplandor(px, cx, cy, r * 2.5, (255, 170, 210), 0.8 * (1 - e / 0.3))
+        _px_corazoncitos(px, t, cx, cy, e)
+        _px_petalos(px, t, int(min(1.0, e) * ancho // 3))
+    _a_celdas(c, px, 0)
+    if t >= revienta + 0.2:
         filas = filas_letrero()
         w = len(filas[0])
         x0, y0 = max(0, (ancho - w) // 2), max(2, alto // 2 - 5)
-        hasta = int(w * min(1.0, (e - 0.2) / 0.8)) if e > 0.2 else 0
-        _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_CLARO, ROJO_AMOR, j / 5), VINO, hasta, t, destellos=45)
-        if e > 1.2:
+        e = t - revienta - 0.2
+        _banda_oscura(c, y0 - 1, y0 + 9, min(0.5, e))
+        _maximoda(c, x0, y0, _rosa_metal, (150, 40, 90), int(w * min(1.0, e / 0.8)), t, destellos=45)
+        if e > 1.0:
             _cinta(c, y0 + 7, " ♥  F E L I Z   1 4   D E   F E B R E R O  ♥ ",
                    lambda f: (255, 255, 255), lambda f: _mezcla(ROJO_AMOR, ROSA, f))
-    _texto(c, 1, 0, _faltan_para(hoy, 2, 14, "el 14 de febrero"), TEXTO_HUD)
-    _texto(c, ancho - 14, 0, "py corazon.py", TEXTO_HUD)
+    _texto(c, 1, 0, _faltan_para(hoy, 2, 14, "el 14 de febrero"), (200, 160, 185))
+    _texto(c, ancho - 14, 0, "py corazon.py", (200, 160, 185))
     return c
 
 
 def cuadro_letrero_san_valentin(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """El letrero: un corazón con la flecha de Cupido, MAXIMODA en rosa y la cinta."""
+    """El letrero: el corazón atravesado por la flecha, pétalos, MAXIMODA y la cinta."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _fondo_degradado(c, (28, 4, 22), (75, 10, 45))
-    _corazoncitos(c, t + 5, ancho // 3)
+    px = _lienzo(ancho, alto)
+    _px_cielo(px, (26, 3, 22), (80, 10, 48))
+    _px_bokeh(px, t + 7, ancho // 6)
     w = len(filas_letrero()[0])
     x0 = max(0, (ancho - w) // 2)
     y0 = max(8, alto // 2 - 5)
-    ry = max(2.0, (y0 - 2) / 2.6)                          # el corazón de arriba, con su flecha
-    cx, cy = ancho / 2, 1 + ry * 1.3
-    late = 1 + 0.08 * _latido(t)
-    rx = ry * 2.1
-    izq, der = int(cx - rx * 2.0), int(cx + rx * 2.0)      # la flecha entra volando y atraviesa el corazón
-    punta = int(izq + (der - izq) * min(1.0, t / 0.7))
-    ay = int(cy)
-    for x in range(izq, punta):
-        _poner(c, x, ay, ("-", (240, 210, 140)))
-    _texto(c, izq - 2, ay, ">>", (240, 210, 140))
-    _texto(c, punta, ay, "|>", (240, 210, 140))
-    for x, y, nx, ny in _celdas_corazon(cx, cy, ry * late):
-        if not (y == ay and x < punta and t >= 0.7 and abs(nx) > 0.75):   # asoma de los dos lados
-            _poner(c, x, y, ("█", _color_corazon(nx, ny)))
-    hasta = int(w * min(1.0, max(0.0, t - 0.3) / 0.6))
-    _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_CLARO, ROJO_AMOR, j / 5), VINO, hasta, t, destellos=45)
+    r = max(4.0, (2 * y0 - 3) / 2.3)
+    cx, cy = ancho / 2, 1 + r * 1.2
+    late = 1 + 0.06 * _latido(t)
+    vuela = min(1.0, t / 0.6)                              # la flecha entra volando
+    cola_x, cola_y = cx - r * 2.6, cy + r * 0.55
+    punta_x = cola_x + (r * 5.2) * vuela
+    punta_y = cola_y - (r * 1.1) * vuela
+    _px_resplandor(px, cx, cy, r * 1.8, (200, 20, 80), 0.3 + 0.3 * _latido(t))
+    _px_flecha(px, cola_x, cola_y, punta_x, punta_y)
+    _px_corazon(px, cx, cy, r * late)
+    if vuela >= 1:                                         # la punta asoma por delante
+        _px_flecha(px, cx + r * 0.75, cy - r * 0.16, punta_x, punta_y, plumas=False)
+    _px_rosas(px, t, len(px))
+    _px_petalos(px, t, ancho // 3)
+    _a_celdas(c, px, 0)
+    _banda_oscura(c, y0 - 1, y0 + 15, 0.45)
+    _maximoda(c, x0, y0, _rosa_metal, (150, 40, 90), int(w * min(1.0, max(0.0, t - 0.3) / 0.6)), t, destellos=45)
     if t > 0.9:
         _cinta(c, y0 + 7, " ♥  F E L I Z   1 4   D E   F E B R E R O  ♥ ",
                lambda f: (255, 255, 255), lambda f: _mezcla(ROJO_AMOR, ROSA, f))
@@ -2690,9 +3018,10 @@ def cuadro_letrero_san_valentin(t: float, ancho: int, alto: int, hoy: date | Non
 
 # ───────────────────────────────────────────────────────── Día de las Madres
 
-# Del 5 al 10 de mayo: amanece en un jardín donde crecen y se abren rosas de
-# colores, vuelan mariposas y caen pétalos; MAXIMODA en rosa y lila. Luego una
-# tarjeta color crema con flores en las orillas y la cinta FELIZ DÍA MAMÁ.
+# Del 5 al 10 de mayo: amanece sobre unas lomas, crece un jardín de rosas de
+# colores, un colibrí va de flor en flor, vuelan mariposas y caen pétalos;
+# MAXIMODA en rosa y lila. Luego una tarjeta color crema con orilla de encaje,
+# ramitos de rosas en las esquinas, un moño arriba y la cinta FELIZ DÍA MAMÁ.
 ROSA_MAMA: Color = (235, 95, 155)
 LILA: Color = (165, 115, 225)
 CREMA: Color = (252, 244, 238)
@@ -2709,102 +3038,285 @@ PALETA_ROSAS: tuple[tuple[Color, Color, Color, Color], ...] = (
 _ORDEN_ROSAS = (0, 1, 2, 0, 3, 2, 1, 0, 4, 2)               # más rosas, rojas y lilas
 
 
-def _jardin(c: Cuadro, t: float, fila0: int, retraso: float = 1.2) -> None:
-    """Pasto y rosas de colores, en pixeles, de `fila0` para abajo. Crecen y se abren."""
-    alto, ancho = len(c), len(c[0])
-    px: Pixeles = [[(0, 0, 0)] * ancho for _ in range(2 * alto)]
-    for y in range(2 * fila0, 2 * alto):                   # el pasto
+def _px_jardin(px: Pixeles, t: float, piso0: int, retraso: float = 1.2) -> list[tuple[float, float]]:
+    """Pasto y rosas de colores de la fila de pixeles `piso0` para abajo; crecen
+    y se abren. Devuelve dónde quedó cada flor (para el colibrí)."""
+    alto, ancho = len(px), len(px[0])
+    for y in range(piso0, alto):                           # el pasto, con briznas
         for x in range(ancho):
-            px[y][x] = _mezcla((95, 175, 75), (40, 105, 45), (y - 2 * fila0) / max(1, 2 * (alto - fila0)))
+            verde = _mezcla((110, 185, 85), (38, 100, 45), (y - piso0) / max(1, alto - piso0))
+            if _hash(x, y, 77) % 9 == 0:
+                verde = _escala(verde, 1.18)
+            px[y][x] = verde
+    flores: list[tuple[float, float]] = []
     n = max(5, ancho // 9)
     for k in range(n):
         h = _hash(k, 105)
         x = (k + 0.5) * ancho / n + (h % 5) - 2
-        radio = min(3.5 + (h >> 3) % 3, (alto - fila0) * 0.7)
+        radio = min(3.5 + (h >> 3) % 3, (alto - piso0) * 0.35)
         crece = min(1.0, max(0.0, (t - (h % 100) / 100 * retraso) / 1.4))
         if crece <= 0:
             continue
-        base = 2 * alto - 2 - (h >> 7) % 4
+        base = alto - 2 - (h >> 7) % 4
+        meneo = math.sin(t * 1.3 + k) * 0.8
         _planta(px, x, base, radio * (0.4 + 0.6 * crece), _ORDEN_ROSAS[(h >> 11) % len(_ORDEN_ROSAS)],
-                min(1.0, crece * 1.3 - 0.2), k, math.sin(t * 1.3 + k) * 0.8, PALETA_ROSAS)
+                min(1.0, crece * 1.3 - 0.2), k, meneo, PALETA_ROSAS)
+        flores.append((x + meneo, base - max(1, int(radio * (0.4 + 0.6 * crece) * 1.9))))
+    return flores
+
+
+def _jardin(c: Cuadro, t: float, fila0: int, retraso: float = 1.2) -> None:
+    """El jardín en celdas, de `fila0` para abajo."""
+    px = _lienzo(len(c[0]), len(c))
+    _px_jardin(px, t, 2 * fila0, retraso)
     _a_celdas(c, px, fila0)
 
 
-def _mariposas(c: Cuadro, t: float, hasta_y: int) -> None:
-    ancho = len(c[0])
-    for k in range(3):
-        h = _hash(k, 510)
-        x = int((h % ancho + t * (5 + k * 2)) % (ancho + 4)) - 2
-        y = int(2 + (h >> 5) % max(1, hasta_y - 3) + math.sin(t * 2 + k) * 1.5)
-        alas = "}{" if int(t * 8 + k) % 2 else "><"
-        _texto(c, x, y, alas, (LILA, (255, 200, 60), ROSA_MAMA)[k])
+def _px_lomas(px: Pixeles, base: float, amplitud: float, onda: float, fase: float, color: Color) -> None:
+    ancho, alto = len(px[0]), len(px)
+    for x in range(ancho):
+        cima = base - amplitud * (0.6 * math.sin(x / onda + fase) + 0.4 * math.sin(x / (onda * 0.43) + fase * 2))
+        for y in range(max(0, int(cima)), alto):
+            px[y][x] = _mezcla(_escala(color, 1.12), color, min(1.0, (y - cima) / 6))   # la cresta, más clara
+
+
+def _px_sol(px: Pixeles, cx: float, cy: float, r: float, t: float) -> None:
+    _px_resplandor(px, cx, cy, r * 4, (255, 210, 150), 0.6)
+    for k in range(12):                                    # rayos que giran despacio
+        a = k / 12 * math.tau + t * 0.15
+        for d in range(int(r * 1.4), int(r * 2.6)):
+            _px_luz(px, int(cx + math.cos(a) * d), int(cy + math.sin(a) * d * 0.9), (255, 235, 170),
+                    0.35 * (1 - (d - r * 1.4) / (r * 1.2)))
+    for y in range(int(cy - r), int(cy + r) + 1):
+        for x in range(int(cx - r), int(cx + r) + 1):
+            d = math.hypot(x - cx, y - cy) / r
+            if d <= 1:
+                _pintar(px, x, y, _mezcla((255, 250, 215), (255, 200, 110), d ** 2))
+
+
+def _px_mariposa(px: Pixeles, x: float, y: float, t: float, color: Color, fase: int) -> None:
+    """Mariposa vista de frente: las alas se abren y se cierran."""
+    abre = abs(math.sin(t * 9 + fase))
+    ix, iy = int(x), int(y)
+    for lado in (-1, 1):
+        for dx in range(1, 1 + max(1, round(3 * abre))):
+            for dy in (-2, -1, 0):                         # ala de arriba, grande
+                if not (dx == 3 and dy == -2):
+                    _pintar(px, ix + lado * dx, iy + dy, color if dy > -2 or dx < 3 else _escala(color, 0.7))
+            if dx <= 2:                                    # ala de abajo, chica
+                _pintar(px, ix + lado * dx, iy + 1, _escala(color, 0.75))
+        if abre > 0.5:
+            _pintar(px, ix + lado * 2, iy - 1, (255, 245, 200))    # la manchita del ala
+    for dy in range(-2, 2):
+        _pintar(px, ix, iy + dy, (50, 35, 45))
+    _pintar(px, ix - 1, iy - 3, (50, 35, 45))
+    _pintar(px, ix + 1, iy - 3, (50, 35, 45))
+
+
+def _px_colibri(px: Pixeles, x: float, y: float, t: float, mira: int = 1) -> None:
+    """Colibrí de perfil: lomo verde tornasol, garganta roja, pico largo y las
+    alas tan rápidas que se ven borrosas."""
+    ix, iy = int(round(x)), int(round(y))
+    verde, verde_osc, garganta = (40, 190, 120), (20, 120, 80), (225, 30, 70)
+    for dx in range(-3, 3):                                # cuerpo
+        for dy in (0, 1):
+            _pintar(px, ix + mira * dx, iy + dy, verde if dy == 0 else (215, 230, 215))
+    _pintar(px, ix + mira * -2, iy, verde_osc)
+    for dx in range(-6, -3):                               # cola
+        _pintar(px, ix + mira * dx, iy + (1 if dx < -4 else 0), verde_osc)
+    _pintar(px, ix + mira * -6, iy + 2, verde_osc)
+    for dy in (-1, 0):                                     # cabeza
+        for dx in (3, 4):
+            _pintar(px, ix + mira * dx, iy + dy, verde)
+    _pintar(px, ix + mira * 4, iy - 1, (20, 20, 25))       # el ojo
+    _pintar(px, ix + mira * 3, iy + 1, garganta)
+    _pintar(px, ix + mira * 4, iy + 1, garganta)
+    _pintar(px, ix + mira * 2, iy + 1, _escala(garganta, 0.8))
+    for dx in range(5, 10):                                # pico
+        _pintar(px, ix + mira * dx, iy, (45, 40, 40))
+    arriba = int(t * 40) % 2                               # alas: arriba o abajo, borrosas
+    for k in range(4):
+        for w in range(3 - k // 2):
+            wy = iy - 1 - k if arriba else iy + 2 + k
+            _px_luz(px, ix + mira * (-1 + w - k // 2), wy, (210, 240, 230), 0.75 - k * 0.12)
+
+
+def _px_corazoncito(px: Pixeles, x: int, y: int, color: Color, f: float) -> None:
+    for j, fila in enumerate(_CORAZONCITO):
+        for i, ch in enumerate(fila):
+            if ch == "#":
+                _px_luz(px, x + i - 2, y + j - 2, color, f)
+
+
+def _px_boton_rosa(px: Pixeles, cx: float, cy: float, r: float, color: Color, t: float = 0.0) -> None:
+    """Una rosa vista desde arriba: pétalos en espiral con luz y sombra."""
+    for y in range(int(cy - r) - 1, int(cy + r) + 2):
+        for x in range(int(cx - r) - 1, int(cx + r) + 2):
+            dx, dy = x - cx, (y - cy) * 1.15
+            d = math.hypot(dx, dy)
+            if d > r:
+                continue
+            espiral = 0.5 + 0.5 * math.sin(math.atan2(dy, dx) * 2 + d * 2.2 - t * 0.3)
+            luz = 0.55 + 0.45 * espiral * (1 - 0.4 * d / r) + 0.15 * (dy < 0)
+            _pintar(px, x, y, _escala(color, min(1.15, luz)))
+
+
+def _px_ramito(px: Pixeles, cx: float, cy: float, t: float, hacia: int, semilla: int) -> None:
+    """Ramito de esquina: hojas en abanico y tres rosas de distinto color."""
+    for k in range(7):                                     # hojas
+        a = math.radians(-90 + hacia * (15 + k * 22))
+        for d in range(2, 10):
+            w = math.sin(math.pi * d / 10) * 1.6
+            for s in range(-int(w), int(w) + 1):
+                x = cx + math.cos(a) * d - math.sin(a) * s
+                y = cy + math.sin(a) * d * 0.8 + math.cos(a) * s * 0.8
+                _pintar(px, int(x), int(y), (85, 160, 80) if s == 0 else (55, 125, 60))
+    for k, (dx, dy, r) in enumerate(((0, 0, 4.2), (hacia * 6, -2, 3.2), (hacia * 2, 5, 3.0))):
+        color = PALETA_ROSAS[(semilla + k) % 3][1]
+        _px_boton_rosa(px, cx + dx, cy + dy, r, color, t + k)
+    for k in range(3):                                     # florecitas blancas de relleno
+        h = _hash(k, semilla, 9)
+        _pintar(px, int(cx + hacia * (7 + h % 4)), int(cy + 3 + (h >> 4) % 4), (255, 250, 240))
+
+
+def _px_encaje(px: Pixeles, color: Color) -> None:
+    """Orilla de encaje: festones (medios círculos) con agujeritos, alrededor."""
+    alto, ancho = len(px), len(px[0])
+    for x in range(ancho):
+        f = x % 8
+        for y in range(4):
+            dentro = math.hypot(f - 3.5, y) <= 3.8
+            if dentro:
+                hoyo = y == 1 and f in (2, 5)
+                c = _escala(color, 0.9) if hoyo else color
+                _pintar(px, x, y, c)
+                _pintar(px, x, alto - 1 - y, c)
+    for y in range(alto):
+        f = y % 8
+        for x in range(3):
+            if math.hypot(x, f - 3.5) <= 3.6:
+                _pintar(px, x, y, color)
+                _pintar(px, ancho - 1 - x, y, color)
+
+
+def _px_mono(px: Pixeles, cx: float, cy: float, t: float) -> None:
+    """Un moño de listón rosa con sus puntas."""
+    liston, sombra = (240, 110, 165), (190, 60, 120)
+    for lado in (-1, 1):
+        for d in range(1, 9):                              # las orejas del moño
+            w = int(3 * math.sin(math.pi * d / 9) + 1)
+            for s in range(-w, w + 1):
+                _pintar(px, int(cx + lado * d), int(cy + s), sombra if abs(s) == w or d == 8 else liston)
+        for d in range(1, 8):                              # las puntas que cuelgan y ondean
+            x = cx + lado * (1 + d * 0.6)
+            y = cy + 2 + d + math.sin(t * 3 + d * 0.8) * 0.6
+            _pintar(px, int(x), int(y), liston)
+            _pintar(px, int(x) + lado, int(y), sombra)
+    for s in range(-2, 3):                                 # el nudo
+        _pintar(px, int(cx), int(cy + s), sombra)
+        _pintar(px, int(cx) + 1, int(cy + s), liston)
+    _pintar(px, int(cx - 5), int(cy - 1), (255, 200, 225))
+
+
+def _rosa_lila(w: int) -> Callable[[int, int], Color]:
+    def color(i: int, j: int) -> Color:
+        base = _mezcla(ROSA_MAMA, LILA, i / max(1, w))
+        return _mezcla(base, (255, 255, 255), 0.22) if j <= 1 else _escala(base, 1 - 0.06 * (j - 2))
+    return color
 
 
 def cuadro_jardin_mama(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """La escena: amanece, crecen las rosas y se abren; mariposas, pétalos y MAXIMODA."""
+    """La escena: amanece, crecen las rosas, llega el colibrí, mariposas y MAXIMODA."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _fondo_degradado(c, (120, 165, 230), (255, 205, 200))
-    fila0 = max(alto // 2, alto - 12)
-    # El sol que sale.
-    sol_y = alto * 0.55 - min(1.0, t / 3) * alto * 0.35
-    _halo(c, int(ancho * 0.8), int(sol_y), 10, 5, (255, 230, 140), 0.9)
-    _jardin(c, t, fila0)
-    _mariposas(c, t, fila0)
-    for k in range(ancho // 5):                            # pétalos que caen
+    px = _lienzo(ancho, alto)
+    alto_px = len(px)
+    amanece = min(1.0, t / 3)
+    _px_cielo(px, _mezcla((70, 90, 170), (120, 165, 230), amanece), _mezcla((255, 150, 140), (255, 215, 200), amanece))
+    _px_sol(px, ancho * 0.8, alto_px * (0.62 - 0.38 * amanece), 4.5, t)
+    piso = max(alto_px // 2, alto_px - 24)
+    _px_lomas(px, piso - 9, 5, 13, 1.0, (135, 160, 200))                  # lejos, azuladas
+    _px_lomas(px, piso - 3, 3, 9, 2.5, (100, 160, 95))
+    flores = _px_jardin(px, t, piso)
+    for k in range(4):                                     # mariposas
+        h = _hash(k, 510)
+        x = (h % ancho + t * (6 + k * 2)) % (ancho + 8) - 4
+        y = 8 + (h >> 5) % max(1, piso - 14) + math.sin(t * 2.2 + k) * 3
+        _px_mariposa(px, x, y, t, (LILA, (255, 190, 60), ROSA_MAMA, (120, 180, 255))[k], k)
+    if flores:                                             # el colibrí va de flor en flor
+        paso = int(t / 1.6)
+        medio = flores[1:-1] or flores                     # lejos de las orillas
+        de, a = medio[(paso * 3) % len(medio)], medio[(paso * 3 + 3) % len(medio)]
+        s = min(1.0, (t % 1.6) / 0.7)
+        s = s * s * (3 - 2 * s)
+        x = de[0] + (a[0] - de[0]) * s - 11
+        y = de[1] + (a[1] - de[1]) * s - 2 - math.sin(math.pi * s) * 8 + math.sin(t * 7) * 0.6
+        _px_colibri(px, x, y, t, 1)
+    for k in range(ancho // 4):                            # pétalos que caen
         h = _hash(k, 55)
-        y = int((h % alto) + t * (1.5 + h % 3)) % fila0
-        x = int((h >> 8) % ancho + math.sin(t + k) * 2) % ancho
-        _poner(c, x, y, ("'" if h % 2 else ",", PALETA_ROSAS[h % 3][1]))
+        y = int((h % alto_px) + t * (4 + h % 4)) % piso
+        x = int((h >> 8) % ancho + math.sin(t + k) * 3) % ancho
+        _pintar(px, x, y, PALETA_ROSAS[h % 3][1])
+        if h % 2:
+            _pintar(px, x + 1, y, PALETA_ROSAS[h % 3][0])
+    _a_celdas(c, px, 0)
     if t >= 3.2:
         filas = filas_letrero()
         w = len(filas[0])
-        x0, y0 = max(0, (ancho - w) // 2), max(1, fila0 - 10)
+        x0, y0 = max(0, (ancho - w) // 2), max(1, piso // 2 - 10)
         hasta = int(w * min(1.0, (t - 3.2) / 0.9))
-        _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_MAMA, LILA, i / w), (120, 60, 110), hasta, t, destellos=55)
+        _maximoda(c, x0, y0, _rosa_lila(w), (120, 60, 110), hasta, t, destellos=55)
         if t > 4.3:
             _cinta(c, y0 + 7, "  F E L I Z   D Í A   D E   L A S   M A D R E S  ",
                    lambda f: (255, 255, 255), lambda f: _mezcla(ROSA_MAMA, LILA, f))
-    _texto(c, 1, 0, _faltan_para(hoy, 5, 10, "el 10 de mayo"), (60, 60, 90))
-    _texto(c, ancho - 12, 0, "py mama.py", (60, 60, 90))
+    _texto(c, 1, 0, _faltan_para(hoy, 5, 10, "el 10 de mayo"), (40, 45, 80))
+    _texto(c, ancho - 12, 0, "py mama.py", (40, 45, 80))
     return c
 
 
 def cuadro_letrero_madres(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
-    """El letrero: tarjeta color crema con guirnaldas de flores, MAXIMODA en rosa
-    y lila, la dedicatoria y la cinta FELIZ DÍA MAMÁ."""
+    """El letrero: tarjeta color crema con encaje, ramitos en las esquinas, un
+    moño, MAXIMODA en rosa y lila, la dedicatoria y la cinta FELIZ DÍA MAMÁ."""
     hoy = hoy or date.today()
     c = _nuevo(ancho, alto)
-    _fondo_degradado(c, CREMA, (248, 232, 236))
-    for y in (0,):                                         # guirnalda arriba (abajo va el jardín)
-        for x in range(ancho):
-            h = _hash(x, y, 3)
-            if x % 4 == 0:
-                flor = PALETA_ROSAS[(x // 4 + y) % len(PALETA_ROSAS)][1]
-                _poner(c, x, y, ("@", _escala(flor, 0.85 + 0.15 * math.sin(t * 3 + x))))
-            else:
-                _poner(c, x, y, ("~" if h % 3 else "-", (90, 150, 80)))
-    for k in range(ancho // 6):                            # corazoncitos que flotan en la tarjeta
-        h = _hash(k, 1005)
-        y = 1 + int((h % (alto - 2)) - t * (0.8 + h % 2)) % (alto - 2)
-        x = (h >> 9) % ancho
-        _poner(c, x, y, ("♥", _mezcla(CREMA, PALETA_ROSAS[h % 3][1], 0.55)))
+    px = _lienzo(ancho, alto)
+    alto_px = len(px)
     w = len(filas_letrero()[0])
     x0 = max(0, (ancho - w) // 2)
-    y0 = max(4, alto // 2 - 6)
+    y0 = max(5, alto // 2 - 6)
+    piso = 2 * (y0 + 15)
+    hay_jardin = alto_px - piso >= 8
+    for y in range(alto_px):                               # el papel crema
+        for x in range(ancho):
+            px[y][x] = CREMA
+    for k in range(ancho // 7):                            # corazoncitos que suben
+        h = _hash(k, 1005)
+        y = int((h % alto_px) - t * (3 + h % 3)) % alto_px
+        _px_corazoncito(px, (h >> 9) % ancho, y, PALETA_ROSAS[h % 3][1], 0.2)
+    if hay_jardin:
+        _px_jardin(px, t + 3, piso, retraso=0.0)
+    _px_encaje(px, (245, 190, 215))
+    _px_ramito(px, 7, 7, t, 1, 0)                          # esquinas de arriba
+    _px_ramito(px, ancho - 8, 7, t, -1, 1)
+    if not hay_jardin:
+        _px_ramito(px, 7, alto_px - 8, t, 1, 2)
+        _px_ramito(px, ancho - 8, alto_px - 8, t, -1, 0)
+    _px_mono(px, ancho / 2, 6, t)
+    if t < 2.5:                                            # el colibrí cruza la tarjeta
+        s = t / 2.5
+        _px_colibri(px, -10 + (ancho + 20) * s, 2 * y0 - 8 + math.sin(t * 6) * 3, t, 1)
+    _a_celdas(c, px, 0)
     dedicatoria = "con todo el cariño, para todas las mamás"
     n = int(t * 40)
-    _texto(c, (ancho - len(dedicatoria)) // 2, y0 - 2, dedicatoria[:n], (150, 110, 140))
+    _texto(c, (ancho - len(dedicatoria)) // 2, y0 - 2, dedicatoria[:n], (150, 100, 135))
     hasta = int(w * min(1.0, max(0.0, t - 0.4) / 0.6))
-    _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_MAMA, LILA, i / w), (215, 175, 200), hasta, t, destellos=55)
+    _maximoda(c, x0, y0, _rosa_lila(w), (215, 175, 200), hasta, t, destellos=55)
     if t > 1.0:
         _cinta(c, y0 + 7, " ♥  F E L I Z   D Í A   M A M Á  ♥ ",
                lambda f: (255, 255, 255), lambda f: _mezcla(ROSA_MAMA, LILA, f))
     if t > 1.5:
         _teclear(c, x0, y0 + 9, t - 1.5, hoy, LILA, ROSA_MAMA, TINTA, ((255, 255, 255), ROSA_MAMA), ROSA_MAMA)
-    if alto - (y0 + 15) >= 4:                              # abajo, un jardín ya florecido
-        _jardin(c, t + 3, y0 + 15, retraso=0.0)
-    _texto(c, 2, 1, "// MAXIMODA_10_MAYO", (190, 120, 160))
+    _texto(c, 3, alto - 1, "// MAXIMODA_10_MAYO", (150, 60, 110))
     return c
 
 
