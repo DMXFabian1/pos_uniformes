@@ -256,6 +256,10 @@ def main() -> int:
     _show_splash_message(splash, "Listo", "", 1.0)
     window.showFullScreen()
     splash.finish(window)
+    # WhatsApp listo antes de la primera credencial (2026-12-02).
+    from pos_uniformes.ui.helpers.abrir_consultas import programar_precarga_whatsapp
+
+    programar_precarga_whatsapp(window)
     return app.exec()
 
 

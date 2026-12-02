@@ -103,7 +103,7 @@ class KioskoTests(_Qt):
 class MensajeTests(unittest.TestCase):
     def test_mensaje_de_reenvio(self) -> None:
         texto = cws.mensaje_reenvio("Ana López", "CLI-000007", "Maximoda", "Maximoda Club")
-        self.assertIn("¡Hola Ana!", texto)
+        self.assertIn("¡Hola, Ana!", texto)
         self.assertIn("Te reenviamos tu credencial", texto)
         self.assertIn("CLI-000007", texto)
         self.assertIn("Maximoda Club", texto)
