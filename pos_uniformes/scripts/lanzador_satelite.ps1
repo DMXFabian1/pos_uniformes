@@ -250,33 +250,86 @@ function Close-AppSatelite {
     return $false
 }
 
+# --- La pantalla mientras se actualiza (Dany, 02/12: "podemos mejorar esta
+# vista"). Letras de bloque, tres pasos numerados y barras llenas. Este
+# archivo es ASCII a proposito (PowerShell 5.1 lo lee como ANSI): los
+# bloques y acentos se arman en tiempo de ejecucion con [char].
+$script:BLQ = [string][char]0x2588   # bloque lleno
+$script:VAC = [string][char]0x2591   # bloque claro (lo que falta)
+$script:LIN = [string][char]0x2500   # linea
+$script:OK  = [string][char]0x221A   # palomita (esta en las fuentes de consola)
+$script:PUN = [string][char]0x00B7   # punto medio
+$script:o_ = [string][char]0x00F3
+$script:a_ = [string][char]0x00E1
+
+# MAXIMODA en letras de 5x5 ("X" = bloque). Ancho total: 54 columnas.
+$script:LETRAS = @{
+    "M" = @("X   X", "XX XX", "X X X", "X   X", "X   X")
+    "A" = @(" XXX ", "X   X", "XXXXX", "X   X", "X   X")
+    "X" = @("X   X", " X X ", "  X  ", " X X ", "X   X")
+    "I" = @("XXX", " X ", " X ", " X ", "XXX")
+    "O" = @(" XXX ", "X   X", "X   X", "X   X", " XXX ")
+    "D" = @("XXXX ", "X   X", "X   X", "X   X", "XXXX ")
+}
+
+function Format-Version($v) {
+    # "2026.12.02+1a1b0211" -> "2 dic - 1a1b0211" (lo mismo que muestra el kiosko).
+    if ("$v" -match '^(\d{4})\.(\d{2})\.(\d{2})\+(\w+)') {
+        $meses = @("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+        $mes = $meses[[int]$Matches[2] - 1]
+        return "$([int]$Matches[3]) $mes $script:PUN $($Matches[4].Substring(0, [Math]::Min(8, $Matches[4].Length)))"
+    }
+    if ("$v") { return "$v" } else { return "(sin version)" }
+}
+
 function Show-Portada($de, $a) {
     # Solo estetica: el kiosko no tiene Python, asi que es una portada sencilla.
     try { Clear-Host } catch {}
-    $c = "Cyan"
     Write-Host ""
-    Write-Host "   ##   ##   ####   ##  ##  ##  ##   ##   ####   #####    ####  " -ForegroundColor Magenta
-    Write-Host "   ### ###  ##  ##   ####   ##  ### ###  ##  ##  ##  ##  ##  ## " -ForegroundColor Magenta
-    Write-Host "   ## # ##  ######    ##    ##  ## # ##  ##  ##  ##  ##  ###### " -ForegroundColor $c
-    Write-Host "   ##   ##  ##  ##   ####   ##  ##   ##  ##  ##  ##  ##  ##  ## " -ForegroundColor $c
-    Write-Host "   ##   ##  ##  ##  ##  ##  ##  ##   ##   ####   #####   ##  ## " -ForegroundColor $c
+    $palabra = "MAXIMODA"
+    for ($fila = 0; $fila -lt 5; $fila++) {
+        Write-Host "   " -NoNewline
+        for ($i = 0; $i -lt $palabra.Length; $i++) {
+            $p = $script:LETRAS["$($palabra[$i])"][$fila].Replace("X", $script:BLQ)
+            $color = "Magenta"
+            if ($i -ge 4) { $color = "Cyan" }
+            Write-Host ($p + "  ") -NoNewline -ForegroundColor $color
+        }
+        Write-Host ""
+    }
     Write-Host ""
-    Write-Host "   >>  K I O S K O   M A X I M O D A   --   A C T U A L I Z A N D O  <<" -ForegroundColor Yellow
+    Write-Host ("   " + ($script:LIN * 54)) -ForegroundColor DarkGray
+    Write-Host "   KIOSKO  $script:PUN  actualizando a la versi$($script:o_)n nueva" -ForegroundColor White
+    Write-Host ("   " + ($script:LIN * 54)) -ForegroundColor DarkGray
+    Write-Host "   Ten$($script:a_)a:  $(Format-Version $de)" -ForegroundColor DarkGray
+    Write-Host "   Nueva:  $(Format-Version $a)" -ForegroundColor Green
     Write-Host ""
-    Write-Host "   de:  $de" -ForegroundColor DarkGray
-    Write-Host "   a:   $a" -ForegroundColor DarkGray
+    Write-Host "   No cierres esta ventana. El kiosko se abre solo al terminar." -ForegroundColor Yellow
     Write-Host ""
 }
 
+function Show-Paso($n, $texto) {
+    # Encabezado de cada paso: " 1/3  Trayendo lo que cambio de la PC principal"
+    Write-Host ""
+    Write-Host "   $n/3  " -NoNewline -ForegroundColor Magenta
+    Write-Host $texto -ForegroundColor White
+}
+
 function Show-Barra($texto, $hecho, $total) {
-    $ancho = 40
+    $ancho = 34
     $f = 0
     if ($total -gt 0) { $f = [Math]::Min(1.0, $hecho / $total) }
     $llenos = [int]($f * $ancho)
-    $barra = ("#" * $llenos) + ("-" * ($ancho - $llenos))
-    $linea = "   [{0}] {1,3}%  {2}" -f $barra, [int]($f * 100), $texto
+    $barra = ($script:BLQ * $llenos) + ($script:VAC * ($ancho - $llenos))
+    # Del detalle ("copiando: _internal\PyQt6\Qt6Core.dll") solo el nombre.
+    $detalle = "$texto"
+    if ($detalle -match '^(\w+): (.+)$') { $detalle = "$($Matches[1]): $(Split-Path $Matches[2] -Leaf)" }
+    if ($f -ge 1.0) { $detalle = "$script:OK $detalle" }
+    $linea = "        {0} {1,3}%  {2}" -f $barra, [int]($f * 100), $detalle
     if ($linea.Length -gt 78) { $linea = $linea.Substring(0, 78) }
-    Write-Host ("`r" + $linea.PadRight(79)) -NoNewline -ForegroundColor Cyan
+    $color = "Cyan"
+    if ($f -ge 1.0) { $color = "Green" }
+    Write-Host ("`r" + $linea.PadRight(79)) -NoNewline -ForegroundColor $color
 }
 
 function Read-Manifiesto($dir) {
@@ -383,17 +436,17 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
         Write-Host "   Preparando (solo la primera vez, copia local)..." -ForegroundColor DarkGray
         robocopy $appDir $prepDir /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XF VERSION.txt | Out-Null
     }
-    Write-Host "   Trayendo lo que cambio de la PC principal..." -ForegroundColor White
+    Show-Paso 1 "Trayendo lo que cambio de la PC principal"
     # Si algo no cuadra (copia danada en el camino) se intenta una vez mas: lo
     # que no cuadro ya se borro, asi que solo viaja eso.
     $motivo = ""
     for ($intento = 1; $intento -le 2; $intento++) {
-        if ($intento -gt 1) { Write-Host "   Volviendo a traer lo que no cuadro ($motivo)..." -ForegroundColor White }
+        if ($intento -gt 1) { Show-Paso 1 "Volviendo a traer lo que no cuadro ($motivo)" }
         $codigo = Copy-ConAvance $share $prepDir
         $motivo = ""
         if ($codigo -ge 8) { $motivo = "robocopy no pudo copiar todo (codigo $codigo)" }
         if (-not $motivo) {
-            Write-Host "   Revisando cada archivo contra la lista de la PC principal..." -ForegroundColor White
+            Show-Paso 2 "Revisando cada archivo contra la lista de la PC principal"
             $motivo = Test-CopiaCompleta $prepDir $versionRemota $share
         }
         if (-not $motivo) { break }
@@ -404,6 +457,7 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
         if ((Get-VersionDe $prepDir) -ne $versionRemota) { $motivo = "no se pudo escribir la version" }
     }
     if (-not $motivo) {
+        Show-Paso 3 "Cambiando a la versi$($script:o_)n nueva"
         # El cambio de carpetas: la app (y su servidor de impresion) cerrados de verdad.
         if (-not (Close-AppSatelite)) { $motivo = "el kiosko no se dejo cerrar" }
     }
@@ -425,7 +479,10 @@ if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
             # La version de antes se queda como preparacion para la proxima vez.
             Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue
             Write-Host ""
-            Write-Host "   Actualizado a $versionRemota." -ForegroundColor Green
+            Write-Host "        $script:OK Listo" -ForegroundColor Green
+            Write-Host ""
+            Write-Host "   Actualizado a $(Format-Version $versionRemota). Abriendo el kiosko..." -ForegroundColor Green
+            Start-Sleep -Seconds 2
         }
     }
     if ($motivo) {
