@@ -91,6 +91,7 @@ class AnioNuevoTests(unittest.TestCase):
         texto = self.texto(c)
         self.assertIn("F E L I Z   A Ñ O   N U E V O", texto)
         self.assertIn("MAXIMODA_2027", texto)
+        self.assertIn("███╗   ███╗", texto)          # la letra de bloques de las otras portadas
         self.assertIn("[>] ACCESO CONCEDIDO", texto)
 
     def test_cabe_en_ventanas_chicas_y_grandes(self) -> None:

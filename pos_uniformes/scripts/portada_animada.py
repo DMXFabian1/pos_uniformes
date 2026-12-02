@@ -2285,17 +2285,29 @@ def cuadro_letrero_anio_nuevo(t: float, ancho: int, alto: int, hoy: date | None 
                     r = (t - choque) * 8
                     _poner(c, int(gx + math.cos(a) * r * 1.6), int(ay + 3 + math.sin(a) * r * 0.7), ("*", ORO_BRILLO))
 
-    # MAXIMODA en letra de banner, blanca, y la cinta.
+    # MAXIMODA con la letra de bloques de las otras portadas: champaña que
+    # baja a dorado, sombra vino, un brillo que la barre y destellos.
     if t > 0.5:
-        filas = [_GRANDE[ch] for ch in LETRAS]
-        mw = sum(len(f[0]) + 1 for f in filas) - 1
+        filas = filas_letrero()
+        mw = len(filas[0])
         mx = (ancho - mw) // 2
         my = abajo + 1
-        x = mx
-        for f in filas:
-            for j, fila in enumerate(f):
-                _texto(c, x, my + j, fila, (245, 245, 255))
-            x += len(f[0]) + 1
+        hasta = int(mw * min(1.0, (t - 0.5) / 0.6))       # entra de izquierda a derecha
+        for j, fila in enumerate(filas):
+            for i, chh in enumerate(fila[:hasta]):
+                if chh == " ":
+                    continue
+                if chh == "█":
+                    base = _mezcla((255, 246, 205), ORO, j / 3) if j < 4 else _mezcla(ORO, (235, 120, 20), (j - 3) / 2)
+                    barrido = ((t - 0.5) * 45) % (mw + 60) - 20
+                    color = _mezcla(base, (255, 255, 255), max(0.0, 1 - abs(i - j * 0.8 - barrido) / 5))
+                    if _hash(i, j, int(t * 6)) % 41 == 0:  # destellos que titilan
+                        _poner(c, mx + i, my + j, ("*", (255, 255, 255)))
+                        continue
+                else:
+                    color = (170, 30, 60)                 # la sombra, color vino
+                _poner(c, mx + i, my + j, (chh, color))
+        my += 1                                           # la letra de bloques es un renglón más alta
         cinta = "  ¡ F E L I Z   A Ñ O   N U E V O !  "
         cx = (ancho - len(cinta)) // 2
         for k, chh in enumerate(cinta):
