@@ -463,3 +463,17 @@ class PantallaDeActualizarTests(unittest.TestCase):
         # La prueba de Windows busca «copiando: <archivo>» en la salida.
         self.assertIn('"copiando: " + (Split-Path', self.ps1)
         self.assertIn("Split-Path $Matches[2] -Leaf", self.ps1)
+
+    def test_el_dibujo_del_uniforme_esta_bien_formado(self) -> None:
+        # Dany (02/12): «pongámosle arte ascii». Filas del mismo ancho, en
+        # pares (medio bloque) y solo con colores definidos.
+        import re
+
+        bloque = self.ps1.split("$script:ARTE = @(")[1].split(")")[0]
+        filas = re.findall(r'"([^"]*)"', bloque)
+        self.assertEqual(len(filas) % 2, 0)
+        self.assertEqual(len({len(f) for f in filas}), 1)
+        colores = set(re.findall(r'"(\w)" = "\w+"', self.ps1.split("$script:ARTE_COLOR = @{")[1].split("}")[0]))
+        self.assertTrue(set("".join(filas)) <= colores | {"."})
+        # Dibujo (1 + ancho) + 3 + letras (54 - 2 del final) cabe en 80 columnas.
+        self.assertLessEqual(1 + len(filas[0]) + 3 + 52, 79)

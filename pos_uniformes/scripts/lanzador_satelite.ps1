@@ -282,25 +282,79 @@ function Format-Version($v) {
     if ("$v") { return "$v" } else { return "(sin version)" }
 }
 
+# Arte en pixeles: un uniforme (polo) colgado, con la M en la bolsa. Cada
+# letra es un pixel de color; dos renglones de pixeles caben en uno de texto
+# con medio bloque (fondo = pixel de abajo). 22 x 18 pixeles = 22 x 9 letras.
+$script:ARTE = @(
+    "..........YY..........",
+    ".........Y..Y.........",
+    "............Y.........",
+    "...........Y..........",
+    "......YYYYYYYYYY......",
+    "....YYNNNNWWNNNNYY....",
+    "..YWWWWNNNWWNNNWWWWY..",
+    ".WWWWWWWWNWWNWWWWWWWW.",
+    "WWWWWWWWWWGGWWWWWWWWWW",
+    "WWWWGWWWWWWNWWWWWGWWWW",
+    "NNNWGWWWWWWGWWWWWGWNNN",
+    "....GWWWWWWNMWWWMG....",
+    "....GWWWWWWWMMWMMG....",
+    "....GWWWWWWWMWMWMG....",
+    "....GWWWWWWWMWWWMG....",
+    "....GWWWWWWWWWWWWG....",
+    "....GGWWWWWWWWWWGG....",
+    "....NNNNNNNNNNNNNN...."
+)
+$script:ARTE_COLOR = @{ "W" = "White"; "N" = "Blue"; "G" = "Gray"; "M" = "Magenta"; "Y" = "DarkGray" }
+$script:ARRIBA = [string][char]0x2580   # medio bloque de arriba
+$script:ABAJO  = [string][char]0x2584   # medio bloque de abajo
+
+function Write-ArteFila($fila) {
+    # Una fila de texto del dibujo = pixeles 2*fila (arriba) y 2*fila+1 (abajo).
+    $arriba = $script:ARTE[2 * $fila]
+    $abajo = $script:ARTE[2 * $fila + 1]
+    for ($x = 0; $x -lt $arriba.Length; $x++) {
+        $a = "$($arriba[$x])"
+        $b = "$($abajo[$x])"
+        if ($a -eq "." -and $b -eq ".") {
+            Write-Host " " -NoNewline
+        } elseif ($b -eq ".") {
+            Write-Host $script:ARRIBA -NoNewline -ForegroundColor $script:ARTE_COLOR[$a]
+        } elseif ($a -eq ".") {
+            Write-Host $script:ABAJO -NoNewline -ForegroundColor $script:ARTE_COLOR[$b]
+        } else {
+            Write-Host $script:ARRIBA -NoNewline -ForegroundColor $script:ARTE_COLOR[$a] -BackgroundColor $script:ARTE_COLOR[$b]
+        }
+    }
+}
+
 function Show-Portada($de, $a) {
     # Solo estetica: el kiosko no tiene Python, asi que es una portada sencilla.
+    # A la izquierda el uniforme; a la derecha MAXIMODA y que se esta haciendo.
     try { Clear-Host } catch {}
     Write-Host ""
     $palabra = "MAXIMODA"
-    for ($fila = 0; $fila -lt 5; $fila++) {
+    for ($fila = 0; $fila -lt 9; $fila++) {
+        Write-Host " " -NoNewline
+        Write-ArteFila $fila
         Write-Host "   " -NoNewline
-        for ($i = 0; $i -lt $palabra.Length; $i++) {
-            $p = $script:LETRAS["$($palabra[$i])"][$fila].Replace("X", $script:BLQ)
-            $color = "Magenta"
-            if ($i -ge 4) { $color = "Cyan" }
-            Write-Host ($p + "  ") -NoNewline -ForegroundColor $color
+        $f = $fila - 1   # las letras van de la fila 1 a la 5 del dibujo
+        if ($f -ge 0 -and $f -lt 5) {
+            for ($i = 0; $i -lt $palabra.Length; $i++) {
+                $p = $script:LETRAS["$($palabra[$i])"][$f].Replace("X", $script:BLQ)
+                $color = "Magenta"
+                if ($i -ge 4) { $color = "Cyan" }
+                if ($i -lt $palabra.Length - 1) { $p += "  " }   # sin espacio al final: 78 columnas
+                Write-Host $p -NoNewline -ForegroundColor $color
+            }
+        } elseif ($fila -eq 7) {
+            Write-Host "KIOSKO  $script:PUN  actualizando a la versi$($script:o_)n nueva" -NoNewline -ForegroundColor White
+        } elseif ($fila -eq 8) {
+            Write-Host ($script:LIN * 52) -NoNewline -ForegroundColor DarkGray
         }
         Write-Host ""
     }
     Write-Host ""
-    Write-Host ("   " + ($script:LIN * 54)) -ForegroundColor DarkGray
-    Write-Host "   KIOSKO  $script:PUN  actualizando a la versi$($script:o_)n nueva" -ForegroundColor White
-    Write-Host ("   " + ($script:LIN * 54)) -ForegroundColor DarkGray
     Write-Host "   Ten$($script:a_)a:  $(Format-Version $de)" -ForegroundColor DarkGray
     Write-Host "   Nueva:  $(Format-Version $a)" -ForegroundColor Green
     Write-Host ""
