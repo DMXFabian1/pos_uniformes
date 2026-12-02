@@ -192,10 +192,22 @@ class ReporteTests(_Base):
             ruta.write_text("L12\n15, L20\n", encoding="utf-8")
             self.assertEqual(script._aprobados(str(ruta)), {12, 15, 20})
 
-    def test_aplicar_pide_confirmo(self):
+    def test_aplicar_sin_confirmo_es_ensayo(self):
         from pos_uniformes.scripts import apartados_viejos as script
 
-        self.assertEqual(script.main(["--aplicar", "/dev/null"]), 2)
+        from unittest.mock import patch
+
+        class _Alto(Exception):
+            pass
+
+        for argv, solo_lectura in (
+            ([], True),
+            (["--aplicar", "/dev/null"], True),
+            (["--aplicar", "/dev/null", "--confirmo"], False),
+        ):
+            with patch.object(script, "_motor", side_effect=_Alto) as motor, self.assertRaises(_Alto):
+                script.main(argv)
+            self.assertEqual(motor.call_args.kwargs, {"solo_lectura": solo_lectura}, argv)
 
 
 class SinMigracionTests(_Base):
@@ -204,3 +216,38 @@ class SinMigracionTests(_Base):
         self._renglon("abono", "Ana Ruiz", "100", 1)
         propuestas, _ = v.proponer(self.s, con_ligas=False)
         self.assertEqual(propuestas[0].abonado, D("100.00"))
+
+
+class AManoTests(_Base):
+    """«L50 es de L40»: un abono suelto que Daniel asigna a mano."""
+
+    def test_asignar_a_mano_y_aplicar(self):
+        a = self._renglon("apartado", "Rosa Elena Pérez Gil", "355", 0)
+        self._renglon("abono", "Rosa Elena Pérez Gil · anticipo", "100", 0)
+        suelto = self._renglon("abono", "Rosy", "255", 8)
+        propuestas, sueltos = v.proponer(self.s)
+        self.assertEqual([x.libreta_id for x in sueltos], [suelto])
+        self.assertEqual(v.asignar_a_mano(propuestas, sueltos, {suelto: a}), [])
+        self.assertEqual(sueltos, [])
+        self.assertTrue(propuestas[0].pagado)
+        v.aplicar(self.s, propuestas, aprobados={a})
+        apartado = self.s.scalar(select(Apartado).where(Apartado.libreta_venta_id == a))
+        self.assertEqual((apartado.estado, apartado.total_abonado), (EstadoApartado.ENTREGADO, D("355.00")))
+
+    def test_a_mano_con_problemas(self):
+        a = self._renglon("apartado", "Ana", "300", 5)
+        antes = self._renglon("abono", "Zzz", "100", 1)
+        propuestas, sueltos = v.proponer(self.s)
+        problemas = v.asignar_a_mano(propuestas, sueltos, {antes: a, 999: a, antes + 1000: 777})
+        self.assertEqual(len(problemas), 3)
+
+    def test_leer_aprobados(self):
+        import tempfile
+        from pathlib import Path
+
+        from pos_uniformes.scripts import apartados_viejos as script
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "a.txt"
+            ruta.write_text("L12, L15\nL50 -> L40  # la de Rosy\n", encoding="utf-8")
+            self.assertEqual(script._leer_aprobados(str(ruta)), ({12, 15, 40}, {50: 40}))

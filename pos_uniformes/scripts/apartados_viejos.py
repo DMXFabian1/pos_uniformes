@@ -6,9 +6,11 @@ propuesta en dos archivos para que Daniel la revise:
     <salida>/apartados_viejos.md   (para leer)
     <salida>/apartados_viejos.csv  (un renglón por abono, para filtrar)
 
-Con --aplicar liga en la base SOLO los apartados cuyo número de Libreta
-(«L123») venga en el archivo de aprobados, uno por renglón. Hace falta
-también --confirmo. Nunca correrlo contra la caja sin el sí de Daniel.
+Con --aplicar <aprobados> SIN --confirmo es un ensayo: lee (solo lectura)
+y enseña qué quedaría, sin escribir. Con --confirmo liga en la base SOLO
+los apartados aprobados («L123», uno o varios por renglón) y los abonos
+sueltos asignados a mano («L50 -> L40»). Nunca --confirmo contra la
+caja sin el sí de Daniel.
 
 Uso (desde la raíz del repo):
     python -m pos_uniformes.scripts.apartados_viejos --env-file <env> --salida <carpeta>
@@ -128,9 +130,27 @@ def _csv(ruta: Path, propuestas, sueltos) -> None:
             w.writerow(["", "", "", "", "", "", "SIN DUEÑO", "", f"L{a.libreta_id}", _fecha(a.fecha), a.monto, a.cliente, ""])
 
 
+_A_MANO = re.compile(r"L?(\d+)\s*(?:->|=>|=|es de)\s*L?(\d+)", re.IGNORECASE)
+
+
+def _leer_aprobados(ruta: str) -> tuple[set[int], dict[int, int]]:
+    """Cada renglón: un apartado aprobado («L1032») o un abono suelto que
+    Daniel asignó a mano («L50 -> L40», que también aprueba L40)."""
+    aprobados: set[int] = set()
+    a_mano: dict[int, int] = {}
+    for linea in Path(ruta).expanduser().read_text(encoding="utf-8").splitlines():
+        linea = linea.split("#", 1)[0]
+        par = _A_MANO.search(linea)
+        if par:
+            a_mano[int(par.group(1))] = int(par.group(2))
+            aprobados.add(int(par.group(2)))
+            continue
+        aprobados |= {int(n) for n in re.findall(r"L?(\d+)", linea)}
+    return aprobados, a_mano
+
+
 def _aprobados(ruta: str) -> set[int]:
-    texto = Path(ruta).expanduser().read_text(encoding="utf-8")
-    return {int(n) for n in re.findall(r"L?(\d+)", texto)}
+    return _leer_aprobados(ruta)[0]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -138,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--env-file", help="pos_uniformes.env a cargar (p. ej. el de la caja)")
     ap.add_argument("--salida", default=".", help="carpeta para el .md y el .csv")
     ap.add_argument("--aplicar", metavar="APROBADOS", help="archivo con los «L123» aprobados por Daniel")
-    ap.add_argument("--confirmo", action="store_true", help="obligatorio con --aplicar")
+    ap.add_argument("--confirmo", action="store_true", help="con --aplicar: escribe de verdad (si no, es ensayo)")
     args = ap.parse_args(argv)
     _cargar_env(args.env_file)
 
@@ -146,16 +166,13 @@ def main(argv: list[str] | None = None) -> int:
 
     from pos_uniformes.services.apartados import apartado_viejos_service as v
 
-    if args.aplicar and not args.confirmo:
-        print("ERROR: --aplicar escribe en la base; agrega --confirmo (solo con el sí de Daniel).")
-        return 2
-
-    engine = _motor(solo_lectura=not args.aplicar)
+    escribe = bool(args.aplicar and args.confirmo)
+    engine = _motor(solo_lectura=not escribe)
     from sqlalchemy import inspect
 
     con_ligas = "libreta_venta_id" in {c["name"] for c in inspect(engine).get_columns("apartado")}
     if not con_ligas:
-        if args.aplicar:
+        if escribe:
             print("ERROR: la base no tiene la migración b8e4f0a2c3d5 (apartado.libreta_venta_id). Primero esa.")
             return 2
         print("Aviso: la base aún no tiene la migración b8e4f0a2c3d5; se toman todos los apartados como sin ficha.")
@@ -171,12 +188,27 @@ def main(argv: list[str] | None = None) -> int:
                   f"{sum(1 for p in propuestas if p.revisar)} para revisar, {len(sueltos)} abonos sin dueño.")
             print(f"Propuesta en {salida / 'apartados_viejos.md'} y .csv. No se escribió nada en la base.")
             return 0
-        aprobados = _aprobados(args.aplicar)
+        aprobados, a_mano = _leer_aprobados(args.aplicar)
+        for problema in v.asignar_a_mano(propuestas, sueltos, a_mano):
+            print(f"ERROR: {problema}")
+            return 2
         conocidos = {p.libreta_id for p in propuestas}
         faltan = sorted(aprobados - conocidos)
         if faltan:
             print("Aviso: estos no están en la propuesta (ya ligados o no son apartados): "
                   + ", ".join(f"L{n}" for n in faltan))
+        if not escribe:
+            print("ENSAYO (no se escribe nada). Con --confirmo quedaría así:")
+            for p in propuestas:
+                if p.libreta_id not in aprobados:
+                    continue
+                abonos = ", ".join(f"L{a.libreta_id} ${a.monto:,.2f}" for a in p.abonos) or "sin abonos"
+                estado = "ENTREGADO" if p.pagado else f"ABIERTO, debe ${p.saldo:,.2f}"
+                print(f"  L{p.libreta_id} {p.cliente}: {abonos} -> {estado}")
+            fuera = [p.libreta_id for p in propuestas if p.libreta_id not in aprobados]
+            if fuera:
+                print("  Se quedan sin ligar: " + ", ".join(f"L{n}" for n in fuera))
+            return 0
         hechos = v.aplicar(session, propuestas, aprobados=aprobados)
         session.commit()
         print(f"Listo: {hechos} apartados con su ficha y sus abonos ligados.")

@@ -210,6 +210,36 @@ def proponer(
     return propuestas, sueltos
 
 
+MANUAL = "a mano"
+
+
+def asignar_a_mano(
+    propuestas: list[Propuesta], sueltos: list[AbonoViejo], asignaciones: dict[int, int]
+) -> list[str]:
+    """Pasa abonos sueltos al apartado que Daniel dijo («L50 es de L40»).
+    `asignaciones`: {libreta_id del abono: libreta_id del apartado}. Cambia
+    las listas en su lugar y devuelve los problemas (para enseñarlos)."""
+    problemas: list[str] = []
+    por_id = {p.libreta_id: p for p in propuestas}
+    for abono_id, apartado_id in asignaciones.items():
+        abono = next((a for a in sueltos if a.libreta_id == abono_id), None)
+        dueno = por_id.get(apartado_id)
+        if abono is None:
+            problemas.append(f"L{abono_id} no está entre los abonos sin dueño.")
+            continue
+        if dueno is None:
+            problemas.append(f"L{apartado_id} no está entre los apartados de la lista.")
+            continue
+        if abono.fecha < dueno.fecha:
+            problemas.append(f"L{abono_id} es de antes que el apartado L{apartado_id}.")
+            continue
+        abono.coincidencia = MANUAL
+        sueltos.remove(abono)
+        dueno.abonos.append(abono)
+        dueno.abonos.sort(key=lambda a: (a.fecha, a.libreta_id))
+    return problemas
+
+
 def aplicar(session, propuestas: list[Propuesta], *, aprobados: set[int], revisado_por: str = "Daniel") -> int:
     """Crea la ficha y liga los abonos de los apartados aprobados (por su
     `libreta_id`). Los pagados completos quedan ENTREGADOS en la fecha del
@@ -242,4 +272,4 @@ def aplicar(session, propuestas: list[Propuesta], *, aprobados: set[int], revisa
     return hechos
 
 
-__all__ = ["AbonoViejo", "Propuesta", "aplicar", "clave_nombre", "proponer"]
+__all__ = ["AbonoViejo", "Propuesta", "aplicar", "asignar_a_mano", "clave_nombre", "proponer"]
