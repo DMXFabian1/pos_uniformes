@@ -391,7 +391,11 @@ function Read-Manifiesto($dir) {
     $ruta = Join-Path $dir "MANIFIESTO.txt"
     if (-not (Test-Path $ruta)) { return $null }
     $m = @{ version = ""; archivos = @() }
-    foreach ($l in Get-Content $ruta) {
+    # La PC principal la escribe en UTF-8 (WriteAllLines). Get-Content sin
+    # -Encoding la lee como ANSI en PowerShell 5.1 y un nombre con acento o
+    # "n" con tilde (qr_icons\mo<n~>o.png) no cuadraba: "falta ..." y el
+    # kiosko nunca se actualizaba (Dany, 02/12).
+    foreach ($l in [System.IO.File]::ReadAllLines($ruta, [System.Text.Encoding]::UTF8)) {
         if ($l -like "# version *") { $m.version = $l.Substring(10).Trim(); continue }
         $p = $l -split "`t"
         if ($p.Count -eq 3) { $m.archivos += ,@($p[0], [int64]$p[1], $p[2]) }
