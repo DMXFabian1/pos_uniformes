@@ -169,3 +169,28 @@ class LoQueSalioEnWindowsTests(unittest.TestCase):
     def test_publicado_danado_con_la_misma_fecha_recibe_fecha_nueva(self) -> None:
         pub = _leer("publicar_satelite.ps1")
         self.assertIn("$f.LastWriteTimeUtc = [DateTime]::UtcNow", pub)
+
+
+class ManifiestoEnUtf8Tests(unittest.TestCase):
+    """Dany (02/12): en la PC principal el kiosko nunca se actualizaba:
+    «No se actualizo: falta _internal\\pos_uniformes\\assets\\qr_icons\\moÃ±o.png».
+    La lista se escribe en UTF-8 y PowerShell 5.1 la leía como ANSI."""
+
+    def setUp(self) -> None:
+        raiz = Path(__file__).resolve().parents[2]
+        self.lanzador = (raiz / "scripts" / "lanzador_satelite.ps1").read_text(encoding="ascii")
+        self.prueba = (raiz / "tests" / "windows" / "probar_actualizacion_kiosko.ps1").read_text(encoding="ascii")
+        self.publicar = (raiz / "scripts" / "publicar_satelite.ps1").read_text(encoding="utf-8")
+
+    def test_el_lanzador_lee_la_lista_en_utf8(self) -> None:
+        inicio = self.lanzador.index("function Read-Manifiesto")
+        cuerpo = self.lanzador[inicio:self.lanzador.index("function Test-CopiaCompleta")]
+        self.assertIn("[System.Text.Encoding]::UTF8", cuerpo)
+        self.assertNotIn("in Get-Content", cuerpo)
+
+    def test_la_pc_principal_la_escribe_en_utf8(self) -> None:
+        # WriteAllLines sin codificación = UTF-8 sin BOM.
+        self.assertIn('[System.IO.File]::WriteAllLines((Join-Path $BundleDir "MANIFIESTO.txt"), $manifiesto)', self.publicar)
+
+    def test_la_prueba_de_windows_usa_un_nombre_con_enie(self) -> None:
+        self.assertIn("[char]0x00F1", self.prueba)
