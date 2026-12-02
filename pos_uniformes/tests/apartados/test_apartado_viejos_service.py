@@ -251,3 +251,36 @@ class AManoTests(_Base):
             ruta = Path(tmp) / "a.txt"
             ruta.write_text("L12, L15\nL50 -> L40  # la de Rosy\n", encoding="utf-8")
             self.assertEqual(script._leer_aprobados(str(ruta)), ({12, 15, 40}, {50: 40}))
+
+
+class EntregadosDichosTests(_Base):
+    """«Ya se liquidaron todos menos uno» (Daniel, 2026-12-02): se dan por
+    entregados sin inventar el abono que falta."""
+
+    def test_entregado_por_dicho_no_inventa_abonos(self):
+        a = self._renglon("apartado", "Ana Ruiz", "600", 0)
+        b = self._renglon("apartado", "Beto Díaz", "300", 1)
+        self._renglon("abono", "Ana Ruiz · anticipo", "200", 0)
+        self._renglon("abono", "Beto Díaz · anticipo", "100", 1)
+        propuestas, _ = v.proponer(self.s)
+        v.aplicar(self.s, propuestas, aprobados={a, b}, entregados={a})
+        ana = self.s.scalar(select(Apartado).where(Apartado.libreta_venta_id == a))
+        beto = self.s.scalar(select(Apartado).where(Apartado.libreta_venta_id == b))
+        self.assertEqual(ana.estado, EstadoApartado.ENTREGADO)
+        self.assertEqual(ana.total_abonado, D("200.00"))
+        self.assertEqual(len(ana.abonos), 1)
+        self.assertIn("$400.00 de ese pago no quedaron en la Libreta", ana.observacion)
+        self.assertEqual(beto.estado, EstadoApartado.ACTIVO)
+
+    def test_leer_entregados(self):
+        import tempfile
+        from pathlib import Path
+
+        from pos_uniformes.scripts import apartados_viejos as script
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "a.txt"
+            ruta.write_text("L12 entregado\nL15\nL50 -> L40\n", encoding="utf-8")
+            self.assertEqual(script._leer_entregados(str(ruta)), {12})
+            self.assertEqual(script._leer_aprobados(str(ruta)), ({15, 40}, {50: 40}))
+            self.assertEqual(script._aprobados(str(ruta)), {12, 15, 40})

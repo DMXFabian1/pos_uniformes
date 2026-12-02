@@ -140,6 +140,8 @@ def _leer_aprobados(ruta: str) -> tuple[set[int], dict[int, int]]:
     a_mano: dict[int, int] = {}
     for linea in Path(ruta).expanduser().read_text(encoding="utf-8").splitlines():
         linea = linea.split("#", 1)[0]
+        if _ENTREGADO.search(linea):
+            continue
         par = _A_MANO.search(linea)
         if par:
             a_mano[int(par.group(1))] = int(par.group(2))
@@ -149,8 +151,22 @@ def _leer_aprobados(ruta: str) -> tuple[set[int], dict[int, int]]:
     return aprobados, a_mano
 
 
+_ENTREGADO = re.compile(r"\bentregad[oa]\b", re.IGNORECASE)
+
+
+def _leer_entregados(ruta: str) -> set[int]:
+    """Renglones «L148 entregado»: Daniel dice que ya se liquidó y se llevó,
+    aunque el pago no esté en la Libreta (también lo aprueba)."""
+    entregados: set[int] = set()
+    for linea in Path(ruta).expanduser().read_text(encoding="utf-8").splitlines():
+        linea = linea.split("#", 1)[0]
+        if _ENTREGADO.search(linea):
+            entregados |= {int(n) for n in re.findall(r"L?(\d+)", linea)}
+    return entregados
+
+
 def _aprobados(ruta: str) -> set[int]:
-    return _leer_aprobados(ruta)[0]
+    return _leer_aprobados(ruta)[0] | _leer_entregados(ruta)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -189,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Propuesta en {salida / 'apartados_viejos.md'} y .csv. No se escribió nada en la base.")
             return 0
         aprobados, a_mano = _leer_aprobados(args.aplicar)
+        entregados = _leer_entregados(args.aplicar)
+        aprobados |= entregados
         for problema in v.asignar_a_mano(propuestas, sueltos, a_mano):
             print(f"ERROR: {problema}")
             return 2
@@ -203,13 +221,18 @@ def main(argv: list[str] | None = None) -> int:
                 if p.libreta_id not in aprobados:
                     continue
                 abonos = ", ".join(f"L{a.libreta_id} ${a.monto:,.2f}" for a in p.abonos) or "sin abonos"
-                estado = "ENTREGADO" if p.pagado else f"ABIERTO, debe ${p.saldo:,.2f}"
+                if p.pagado:
+                    estado = "ENTREGADO"
+                elif p.libreta_id in entregados:
+                    estado = f"ENTREGADO (dicho por Daniel; ${p.saldo:,.2f} no está en la Libreta)"
+                else:
+                    estado = f"ABIERTO, debe ${p.saldo:,.2f}"
                 print(f"  L{p.libreta_id} {p.cliente}: {abonos} -> {estado}")
             fuera = [p.libreta_id for p in propuestas if p.libreta_id not in aprobados]
             if fuera:
                 print("  Se quedan sin ligar: " + ", ".join(f"L{n}" for n in fuera))
             return 0
-        hechos = v.aplicar(session, propuestas, aprobados=aprobados)
+        hechos = v.aplicar(session, propuestas, aprobados=aprobados, entregados=entregados)
         session.commit()
         print(f"Listo: {hechos} apartados con su ficha y sus abonos ligados.")
     return 0

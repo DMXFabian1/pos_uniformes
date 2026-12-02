@@ -240,10 +240,20 @@ def asignar_a_mano(
     return problemas
 
 
-def aplicar(session, propuestas: list[Propuesta], *, aprobados: set[int], revisado_por: str = "Daniel") -> int:
+def aplicar(
+    session,
+    propuestas: list[Propuesta],
+    *,
+    aprobados: set[int],
+    entregados: set[int] | frozenset[int] = frozenset(),
+    revisado_por: str = "Daniel",
+) -> int:
     """Crea la ficha y liga los abonos de los apartados aprobados (por su
     `libreta_id`). Los pagados completos quedan ENTREGADOS en la fecha del
-    último abono. No hace commit. Devuelve cuántos apartados se ligaron."""
+    último abono. `entregados`: los que Daniel dice que ya se liquidaron y
+    se llevaron aunque el pago no esté en la Libreta; quedan ENTREGADOS hoy,
+    con lo que falta escrito en la nota (no se inventa ningún abono).
+    No hace commit. Devuelve cuántos apartados se ligaron."""
     hechos = 0
     hoy = datetime.now(timezone.utc).astimezone().strftime("%d/%m/%Y")
     for p in propuestas:
@@ -266,6 +276,15 @@ def aplicar(session, propuestas: list[Propuesta], *, aprobados: set[int], revisa
             apartado.entregado_at = ultimo
             apartado.liquidado_at = apartado.liquidado_at or ultimo
             nota += " Se dio por entregado al liquidar (así se hacía)."
+        elif p.libreta_id in entregados:
+            ahora = datetime.now(timezone.utc)
+            apartado.estado = EstadoApartado.ENTREGADO
+            apartado.entregado_at = ahora
+            apartado.liquidado_at = apartado.liquidado_at or ahora
+            nota += (
+                f" {revisado_por} dice que ya se liquidó y se entregó; ${p.saldo:,.2f} de ese pago no"
+                " quedaron en la Libreta. Fecha real de entrega desconocida."
+            )
         apartado.observacion = f"{apartado.observacion}\n{nota}" if apartado.observacion else nota
         session.flush()
         hechos += 1
