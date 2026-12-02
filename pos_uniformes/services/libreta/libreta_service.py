@@ -359,6 +359,7 @@ def registrar_operacion(
     recalcular_calculo: bool = True,
     apartado_uuid: str | None = None,
     plazo_dias: int | None = None,
+    cliente_por: str | None = None,
 ) -> LibretaVenta:
     """Anota una operación. `items` = líneas del carrito de venta rápida.
 
@@ -377,7 +378,10 @@ def registrar_operacion(
     con `apartado_uuid` (el `operacion_uuid` del apartado) baja su saldo.
     `plazo_dias`: el plazo elegido al apartar (30, 60 o 90; 30 si no viene).
     Ver services/apartados/apartado_libreta_service.py; si falla, la
-    operación se anota igual."""
+    operación se anota igual.
+
+    `cliente_por` (2026-12-02): «qr» o «busqueda», cómo se identificó al
+    cliente. Solo se guarda (ver `normalizar_cliente_por`)."""
     detalle = [
         {
             "sku": str(it.get("sku", "")),
@@ -424,6 +428,7 @@ def registrar_operacion(
         monto_monedero=Decimal("0.00"),
         descuento_programa=_pct_o_nada(descuento_programa),
         compradora_code=(str(compradora_code).upper() if compradora_code and descuento_empleada else None),
+        cliente_por=normalizar_cliente_por(cliente_por, cliente_id),
     )
     if calculo:
         foto = recalcular_en_servidor(session, calculo, cliente_id=cliente_id)[0] if recalcular_calculo else calculo
@@ -448,6 +453,22 @@ def registrar_operacion(
 
         avisar_venta_con_qr(session, entry)
     return entry
+
+
+#: Cómo se puede identificar al cliente de una venta (2026-12-02).
+CLIENTE_POR_QR = "qr"
+CLIENTE_POR_BUSQUEDA = "busqueda"
+_CLIENTE_POR = (CLIENTE_POR_QR, CLIENTE_POR_BUSQUEDA)
+
+
+def normalizar_cliente_por(valor, cliente_id) -> str | None:
+    """Lo que se guarda en `libreta_venta.cliente_por`: «qr», «busqueda» o
+    None (sin cliente, o un valor que no se reconoce: mejor vacío que
+    inventado). Nunca tumba la venta."""
+    if cliente_id is None:
+        return None
+    texto = str(valor or "").strip().lower()
+    return texto if texto in _CLIENTE_POR else None
 
 
 def recalcular_en_servidor(session, calculo: dict, *, cliente_id: int | None = None) -> tuple[dict, dict]:
@@ -576,6 +597,8 @@ def registrar_venta_con_monedero(
         compradora_code=compradora_code,
         calculo=calculo,
         recalcular_calculo=False,
+        # Usar saldo exige el QR del cliente (quick_sale_monedero_helper).
+        cliente_por=CLIENTE_POR_QR,
     )
     entry.monto_monedero = monto_monedero
     session.flush()

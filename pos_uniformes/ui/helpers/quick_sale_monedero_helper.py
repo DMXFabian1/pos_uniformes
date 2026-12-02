@@ -384,6 +384,8 @@ class MonederoVentaMixin:
             "cliente_id": c["id"],
             "cliente_codigo": c["codigo"],
             "cashback_estimado": str(estimado),
+            # 2026-12-02: cómo se identificó (auditoría; no cambia reglas).
+            "cliente_por": "qr" if c.get("por_qr") else "busqueda",
         }
 
     def _monedero_para_ticket(self, total: Decimal, tarjeta: bool) -> dict | None:
