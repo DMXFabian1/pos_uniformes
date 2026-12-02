@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 from urllib.parse import quote
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -35,6 +36,20 @@ TEXT_MUTED = "#7A716B"
 DIVIDER_COLOR = "#E8DED4"
 #: Lo más que se espera al navegador escondido que dibuja la credencial.
 TIEMPO_MAXIMO_NAVEGADOR_S = 60
+#: Cada cuánto se revisa si ya dejó la imagen.
+REVISAR_CAPTURA_CADA_S = 0.1
+
+
+def _png_completo(ruta: Path) -> bool:
+    """La imagen ya está escrita completa (un PNG termina con su bloque IEND)."""
+    try:
+        with ruta.open("rb") as archivo:
+            if archivo.read(8) != b"\x89PNG\r\n\x1a\n":
+                return False
+            archivo.seek(-12, 2)
+            return archivo.read(12)[4:8] == b"IEND"
+    except OSError:
+        return False
 SPANISH_MONTHS = (
     "",
     "Enero",
@@ -236,25 +251,60 @@ class CustomerCardService:
             # Primero a la carpeta temporal: así una credencial vieja del mismo
             # cliente no pasa por nueva si el navegador no dejó la suya.
             temp_png = Path(temp_dir) / "customer-card.png"
+            # Perfil propio y vacío: así no choca con el Edge que ya está
+            # abierto en la PC ni carga extensiones o sincronización.
+            perfil = Path(temp_dir) / "perfil"
             command = [
                 browser_path,
                 "--headless",
                 "--disable-gpu",
                 "--hide-scrollbars",
                 "--force-device-scale-factor=1",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-extensions",
+                "--disable-background-networking",
+                "--disable-sync",
+                f"--user-data-dir={perfil}",
                 f"--window-size={CARD_SIZE[0]},{CARD_SIZE[1]}",
                 f"--screenshot={str(temp_png)}",
                 "--allow-file-access-from-files",
                 temp_html.as_uri(),
             ]
-            # Con tope de tiempo: un navegador que se cuelga no debe dejar al
-            # kiosko esperando para siempre (2026-12-01).
-            subprocess.run(command, check=True, capture_output=True, text=True, timeout=TIEMPO_MAXIMO_NAVEGADOR_S)
-            if not temp_png.is_file():
-                # El navegador puede terminar «bien» sin dejar la imagen.
-                raise FileNotFoundError("El navegador no dejó la imagen de la credencial.")
+            cls._esperar_captura(command, temp_png)
             shutil.move(str(temp_png), str(output_path))
         return output_path
+
+    @staticmethod
+    def _esperar_captura(command: list[str], temp_png: Path) -> None:
+        """Abre el navegador escondido y espera la imagen, no a que se cierre.
+
+        En la PC de la tienda Edge dejaba la imagen pero se quedaba abierto, y
+        el programa lo esperaba hasta su tope: un minuto o dos por credencial
+        (Daniel, 2026-12-02). Ahora en cuanto la imagen está completa se usa y
+        se cierra Edge. Con tope de tiempo, por si nunca la deja."""
+        inicio = time.monotonic()
+        proceso = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            while not _png_completo(temp_png):
+                if proceso.poll() is not None:
+                    if _png_completo(temp_png):
+                        break
+                    if proceso.returncode:
+                        raise subprocess.CalledProcessError(proceso.returncode, command)
+                    # El navegador puede terminar «bien» sin dejar la imagen.
+                    raise FileNotFoundError("El navegador no dejó la imagen de la credencial.")
+                if time.monotonic() - inicio > TIEMPO_MAXIMO_NAVEGADOR_S:
+                    raise subprocess.TimeoutExpired(command, TIEMPO_MAXIMO_NAVEGADOR_S)
+                time.sleep(REVISAR_CAPTURA_CADA_S)
+        finally:
+            if proceso.poll() is None:
+                proceso.kill()
+                try:
+                    proceso.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    logger.warning("El navegador de la credencial no se cerró al matarlo")
+        logger.info("Credencial dibujada en %.1f s", time.monotonic() - inicio)
 
     @classmethod
     def _build_html_document(
