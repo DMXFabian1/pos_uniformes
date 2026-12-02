@@ -201,18 +201,26 @@ def _anticipo_sin_liga(session, entry: LibretaVenta) -> Apartado | None:
     return None
 
 
-def abonar_desde_libreta(session, entry: LibretaVenta, *, apartado_uuid: str | None = None) -> ApartadoAbono | None:
+def abonar_desde_libreta(
+    session,
+    entry: LibretaVenta,
+    *,
+    apartado_uuid: str | None = None,
+    apartado: Apartado | None = None,
+) -> ApartadoAbono | None:
     """Liga un renglón «abono» a su apartado y baja el saldo.
 
     `apartado_uuid`: el `operacion_uuid` del renglón «apartado» (lo manda el
-    kiosko). Sin él, solo se liga un anticipo reconocible. None si el abono
-    se queda suelto (como siempre)."""
+    kiosko). Sin él, solo se liga un anticipo reconocible. `apartado`: la
+    ficha ya elegida (al ligar los abonos de antes, revisados por el dueño).
+    None si el abono se queda suelto (como siempre)."""
     if str(getattr(entry, "tipo", "")) != "abono" or getattr(entry, "id", None) is None:
         return None
     ya = session.scalar(select(ApartadoAbono).where(ApartadoAbono.libreta_venta_id == entry.id))
     if ya is not None:
         return ya
-    apartado = apartado_por_uuid(session, apartado_uuid) if apartado_uuid else _anticipo_sin_liga(session, entry)
+    if apartado is None:
+        apartado = apartado_por_uuid(session, apartado_uuid) if apartado_uuid else _anticipo_sin_liga(session, entry)
     if apartado is None:
         return None
     if apartado.estado in (EstadoApartado.ENTREGADO, EstadoApartado.CANCELADO):
