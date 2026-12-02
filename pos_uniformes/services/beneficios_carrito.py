@@ -151,6 +151,7 @@ def entrada_desde_carrito(
     compradora: Any = None,
     usar_saldo: bool = False,
     saldo_disponible=CERO,
+    saldo_a_usar=None,
     pago_tarjeta: bool = False,
     vendedora: str | None = None,
     origen_calculo: str | None = None,
@@ -160,6 +161,8 @@ def entrada_desde_carrito(
     asegurar_uids(items)
     lineas = tuple(linea_desde_item(it) for it in items if int(it.get("cantidad", 0) or 0) > 0)
     disponible = _dinero(saldo_disponible) if usar_saldo else CERO
+    # 2026-12-02 («Todo / Mitad / Otro monto»): sin monto elegido, todo el saldo.
+    a_usar = min(disponible, _dinero(saldo_a_usar)) if (usar_saldo and saldo_a_usar is not None) else disponible
     return EntradaVenta(
         lineas=lineas,
         fecha_venta=fecha_venta,
@@ -170,7 +173,7 @@ def entrada_desde_carrito(
         ),
         descuento_empleada=bool(descuento_empleada),
         compradora=compradora_ctx(compradora, descuento_empleada=descuento_empleada),
-        saldo_a_usar=disponible,
+        saldo_a_usar=a_usar,
         saldo_disponible=disponible,
         pago_tarjeta=bool(pago_tarjeta),
         vendedora=(str(vendedora) if vendedora else None),

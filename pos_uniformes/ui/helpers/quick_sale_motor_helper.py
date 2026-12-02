@@ -85,6 +85,7 @@ class MotorVentaMixin:
             compradora=compradora,
             usar_saldo=usar_saldo,
             saldo_disponible=(cliente or {}).get("disponible") or _CERO,
+            saldo_a_usar=getattr(self, "_saldo_deseado", None),
             pago_tarjeta=pago_tarjeta,
             vendedora=getattr(self, "_employee_code", None),
             descuento_qr_pct=pct_qr,

@@ -203,6 +203,7 @@ class MonederoVentaMixin:
             "monto_proximo_vencimiento": r.monto_proximo_vencimiento,
         }
         self._usar_saldo = False
+        self._saldo_deseado = None
         self._usar_descuento_programa = False
         self._refresh_totals()
         self._flash_scan_hint(f"Cliente: {r.nombre}")
@@ -220,6 +221,7 @@ class MonederoVentaMixin:
             "proximo_vencimiento": None, "monto_proximo_vencimiento": _CERO,
         }
         self._usar_saldo = False
+        self._saldo_deseado = None
         self._usar_descuento_programa = False
         self._refresh_totals()
         self._flash_scan_hint("Sin conexión: el cashback se acreditará al sincronizar")
@@ -259,6 +261,7 @@ class MonederoVentaMixin:
     def _quitar_cliente(self) -> None:
         self._cliente = None
         self._usar_saldo = False
+        self._saldo_deseado = None
         self._usar_descuento_programa = False
         self._refresh_totals()
 
@@ -275,7 +278,8 @@ class MonederoVentaMixin:
             return _CERO
         from pos_uniformes.services.fidelizacion.monedero_service import canje_ajustado
 
-        return canje_ajustado(total, self._cliente["disponible"])
+        # 2026-12-02 («Todo / Mitad / Otro monto»): None = todo lo que se pueda.
+        return canje_ajustado(total, self._cliente["disponible"], getattr(self, "_saldo_deseado", None))
 
     # ─── E5-A: Mayorista, descuento o Monedero ───────────────────────────
 
@@ -594,6 +598,8 @@ class MonederoVentaMixin:
         self._btn_usar_saldo.setEnabled(puede)
         self._btn_usar_saldo.setChecked(self._usar_saldo and puede)
         self._btn_usar_saldo.setText("✓  Usando saldo" if self._btn_usar_saldo.isChecked() else "Usar saldo")
+        # Para cambiar el monto: quitar «Usando saldo» y volver a tocar (ya no
+        # pide el teléfono otra vez en esta venta).
         if c["en_linea"] and not c["por_qr"] and c["disponible"] > 0:
             self._btn_usar_saldo.setToolTip("Para usar saldo escanea el QR del cliente")
         else:
@@ -612,8 +618,27 @@ class MonederoVentaMixin:
         if quiere and not self._cliente.get("titular_ok"):
             # 2026-12-02: el QR se puede teclear; el saldo lo usa solo el titular.
             quiere = self._verificar_titular()
+        if quiere:
+            quiere = self._elegir_monto_saldo()
         self._usar_saldo = quiere
+        if not quiere:
+            self._saldo_deseado = None
         self._refresh_totals()
+
+    def _elegir_monto_saldo(self) -> bool:
+        """Todo, la mitad u otro monto (Daniel, 2026-12-02). False si cancelan.
+        «Todo» deja `_saldo_deseado` en None: sigue al total si el carrito cambia."""
+        from pos_uniformes.ui.dialogs import usar_saldo_dialog
+
+        c = self._cliente
+        _s, _d, total = self._compute_totals()
+        eleccion = usar_saldo_dialog.preguntar_saldo(
+            self, nombre=str(c.get("nombre") or ""), total=total, disponible=c["disponible"]
+        )
+        if eleccion is None:
+            return False
+        self._saldo_deseado = None if eleccion.todo else eleccion.monto
+        return True
 
     def _verificar_titular(self) -> bool:
         """Antes de usar saldo: los últimos 4 dígitos del teléfono del cliente

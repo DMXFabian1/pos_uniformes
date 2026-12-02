@@ -436,6 +436,52 @@ def canje_ajustado(total, disponible, deseado=None) -> Decimal:
     return canje if canje > 0 else _CERO
 
 
+@dataclass(frozen=True)
+class OpcionesSaldo:
+    """Los botones de «Usar saldo» (Daniel, 2026-12-02: «Todo / Mitad / Otro
+    monto»). Cada monto ya viene ajustado con `canje_ajustado`: es lo que de
+    verdad se usaría, y lo que queda por cobrar cae en pesos o medios pesos."""
+
+    todo: Decimal    # lo más que se puede usar en esta venta
+    mitad: Decimal   # la mitad de `todo`, ajustada; 0 si no tiene caso
+
+
+def opciones_saldo(total, disponible) -> OpcionesSaldo:
+    """Montos para los botones Todo y Mitad (pura).
+
+    «Mitad» es la mitad de lo que se usaría con «Todo» (no la del saldo):
+    con saldo de $500 y compra de $300, Todo = $300 y Mitad = $150. Si la
+    mitad ajustada sale en cero o igual a Todo, no tiene caso y va en 0."""
+    todo = canje_ajustado(total, disponible)
+    if todo <= 0:
+        return OpcionesSaldo(_CERO, _CERO)
+    mitad = canje_ajustado(total, disponible, (todo / 2).quantize(_CENT))
+    if mitad <= 0 or mitad >= todo:
+        mitad = _CERO
+    return OpcionesSaldo(todo, mitad)
+
+
+def revisar_monto_saldo(total, disponible, monto) -> tuple[Decimal | None, str | None]:
+    """El monto que la empleada tecleó en «Otro monto» (pura).
+
+    Devuelve (lo que de verdad se usaría, None) o (None, por qué no). Si
+    pide más de lo que se puede, se le dice el máximo en vez de recortarlo
+    en silencio."""
+    try:
+        monto = _d(monto)
+    except Exception:  # noqa: BLE001 — texto que no es número
+        return None, "Escribe un monto."
+    if monto <= 0:
+        return None, "Escribe un monto mayor a $0."
+    todo = canje_ajustado(total, disponible)
+    if monto > todo:
+        return None, f"Lo más que puede usar en esta compra es ${todo:,.2f}."
+    usado = canje_ajustado(total, disponible, monto)
+    if usado <= 0:
+        return None, "Ese monto es muy chico: lo que queda por cobrar no cae en pesos o medios pesos."
+    return usado, None
+
+
 # ─── Quién usa el saldo ──────────────────────────────────────────────────
 
 #: Cuántas veces se puede fallar el teléfono antes de no dejar usar el saldo

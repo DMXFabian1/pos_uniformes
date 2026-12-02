@@ -357,6 +357,7 @@ class QuickSaleWidget(
         # Monedero: cliente identificado para esta venta (ver _identificar_cliente).
         self._cliente: dict | None = None
         self._usar_saldo = False
+        self._saldo_deseado = None
         # E5-A: el Mayorista eligió descuento en vez de Monedero en esta venta.
         self._usar_descuento_programa = False
         # Operaciones YA cobradas que no se pudieron anotar: la foto exacta
@@ -2158,6 +2159,7 @@ class QuickSaleWidget(
         # El cliente es de ESTA venta: la siguiente no hereda su monedero.
         self._cliente = None
         self._usar_saldo = False
+        self._saldo_deseado = None
         self._usar_descuento_programa = False
         self._monedero_op = None
         self._refresh_items_table()
@@ -4000,6 +4002,7 @@ class QuickSaleWidget(
         self._discount_check.setChecked(False)
         self._cliente = None
         self._usar_saldo = False
+        self._saldo_deseado = None
         self._usar_descuento_programa = False
         self._refresh_items_table()
         self._refresh_totals()
