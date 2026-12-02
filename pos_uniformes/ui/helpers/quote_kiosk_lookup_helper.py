@@ -25,6 +25,9 @@ class QuoteKioskLookupView:
     detail_label: str
     context_label: str
     notes_label: str
+    # Oferta o Liquidación vigente: los textos del letrero llamativo
+    # (`rebaja_service.OfertaEnPantalla`). None = pantalla de siempre.
+    oferta: object | None = None
 
 
 @dataclass(frozen=True)
@@ -85,21 +88,26 @@ def build_quote_kiosk_lookup_view(snapshot: QuoteKioskLookupSnapshot) -> QuoteKi
 
 def con_rebaja_de_la_fila(view: QuoteKioskLookupView, fila: dict | None) -> QuoteKioskLookupView:
     """Consultar con la prenda en Oferta o Liquidación (Daniel, 2026-12-01):
-    el precio grande es el rebajado y el letrero dice «Liquidación · antes $249».
+    el precio grande es el rebajado, arriba la franja «¡LIQUIDACIÓN!» y la
+    pastilla «¡Te ahorras $100!» (ver `oferta_kiosko_widgets`).
     Sin rebaja vigente en la fila del catálogo, la vista queda igual."""
     from dataclasses import replace
 
-    from pos_uniformes.services.rebaja_service import aviso_consulta_kiosko, rebaja_de_fila
+    from pos_uniformes.services.rebaja_service import oferta_en_pantalla, rebaja_de_fila
 
     if fila is None:
         return view
     rebaja = rebaja_de_fila(fila)
     if rebaja is None:
         return view
+    oferta = oferta_en_pantalla(rebaja)
     return replace(
         view,
         price_label=f"${rebaja.precio.quantize(Decimal('0.01'))}",
-        status_badge=QuoteKioskBadgeState(text=aviso_consulta_kiosko(rebaja), tone="warning"),
+        # El letrero de arriba ya grita «¡LIQUIDACIÓN!»; la pastilla dice lo
+        # que más emociona: cuánto se ahorra (Daniel, 2026-12-01).
+        status_badge=QuoteKioskBadgeState(text=oferta.ahorro, tone="oferta"),
+        oferta=oferta,
     )
 
 

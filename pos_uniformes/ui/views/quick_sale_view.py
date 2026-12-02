@@ -268,6 +268,8 @@ QLabel#totalAmount {{
     font-size: 46px; font-weight: 900; color: white; background: transparent;
 }}
 QLabel#totalMeta {{ font-size: 13px; color: #e2bccb; background: transparent; }}
+QLabel#totalAhorro {{ font-size: 15px; font-weight: 900; color: #5b0f0a; background: #ffd84d;
+                      border-radius: 10px; padding: 6px 10px; }}
 QLabel#totalFila, QLabel#totalFilaValor {{ font-size: 15px; color: #f6e3ea; background: transparent; }}
 QLabel#totalFilaValor {{ font-weight: 700; }}
 QPushButton#btnCobrar {{
@@ -839,6 +841,12 @@ class QuickSaleWidget(
         self._total_meta.setObjectName("totalMeta")
         self._total_meta.setWordWrap(True)
         tb_layout.addWidget(self._total_meta)
+        # Lo que se ahorra en Oferta o Liquidación (2026-12-01). Solo se lee.
+        self._total_ahorro = QLabel("")
+        self._total_ahorro.setObjectName("totalAhorro")
+        self._total_ahorro.setWordWrap(True)
+        self._total_ahorro.setVisible(False)
+        tb_layout.addWidget(self._total_ahorro)
         # Con saldo del Monedero: lo que se usa y lo que de verdad se cobra.
         _fila_total("saldo")
         _fila_total("por_cobrar")
@@ -1090,6 +1098,10 @@ class QuickSaleWidget(
     def _refresh_items_table(self) -> None:
         self._items_table.clearSpans()
         self._items_table.setRowCount(len(self._items))
+        for row in range(len(self._items)):
+            # Un renglón que dejó de ir rebajado no se queda con su dibujo.
+            for col in (0, 3):
+                self._items_table.removeCellWidget(row, col)
         for row, item in enumerate(self._items):
             name_item = QTableWidgetItem(item["nombre"])
             name_item.setToolTip(f"SKU: {item['sku']}")
@@ -1112,6 +1124,9 @@ class QuickSaleWidget(
             price_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             price_item.setFont(QFont("", -1, QFont.Weight.Bold))
             self._items_table.setItem(row, 3, price_item)
+
+            # Oferta o Liquidación: antes tachado junto al de hoy (2026-12-01).
+            self._pintar_renglon_rebajado(self._items_table, row, item)
 
             self._items_table.setCellWidget(row, 4, self._build_row_actions(row))
 
@@ -1143,6 +1158,11 @@ class QuickSaleWidget(
         # desglose y su recuadro (2026-11-12): aquí solo líneas y piezas.
         canje = self._canje_actual(total)
         self._total_meta.setText(meta)
+        ahorro = getattr(self, "_total_ahorro", None)
+        if ahorro is not None:
+            texto = self._texto_ahorro_carrito() if self._items else ""
+            ahorro.setText(texto)
+            ahorro.setVisible(bool(texto))
         self._pintar_desglose(subtotal, discount, canje, total)
         self._pintar_cliente_bar()
         self._pintar_programa_bar()
