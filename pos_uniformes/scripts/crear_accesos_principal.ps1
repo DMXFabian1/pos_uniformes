@@ -15,13 +15,28 @@ $icono = Join-Path $repo "assets\oficina_maximoda.ico"
 if (-not (Test-Path $icono)) { $icono = Join-Path $repo "assets\app_icon.ico" }
 $destino = Join-Path $repo "scripts\abrir_pos.bat"
 $nuevo = Join-Path $desktop "Oficina MAXIMODA.lnk"
-$viejos = @("POS Uniformes.lnk", "Actualizar POS.lnk") | ForEach-Object { Join-Path $desktop $_ }
+# Accesos viejos: "POS Uniformes" y "Actualizar POS", tambien sus copias
+# ("POS Uniformes - copia", "... - Acceso directo") y los del Escritorio de
+# todos los usuarios (Public), que es donde suelen quedar los que no se iban.
+$escritorios = @($desktop, [Environment]::GetFolderPath("CommonDesktopDirectory")) | Where-Object { $_ } | Select-Object -Unique
+$viejos = @(foreach ($e in $escritorios) {
+    Get-ChildItem -LiteralPath $e -Filter "*.lnk" -ErrorAction SilentlyContinue |
+        Where-Object { ($_.BaseName -like "POS Uniformes*") -or ($_.BaseName -like "Actualizar POS*") } |
+        ForEach-Object { $_.FullName }
+})
 
-# Solo los accesos que abren ESTE repo cuentan como "nuestros".
+# Solo los accesos que abren ESTE repo cuentan como "nuestros": su destino (o
+# sus argumentos, si abren python o cmd) esta dentro de la carpeta del POS, o
+# es uno de nuestros .bat. Un acceso que apunte a otra cosa no se toca.
 function Es-Nuestro($ruta) {
-    if (-not (Test-Path $ruta)) { return $false }
-    $t = $shell.CreateShortcut($ruta).TargetPath
-    return ($t -like "*\scripts\abrir_pos.bat") -or ($t -like "*\scripts\actualizar_pc_principal.bat")
+    if (-not (Test-Path -LiteralPath $ruta)) { return $false }
+    $l = $shell.CreateShortcut($ruta)
+    $t = "$($l.TargetPath)"
+    $a = "$($l.Arguments)"
+    if (($t -like "*\scripts\abrir_pos.bat") -or ($t -like "*\scripts\actualizar_pc_principal.bat")) { return $true }
+    if ($t -like "*\POSUniformes-*.exe") { return $true }               # el POS empaquetado (build de Windows)
+    if ($t -like "$repo\*") { return $true }
+    return ($a -like "*$repo\*")
 }
 
 $habia = (Test-Path $nuevo) -or (@($viejos | Where-Object { Es-Nuestro $_ }).Count -gt 0)
@@ -43,11 +58,17 @@ if ($rehacer) {
     Write-Host "Acceso al dia en el Escritorio: Oficina MAXIMODA"
 }
 
-# Limpieza: los accesos viejos ("POS Uniformes", "Actualizar POS") se retiran
-# si son de este repo. Uno que apunte a otra cosa no se toca.
+# Limpieza: los accesos viejos se retiran si son de este repo (Dany, 02/12:
+# "no borraron los anteriores"). Uno que apunte a otra cosa no se toca.
 foreach ($v in $viejos) {
     if (Es-Nuestro $v) {
-        Remove-Item $v -Force
-        Write-Host "Retirado el acceso viejo: $([System.IO.Path]::GetFileNameWithoutExtension($v))"
+        Remove-Item -LiteralPath $v -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $v) {
+            Write-Host "No se pudo quitar (falta permiso de administrador): $v"
+        } else {
+            Write-Host "Retirado el acceso viejo: $([System.IO.Path]::GetFileNameWithoutExtension($v))"
+        }
+    } else {
+        Write-Host "Se deja (no abre este POS): $v"
     }
 }

@@ -47,11 +47,16 @@ class KioskoTests(unittest.TestCase):
         # Antes solo se creaba si no existía, con el ícono del exe: quedaba en blanco para siempre.
         self.assertIn("$actual.IconLocation -ne $iconLoc", self.lanzador)
 
-    def test_el_acceso_viejo_solo_se_quita_si_abre_este_lanzador(self) -> None:
-        i = self.lanzador.index('"Presupuestos Satelite.lnk"')
+    def test_el_acceso_viejo_solo_se_quita_si_abre_este_kiosko(self) -> None:
+        i = self.lanzador.index('"Presupuestos Sat*.lnk"')  # también «Satélite» con acento
         bloque = self.lanzador[i:]
         self.assertIn('-like "*lanzador_satelite.bat"', bloque)
-        self.assertLess(bloque.index('-like "*lanzador_satelite.bat"'), bloque.index("Remove-Item $lnkViejo"))
+        # setup_satelite.ps1 los hacía apuntando directo al exe: por eso no se iban (Dany, 02/12).
+        self.assertIn('-like "*PresupuestosSatelite*.exe"', bloque)
+        self.assertLess(bloque.index("$esNuestro ="), bloque.index("if ($esNuestro) { Remove-Item"))
+
+    def test_tambien_revisa_el_escritorio_de_todos_los_usuarios(self) -> None:
+        self.assertIn('GetFolderPath("CommonDesktopDirectory")', self.lanzador)
 
     def test_las_marcas_del_lanzador_siguen_en_su_lugar(self) -> None:
         self.assertTrue(self.lanzador.rstrip().endswith("# Fin del lanzador del satelite"))
@@ -73,6 +78,18 @@ class OficinaTests(unittest.TestCase):
     def test_los_viejos_solo_se_quitan_si_son_de_este_repo(self) -> None:
         i = self.ps1.index("foreach ($v in $viejos)")
         self.assertIn("if (Es-Nuestro $v)", self.ps1[i:])
+
+    def test_los_viejos_se_buscan_con_sus_copias_y_en_el_escritorio_publico(self) -> None:
+        self.assertIn('$_.BaseName -like "POS Uniformes*"', self.ps1)
+        self.assertIn('$_.BaseName -like "Actualizar POS*"', self.ps1)
+        self.assertIn('GetFolderPath("CommonDesktopDirectory")', self.ps1)
+
+    def test_es_nuestro_si_abre_algo_dentro_del_pos(self) -> None:
+        i = self.ps1.index("function Es-Nuestro")
+        cuerpo = self.ps1[i:self.ps1.index("\n}\n", i)]
+        self.assertIn('$t -like "$repo\\*"', cuerpo)
+        self.assertIn('$a -like "*$repo\\*"', cuerpo)
+        self.assertIn('$t -like "*\\POSUniformes-*.exe"', cuerpo)   # la «M negra»: el POS empaquetado
 
     def test_cada_actualizacion_corrige_el_acceso_sin_crear_uno(self) -> None:
         llamadas: list[list[str]] = []
