@@ -14,6 +14,8 @@ gafete del dueño sí (la misma autorización que el plazo vencido).
 
 from __future__ import annotations
 
+import logging
+
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -87,6 +89,7 @@ class CambioDialog(QDialog):
         elegir_cliente: Callable[[], tuple[int, str] | None],
         es_dueno: Callable[[str], bool],
         registrar: Callable[[dict], str | None],
+        estado_monedero: Callable[[int], str | None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._renglones = renglones
@@ -99,6 +102,10 @@ class CambioDialog(QDialog):
         self._elegir_cliente = elegir_cliente
         self._es_dueno = es_dueno
         self._registrar = registrar
+        # 2026-12-02: el estado del Monedero de quien recibe el saldo a favor
+        # (bloqueado o cerrado → dueño). Se consulta una vez por cliente.
+        self._estado_monedero = estado_monedero
+        self._estados_monedero: dict[int, str | None] = {}
         self.regresa: dict[int, int] = {}
         self.lleva: list[dict] = []
         self.tarjeta = False
@@ -417,11 +424,25 @@ class CambioDialog(QDialog):
         )
 
     def _razon_saldo(self, c=None) -> str | None:
-        """2026-12-02: saldo a favor de más de $300 o a otro cliente → dueño."""
+        """2026-12-02: saldo a favor de más de $300, a otro cliente o a un
+        Monedero bloqueado o cerrado → dueño."""
         c = c or self.calcular()
+        destino = self._cliente[0] if self._cliente else None
         return cs.razon_saldo_con_dueno(
-            c.a_favor, self._cliente_venta, self._cliente[0] if self._cliente else None
+            c.a_favor, self._cliente_venta, destino,
+            self._estado_de(destino) if c.a_favor > 0 else None,
         )
+
+    def _estado_de(self, cliente_id: int | None) -> str | None:
+        if cliente_id is None or self._estado_monedero is None:
+            return None
+        if cliente_id not in self._estados_monedero:
+            try:
+                self._estados_monedero[cliente_id] = self._estado_monedero(int(cliente_id))
+            except Exception:  # noqa: BLE001 — sin conexión: el servicio lo revisa al registrar
+                logging.getLogger(__name__).debug("Cambio: no se pudo leer el estado del Monedero", exc_info=True)
+                return None
+        return self._estados_monedero[cliente_id]
 
     def _pintar_plazo(self) -> None:
         razon = self._razon_saldo()

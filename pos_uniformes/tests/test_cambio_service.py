@@ -151,6 +151,23 @@ class CambioTests(_Base):
         self.assertIn("más de $300", f(D("300.01"), 1, 1))
         self.assertIn("otro cliente", f(D("50"), 1, 2))
         self.assertIsNone(f(D("50"), None, 2))                      # venta sin cliente: basta el tope
+        self.assertIsNone(f(D("50"), 1, 1, "activo"))
+        self.assertIsNone(f(D("50"), 1, 1, None))                   # aún sin monedero: se crea activo
+        self.assertIn("está bloqueado", f(D("50"), 1, 1, "bloqueado"))
+        self.assertIn("está cerrado", f(D("50"), 1, 1, "cerrado"))
+        self.assertIsNone(f(D("0"), 1, 1, "bloqueado"))             # sin saldo a favor no importa
+
+    def test_saldo_a_favor_a_monedero_bloqueado_solo_con_el_dueno(self):
+        """Hueco 7 (2026-12-02): el saldo entraba a un monedero bloqueado sin
+        que nadie lo notara."""
+        venta = self._venta([self._linea(self.v[0], "450")], "450", cliente=True)
+        mon.cambiar_estado(self.s, cliente_id=self.cliente.id, estado=mon.BLOQUEADO,
+                           motivo="prueba", usuario_id=cs._admin_id(self.s))
+        with self.assertRaises(cs.SaldoNecesitaDueno) as error:
+            self._cambio(venta, {0: 1}, [self._linea(self.v[1], "200")])
+        self.assertIn("bloqueado", str(error.exception))
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "200")], autorizo_dueno=True)
+        self.assertEqual(r.cuenta.a_favor, D("205.00"))
 
     def test_plazo_de_15_dias(self):
         venta = self._venta([self._linea(self.v[0], "450")], "450", hace_dias=20)

@@ -131,6 +131,25 @@ class CambioDialogTests(_Qt):
         dlg.btn_hacer.click()
         self.assertTrue(recibido[0]["autorizo_dueno"])
 
+    def test_saldo_a_favor_a_monedero_bloqueado_pide_al_dueno(self):
+        """Hueco 7 (2026-12-02): avisa en pantalla y pide el gafete del dueño."""
+        consultas = []
+        dlg = self._dialogo(cliente=(7, "Ana"),
+                            estado_monedero=lambda cid: consultas.append(cid) or "bloqueado")
+        dlg._mover(1, +1)                       # $200 a favor, mismo cliente
+        self.assertFalse(dlg.aviso_plazo.isHidden())
+        self.assertIn("está bloqueado", dlg.texto_plazo.text())
+        self.assertFalse(dlg.btn_hacer.isEnabled())
+        self.assertEqual(set(consultas), {7})   # se consulta una vez por cliente
+        self.assertEqual(len(consultas), 1)
+
+    def test_si_no_se_puede_consultar_el_monedero_no_estorba(self):
+        def truena(_cid):
+            raise ConnectionError("sin red")
+        dlg = self._dialogo(cliente=(7, "Ana"), estado_monedero=truena)
+        dlg._mover(1, +1)
+        self.assertTrue(dlg.btn_hacer.isEnabled())   # el servicio lo revisa al registrar
+
     def test_saldo_a_favor_chico_al_mismo_cliente_no_pide_al_dueno(self):
         dlg = self._dialogo(cliente=(7, "Ana"))
         dlg._mover(1, +1)                       # regresa una playera de $200
