@@ -6,7 +6,8 @@ Las reglas viven en services/fidelizacion/monedero_service.py; aquí solo hay pa
 - Se identifica escaneando el QR del cliente (`CLI-…`) en el mismo campo de
   los productos, o buscándolo por nombre/teléfono con «👛 Cliente».
 - Buscarlo por nombre liga la venta (gana cashback) y deja consultar, pero
-  para USAR saldo hay que escanear su QR.
+  para USAR saldo hay que escanear su QR y dar los últimos 4 dígitos de su
+  teléfono (sin teléfono registrado, el PIN del dueño; 2026-12-02).
 - Usar saldo exige conexión: la venta se confirma en línea en una sola
   transacción ANTES de imprimir. Sin conexión no hay canje, ni con
   autorización.
@@ -28,6 +29,7 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QInputDialog,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPushButton,
     QTableWidget,
@@ -130,6 +132,12 @@ def _es_error_de_red(exc: BaseException) -> bool:
 MENSAJE_SALDO_SIN_REVISAR = (
     "No se pudo revisar el cobro con saldo del Monedero, así que no se usó.\n\n"
     "Inténtalo otra vez. Si sigue, quita «Usar saldo» y cobra normal; el saldo se queda para otra compra."
+)
+
+#: Tres fallos con el teléfono del cliente (2026-12-02).
+MENSAJE_TITULAR_BLOQUEADO = (
+    "Se equivocaron 3 veces con el teléfono: el saldo de este cliente no se puede usar en esta venta.\n\n"
+    "Cobra normal; el saldo se queda para otra compra."
 )
 
 
@@ -600,8 +608,67 @@ class MonederoVentaMixin:
             self._btn_descuento_programa.setChecked(bool(getattr(self, "_usar_descuento_programa", False)))
 
     def _toggle_usar_saldo(self) -> None:
-        self._usar_saldo = bool(self._btn_usar_saldo.isChecked()) and self._puede_usar_saldo()
+        quiere = bool(self._btn_usar_saldo.isChecked()) and self._puede_usar_saldo()
+        if quiere and not self._cliente.get("titular_ok"):
+            # 2026-12-02: el QR se puede teclear; el saldo lo usa solo el titular.
+            quiere = self._verificar_titular()
+        self._usar_saldo = quiere
         self._refresh_totals()
+
+    def _verificar_titular(self) -> bool:
+        """Antes de usar saldo: los últimos 4 dígitos del teléfono del cliente
+        (Daniel, 2026-12-02, «hazlo»). Sin teléfono registrado, el PIN del
+        dueño. A los 3 fallos ya no se puede usar su saldo en esta venta (se
+        vuelve a poder al quitar y volver a escanear al cliente)."""
+        from pos_uniformes.services.fidelizacion import monedero_service as mon
+
+        c = self._cliente
+        if int(c.get("intentos_titular", 0)) >= mon.INTENTOS_TITULAR:
+            QMessageBox.warning(self, "Monedero", MENSAJE_TITULAR_BLOQUEADO)
+            return False
+        try:
+            from pos_uniformes.database.connection import get_session
+
+            with get_session() as session:
+                con_telefono = mon.tiene_telefono(session, int(c["id"]))
+        except Exception as exc:  # noqa: BLE001
+            if _es_error_de_red(exc):
+                self._avisar_sin_conexion()
+            QMessageBox.warning(self, "Monedero", f"No se pudo revisar al cliente.\n\n{exc}")
+            return False
+        if not con_telefono:
+            ok = self._pedir_pin_dueno(
+                f"{c.get('nombre') or 'El cliente'} no tiene teléfono registrado: para usar su saldo."
+            )
+            c["titular_ok"] = bool(ok)
+            return bool(ok)
+        digitos, ok = QInputDialog.getText(
+            self, "Usar saldo",
+            f"Pídele a {c.get('nombre') or 'el cliente'} los últimos 4 dígitos de su teléfono:",
+            QLineEdit.EchoMode.Password,
+        )
+        if not ok:
+            return False
+        try:
+            with get_session() as session:
+                es = mon.titular_de_cliente(session, int(c["id"]), digitos)
+        except Exception as exc:  # noqa: BLE001
+            if _es_error_de_red(exc):
+                self._avisar_sin_conexion()
+            QMessageBox.warning(self, "Monedero", f"No se pudo revisar al cliente.\n\n{exc}")
+            return False
+        if es:
+            c["titular_ok"] = True
+            return True
+        c["intentos_titular"] = int(c.get("intentos_titular", 0)) + 1
+        quedan = mon.INTENTOS_TITULAR - c["intentos_titular"]
+        _logger.warning("Monedero: teléfono incorrecto al usar el saldo de %s", c.get("codigo"))
+        QMessageBox.warning(
+            self, "Monedero",
+            MENSAJE_TITULAR_BLOQUEADO if quedan <= 0
+            else f"Esos dígitos no coinciden con su teléfono. Quedan {quedan} intento{'s' if quedan != 1 else ''}.",
+        )
+        return False
 
     def _ver_movimientos(self) -> None:
         c = self._cliente
