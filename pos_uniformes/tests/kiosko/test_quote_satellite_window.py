@@ -393,7 +393,7 @@ class QuoteSatelliteWindowTests(unittest.TestCase):
     def test_window_title_and_version_show_kiosk_build_identity(self) -> None:
         window = QuoteSatelliteWindow(user_id=1)
 
-        self.assertIn("Kiosko de Presupuestos", window.windowTitle())
+        self.assertIn("Kiosko MAXIMODA", window.windowTitle())
         self.assertTrue(window.version_label.text().startswith("Versión "))
 
     def test_grouped_kiosk_product_cards_use_compact_layout(self) -> None:

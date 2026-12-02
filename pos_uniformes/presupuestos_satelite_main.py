@@ -28,7 +28,11 @@ from pos_uniformes.services.catalogo.catalog_local_cache_service import load_cat
 from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 from pos_uniformes.ui.kiosko.quote_satellite_window import QuoteSatelliteWindow
 from pos_uniformes.utils.config import settings
-from pos_uniformes.utils.app_metadata import satellite_display_name, satellite_windows_icon_path
+from pos_uniformes.utils.app_metadata import (
+    satellite_display_name,
+    satellite_internal_name,
+    satellite_windows_icon_path,
+)
 from pos_uniformes.utils.satellite_excepthook import install_satellite_excepthook
 
 
@@ -132,7 +136,7 @@ def main() -> int:
     from pos_uniformes.utils.log_rotativo import nivel_configurado
 
     configurar_log_kiosko(nivel=nivel_configurado())
-    app.setApplicationName(satellite_display_name())
+    app.setApplicationName(satellite_internal_name())  # carpeta de datos: no cambiar
     app.setOrganizationName("POSUniformes")
     from pos_uniformes.utils.qt_spanish import instalar_espanol_qt
 

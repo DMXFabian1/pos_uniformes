@@ -452,6 +452,7 @@ from pos_uniformes.ui.styles.main_window_styles import (
     build_main_window_stylesheet,
     tema_de_hoy,
 )
+from pos_uniformes.utils.app_metadata import APP_DISPLAY_NAME
 from pos_uniformes.utils.date_format import format_display_date, format_display_datetime
 from pos_uniformes.utils.product_name import sanitize_product_display_name
 from pos_uniformes.utils.qr_generator import QrGenerator
@@ -696,7 +697,7 @@ class MainWindow(
         )
         self.history_rows: list[dict[str, object]] = []
 
-        self.setWindowTitle("POS Uniformes")
+        self.setWindowTitle(APP_DISPLAY_NAME)
         self.resize(1320, 860)
 
         self.session_label = QLabel()

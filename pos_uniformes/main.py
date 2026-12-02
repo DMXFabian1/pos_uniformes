@@ -61,6 +61,7 @@ from pos_uniformes.ui.login_dialog import LoginDialog
 from pos_uniformes.ui.pos.main_window import MainWindow
 from pos_uniformes.utils.app_metadata import (
     APP_DISPLAY_NAME,
+    APP_INTERNAL_NAME,
     APP_ORGANIZATION_NAME,
     app_icon_path,
     app_version,
@@ -106,7 +107,7 @@ def main() -> int:
     from pos_uniformes.ui.helpers.avisos_bonitos import instalar as instalar_avisos
 
     instalar_avisos(app)  # los QMessageBox con la cara del programa
-    app.setApplicationName(APP_DISPLAY_NAME)
+    app.setApplicationName(APP_INTERNAL_NAME)  # carpeta de datos: no cambiar
     app.setApplicationDisplayName(APP_DISPLAY_NAME)
     app.setOrganizationName(APP_ORGANIZATION_NAME)
     app.setApplicationVersion(app_version())

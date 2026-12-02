@@ -18,7 +18,7 @@ class AppMetadataTests(unittest.TestCase):
             with patch("pos_uniformes.utils.app_metadata.project_root", return_value=root):
                 self.assertEqual(app_metadata.app_version(), "2026.04.06")
                 self.assertEqual(app_metadata.app_build_label(), "Version 2026.04.06")
-                self.assertEqual(app_metadata.satellite_display_name(), "Kiosko de Presupuestos")
+                self.assertEqual(app_metadata.satellite_display_name(), "Kiosko MAXIMODA")
                 self.assertEqual(app_metadata.satellite_build_label(), "Version 2026.04.06")
 
     def test_app_version_falls_back_when_file_is_missing(self) -> None:
@@ -62,6 +62,46 @@ class AppMetadataTests(unittest.TestCase):
 
             with patch("pos_uniformes.utils.app_metadata.project_root", return_value=root):
                 self.assertEqual(app_metadata.satellite_windows_icon_path(), kiosk_ico_path)
+
+
+class NombresMaximodaTests(unittest.TestCase):
+    """Dany (02/12): el acceso decía «Oficina MAXIMODA» y el programa, al
+    abrir, «POS Uniformes» con la M negra. Lo visible lleva el nombre y el
+    logo del acceso; los nombres internos de Qt no se mueven."""
+
+    def test_lo_visible_dice_maximoda(self) -> None:
+        self.assertEqual(app_metadata.APP_DISPLAY_NAME, "Oficina MAXIMODA")
+        self.assertEqual(app_metadata.satellite_display_name(), "Kiosko MAXIMODA")
+
+    def test_los_nombres_internos_no_cambian(self) -> None:
+        # Deciden la carpeta de datos (sesión de WhatsApp, etc.).
+        self.assertEqual(app_metadata.APP_ORGANIZATION_NAME, "POSUniformes")
+        self.assertEqual(app_metadata.APP_INTERNAL_NAME, "POS Uniformes")
+        self.assertEqual(app_metadata.satellite_internal_name(), "Kiosko de Presupuestos")
+
+    def test_los_programas_usan_el_nombre_interno_para_qt(self) -> None:
+        raiz = Path(app_metadata.__file__).resolve().parents[1]
+        oficina = (raiz / "main.py").read_text(encoding="utf-8")
+        kiosko = (raiz / "presupuestos_satelite_main.py").read_text(encoding="utf-8")
+        self.assertIn("setApplicationName(APP_INTERNAL_NAME)", oficina)
+        self.assertIn("setApplicationName(satellite_internal_name())", kiosko)
+
+    def test_los_iconos_maximoda_van_primero(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            assets = root / "assets"
+            assets.mkdir()
+            for nombre in ("oficina_maximoda.ico", "app_icon.ico", "kiosko_maximoda.ico", "kiosk_app_icon.ico"):
+                (assets / nombre).write_bytes(b"ico")
+            with patch("pos_uniformes.utils.app_metadata.project_root", return_value=root):
+                self.assertEqual(app_metadata.app_windows_icon_path(), assets / "oficina_maximoda.ico")
+                self.assertEqual(app_metadata.app_icon_path(), assets / "oficina_maximoda.ico")
+                self.assertEqual(app_metadata.satellite_windows_icon_path(), assets / "kiosko_maximoda.ico")
+
+    def test_los_iconos_maximoda_existen_en_el_repo(self) -> None:
+        assets = Path(app_metadata.__file__).resolve().parents[1] / "assets"
+        self.assertTrue((assets / "oficina_maximoda.ico").exists())
+        self.assertTrue((assets / "kiosko_maximoda.ico").exists())
 
 
 class AppVersionFrozenTests(unittest.TestCase):
