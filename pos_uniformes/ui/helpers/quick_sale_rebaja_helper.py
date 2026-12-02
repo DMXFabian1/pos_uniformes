@@ -89,3 +89,75 @@ class RebajaVentaMixin:
 
     def _importe_rebajado_carrito(self) -> Decimal:
         return reb.importe_rebajado(getattr(self, "_items", []) or [])
+
+    # ─── El carrito: precio de antes tachado junto al de hoy (Daniel, 2026-12-01) ───
+
+    def _pintar_renglon_rebajado(self, tabla, row: int, item: dict) -> bool:
+        """Si el renglón va rebajado, pinta el nombre con su marca roja
+        («LIQUIDACIÓN −50%») y el subtotal con el de antes tachado. Devuelve
+        False si no va rebajado (la vista pinta lo de siempre). Solo pinta:
+        el precio del renglón ya es el rebajado desde `_aplicar_rebaja`."""
+        oferta = reb.oferta_de_renglon(item)
+        if oferta is None:
+            return False
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QLabel, QSizePolicy, QTableWidgetItem, QVBoxLayout, QWidget
+
+        from pos_uniformes.ui.helpers.oferta_kiosko_widgets import GRIS_ANTES, ROJO
+
+        cantidad = int(item.get("cantidad", 0) or 0)
+        antes = Decimal(str(item[reb.LLAVE_ANTES])) * cantidad
+        ahora = Decimal(str(item.get("precio", 0) or 0)) * cantidad
+
+        # La celda de fondo queda sin texto (el dibujo va encima) pero guarda
+        # el nombre completo en el tooltip, como siempre.
+        fondo = QTableWidgetItem("")
+        fondo.setToolTip(f"SKU: {item['sku']}\n{reb.texto_renglon(item)}\nNo lleva otros descuentos ni Monedero.")
+        tabla.setItem(row, 0, fondo)
+        nombre_w = QWidget()
+        nombre_w.setToolTip(fondo.toolTip())
+        ly = QVBoxLayout(nombre_w)
+        ly.setContentsMargins(10, 0, 4, 0)
+        ly.setSpacing(1)
+        nombre = QLabel(str(item.get("nombre") or ""))
+        nombre.setObjectName("carritoNombre")
+        nombre.setFont(tabla.font())  # la misma letra que los demás renglones
+        nombre.setStyleSheet("font-size: 16px; background: transparent;")
+        # Que un nombre largo se corte en su celda y no empuje la tabla.
+        nombre.setMinimumWidth(1)
+        nombre.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        # Corta a propósito: la columna del nombre es angosta en pantallas chicas.
+        marca = QLabel(f"★ {oferta.porcentaje}" if oferta.porcentaje else "★ " + oferta.titulo.strip("¡!"))
+        marca.setObjectName("carritoMarcaRebaja")
+        marca.setStyleSheet(
+            f"background: {ROJO}; color: #ffffff; font-size: 11px; font-weight: 900;"
+            " border-radius: 6px; padding: 1px 7px;"
+        )
+        ly.addStretch(1)
+        ly.addWidget(nombre)
+        ly.addWidget(marca, 0, Qt.AlignmentFlag.AlignLeft)
+        ly.addStretch(1)
+        tabla.setCellWidget(row, 0, nombre_w)
+
+        tabla.setItem(row, 3, QTableWidgetItem(""))
+        precio = QLabel(
+            f"<div align='right'><span style='color:{GRIS_ANTES}; font-size:12px; text-decoration:line-through;'>"
+            f"${antes:,.2f}</span><br><span style='color:{ROJO}; font-size:16px; font-weight:900;'>"
+            f"${ahora:,.2f}</span></div>"
+        )
+        precio.setObjectName("carritoPrecioRebajado")
+        precio.setTextFormat(Qt.TextFormat.RichText)
+        precio.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        precio.setStyleSheet("background: transparent; padding-right: 10px;")
+        tabla.setCellWidget(row, 3, precio)
+        return True
+
+    def _texto_ahorro_carrito(self) -> str:
+        """«¡Ahorras $300 en liquidación!» bajo el total; vacío sin rebajas."""
+        items = getattr(self, "_items", []) or []
+        total = reb.ahorro_total(items)
+        if total <= 0:
+            return ""
+        tipos = {str(it.get(reb.LLAVE) or "") for it in items if reb.es_rebajado(it)}
+        donde = "en liquidación" if tipos == {reb.LIQUIDACION} else "en ofertas"
+        return f"★ ¡Ahorras {reb.fmt_corto(total)} {donde}! ★"

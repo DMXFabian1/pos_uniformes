@@ -248,7 +248,11 @@ class KioskoTests(_Qt):
             self.assertTrue(w.add_sku("C1"))
         (it,) = w._items
         self.assertEqual((it["precio"], it["rebaja"]), (D("350"), "oferta"))
-        self.assertIn("🔖 Oferta", w._items_table.item(0, 0).text())
+        # Desde 2026-12-01 el renglón se dibuja: nombre con su marca roja y
+        # el precio de antes tachado (ver test_rebaja_kiosko_llamativa).
+        celda = w._items_table.cellWidget(0, 0)
+        self.assertIsNotNone(celda)
+        self.assertIn("OFERTA · antes $450.00", celda.toolTip())
 
     def test_el_5_de_empleada_no_le_aplica(self) -> None:
         w = self._kiosko()

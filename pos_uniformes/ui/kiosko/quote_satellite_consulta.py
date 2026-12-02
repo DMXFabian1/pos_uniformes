@@ -149,10 +149,52 @@ class ConsultaSkuDelKioskoMixin:
         self.kiosk_lookup_price_label.setText(lookup_view.price_label)
         self.kiosk_lookup_status_label.setText(lookup_view.status_badge.text)
         _style_badge_label(self.kiosk_lookup_status_label, lookup_view.status_badge.tone)
+        self._pintar_oferta_consulta(getattr(lookup_view, "oferta", None))
         self.kiosk_lookup_detail_label.setText(lookup_view.detail_label)
         self.kiosk_lookup_context_label.setText(lookup_view.context_label)
         self.kiosk_lookup_notes_label.setText(lookup_view.notes_label)
         self.kiosk_lookup_notes_label.setVisible(bool(lookup_view.notes_label.strip()))
+
+    def _precio_rebajado_en_recientes(self, row_index: int, sku: str) -> None:
+        """En «Escaneos recientes», la prenda rebajada dice su precio de hoy
+        («$199 · antes $399»), no el normal (2026-12-01). Solo pinta."""
+        from pos_uniformes.services.rebaja_service import rebaja_de_fila, texto_precio_kiosko
+
+        fila = self._find_row_by_sku(sku) if sku else None
+        if fila is None or rebaja_de_fila(fila) is None:
+            return
+        celda = self.kiosk_recent_table.item(row_index, 2)
+        if celda is not None:
+            celda.setText(texto_precio_kiosko(fila))
+
+    def _pintar_oferta_consulta(self, oferta) -> None:
+        """Prenda rebajada: franja que late, precio de antes tachado, precio de
+        hoy en rojo y «¡Te ahorras $200!» en amarillo (Daniel, 2026-12-01).
+        Sin rebaja, todo vuelve a como estaba. Solo pinta."""
+        from pos_uniformes.ui.helpers.oferta_kiosko_widgets import (
+            ROJO,
+            estilo_ahorro,
+            estilo_precio_oferta,
+        )
+
+        letrero = getattr(self, "kiosk_oferta_letrero", None)
+        if letrero is None:
+            return
+        letrero.mostrar(oferta)
+        antes = self.kiosk_lookup_antes_label
+        tarjeta = getattr(self, "kiosk_hero_card", None)
+        if oferta is None:
+            antes.setVisible(False)
+            self.kiosk_lookup_price_label.setStyleSheet("")
+            if tarjeta is not None:
+                tarjeta.setStyleSheet("")
+            return
+        antes.setText(f"Antes {oferta.antes}")
+        antes.setVisible(True)
+        self.kiosk_lookup_price_label.setStyleSheet(estilo_precio_oferta())
+        self.kiosk_lookup_status_label.setStyleSheet(estilo_ahorro())
+        if tarjeta is not None:
+            tarjeta.setStyleSheet(f"QFrame#satProductHeroCard {{ border: 3px solid {ROJO}; }}")
 
     def _refresh_recent_lookup_table(self) -> None:
         row_views = build_quote_kiosk_recent_scan_rows(self.lookup_history)
@@ -163,3 +205,4 @@ class ConsultaSkuDelKioskoMixin:
             item = self.kiosk_recent_table.item(row_index, 0)
             if item is not None:
                 item.setData(Qt.ItemDataRole.UserRole, row_view.sku)
+            self._precio_rebajado_en_recientes(row_index, row_view.sku)

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Iterable, Mapping, Sequence
 
 from pos_uniformes.services.fidelizacion.descuento_programa_service import LLAVE_REBAJA
@@ -258,6 +258,101 @@ def texto_precio_kiosko(fila: Mapping, *, hoy: date | None = None) -> str:
 def aviso_consulta_kiosko(rebaja: RebajaVigente) -> str:
     """El letrero de Consultar: «Liquidación · antes $249»."""
     return f"{rebaja.etiqueta} · antes {fmt_corto(rebaja.precio_antes)}"
+
+
+# ─── El «gran hallazgo» en pantalla (Daniel, 2026-12-01) ────────────────
+#
+# «Quiero que la gente se emocione al verlo, como si hubiera encontrado una
+# gran oferta.» Solo textos para pintar: no cambian lo que se cobra.
+
+
+@dataclass(frozen=True)
+class OfertaEnPantalla:
+    """Los textos del letrero llamativo de una prenda rebajada."""
+
+    tipo: str
+    titulo: str        # «¡LIQUIDACIÓN!» / «¡OFERTA!»
+    ahora: str         # «$199»
+    antes: str         # «$399»
+    ahorro: str        # «¡Te ahorras $200!»
+    porcentaje: str    # «−50%» (vacío si la rebaja es menor al 1 %)
+
+
+def porcentaje_rebaja(precio, precio_antes) -> int:
+    """Qué tanto baja, en % entero hacia abajo (nunca promete de más)."""
+    antes = Decimal(str(precio_antes))
+    ahora = Decimal(str(precio))
+    if antes <= 0 or ahora >= antes:
+        return 0
+    return int(((antes - ahora) * 100 / antes).to_integral_value(rounding=ROUND_FLOOR))
+
+
+def oferta_en_pantalla(rebaja: RebajaVigente) -> OfertaEnPantalla:
+    pct = porcentaje_rebaja(rebaja.precio, rebaja.precio_antes)
+    return OfertaEnPantalla(
+        tipo=rebaja.tipo,
+        titulo=f"¡{rebaja.etiqueta.upper()}!",
+        ahora=fmt_corto(rebaja.precio),
+        antes=fmt_corto(rebaja.precio_antes),
+        ahorro=f"¡Te ahorras {fmt_corto(rebaja.precio_antes - rebaja.precio)}!",
+        porcentaje=f"−{pct}%" if pct > 0 else "",
+    )
+
+
+def oferta_de_fila(fila: Mapping, *, hoy: date | None = None) -> OfertaEnPantalla | None:
+    """El letrero de la fila del catálogo, si su rebaja sigue vigente."""
+    rebaja = rebaja_de_fila(fila, hoy=hoy)
+    return oferta_en_pantalla(rebaja) if rebaja is not None else None
+
+
+def oferta_de_renglon(item: Mapping) -> OfertaEnPantalla | None:
+    """El letrero de un renglón del carrito de Venta rápida (ya rebajado)."""
+    if not es_rebajado(item) or item.get(LLAVE_ANTES) in (None, ""):
+        return None
+    try:
+        antes = Decimal(str(item[LLAVE_ANTES]))
+        ahora = Decimal(str(item.get("precio", 0) or 0))
+    except ArithmeticError:
+        return None
+    if ahora >= antes:
+        return None
+    return oferta_en_pantalla(RebajaVigente(
+        sku=str(item.get("sku") or ""), tipo=str(item[LLAVE]), precio=ahora, precio_antes=antes, hasta=None))
+
+
+# ─── En el presupuesto del kiosko (Daniel, 2026-12-01) ──────────────────
+#
+# «¿El presupuesto debe cotizar las chamarras al precio de liquidación?» —
+# «Sí». La pieza entra al presupuesto con su precio rebajado (el mismo que se
+# cobra en Venta rápida) y lleva la marca y el precio normal para pintarse
+# tachado. Un renglón con su propia regla de precio (la playera de la promo
+# 3pz) no se toca.
+
+
+def rebajar_lineas_presupuesto(lineas: Iterable[dict], fila_de_sku, *, hoy: date | None = None) -> int:
+    """Pone el precio de Oferta/Liquidación en los renglones del presupuesto.
+
+    `fila_de_sku(sku)` da la fila del catálogo del kiosko (con su rebaja
+    anotada) o None. Devuelve cuántos renglones quedaron rebajados."""
+    n = 0
+    for linea in lineas:
+        if linea.get("pricing_rule_key") or linea.get("pricing_rule_label"):
+            continue
+        sku = str(linea.get("sku") or "").strip().upper()
+        fila = fila_de_sku(sku) if sku else None
+        rebaja = rebaja_de_fila(fila, hoy=hoy) if fila is not None else None
+        if rebaja is None:
+            continue
+        linea["precio_unitario"] = rebaja.precio
+        linea[LLAVE] = rebaja.tipo
+        linea[LLAVE_ANTES] = rebaja.precio_antes
+        n += 1
+    return n
+
+
+def oferta_de_linea_presupuesto(linea: Mapping) -> OfertaEnPantalla | None:
+    """El letrero de un renglón del presupuesto rebajado (o None)."""
+    return oferta_de_renglon({**linea, "precio": linea.get("precio_unitario")})
 
 
 # ─── Con la base ────────────────────────────────────────────────────────

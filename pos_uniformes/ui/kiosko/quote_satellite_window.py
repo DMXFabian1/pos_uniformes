@@ -832,7 +832,7 @@ class QuoteSatelliteWindow(
         self.nav_catalog_button.setVisible(False)
         self.sidebar_total_label = QLabel("$0.00")
         self.sidebar_summary_label = QLabel("Sin piezas en el presupuesto actual.")
-        self.sidebar_items_count_label = QLabel("0 lineas | 0 pzas")
+        self.sidebar_items_count_label = QLabel("Sin piezas todavía")
         self.sidebar_items_scroll = QScrollArea()
         self.sidebar_items_content = QWidget()
         self.sidebar_items_layout = QVBoxLayout()
@@ -1206,9 +1206,13 @@ class QuoteSatelliteWindow(
         self.sidebar_items_content.setLayout(self.sidebar_items_layout)
         self.sidebar_items_scroll.setWidget(self.sidebar_items_content)
         self.sidebar_items_scroll.setMinimumHeight(180)
+        # Rediseño 2026-12-02: el pie lleva el total y lo ahorrado; junto al
+        # conteo va «Ver todo», que abre lo mismo que el doble clic.
+        pieces_footer = self._build_sidebar_pieces_footer()
         items_layout.addLayout(items_header)
-        items_layout.addWidget(self.sidebar_items_count_label)
+        items_layout.addLayout(self._build_sidebar_pieces_count_row())
         items_layout.addWidget(self.sidebar_items_scroll, 1)
+        items_layout.addWidget(pieces_footer)
         items_card.setLayout(items_layout)
 
         layout.addWidget(budget_card)
@@ -1511,12 +1515,22 @@ class QuoteSatelliteWindow(
         hero_icon_text.setSpacing(20)
         hero_icon_text.addWidget(self.kiosk_visual_icon_label, 0, Qt.AlignmentFlag.AlignTop)
 
+        # Oferta o Liquidación (Daniel, 2026-12-01: «que la gente se emocione»):
+        # franja que late arriba y el precio de antes tachado. Ocultos sin rebaja.
+        from pos_uniformes.ui.helpers.oferta_kiosko_widgets import LetreroOferta, estilo_precio_antes
+
+        self.kiosk_oferta_letrero = LetreroOferta()
+        self.kiosk_lookup_antes_label = QLabel("")
+        self.kiosk_lookup_antes_label.setStyleSheet(estilo_precio_antes())
+        self.kiosk_lookup_antes_label.setVisible(False)
+
         hero_text = QVBoxLayout()
         hero_text.setSpacing(4)
         hero_text.addWidget(self.kiosk_lookup_sku_label)
         hero_text.addWidget(self.kiosk_lookup_product_label)
         hero_text.addWidget(self.kiosk_lookup_talla_label)
         hero_text.addSpacing(6)
+        hero_text.addWidget(self.kiosk_lookup_antes_label)
         hero_text.addWidget(self.kiosk_lookup_price_label)
         hero_text.addWidget(self.kiosk_lookup_status_label, 0, Qt.AlignmentFlag.AlignLeft)
         hero_icon_text.addLayout(hero_text, 1)
@@ -1527,9 +1541,11 @@ class QuoteSatelliteWindow(
 
         hero_card = QFrame()
         hero_card.setObjectName("satProductHeroCard")
+        self.kiosk_hero_card = hero_card
         hero_card_layout = QVBoxLayout()
         hero_card_layout.setContentsMargins(22, 20, 22, 20)
         hero_card_layout.setSpacing(12)
+        hero_card_layout.addWidget(self.kiosk_oferta_letrero)
         hero_card_layout.addLayout(hero_icon_text)
         hero_card_layout.addWidget(hero_divider)
         hero_card_layout.addWidget(self.kiosk_lookup_detail_label)
