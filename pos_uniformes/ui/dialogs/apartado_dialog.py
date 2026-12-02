@@ -2,8 +2,9 @@
 
 Se abre al escanear el QR del ticket de apartado o al elegirlo en «Abono».
 La cara es la de la venta encontrada por folio (VentaFolioDialog): el folio
-grande, la clienta, lo apartado, y abajo el saldo que manda. El abono y la
-entrega los hace quien abre la ventana (callbacks), aquí solo se pinta.
+grande, la clienta, lo apartado, y abajo el saldo que manda. El abono, la
+entrega y la cancelación (entrega 3, con PIN del dueño) los hace quien abre
+la ventana (callbacks); aquí solo se pinta.
 """
 
 from __future__ import annotations
@@ -91,8 +92,10 @@ class ApartadoDialog(QDialog):
         abonar: Callable[[Decimal, bool], str | None] | None = None,
         entregar: Callable[[], "k.ResumenApartado | str"] | None = None,
         reimprimir: Callable[[], None] | None = None,
+        cancelar: Callable[[], "k.ResumenApartado | str | None"] | None = None,
     ) -> None:
         super().__init__(parent)
+        self._cancelar = cancelar
         self._abonar = abonar
         self._entregar = entregar
         self._reimprimir = reimprimir
@@ -228,6 +231,20 @@ class ApartadoDialog(QDialog):
         self.btn_entregar.clicked.connect(self._on_entregar)
         botones.addWidget(self.btn_entregar, 1)
         ly.addLayout(botones)
+        # Aparte y discreto, para no tocarlo por error al abonar.
+        self.btn_cancelar = None
+        if r.abierto and self._cancelar is not None:
+            self.btn_cancelar = QPushButton("✕  Cancelar apartado (PIN del dueño)")
+            self.btn_cancelar.setAutoDefault(False)
+            self.btn_cancelar.setStyleSheet(
+                f"QPushButton {{ background: transparent; color: {ROJO}; border: 1.5px solid #e3b8b1; border-radius: 12px;"
+                "  min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; }"
+            )
+            self.btn_cancelar.clicked.connect(self._on_cancelar)
+            abajo = QHBoxLayout()
+            abajo.addStretch(1)
+            abajo.addWidget(self.btn_cancelar)
+            ly.addLayout(abajo)
         if self.monto is not None:
             self.monto.setFocus()
             self.monto.returnPressed.connect(self._on_abonar)
@@ -255,6 +272,17 @@ class ApartadoDialog(QDialog):
             self._avisar(error)
             return
         self.resumen = k.con_abono_pendiente(self.resumen, monto, tarjeta=tarjeta)
+        self._pintar()
+
+    def _on_cancelar(self) -> None:
+        """None = se arrepintió (no pasa nada); texto = el problema."""
+        resultado = self._cancelar() if self._cancelar is not None else "No disponible."
+        if resultado is None:
+            return
+        if isinstance(resultado, str):
+            self._avisar(resultado)
+            return
+        self.resumen = resultado
         self._pintar()
 
     def _on_entregar(self) -> None:
