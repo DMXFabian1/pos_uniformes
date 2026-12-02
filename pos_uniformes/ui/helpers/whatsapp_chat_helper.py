@@ -62,7 +62,9 @@ def texto_del_enlace(url: str) -> str:
 
 
 def _compacto(texto: str) -> str:
-    return "".join((texto or "").split())
+    """Solo letras y números: WhatsApp dibuja los emojis como imágenes y las
+    *negritas* con formato, así que en la caja no salen igual que en el texto."""
+    return "".join(ch for ch in (texto or "") if ch.isalnum())
 
 
 def es_el_chat_de_este_mensaje(texto_en_la_caja: str | None, mensaje: str) -> bool:

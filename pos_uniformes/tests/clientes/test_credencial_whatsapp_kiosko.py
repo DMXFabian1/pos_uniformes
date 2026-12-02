@@ -56,8 +56,9 @@ class ServicioTests(unittest.TestCase):
 
     def test_mensaje_de_bienvenida_sin_promesas(self) -> None:
         texto = cws.mensaje_bienvenida("Ana López Hernández", "CLI-000007", "Maximoda")
-        self.assertIn("¡Hola Ana!", texto)
-        self.assertIn("Maximoda", texto)
+        # Sin Monedero encendido no hay beneficios que contar: ni un %.
+        self.assertIn("¡Hola, Ana!", texto)
+        self.assertIn("MAXIMODA", texto)
         self.assertIn("CLI-000007", texto)
         for prohibido in ("%", "descuento", "Descuento", "gratis"):
             self.assertNotIn(prohibido, texto)
@@ -73,7 +74,7 @@ class ServicioTests(unittest.TestCase):
         envio = cws.preparar(_Sesion(_cliente()), 7, render=render, negocio="Maximoda")
         render.assert_called_once()
         self.assertEqual((envio.telefono_wa, envio.codigo, envio.imagen), ("526671234521", "CLI-000007", Path("/tmp/credencial.png")))
-        self.assertIn("Maximoda", envio.mensaje)
+        self.assertIn("MAXIMODA", envio.mensaje)
         self.assertIn("web.whatsapp.com/send?phone=526671234521", envio.url_web)
 
     def test_sin_telefono_no_genera_nada(self) -> None:

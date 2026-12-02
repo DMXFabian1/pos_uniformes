@@ -277,7 +277,7 @@ class VisorWhatsapp(_Visor):
 
     clave = "whatsapp"
 
-    def __init__(self, url: str, parent: QWidget | None = None) -> None:
+    def __init__(self, url: str, parent: QWidget | None = None, *, precarga: bool = False) -> None:
         from PyQt6.QtWebEngineWidgets import QWebEngineView
 
         super().__init__("💬 WhatsApp", parent)
@@ -304,7 +304,11 @@ class VisorWhatsapp(_Visor):
             parent=self,
         )
         self.vista.loadStarted.connect(self.llevar.empezo_a_cargar)
-        self.llevar.ir(url, ya_cargada=False)
+        if precarga:
+            # Solo cargar WhatsApp, escondido: no hay chat que abrir todavía.
+            self.vista.load(QUrl(url))
+        else:
+            self.llevar.ir(url, ya_cargada=False)
 
     def _al_cargar(self, ok: bool) -> None:
         if ok:
@@ -364,6 +368,32 @@ def mostrar_whatsapp(url: str, parent: QWidget | None = None) -> VisorWhatsapp:
     visor = VisorWhatsapp(url, parent)
     _ABIERTAS[VisorWhatsapp.clave] = visor
     visor.show()
+    return visor
+
+
+URL_WHATSAPP_WEB = "https://web.whatsapp.com/"
+
+
+def hay_sesion_de_whatsapp() -> bool:
+    """Esta PC ya vinculó WhatsApp alguna vez (su perfil guardado no está vacío)."""
+    from PyQt6.QtCore import QStandardPaths
+
+    carpeta = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "whatsapp_web"
+    try:
+        return carpeta.is_dir() and any(carpeta.iterdir())
+    except OSError:
+        return False
+
+
+def precargar_whatsapp(parent: QWidget | None = None) -> VisorWhatsapp:
+    """Carga WhatsApp Web escondido, para que la primera credencial no espere
+    a que arranque (Daniel, 2026-12-02: «tardó en abrir WhatsApp la primera
+    vez»). No se muestra: aparece hasta que se manda una credencial."""
+    ya = _ABIERTAS.get(VisorWhatsapp.clave)
+    if ya is not None:
+        return ya
+    visor = VisorWhatsapp(URL_WHATSAPP_WEB, parent, precarga=True)
+    _ABIERTAS[VisorWhatsapp.clave] = visor
     return visor
 
 
