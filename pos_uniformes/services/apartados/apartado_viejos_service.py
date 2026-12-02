@@ -140,12 +140,20 @@ def _folio(entry: LibretaVenta) -> str:
     return f"L{entry.id}"
 
 
-def proponer(session, *, desde: datetime | None = None) -> tuple[list[Propuesta], list[AbonoViejo]]:
-    """Solo lee. (propuestas, abonos que no encontraron dueño)."""
-    con_ficha = select(Apartado.libreta_venta_id).where(Apartado.libreta_venta_id.is_not(None))
-    ligados = select(ApartadoAbono.libreta_venta_id).where(ApartadoAbono.libreta_venta_id.is_not(None))
-    q_apartados = select(LibretaVenta).where(LibretaVenta.tipo == "apartado", LibretaVenta.id.not_in(con_ficha))
-    q_abonos = select(LibretaVenta).where(LibretaVenta.tipo == "abono", LibretaVenta.id.not_in(ligados))
+def proponer(
+    session, *, desde: datetime | None = None, con_ligas: bool = True
+) -> tuple[list[Propuesta], list[AbonoViejo]]:
+    """Solo lee. (propuestas, abonos que no encontraron dueño).
+
+    `con_ligas=False`: la base todavía no tiene la migración `b8e4f0a2c3d5`
+    (no existe `libreta_venta_id`), así que ningún renglón tiene ficha."""
+    q_apartados = select(LibretaVenta).where(LibretaVenta.tipo == "apartado")
+    q_abonos = select(LibretaVenta).where(LibretaVenta.tipo == "abono")
+    if con_ligas:
+        con_ficha = select(Apartado.libreta_venta_id).where(Apartado.libreta_venta_id.is_not(None))
+        ligados = select(ApartadoAbono.libreta_venta_id).where(ApartadoAbono.libreta_venta_id.is_not(None))
+        q_apartados = q_apartados.where(LibretaVenta.id.not_in(con_ficha))
+        q_abonos = q_abonos.where(LibretaVenta.id.not_in(ligados))
     if desde is not None:
         q_apartados = q_apartados.where(LibretaVenta.created_at >= desde)
         q_abonos = q_abonos.where(LibretaVenta.created_at >= desde)

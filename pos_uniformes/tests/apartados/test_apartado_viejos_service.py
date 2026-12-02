@@ -196,3 +196,11 @@ class ReporteTests(_Base):
         from pos_uniformes.scripts import apartados_viejos as script
 
         self.assertEqual(script.main(["--aplicar", "/dev/null"]), 2)
+
+
+class SinMigracionTests(_Base):
+    def test_sin_ligas_no_consulta_las_columnas_nuevas(self):
+        self._renglon("apartado", "Ana Ruiz", "300", 0)
+        self._renglon("abono", "Ana Ruiz", "100", 1)
+        propuestas, _ = v.proponer(self.s, con_ligas=False)
+        self.assertEqual(propuestas[0].abonado, D("100.00"))

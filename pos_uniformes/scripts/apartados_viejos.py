@@ -151,8 +151,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     engine = _motor(solo_lectura=not args.aplicar)
+    from sqlalchemy import inspect
+
+    con_ligas = "libreta_venta_id" in {c["name"] for c in inspect(engine).get_columns("apartado")}
+    if not con_ligas:
+        if args.aplicar:
+            print("ERROR: la base no tiene la migración b8e4f0a2c3d5 (apartado.libreta_venta_id). Primero esa.")
+            return 2
+        print("Aviso: la base aún no tiene la migración b8e4f0a2c3d5; se toman todos los apartados como sin ficha.")
     with Session(engine) as session:
-        propuestas, sueltos = v.proponer(session)
+        propuestas, sueltos = v.proponer(session, con_ligas=con_ligas)
         if not args.aplicar:
             salida = Path(args.salida).expanduser()
             salida.mkdir(parents=True, exist_ok=True)
