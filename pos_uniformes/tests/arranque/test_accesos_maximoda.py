@@ -79,6 +79,18 @@ class OficinaTests(unittest.TestCase):
         i = self.ps1.index("foreach ($v in $viejos)")
         self.assertIn("if (Es-Nuestro $v)", self.ps1[i:])
 
+    def test_tambien_deja_el_acceso_del_kiosko_en_la_pc_principal(self) -> None:
+        # Dany, 02/12: «oficina maximoda no me crea el acceso directo de satélite en la pc principal».
+        i = self.ps1.index('"Kiosko MAXIMODA.lnk"')
+        bloque = self.ps1[i - 2000:i + 800]
+        self.assertIn('Join-Path $kioskoDir "lanzador_satelite.bat"', bloque)
+        self.assertIn('"C:\\pos_updates"', bloque)        # se instala desde lo publicado, como instalar_kiosko_aqui.bat
+        self.assertIn("-not (Test-Path $kiosko)", bloque)    # solo si falta: no pisa uno que ya exista
+        self.assertIn("assets\\kiosko_maximoda.ico", bloque)
+
+    def test_el_acceso_del_kiosko_va_antes_de_salir_por_solo_si_existe(self) -> None:
+        self.assertLess(self.ps1.index('"Kiosko MAXIMODA.lnk"'), self.ps1.index("if ($SoloSiExiste -and -not $habia) { exit 0 }"))
+
     def test_los_viejos_se_buscan_con_sus_copias_y_en_el_escritorio_publico(self) -> None:
         self.assertIn('$_.BaseName -like "POS Uniformes*"', self.ps1)
         self.assertIn('$_.BaseName -like "Actualizar POS*"', self.ps1)
