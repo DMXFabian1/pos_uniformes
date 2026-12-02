@@ -22,6 +22,37 @@ $ErrorActionPreference = "SilentlyContinue"
 # app); 192.168.0.10 solo como default de primera instalacion.
 $serverHost = "192.168.0.10"
 $appDir = Join-Path $env:LOCALAPPDATA "PresupuestosSatelite\app"
+# --- Actualizar sin quedar a medias y copiando solo lo que cambio -----------
+# (Dany, 02/12: "que sea sumamente seguro y eficiente".)
+#   - Lo nuevo se copia a una carpeta APARTE ($prepDir), nunca encima de la que
+#     usa el kiosko. Esa carpeta es la version anterior: robocopy solo trae lo
+#     que cambio (la PC principal publica lo identico con su fecha de antes).
+#   - Se revisa archivo por archivo contra MANIFIESTO.txt (tamano y SHA256) de
+#     ESA version. Si algo no cuadra, no se toca la app: se reintenta despues.
+#   - Solo entonces se cambian las carpetas, con dos renombres en el mismo
+#     disco. Si se va la luz entre los dos, al arrancar se arregla solo (abajo).
+$prepDir = "$appDir.prep"
+$viejaDir = "$appDir.vieja"
+$hoja = Split-Path $appDir -Leaf
+Set-Location $PSScriptRoot   # nada de este proceso debe tener abierta la carpeta de la app
+
+# Arreglo de un cambio de carpetas interrumpido: falta la app, pero quedo la
+# nueva (verificada: tiene VERSION.txt) o la vieja.
+if (-not (Test-Path $appDir)) {
+    if (Test-Path (Join-Path $prepDir "VERSION.txt")) {
+        Rename-Item $prepDir $hoja -ErrorAction SilentlyContinue
+    } elseif (Test-Path $viejaDir) {
+        Rename-Item $viejaDir $hoja -ErrorAction SilentlyContinue
+    }
+}
+# Lo que sobre de la vez pasada se recicla como carpeta de preparacion.
+if ((Test-Path $appDir) -and (Test-Path $viejaDir)) {
+    if (Test-Path $prepDir) { Remove-Item $viejaDir -Recurse -Force -ErrorAction SilentlyContinue }
+    else { Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue }
+}
+# (Va ANTES de leer el .env: tras un apagon a medio cambio la carpeta de la
+# app no existe, y sin este arreglo se usaria el servidor por defecto.)
+
 $envFile = Join-Path $appDir "pos_uniformes.env"
 if (Test-Path $envFile) {
     foreach ($line in Get-Content $envFile) {
@@ -200,50 +231,209 @@ function Get-VersionDe($dir) {
     if (Test-Path $file) { (Get-Content $file -Raw).Trim() } else { "" }
 }
 
+
+function Close-AppSatelite {
+    # Cierra la app (y su servidor de impresion, que es el mismo .exe) y
+    # ESPERA a que de verdad termine: antes se esperaban 3 s fijos y Windows
+    # aun tenia ocupado algun .dll (ERROR 32 de robocopy, 01/12).
+    $viva = Get-Process "PresupuestosSatelite*" -ErrorAction SilentlyContinue
+    if (-not $viva) { return $true }
+    Write-Host "  Cerrando el kiosko abierto para poder actualizar..."
+    $viva | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 500
+        if (-not (Get-Process "PresupuestosSatelite*" -ErrorAction SilentlyContinue)) {
+            Start-Sleep -Milliseconds 700   # que Windows suelte los archivos
+            return $true
+        }
+    }
+    return $false
+}
+
+function Show-Portada($de, $a) {
+    # Solo estetica: el kiosko no tiene Python, asi que es una portada sencilla.
+    try { Clear-Host } catch {}
+    $c = "Cyan"
+    Write-Host ""
+    Write-Host "   ##   ##   ####   ##  ##  ##  ##   ##   ####   #####    ####  " -ForegroundColor Magenta
+    Write-Host "   ### ###  ##  ##   ####   ##  ### ###  ##  ##  ##  ##  ##  ## " -ForegroundColor Magenta
+    Write-Host "   ## # ##  ######    ##    ##  ## # ##  ##  ##  ##  ##  ###### " -ForegroundColor $c
+    Write-Host "   ##   ##  ##  ##   ####   ##  ##   ##  ##  ##  ##  ##  ##  ## " -ForegroundColor $c
+    Write-Host "   ##   ##  ##  ##  ##  ##  ##  ##   ##   ####   #####   ##  ## " -ForegroundColor $c
+    Write-Host ""
+    Write-Host "   >>  K I O S K O   M A X I M O D A   --   A C T U A L I Z A N D O  <<" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "   de:  $de" -ForegroundColor DarkGray
+    Write-Host "   a:   $a" -ForegroundColor DarkGray
+    Write-Host ""
+}
+
+function Show-Barra($texto, $hecho, $total) {
+    $ancho = 40
+    $f = 0
+    if ($total -gt 0) { $f = [Math]::Min(1.0, $hecho / $total) }
+    $llenos = [int]($f * $ancho)
+    $barra = ("#" * $llenos) + ("-" * ($ancho - $llenos))
+    $linea = "   [{0}] {1,3}%  {2}" -f $barra, [int]($f * 100), $texto
+    if ($linea.Length -gt 78) { $linea = $linea.Substring(0, 78) }
+    Write-Host ("`r" + $linea.PadRight(79)) -NoNewline -ForegroundColor Cyan
+}
+
+function Read-Manifiesto($dir) {
+    # MANIFIESTO.txt: "# version <v>" y luego "<SHA256><TAB><bytes><TAB><ruta>".
+    $ruta = Join-Path $dir "MANIFIESTO.txt"
+    if (-not (Test-Path $ruta)) { return $null }
+    $m = @{ version = ""; archivos = @() }
+    foreach ($l in Get-Content $ruta) {
+        if ($l -like "# version *") { $m.version = $l.Substring(10).Trim(); continue }
+        $p = $l -split "`t"
+        if ($p.Count -eq 3) { $m.archivos += ,@($p[0], [int64]$p[1], $p[2]) }
+    }
+    return $m
+}
+
+function Test-CopiaCompleta($dir, $version, $share) {
+    # Devuelve "" si todo cuadra, o por que no.
+    $m = Read-Manifiesto $dir
+    if (-not $m) {
+        # Lo publico una PC principal de antes del manifiesto: se revisa como
+        # antes, que el programa pese lo mismo que el publicado.
+        $exeRemoto = Get-ChildItem $share -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $exeRemoto) { return "no hay programa publicado" }
+        $exeLocal = Join-Path $dir $exeRemoto.Name
+        if (-not (Test-Path $exeLocal)) { return "falta el programa" }
+        if ((Get-Item $exeLocal).Length -ne $exeRemoto.Length) { return "el programa quedo incompleto" }
+        return ""
+    }
+    if ($m.version -ne $version) { return "la lista es de otra version (se esta publicando?)" }
+    if ($m.archivos.Count -eq 0) { return "la lista viene vacia" }
+    $total = ($m.archivos | ForEach-Object { $_[1] } | Measure-Object -Sum).Sum
+    $hecho = 0
+    $nombres = @{}
+    $malos = @()
+    foreach ($a in $m.archivos) {
+        $nombres[$a[2].ToLower()] = $true
+        $f = Join-Path $dir $a[2]
+        Show-Barra "revisando: $($a[2])" $hecho $total
+        # Lo que no cuadra se borra de la preparacion (nunca de la app): asi
+        # robocopy lo vuelve a traer aunque tenga la misma fecha y tamano.
+        if (-not (Test-Path -LiteralPath $f)) { $malos += "falta $($a[2])"; continue }
+        if ((Get-Item -LiteralPath $f).Length -ne $a[1]) {
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            $malos += "tamano distinto: $($a[2])"; continue
+        }
+        if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $a[0]) {
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            $malos += "contenido distinto: $($a[2])"; continue
+        }
+        $hecho += $a[1]
+    }
+    if ($malos.Count -gt 0) {
+        Write-Host ""
+        return $malos[0]
+    }
+    # Y nada de mas (robocopy /MIR ya lo asegura; esto es por si acaso).
+    $base = (Resolve-Path $dir).Path.TrimEnd('\') + '\'
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File) {
+        $rel = $f.FullName.Substring($base.Length)
+        if ($rel -eq "MANIFIESTO.txt" -or $rel -eq "VERSION.txt") { continue }
+        if (-not $nombres.ContainsKey($rel.ToLower())) { return "archivo de mas: $rel" }
+    }
+    Show-Barra "todo revisado" 1 1
+    Write-Host ""
+    return ""
+}
+
+function Copy-ConAvance($origen, $destino) {
+    # robocopy con barra: primero cuenta en seco (/L) cuanto falta, luego copia.
+    $opc = @("/MIR", "/R:5", "/W:2", "/NDL", "/NJH", "/NJS", "/NP", "/BYTES", "/XF", "VERSION.txt")
+    $porCopiar = 0
+    $lista = robocopy $origen $destino @opc /L
+    # Con /NDL /NJH /NJS /BYTES cada renglon de archivo es "<clase> <bytes> <ruta>";
+    # la clase cambia con el idioma de Windows ("New File", "Mas reciente"...),
+    # asi que no se lee: basta con que no empiece con numero (los errores
+    # empiezan con la fecha).
+    foreach ($l in $lista) { if ($l -match '^\s*[^\d\s][^\t]*\t+\s*(\d+)\t+(\S.*)$') { $porCopiar += [int64]$Matches[1] } }
+    $copiado = 0
+    robocopy $origen $destino @opc | ForEach-Object {
+        if ($_ -match '^\s*[^\d\s][^\t]*\t+\s*(\d+)\t+(\S.*)$') {
+            $copiado += [int64]$Matches[1]
+            Show-Barra ("copiando: " + (Split-Path $Matches[2].Trim() -Leaf)) $copiado $porCopiar
+        } elseif ($_ -match 'ERROR') {
+            Write-Host ""
+            Write-Host "   $_" -ForegroundColor Yellow
+        }
+    }
+    $codigo = $LASTEXITCODE
+    Show-Barra "copia terminada" 1 1
+    Write-Host ""
+    return $codigo
+}
+
 $versionLocal = Get-VersionDe $appDir
 $versionRemota = ""
 if (Test-Path $share) { $versionRemota = Get-VersionDe $share }
 
 if ($versionRemota -and ($versionRemota -ne $versionLocal)) {
-    # Si la app vieja sigue viva (su boton Actualizar cerraba la ventana
-    # pero no el proceso), aqui se cierra de verdad: con el proceso vivo
-    # robocopy no puede copiar y la instancia nueva choca con el candado
-    # ("ya se esta ejecutando el satelite").
-    $viva = Get-Process "PresupuestosSatelite*" -ErrorAction SilentlyContinue
-    if ($viva) {
-        Write-Host "Cerrando el satelite abierto para poder actualizar..."
-        $viva | Stop-Process -Force
-        Start-Sleep -Seconds 3
+    Show-Portada $versionLocal $versionRemota
+    # La carpeta de preparacion arranca de lo que ya hay en este kiosko (copia
+    # local, rapida) para que de la red solo venga lo que cambio.
+    Remove-Item (Join-Path $prepDir "VERSION.txt") -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $prepDir) -and (Test-Path $appDir)) {
+        Write-Host "   Preparando (solo la primera vez, copia local)..." -ForegroundColor DarkGray
+        robocopy $appDir $prepDir /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XF VERSION.txt | Out-Null
     }
-    Write-Host "Actualizando satelite: '$versionLocal' -> '$versionRemota' ..."
-    Write-Host "(la primera vez copia ~300 MB y tarda unos minutos; se ve avanzar)"
-    # /NDL /NP: muestra cada archivo copiado (progreso visible) sin spam.
-    # /XF VERSION.txt: la version se escribe HASTA el final y solo si la copia
-    # quedo completa. Si algo falla (red, antivirus), el kiosko conserva la
-    # version vieja y lo vuelve a intentar en el proximo arranque, en vez de
-    # quedarse con un .exe a medias ("Could not load PyInstaller's PKG").
-    robocopy $share $appDir /MIR /R:5 /W:2 /NDL /NP /XF VERSION.txt
-    $codigo = $LASTEXITCODE
-    $exeRemoto = Get-ChildItem $share -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    $copiaOk = $false
-    if ($exeRemoto) {
-        $exeLocal = Join-Path $appDir $exeRemoto.Name
-        if (($codigo -lt 8) -and (Test-Path $exeLocal) -and ((Get-Item $exeLocal).Length -eq $exeRemoto.Length)) {
-            $copiaOk = $true
-        } else {
-            Write-Host "La copia no quedo completa; reintentando el programa..."
-            Copy-Item $exeRemoto.FullName $exeLocal -Force -ErrorAction SilentlyContinue
-            $copiaOk = (Test-Path $exeLocal) -and ((Get-Item $exeLocal).Length -eq $exeRemoto.Length)
+    Write-Host "   Trayendo lo que cambio de la PC principal..." -ForegroundColor White
+    # Si algo no cuadra (copia danada en el camino) se intenta una vez mas: lo
+    # que no cuadro ya se borro, asi que solo viaja eso.
+    $motivo = ""
+    for ($intento = 1; $intento -le 2; $intento++) {
+        if ($intento -gt 1) { Write-Host "   Volviendo a traer lo que no cuadro ($motivo)..." -ForegroundColor White }
+        $codigo = Copy-ConAvance $share $prepDir
+        $motivo = ""
+        if ($codigo -ge 8) { $motivo = "robocopy no pudo copiar todo (codigo $codigo)" }
+        if (-not $motivo) {
+            Write-Host "   Revisando cada archivo contra la lista de la PC principal..." -ForegroundColor White
+            $motivo = Test-CopiaCompleta $prepDir $versionRemota $share
+        }
+        if (-not $motivo) { break }
+    }
+    if (-not $motivo) {
+        # VERSION.txt al final: es la marca de "esta carpeta esta completa y revisada".
+        Copy-Item (Join-Path $share "VERSION.txt") (Join-Path $prepDir "VERSION.txt") -Force -ErrorAction SilentlyContinue
+        if ((Get-VersionDe $prepDir) -ne $versionRemota) { $motivo = "no se pudo escribir la version" }
+    }
+    if (-not $motivo) {
+        # El cambio de carpetas: la app (y su servidor de impresion) cerrados de verdad.
+        if (-not (Close-AppSatelite)) { $motivo = "el kiosko no se dejo cerrar" }
+    }
+    if (-not $motivo) {
+        $cambio = $false
+        try {
+            if (Test-Path $appDir) { Rename-Item $appDir (Split-Path $viejaDir -Leaf) -ErrorAction Stop }
+            try {
+                Rename-Item $prepDir $hoja -ErrorAction Stop
+                $cambio = $true
+            } catch {
+                if (Test-Path $viejaDir) { Rename-Item $viejaDir $hoja -ErrorAction SilentlyContinue }
+                throw
+            }
+        } catch {
+            $motivo = "algo tiene abierta la carpeta del kiosko ($($_.Exception.Message))"
+        }
+        if ($cambio) {
+            # La version de antes se queda como preparacion para la proxima vez.
+            Rename-Item $viejaDir (Split-Path $prepDir -Leaf) -ErrorAction SilentlyContinue
+            Write-Host ""
+            Write-Host "   Actualizado a $versionRemota." -ForegroundColor Green
         }
     }
-    if ($copiaOk) {
-        Copy-Item (Join-Path $share "VERSION.txt") (Join-Path $appDir "VERSION.txt") -Force -ErrorAction SilentlyContinue
-        Write-Host "Actualizado."
-    } else {
+    if ($motivo) {
         Write-Host ""
-        Write-Host "*** No se pudo copiar completo (codigo $codigo). Se vuelve a intentar al abrir de nuevo. ***"
-        Write-Host "Si se repite: revisa la red o el antivirus de este kiosko."
-        Start-Sleep -Seconds 4
+        Write-Host "   *** No se actualizo: $motivo. ***" -ForegroundColor Yellow
+        Write-Host "   El kiosko abre con su version de siempre y lo vuelve a intentar al abrir de nuevo."
+        Write-Host "   Si se repite: revisa la red o el antivirus de este kiosko."
+        Start-Sleep -Seconds 5
     }
 }
 
