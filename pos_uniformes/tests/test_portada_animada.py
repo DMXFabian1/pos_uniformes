@@ -34,7 +34,7 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2027, 7, 14)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2027, 7, 15)), pa.CLASES)
             self.assertEqual(pa.portada_de(date(2027, 9, 10)), pa.CLASES)
-            self.assertEqual(pa.portada_de(date(2027, 9, 11)), pa.NORMAL)
+            self.assertEqual(pa.portada_de(date(2027, 9, 18)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2026, 10, 20)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 10, 31)), pa.HALLOWEEN)
             self.assertEqual(pa.portada_de(date(2026, 11, 1)), pa.MUERTOS)
@@ -46,6 +46,12 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2027, 1, 6)), pa.ANIO_NUEVO)
             self.assertEqual(pa.portada_de(date(2027, 1, 7)), pa.NORMAL)
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.NORMAL)
+            self.assertEqual(pa.portada_de(date(2027, 9, 11)), pa.INDEPENDENCIA)
+            self.assertEqual(pa.portada_de(date(2027, 9, 17)), pa.INDEPENDENCIA)
+            self.assertEqual(pa.portada_de(date(2027, 2, 10)), pa.SAN_VALENTIN)
+            self.assertEqual(pa.portada_de(date(2027, 2, 15)), pa.NORMAL)
+            self.assertEqual(pa.portada_de(date(2027, 5, 10)), pa.MADRES)
+            self.assertEqual(pa.portada_de(date(2027, 5, 11)), pa.NORMAL)
 
     def test_la_temporada_forzada_del_pos_tambien_cambia_la_portada(self) -> None:
         from pos_uniformes.services.calendario import temporada_service as ts
@@ -63,6 +69,9 @@ class PortadaDeHoyTests(unittest.TestCase):
             self.assertEqual(pa.portada_de(date(2026, 11, 2)), pa.MUERTOS)
             self.assertEqual(pa.portada_de(date(2027, 8, 20)), pa.CLASES)
             self.assertEqual(pa.portada_de(date(2026, 6, 1)), pa.NORMAL)
+            self.assertEqual(pa.portada_de(date(2027, 9, 15)), pa.INDEPENDENCIA)
+            self.assertEqual(pa.portada_de(date(2027, 2, 14)), pa.SAN_VALENTIN)
+            self.assertEqual(pa.portada_de(date(2027, 5, 8)), pa.MADRES)
 
     def test_se_puede_pedir_una_para_verla(self) -> None:
         with patch.dict("os.environ", {"POS_PORTADA": "halloween"}):
@@ -103,6 +112,54 @@ class AnioNuevoTests(unittest.TestCase):
     def test_se_puede_pedir_para_verla(self) -> None:
         with patch.dict("os.environ", {"POS_PORTADA": "anio_nuevo"}):
             self.assertEqual(pa.portada_de(date(2027, 3, 1)), pa.ANIO_NUEVO)
+
+
+class LasQueFaltabanTests(unittest.TestCase):
+    """Dany (02/12/2026): «haz las que nos faltan»: Independencia, San Valentín y Madres."""
+
+    PORTADAS = {
+        "independencia": (date(2027, 9, 15), "¡  V I V A   M É X I C O  !", "el 16 de septiembre"),
+        "san_valentin": (date(2027, 2, 13), "F E L I Z   1 4   D E   F E B R E R O", "el 14 de febrero"),
+        "madres": (date(2027, 5, 9), "F E L I Z   D Í A   M A M Á", "el 10 de mayo"),
+    }
+
+    def texto(self, c) -> str:
+        return "\n".join("".join(ch for ch, _ in fila) for fila in c)
+
+    def test_escena_con_cuenta_de_dias_y_letrero_con_maximoda_y_cinta(self) -> None:
+        for portada, (hoy, cinta, fecha) in self.PORTADAS.items():
+            with self.subTest(portada):
+                escena = self.texto(pa.cuadro(1.0, 110, 37, portada, [], hoy))
+                self.assertIn(f"falta 1 dia para {fecha}", escena)
+                letrero = self.texto(pa.cuadro(pa.T_ARBOL + 4.5, 110, 37, portada, [], hoy))
+                self.assertIn("███╗   ███╗", letrero)
+                self.assertIn(cinta, letrero)
+                self.assertIn("[>] ACCESO CONCEDIDO", letrero)
+
+    def test_maximoda_aparece_en_la_escena(self) -> None:
+        for portada, (hoy, _, _) in self.PORTADAS.items():
+            with self.subTest(portada):
+                self.assertIn("███╗   ███╗", self.texto(pa.cuadro(pa.T_ARBOL - 0.2, 110, 37, portada, [], hoy)))
+
+    def test_el_dia_mismo_dice_hoy(self) -> None:
+        self.assertEqual(pa._faltan_para(date(2027, 5, 10), 5, 10, "el 10 de mayo"), "hoy es el 10 de mayo")
+        self.assertEqual(pa._faltan_para(date(2027, 5, 11), 5, 10, "el 10 de mayo"), "faltan 365 dias para el 10 de mayo")
+
+    def test_caben_en_ventanas_chicas_y_grandes(self) -> None:
+        for portada, (hoy, _, _) in self.PORTADAS.items():
+            for ancho, alto in ((60, 20), (110, 37), (160, 42)):
+                for t in (0.0, 1.5, 3.5, 4.2, 6.4, 7.0, 9.0, 11.0):
+                    c = pa.cuadro(t, ancho, alto, portada, [], hoy)
+                    self.assertEqual((len(c), len(c[0])), (alto, ancho), (portada, ancho, alto, t))
+
+    def test_cada_una_tiene_su_color_en_el_panel(self) -> None:
+        for portada in self.PORTADAS:
+            self.assertIn(portada, pa.ACENTO)
+
+    def test_las_flores_de_muertos_no_cambian(self) -> None:
+        # Las rosas usan su propia paleta: las de cempasúchil siguen igual.
+        self.assertEqual(pa._sprite_flor(5, 0, 4, 1), pa._sprite_flor(5, 0, 4, 1, pa.VARIEDADES_CEMPA))
+        self.assertNotEqual(pa._sprite_flor(5, 0, 4, 1), pa._sprite_flor(5, 0, 4, 1, pa.PALETA_ROSAS))
 
 
 class HalloweenTests(unittest.TestCase):

@@ -35,10 +35,17 @@ Navidad en 3D hecho de letras que gira; luego, «que se vea más rollo hacker».
   formar MAXIMODA en dorado entre fuegos artificiales; luego el año nuevo
   gigante, dos copas que brindan, confeti y serpentinas. (Dany: «año nuevo
   lucete, quiero algo vistoso».)
+- En Independencia (11 al 17 de septiembre), la campana de Palacio que repica,
+  fuegos tricolor, ¡VIVA MÉXICO! y MAXIMODA tricolor; luego papel picado.
+- En San Valentín (10 al 14 de febrero), un corazón que se arma de chispas, late
+  y revienta en corazoncitos; luego la flecha de Cupido y MAXIMODA en rosa.
+- En el Día de las Madres (5 al 10 de mayo), un jardín donde crecen y se abren
+  rosas, con mariposas y pétalos; luego una tarjeta crema con guirnaldas.
+  (Dany: «haz las que nos faltan».)
 - Las fechas son las de las temporadas del POS (`services/calendario/temporada_service.py`),
   y la temporada forzada para probar (`probar_temporada.bat`) también cambia la
-  portada. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|normal` la fuerza
-  para verla.
+  portada. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|independencia|
+  san_valentin|madres|normal` la fuerza para verla.
 - Con `--mientras LOG -- comando...` (lo usa `abrir_pos.bat` en el paso de
   build) corre el comando con su texto a LOG y, mientras trabaja, la portada
   da vueltas con el paso actual abajo. Si sale mal, enseña el final del LOG.
@@ -99,10 +106,12 @@ DESTELLO = 0.18         # lo que brilla un punto al aparecer
 
 NAVIDAD, HALLOWEEN, MUERTOS, CLASES, NORMAL = "navidad", "halloween", "muertos", "clases", "normal"
 ANIO_NUEVO = "anio_nuevo"
+INDEPENDENCIA, SAN_VALENTIN, MADRES = "independencia", "san_valentin", "madres"
 
 #: Temporadas del POS (services/calendario/temporada_service.py) que tienen portada propia.
 _PORTADA_DE_TEMPORADA = {"Navidad": NAVIDAD, "Año nuevo y Reyes": ANIO_NUEVO, "Halloween": HALLOWEEN, "Día de Muertos": MUERTOS,
-                         "Regreso a clases": CLASES}
+                         "Regreso a clases": CLASES, "Independencia": INDEPENDENCIA, "San Valentín": SAN_VALENTIN,
+                         "Día de las Madres": MADRES}
 
 
 def es_temporada_navidena(hoy: date) -> bool:
@@ -123,20 +132,27 @@ def _por_fecha(hoy: date) -> str:
         return NAVIDAD if hoy.month == 12 and hoy.day <= 25 else ANIO_NUEVO
     if (7, 15) <= (hoy.month, hoy.day) <= (9, 10):
         return CLASES
+    if (9, 11) <= (hoy.month, hoy.day) <= (9, 17):
+        return INDEPENDENCIA
+    if (2, 10) <= (hoy.month, hoy.day) <= (2, 14):
+        return SAN_VALENTIN
+    if (5, 5) <= (hoy.month, hoy.day) <= (5, 10):
+        return MADRES
     return HALLOWEEN if es_halloween(hoy) else MUERTOS if es_dia_de_muertos(hoy) else NORMAL
 
 
 def portada_de(hoy: date) -> str:
     """Qué portada toca, con el mismo calendario que los adornos del POS.
 
-    1. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|normal`, para verla cuando sea.
+    1. `POS_PORTADA=navidad|anio_nuevo|halloween|muertos|clases|independencia|san_valentin|madres|normal`,
+       para verla cuando sea.
     2. La temporada forzada del POS (`scripts/probar_temporada.bat`), que vence sola.
     3. Las fechas del POS (`TEMPORADAS`). Aquí no se consulta la base: es una
        actualización y no debe esperar a nadie.
     Si algo de eso falla, las fechas de siempre.
     """
     pedida = os.environ.get("POS_PORTADA", "").strip().lower()
-    if pedida in (NAVIDAD, ANIO_NUEVO, HALLOWEEN, MUERTOS, CLASES, NORMAL):
+    if pedida in (NAVIDAD, ANIO_NUEVO, HALLOWEEN, MUERTOS, CLASES, INDEPENDENCIA, SAN_VALENTIN, MADRES, NORMAL):
         return pedida
     try:
         raiz = str(Path(__file__).resolve().parents[2])
@@ -304,7 +320,7 @@ ETIQUETAS: tuple[tuple[str, float, float], ...] = (
 COLORES_FUEGOS: tuple[Color, ...] = ((255, 70, 90), (90, 200, 255), (255, 210, 60), (180, 110, 255), (90, 255, 150))
 
 
-def _fuegos(c: Cuadro, t: float) -> None:
+def _fuegos(c: Cuadro, t: float, colores: tuple[Color, ...] = COLORES_FUEGOS) -> None:
     """Fuegos artificiales: un cohete sube con su estela y revienta en chispas que caen."""
     alto, ancho = len(c), len(c[0])
     for n in range(4):
@@ -319,7 +335,7 @@ def _fuegos(c: Cuadro, t: float) -> None:
         lado = -1 if n % 2 == 0 else 1
         x0 = ancho // 2 + lado * (ancho // 5 + h % max(1, ancho // 6))
         cima = 2 + (h >> 6) % max(1, alto // 4)
-        color = COLORES_FUEGOS[(h >> 3) % len(COLORES_FUEGOS)]
+        color = colores[(h >> 3) % len(colores)]
         subida = 0.8
         if fase < subida:                                 # el cohete
             y = int(alto - 5 - (alto - 5 - cima) * fase / subida)
@@ -1310,7 +1326,7 @@ PETALOS = "`',.~o*"
 T_FLOR = 1.8            # lo que tarda la flor grande en abrirse
 
 
-def _papel_picado(c: Cuadro, t: float, y0: int = 0) -> None:
+def _papel_picado(c: Cuadro, t: float, y0: int = 0, colores: tuple[Color, ...] | None = None) -> None:
     """Banderitas de papel picado colgadas de un hilo; ondean y tienen calados."""
     ancho = len(c[0])
     calados = (("#.#.#..#.#.#", "##.#.##.#.##", "#.#..##..#.#"),   # florecitas
@@ -1319,7 +1335,8 @@ def _papel_picado(c: Cuadro, t: float, y0: int = 0) -> None:
     _texto(c, 0, y0, "~" * ancho, (190, 180, 170))
     for n in range(ancho // 14 + 1):
         x0 = 1 + n * 14
-        color = PAPEL_PICADO[n % len(PAPEL_PICADO)]
+        paleta = colores or PAPEL_PICADO
+        color = paleta[n % len(paleta)]
         dy = int(round(math.sin(t * 2.2 + n * 0.9) * 0.6 + 0.4))
         patron = calados[n % len(calados)]
         for j, fila in enumerate(patron):
@@ -1406,17 +1423,19 @@ HOJA: Color = (40, 105, 35)
 HOJA_CLARA: Color = (95, 170, 60)
 
 
-_SPRITES: dict[tuple[int, int, int, int], tuple[tuple[int, int, Color], ...]] = {}
+_SPRITES: dict[tuple[int, ...], tuple[tuple[int, int, Color], ...]] = {}
 
 
-def _sprite_flor(radio: int, variedad: int, abre_q: int, fase_q: int) -> tuple[tuple[int, int, Color], ...]:
+def _sprite_flor(radio: int, variedad: int, abre_q: int, fase_q: int,
+                 paleta: tuple[tuple[Color, Color, Color, Color], ...] | None = None) -> tuple[tuple[int, int, Color], ...]:
     """La cabeza de una flor en pixeles: tres capas de pétalos con orilla en
     ondas, el pliegue oscuro entre capa y capa, luz de arriba a la izquierda y
     el botón del centro. Se guarda: hay pocos tamaños distintos."""
-    clave = (radio, variedad, abre_q, fase_q)
+    paleta = paleta or VARIEDADES_CEMPA
+    clave = (radio, variedad, abre_q, fase_q, id(paleta))
     if clave in _SPRITES:
         return _SPRITES[clave]
-    claro, medio, oscuro, centro = VARIEDADES_CEMPA[variedad]
+    claro, medio, oscuro, centro = paleta[variedad]
     abre = abre_q / 4
     fase = fase_q * 0.7
     if abre < 0.3:                                        # botón cerrado: bolita verde con punta naranja
@@ -1463,8 +1482,10 @@ def _pintar(px: Pixeles, x: int, y: int, color: Color) -> None:
         px[y][x] = color
 
 
-def _planta(px: Pixeles, x: float, base: float, radio: float, variedad: int, abre: float, fase: int, meneo: float) -> None:
-    """Una mata de cempasúchil: tallo, dos hojas y la flor arriba."""
+def _planta(px: Pixeles, x: float, base: float, radio: float, variedad: int, abre: float, fase: int, meneo: float,
+            paleta: tuple[tuple[Color, Color, Color, Color], ...] | None = None) -> None:
+    """Una mata de cempasúchil (u otra flor, con `paleta`): tallo, dos hojas y la flor arriba."""
+    paleta = paleta or VARIEDADES_CEMPA
     largo = max(1, int(radio * 1.9))
     cabeza_x, cabeza_y = x + meneo, base - largo
     grueso = 2 if radio >= 6 else 1
@@ -1485,9 +1506,9 @@ def _planta(px: Pixeles, x: float, base: float, radio: float, variedad: int, abr
                 for w in range(-int(ancho_hoja), int(ancho_hoja) + 1):
                     _pintar(px, int(cx_), int(cy_ + w), HOJA_CLARA if w == 0 else HOJA)
     if radio < 1.2:                                       # de lejos, la flor es un puntito
-        _pintar(px, int(round(cabeza_x)), int(round(cabeza_y)), VARIEDADES_CEMPA[variedad][0 if abre > 0.5 else 3])
+        _pintar(px, int(round(cabeza_x)), int(round(cabeza_y)), paleta[variedad][0 if abre > 0.5 else 3])
         return
-    sprite = _sprite_flor(int(round(radio)), variedad, min(4, int(abre * 4)), fase % 6)
+    sprite = _sprite_flor(int(round(radio)), variedad, min(4, int(abre * 4)), fase % 6, paleta)
     ix, iy = int(round(cabeza_x)), int(round(cabeza_y))
     for dx, dy, color in sprite:
         _pintar(px, ix + dx, iy + dy, color)
@@ -2338,6 +2359,455 @@ def cuadro_letrero_anio_nuevo(t: float, ancho: int, alto: int, hoy: date | None 
     return c
 
 
+# ───────────────────────────────────────────── lo que comparten las de abajo
+
+def _maximoda(c: Cuadro, x0: int, y0: int, color_de, sombra: Color, hasta: int | None = None,
+              t: float = 0.0, destellos: int = 0) -> None:
+    """MAXIMODA con la letra de bloques. `color_de(i, j)` pinta cada bloque;
+    `hasta` corta por columnas (para que entre); `destellos` = 1 de cada N bloques titila."""
+    filas = filas_letrero()
+    for j, fila in enumerate(filas):
+        for i, ch in enumerate(fila if hasta is None else fila[:hasta]):
+            if ch == " ":
+                continue
+            if ch != "█":
+                _poner(c, x0 + i, y0 + j, (ch, sombra))
+            elif destellos and _hash(i, j, int(t * 6)) % destellos == 0:
+                _poner(c, x0 + i, y0 + j, ("*", (255, 255, 255)))
+            else:
+                _poner(c, x0 + i, y0 + j, ("█", color_de(i, j)))
+
+
+def _cinta(c: Cuadro, y: int, texto: str, letra_de, fondo_de) -> None:
+    """Una cinta de color de orilla a orilla del texto; `*_de(f)` con f de 0 a 1."""
+    x0 = (len(c[0]) - len(texto)) // 2
+    for k, ch in enumerate(texto):
+        f = k / max(1, len(texto) - 1)
+        x = x0 + k
+        if 0 <= x < len(c[0]) and 0 <= y < len(c):
+            c[y][x] = (ch, letra_de(f))
+            c.fondo[(x, y)] = fondo_de(f)
+
+
+def _teclear(c: Cuadro, x0: int, y: int, t: float, hoy: date, prompt: Color, signo: Color, texto: Color,
+             resalta: tuple[Color, Color], cursor: Color) -> None:
+    """Las líneas de la terminal, 80 letras por segundo, con cursor que parpadea."""
+    letras = int(t * 80)
+    lineas = lineas_terminal(hoy)
+    for linea in lineas:
+        if letras <= 0 or y >= len(c) - 1:
+            break
+        visible = linea[:letras]
+        if linea.startswith("[>]"):
+            _texto(c, x0, y, visible, resalta[0])
+            for k in range(len(visible)):
+                c.fondo[(x0 + k, y)] = resalta[1]
+        elif linea.startswith("root"):
+            _texto(c, x0, y, visible, prompt)
+        else:
+            _texto(c, x0, y, visible[:3], signo)
+            _texto(c, x0 + 3, y, visible[3:], texto)
+        if (letras < len(linea) or linea is lineas[-1]) and int(t * 3) % 2 == 0:
+            _poner(c, x0 + len(visible), y, ("█", cursor))
+        letras -= len(linea)
+        y += 1
+
+
+def _faltan_para(hoy: date, mes: int, dia: int, nombre: str) -> str:
+    fecha = date(hoy.year, mes, dia)
+    if fecha < hoy:
+        fecha = date(hoy.year + 1, mes, dia)
+    dias = (fecha - hoy).days
+    return f"hoy es {nombre}" if dias == 0 else f"falta 1 dia para {nombre}" if dias == 1 else f"faltan {dias} dias para {nombre}"
+
+
+def _fondo_degradado(c: Cuadro, arriba: Color, abajo: Color) -> None:
+    alto, ancho = len(c), len(c[0])
+    for y in range(alto):
+        tono = _mezcla(arriba, abajo, y / max(1, alto - 1))
+        for x in range(ancho):
+            c.fondo[(x, y)] = tono
+
+
+# ───────────────────────────────────────────────────────────── Independencia
+
+# Del 11 al 17 de septiembre: el Grito. Una campana que repica en la torre de
+# Palacio, fuegos verdes, blancos y rojos, ¡VIVA MÉXICO! y MAXIMODA tricolor
+# que se abre del centro a las orillas; luego papel picado tricolor.
+VERDE_MX: Color = (0, 150, 75)
+BLANCO_MX: Color = (245, 245, 240)
+ROJO_MX: Color = (215, 30, 45)
+TRICOLOR: tuple[Color, ...] = (VERDE_MX, BLANCO_MX, ROJO_MX)
+CANTERA: Color = (78, 58, 50)
+_CAMPANA = (
+    "  _|_  ",
+    " /   \\ ",
+    " |   | ",
+    "/_____\\",
+    "   o   ",
+)
+
+
+def _tricolor(i: int, j: int, ancho_letrero: int) -> Color:
+    tercio = min(2, i * 3 // max(1, ancho_letrero))
+    return _escala(TRICOLOR[tercio], 1.0 - 0.06 * j)
+
+
+def _palacio(c: Cuadro, t: float) -> tuple[int, int]:
+    """Palacio de cantera abajo, con su torre al centro. Devuelve dónde va la campana."""
+    alto, ancho = len(c), len(c[0])
+    piso = alto - 7
+    x0, x1 = ancho // 10, ancho - ancho // 10
+    for y in range(piso, alto):
+        for x in range(x0, x1):
+            c.fondo[(x, y)] = _escala(CANTERA, 0.85 + 0.15 * ((y - piso) % 2))
+            c[y][x] = VACIO
+            if y in (piso + 2, piso + 4) and (x - x0) % 4 == 2:
+                h = _hash(x, y, int(t * 0.6))
+                _poner(c, x, y, ("■", _escala((255, 200, 110), 0.6 + (h % 40) / 100)))
+            if y == alto - 1 and (x - x0) % 6 in (2, 3):
+                _poner(c, x, y, ("▀", (35, 25, 20)))      # los arcos de la entrada
+    for x in range(x0, x1):                                # cornisa
+        _poner(c, x, piso, ("▄", (150, 120, 100)))
+    tx0, tx1 = ancho // 2 - 6, ancho // 2 + 6              # la torre
+    techo = max(2, piso - 8)
+    for y in range(techo, piso):
+        for x in range(tx0, tx1):
+            c.fondo[(x, y)] = CANTERA
+            c[y][x] = VACIO
+    for x in range(tx0 + 2, tx1 - 2):                      # el hueco de la campana
+        for y in range(techo + 1, techo + 7):
+            c.fondo[(x, y)] = (25, 18, 22)
+    for y in range(max(0, techo - 4), techo):              # el asta con su bandera
+        _poner(c, ancho // 2, y, ("|", (200, 200, 200)))
+    for j in range(3):
+        for i in range(9):
+            ola = int(round(math.sin(t * 4 - i * 0.7) * 0.5))
+            y = max(0, techo - 4) + j + ola
+            if 0 <= y < techo:
+                _poner(c, ancho // 2 + 1 + i, y, ("█", _escala(TRICOLOR[i // 3], 0.8 + 0.2 * math.sin(t * 4 - i))))
+    return ancho // 2 - 3, techo + 1
+
+
+def cuadro_grito(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: la campana repica, salen fuegos tricolor, se oye el ¡VIVA MÉXICO!
+    y MAXIMODA se abre del centro hacia las orillas."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _noche(c, t)
+    _fuegos(c, t, TRICOLOR)
+    bx, by = _palacio(c, t)
+    giro = math.sin(t * 3.4)                               # la campana se mece
+    for j, fila in enumerate(_CAMPANA):
+        dx = int(round(giro * (j + 1) * 0.45))
+        for i, ch in enumerate(fila):
+            if ch != " ":
+                _poner(c, bx + i + dx, by + j, (ch, (230, 180, 60) if j < 4 else (200, 200, 200)))
+    if abs(giro) > 0.85:                                   # ¡dong!
+        lado = 1 if giro > 0 else -1
+        for k in range(3):
+            x = bx + 3 + lado * (6 + k * 2)
+            _poner(c, x, by + 2, (")" if lado > 0 else "(", _escala((255, 230, 150), 1 - k * 0.3)))
+    if 1.0 <= t:                                           # el grito, letra por letra
+        grito = "¡ V I V A   M É X I C O !"
+        n = int((t - 1.0) * 14)
+        gx = (ancho - len(grito)) // 2
+        gy = 2
+        for k, ch in enumerate(grito[:n]):
+            _poner(c, gx + k, gy, (ch, TRICOLOR[min(2, k * 3 // len(grito))]))
+    if t >= 3.0:                                           # MAXIMODA, del centro a las orillas
+        filas = filas_letrero()
+        w = len(filas[0])
+        x0, y0 = max(0, (ancho - w) // 2), 4
+        abre = min(1.0, (t - 3.0) / 1.0)
+        mitad = w / 2
+        for j, fila in enumerate(filas):
+            for i, ch in enumerate(fila):
+                if ch == " " or abs(i - mitad) > abre * mitad + 1:
+                    continue
+                color = _tricolor(i, j, w) if ch == "█" else (90, 90, 95)
+                _poner(c, x0 + i, y0 + j, (ch, color))
+    _texto(c, 1, 0, _faltan_para(hoy, 9, 16, "el 16 de septiembre"), TEXTO_HUD)
+    _texto(c, ancho - 11, 0, "py grito.py", TEXTO_HUD)
+    return c
+
+
+def cuadro_letrero_independencia(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: papel picado tricolor, fuegos, MAXIMODA tricolor y ¡VIVA MÉXICO!"""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _noche(c, t + 6)
+    _fuegos(c, t + 3, TRICOLOR)
+    _papel_picado(c, t, 0, TRICOLOR)
+    w = len(filas_letrero()[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(7, alto // 2 - 6)
+    hasta = int(w * min(1.0, t / 0.6))
+    _maximoda(c, x0, y0, lambda i, j: _tricolor(i, j, w), (110, 110, 115), hasta, t, destellos=60)
+    if t > 0.6:
+        _cinta(c, y0 + 7, "  ¡  V I V A   M É X I C O  !  ",
+               lambda f: (20, 20, 20) if 1 / 3 <= f < 2 / 3 else (255, 255, 255),
+               lambda f: TRICOLOR[min(2, int(f * 3))])
+    if t > 1.2:
+        _teclear(c, x0, y0 + 9, t - 1.2, hoy, BLANCO_MX, VERDE_MX, (220, 220, 220), ((255, 255, 255), ROJO_MX), VERDE_MX)
+    _texto(c, 1, alto - 1, "// MAXIMODA_MX", (120, 200, 140))
+    return c
+
+
+# ───────────────────────────────────────────────────────────── San Valentín
+
+# Del 10 al 14 de febrero: un corazón grande se arma de chispas y late (tun-tún),
+# revienta en corazoncitos y queda MAXIMODA en rosa; luego el letrero con la
+# flecha de Cupido y la cinta del 14 de febrero.
+ROSA: Color = (255, 95, 160)
+ROSA_CLARO: Color = (255, 200, 225)
+ROJO_AMOR: Color = (225, 25, 75)
+VINO: Color = (120, 15, 50)
+CORAZONES: tuple[Color, ...] = (ROSA, ROJO_AMOR, ROSA_CLARO, (255, 140, 190))
+
+
+def _dentro_corazon(nx: float, ny: float) -> bool:
+    return (nx * nx + ny * ny - 1) ** 3 - nx * nx * ny ** 3 <= 0
+
+
+def _celdas_corazon(cx: float, cy: float, ry: float) -> list[tuple[int, int, float, float]]:
+    """Las celdas de un corazón (x, y, nx, ny); las celdas son el doble de altas que anchas."""
+    rx = ry * 2.1
+    celdas = []
+    for y in range(int(cy - ry * 1.3), int(cy + ry * 1.2) + 1):
+        for x in range(int(cx - rx * 1.2), int(cx + rx * 1.2) + 1):
+            nx, ny = (x - cx) / rx, -(y - cy) / ry
+            if _dentro_corazon(nx, ny):
+                celdas.append((x, y, nx, ny))
+    return celdas
+
+
+def _color_corazon(nx: float, ny: float) -> Color:
+    base = _mezcla(ROSA, ROJO_AMOR, (1.1 - ny) / 2.3)
+    brillo = max(0.0, 1 - math.hypot(nx + 0.45, ny - 0.55) / 0.35)   # la luz de arriba a la izquierda
+    return _mezcla(base, ROSA_CLARO, brillo)
+
+
+def _latido(t: float) -> float:
+    """Tun-tún: dos golpes cada 0.9 s."""
+    f = t % 0.9
+    return math.exp(-((f - 0.05) / 0.06) ** 2) + 0.6 * math.exp(-((f - 0.28) / 0.06) ** 2)
+
+
+def _corazoncitos(c: Cuadro, t: float, cuantos: int) -> None:
+    """Corazoncitos que suben meciéndose."""
+    alto, ancho = len(c), len(c[0])
+    for k in range(cuantos):
+        h = _hash(k, 214)
+        v = 1.5 + h % 3
+        y = alto - 1 - int((h >> 4) % alto + t * v) % alto
+        x = int((h >> 9) % ancho + math.sin(t * 1.5 + k) * 2) % ancho
+        if c[y][x][0] == " ":
+            _poner(c, x, y, ("♥", _escala(CORAZONES[h % len(CORAZONES)], 0.5 + (h % 40) / 100)))
+
+
+def cuadro_corazon(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: chispas que forman un corazón que late, revienta y deja MAXIMODA."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _fondo_degradado(c, (28, 4, 22), (75, 10, 45))
+    _corazoncitos(c, t, ancho // 4)
+    cx, cy = ancho / 2, alto * 0.48
+    ry = alto * 0.3
+    revienta = 3.6
+    if t < revienta:
+        escala = 1 + 0.1 * _latido(t) if t > 1.3 else 1.0
+        celdas = _celdas_corazon(cx, cy, ry * escala)
+        if t > 1.3:
+            _halo(c, int(cx), int(cy), ry * 3.2 * escala, ry * 1.5 * escala, (120, 10, 50), 0.5 + 0.4 * _latido(t))
+        for k, (x, y, nx, ny) in enumerate(celdas):
+            h = _hash(k, 14)
+            s = min(1.0, max(0.0, (t - (h % 100) / 100 * 0.5) / 0.8))
+            if s >= 1:
+                _poner(c, x, y, ("█", _color_corazon(nx, ny)))
+            elif s > 0:
+                s = 1 - (1 - s) ** 2
+                ox, oy = h % ancho, (h >> 8) % alto
+                _poner(c, int(ox + (x - ox) * s), int(oy + (y - oy) * s), ("*", _mezcla(ROSA_CLARO, ROSA, s)))
+    else:
+        e = t - revienta
+        for k in range(46):                                # revienta en corazoncitos
+            h = _hash(k, 1402)
+            a = k / 46 * math.tau + (h % 10) / 20
+            v = 8 + h % 10
+            x = cx + math.cos(a) * v * e * 2.2
+            y = cy + math.sin(a) * v * e + 3 * e * e
+            if e < 2.2:
+                _poner(c, int(x), int(y), ("♥", _escala(CORAZONES[h % 4], max(0.25, 1 - e / 2.2))))
+        if e < 0.25:
+            _halo(c, int(cx), int(cy), ancho * 0.5, alto * 0.5, (255, 150, 200), 1 - e / 0.25)
+        filas = filas_letrero()
+        w = len(filas[0])
+        x0, y0 = max(0, (ancho - w) // 2), max(2, alto // 2 - 5)
+        hasta = int(w * min(1.0, (e - 0.2) / 0.8)) if e > 0.2 else 0
+        _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_CLARO, ROJO_AMOR, j / 5), VINO, hasta, t, destellos=45)
+        if e > 1.2:
+            _cinta(c, y0 + 7, " ♥  F E L I Z   1 4   D E   F E B R E R O  ♥ ",
+                   lambda f: (255, 255, 255), lambda f: _mezcla(ROJO_AMOR, ROSA, f))
+    _texto(c, 1, 0, _faltan_para(hoy, 2, 14, "el 14 de febrero"), TEXTO_HUD)
+    _texto(c, ancho - 14, 0, "py corazon.py", TEXTO_HUD)
+    return c
+
+
+def cuadro_letrero_san_valentin(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: un corazón con la flecha de Cupido, MAXIMODA en rosa y la cinta."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _fondo_degradado(c, (28, 4, 22), (75, 10, 45))
+    _corazoncitos(c, t + 5, ancho // 3)
+    w = len(filas_letrero()[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(8, alto // 2 - 5)
+    ry = max(2.0, (y0 - 2) / 2.6)                          # el corazón de arriba, con su flecha
+    cx, cy = ancho / 2, 1 + ry * 1.3
+    late = 1 + 0.08 * _latido(t)
+    rx = ry * 2.1
+    izq, der = int(cx - rx * 2.0), int(cx + rx * 2.0)      # la flecha entra volando y atraviesa el corazón
+    punta = int(izq + (der - izq) * min(1.0, t / 0.7))
+    ay = int(cy)
+    for x in range(izq, punta):
+        _poner(c, x, ay, ("-", (240, 210, 140)))
+    _texto(c, izq - 2, ay, ">>", (240, 210, 140))
+    _texto(c, punta, ay, "|>", (240, 210, 140))
+    for x, y, nx, ny in _celdas_corazon(cx, cy, ry * late):
+        if not (y == ay and x < punta and t >= 0.7 and abs(nx) > 0.75):   # asoma de los dos lados
+            _poner(c, x, y, ("█", _color_corazon(nx, ny)))
+    hasta = int(w * min(1.0, max(0.0, t - 0.3) / 0.6))
+    _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_CLARO, ROJO_AMOR, j / 5), VINO, hasta, t, destellos=45)
+    if t > 0.9:
+        _cinta(c, y0 + 7, " ♥  F E L I Z   1 4   D E   F E B R E R O  ♥ ",
+               lambda f: (255, 255, 255), lambda f: _mezcla(ROJO_AMOR, ROSA, f))
+    if t > 1.4:
+        _teclear(c, x0, y0 + 9, t - 1.4, hoy, ROSA_CLARO, ROSA, (235, 220, 230), ((255, 255, 255), ROJO_AMOR), ROSA)
+    _texto(c, 1, alto - 1, "// MAXIMODA_14_FEB", ROSA)
+    return c
+
+
+# ───────────────────────────────────────────────────────── Día de las Madres
+
+# Del 5 al 10 de mayo: amanece en un jardín donde crecen y se abren rosas de
+# colores, vuelan mariposas y caen pétalos; MAXIMODA en rosa y lila. Luego una
+# tarjeta color crema con flores en las orillas y la cinta FELIZ DÍA MAMÁ.
+ROSA_MAMA: Color = (235, 95, 155)
+LILA: Color = (165, 115, 225)
+CREMA: Color = (252, 244, 238)
+TINTA: Color = (70, 55, 80)
+PALETA_ROSAS: tuple[tuple[Color, Color, Color, Color], ...] = (
+    ((255, 175, 205), (235, 95, 155), (150, 30, 85), (255, 220, 120)),     # rosa
+    ((255, 110, 110), (215, 35, 55), (120, 10, 30), (255, 210, 90)),       # roja
+    ((215, 180, 255), (165, 115, 225), (90, 50, 150), (255, 230, 140)),    # lila
+    ((255, 250, 245), (235, 225, 225), (170, 150, 160), (255, 200, 60)),   # blanca
+    ((255, 225, 140), (245, 185, 40), (170, 110, 10), (200, 90, 20)),      # amarilla
+)
+
+
+_ORDEN_ROSAS = (0, 1, 2, 0, 3, 2, 1, 0, 4, 2)               # más rosas, rojas y lilas
+
+
+def _jardin(c: Cuadro, t: float, fila0: int, retraso: float = 1.2) -> None:
+    """Pasto y rosas de colores, en pixeles, de `fila0` para abajo. Crecen y se abren."""
+    alto, ancho = len(c), len(c[0])
+    px: Pixeles = [[(0, 0, 0)] * ancho for _ in range(2 * alto)]
+    for y in range(2 * fila0, 2 * alto):                   # el pasto
+        for x in range(ancho):
+            px[y][x] = _mezcla((95, 175, 75), (40, 105, 45), (y - 2 * fila0) / max(1, 2 * (alto - fila0)))
+    n = max(5, ancho // 9)
+    for k in range(n):
+        h = _hash(k, 105)
+        x = (k + 0.5) * ancho / n + (h % 5) - 2
+        radio = min(3.5 + (h >> 3) % 3, (alto - fila0) * 0.7)
+        crece = min(1.0, max(0.0, (t - (h % 100) / 100 * retraso) / 1.4))
+        if crece <= 0:
+            continue
+        base = 2 * alto - 2 - (h >> 7) % 4
+        _planta(px, x, base, radio * (0.4 + 0.6 * crece), _ORDEN_ROSAS[(h >> 11) % len(_ORDEN_ROSAS)],
+                min(1.0, crece * 1.3 - 0.2), k, math.sin(t * 1.3 + k) * 0.8, PALETA_ROSAS)
+    _a_celdas(c, px, fila0)
+
+
+def _mariposas(c: Cuadro, t: float, hasta_y: int) -> None:
+    ancho = len(c[0])
+    for k in range(3):
+        h = _hash(k, 510)
+        x = int((h % ancho + t * (5 + k * 2)) % (ancho + 4)) - 2
+        y = int(2 + (h >> 5) % max(1, hasta_y - 3) + math.sin(t * 2 + k) * 1.5)
+        alas = "}{" if int(t * 8 + k) % 2 else "><"
+        _texto(c, x, y, alas, (LILA, (255, 200, 60), ROSA_MAMA)[k])
+
+
+def cuadro_jardin_mama(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """La escena: amanece, crecen las rosas y se abren; mariposas, pétalos y MAXIMODA."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _fondo_degradado(c, (120, 165, 230), (255, 205, 200))
+    fila0 = max(alto // 2, alto - 12)
+    # El sol que sale.
+    sol_y = alto * 0.55 - min(1.0, t / 3) * alto * 0.35
+    _halo(c, int(ancho * 0.8), int(sol_y), 10, 5, (255, 230, 140), 0.9)
+    _jardin(c, t, fila0)
+    _mariposas(c, t, fila0)
+    for k in range(ancho // 5):                            # pétalos que caen
+        h = _hash(k, 55)
+        y = int((h % alto) + t * (1.5 + h % 3)) % fila0
+        x = int((h >> 8) % ancho + math.sin(t + k) * 2) % ancho
+        _poner(c, x, y, ("'" if h % 2 else ",", PALETA_ROSAS[h % 3][1]))
+    if t >= 3.2:
+        filas = filas_letrero()
+        w = len(filas[0])
+        x0, y0 = max(0, (ancho - w) // 2), max(1, fila0 - 10)
+        hasta = int(w * min(1.0, (t - 3.2) / 0.9))
+        _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_MAMA, LILA, i / w), (120, 60, 110), hasta, t, destellos=55)
+        if t > 4.3:
+            _cinta(c, y0 + 7, "  F E L I Z   D Í A   D E   L A S   M A D R E S  ",
+                   lambda f: (255, 255, 255), lambda f: _mezcla(ROSA_MAMA, LILA, f))
+    _texto(c, 1, 0, _faltan_para(hoy, 5, 10, "el 10 de mayo"), (60, 60, 90))
+    _texto(c, ancho - 12, 0, "py mama.py", (60, 60, 90))
+    return c
+
+
+def cuadro_letrero_madres(t: float, ancho: int, alto: int, hoy: date | None = None) -> Cuadro:
+    """El letrero: tarjeta color crema con guirnaldas de flores, MAXIMODA en rosa
+    y lila, la dedicatoria y la cinta FELIZ DÍA MAMÁ."""
+    hoy = hoy or date.today()
+    c = _nuevo(ancho, alto)
+    _fondo_degradado(c, CREMA, (248, 232, 236))
+    for y in (0,):                                         # guirnalda arriba (abajo va el jardín)
+        for x in range(ancho):
+            h = _hash(x, y, 3)
+            if x % 4 == 0:
+                flor = PALETA_ROSAS[(x // 4 + y) % len(PALETA_ROSAS)][1]
+                _poner(c, x, y, ("@", _escala(flor, 0.85 + 0.15 * math.sin(t * 3 + x))))
+            else:
+                _poner(c, x, y, ("~" if h % 3 else "-", (90, 150, 80)))
+    for k in range(ancho // 6):                            # corazoncitos que flotan en la tarjeta
+        h = _hash(k, 1005)
+        y = 1 + int((h % (alto - 2)) - t * (0.8 + h % 2)) % (alto - 2)
+        x = (h >> 9) % ancho
+        _poner(c, x, y, ("♥", _mezcla(CREMA, PALETA_ROSAS[h % 3][1], 0.55)))
+    w = len(filas_letrero()[0])
+    x0 = max(0, (ancho - w) // 2)
+    y0 = max(4, alto // 2 - 6)
+    dedicatoria = "con todo el cariño, para todas las mamás"
+    n = int(t * 40)
+    _texto(c, (ancho - len(dedicatoria)) // 2, y0 - 2, dedicatoria[:n], (150, 110, 140))
+    hasta = int(w * min(1.0, max(0.0, t - 0.4) / 0.6))
+    _maximoda(c, x0, y0, lambda i, j: _mezcla(ROSA_MAMA, LILA, i / w), (215, 175, 200), hasta, t, destellos=55)
+    if t > 1.0:
+        _cinta(c, y0 + 7, " ♥  F E L I Z   D Í A   M A M Á  ♥ ",
+               lambda f: (255, 255, 255), lambda f: _mezcla(ROSA_MAMA, LILA, f))
+    if t > 1.5:
+        _teclear(c, x0, y0 + 9, t - 1.5, hoy, LILA, ROSA_MAMA, TINTA, ((255, 255, 255), ROSA_MAMA), ROSA_MAMA)
+    if alto - (y0 + 15) >= 4:                              # abajo, un jardín ya florecido
+        _jardin(c, t + 3, y0 + 15, retraso=0.0)
+    _texto(c, 2, 1, "// MAXIMODA_10_MAYO", (190, 120, 160))
+    return c
+
+
 def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Punto], hoy: date | None = None) -> Cuadro:
     """El cuadro que toca. En Navidad, el árbol y luego el letrero navideño; en
     Halloween, el rey calabaza y luego su letrero; el resto del año, cyberpunk.
@@ -2359,6 +2829,18 @@ def cuadro(t: float, ancho: int, alto: int, portada: bool | str, figura: list[Pu
         if t < T_ARBOL:
             return cuadro_cuenta_regresiva(t, ancho, alto, hoy)
         return cuadro_letrero_anio_nuevo(t - T_ARBOL, ancho, alto, hoy)
+    if portada == INDEPENDENCIA:
+        if t < T_ARBOL:
+            return cuadro_grito(t, ancho, alto, hoy)
+        return cuadro_letrero_independencia(t - T_ARBOL, ancho, alto, hoy)
+    if portada == SAN_VALENTIN:
+        if t < T_ARBOL:
+            return cuadro_corazon(t, ancho, alto, hoy)
+        return cuadro_letrero_san_valentin(t - T_ARBOL, ancho, alto, hoy)
+    if portada == MADRES:
+        if t < T_ARBOL:
+            return cuadro_jardin_mama(t, ancho, alto, hoy)
+        return cuadro_letrero_madres(t - T_ARBOL, ancho, alto, hoy)
     if portada == CLASES:
         if t < T_ARBOL:
             return cuadro_pizarron(t, ancho, alto, hoy)
@@ -2490,7 +2972,8 @@ ETAPAS: tuple[tuple[str, tuple[str, ...], float], ...] = (
 ALTO_PANEL = 5
 FONDO_PANEL: Color = (14, 16, 26)
 ACENTO: dict[str, Color] = {NAVIDAD: (235, 70, 80), HALLOWEEN: (255, 140, 30), MUERTOS: (255, 160, 20),
-                            CLASES: (255, 195, 40), ANIO_NUEVO: (255, 200, 60), NORMAL: (0, 225, 255)}
+                            CLASES: (255, 195, 40), ANIO_NUEVO: (255, 200, 60), INDEPENDENCIA: (0, 170, 85),
+                            SAN_VALENTIN: (255, 90, 150), MADRES: (225, 120, 190), NORMAL: (0, 225, 255)}
 
 
 def etapa_de(texto: str, actual: int = -1) -> int:
