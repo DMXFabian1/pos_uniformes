@@ -538,7 +538,7 @@ def build_jumper_malla_bata():
                ["13-18, CH-MD, GD-EXG, Dama","$139"]]),
         block("Bata", ["Tipo", "Tallas", "Precio"],
               [["Infantil","Uni","$65"],["Manga Corta","12 – 46","$395"],
-               ["Manga Larga","12 – 46","$439"]]),
+               ["Manga Larga","12 – 46","$365"]]),
     ) + notes("Si una pieza ya tiene precio mayor marcado, se respeta.")
     return page("Jumper · Malla · Bata", "Jumper · Malla · Bata", RULE, body)
 

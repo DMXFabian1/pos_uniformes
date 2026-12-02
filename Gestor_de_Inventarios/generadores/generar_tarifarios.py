@@ -522,7 +522,7 @@ def page_jumper_malla_bata(doc: Document) -> None:
         ("Bata", ["Tipo", "Tallas", "Precio"],
          [["Infantil", "Uni", "$65"],
           ["Manga Corta", "12–46", "$395"],
-          ["Manga Larga", "12–46", "$439"]]),
+          ["Manga Larga", "12–46", "$365"]]),
     ], n_cols=3)
     note_line(doc, "Si una pieza ya tiene precio mayor marcado, se respeta.")
 
