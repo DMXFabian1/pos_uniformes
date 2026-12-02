@@ -20,7 +20,6 @@ from pos_uniformes.database.models import (
     MovimientoInventario,
     NivelEducativo,
     Producto,
-    ProductoAsset,
     SkuSequence,
     TipoPieza,
     TipoPrenda,

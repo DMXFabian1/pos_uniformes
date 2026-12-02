@@ -121,12 +121,6 @@ class TipoCambioCatalogo(str, Enum):
     ELIMINACION = "ELIMINACION"
 
 
-class TipoMovimientoCaja(str, Enum):
-    REACTIVO = "REACTIVO"
-    INGRESO = "INGRESO"
-    RETIRO = "RETIRO"
-
-
 class Usuario(Base):
     __tablename__ = "usuario"
 
@@ -177,15 +171,6 @@ class Usuario(Base):
         back_populates="usuario",
         foreign_keys="ApartadoAbono.usuario_id",
     )
-    cajas_abiertas: Mapped[list["SesionCaja"]] = relationship(
-        back_populates="abierta_por",
-        foreign_keys="SesionCaja.abierta_por_id",
-    )
-    cajas_cerradas: Mapped[list["SesionCaja"]] = relationship(
-        back_populates="cerrada_por",
-        foreign_keys="SesionCaja.cerrada_por_id",
-    )
-    movimientos_caja: Mapped[list["MovimientoCaja"]] = relationship(back_populates="usuario")
     cambios_catalogo: Mapped[list["CambioCatalogo"]] = relationship(back_populates="usuario")
     cambios_marketing: Mapped[list["CambioMarketingConfiguracion"]] = relationship(
         back_populates="usuario",
@@ -265,65 +250,6 @@ class ConfiguracionNegocio(Base):
         onupdate=func.now(),
         nullable=False,
     )
-
-
-class SesionCaja(Base):
-    __tablename__ = "sesion_caja"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    abierta_por_id: Mapped[int] = mapped_column(ForeignKey("usuario.id"), nullable=False, index=True)
-    cerrada_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"), index=True)
-    monto_apertura: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
-    monto_cierre_declarado: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    monto_esperado_cierre: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    diferencia_cierre: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    observacion_apertura: Mapped[str | None] = mapped_column(Text())
-    observacion_cierre: Mapped[str | None] = mapped_column(Text())
-    abierta_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-        index=True,
-    )
-    cerrada_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
-
-    abierta_por: Mapped["Usuario"] = relationship(
-        back_populates="cajas_abiertas",
-        foreign_keys=[abierta_por_id],
-    )
-    cerrada_por: Mapped["Usuario | None"] = relationship(
-        back_populates="cajas_cerradas",
-        foreign_keys=[cerrada_por_id],
-    )
-    movimientos: Mapped[list["MovimientoCaja"]] = relationship(
-        back_populates="sesion_caja",
-        cascade="all, delete-orphan",
-        order_by="MovimientoCaja.created_at.desc()",
-    )
-
-
-class MovimientoCaja(Base):
-    __tablename__ = "movimiento_caja"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    sesion_caja_id: Mapped[int] = mapped_column(ForeignKey("sesion_caja.id"), nullable=False, index=True)
-    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id"), nullable=False, index=True)
-    tipo: Mapped[TipoMovimientoCaja] = mapped_column(
-        SqlEnum(TipoMovimientoCaja, name="tipo_movimiento_caja"),
-        nullable=False,
-        index=True,
-    )
-    monto: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
-    concepto: Mapped[str | None] = mapped_column(Text())
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-        index=True,
-    )
-
-    sesion_caja: Mapped["SesionCaja"] = relationship(back_populates="movimientos")
-    usuario: Mapped["Usuario"] = relationship(back_populates="movimientos_caja")
 
 
 class Proveedor(Base):
@@ -1091,10 +1017,6 @@ class Variante(Base):
     ventas_detalle: Mapped[list["VentaDetalle"]] = relationship(back_populates="variante")
     apartados_detalle: Mapped[list["ApartadoDetalle"]] = relationship(back_populates="variante")
     presupuestos_detalle: Mapped[list["PresupuestoDetalle"]] = relationship(back_populates="variante")
-    assets: Mapped[list["ProductoAsset"]] = relationship(
-        back_populates="variante",
-        cascade="all, delete-orphan",
-    )
 
 
 class ProductoFoto(Base):
@@ -1119,86 +1041,22 @@ class ProductoFoto(Base):
     )
 
 
-class ProductoAsset(Base):
-    __tablename__ = "producto_asset"
-    __table_args__ = (
-        UniqueConstraint(
-            "variante_id",
-            "tipo",
-            "es_legacy",
-            "ruta",
-            name="producto_asset_variante_tipo_ruta_unico",
-        ),
-        CheckConstraint(
-            "tipo IN ('QR', 'LABEL_SPLIT', 'IMAGE')",
-            name="producto_asset_tipo_valido",
-        ),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    variante_id: Mapped[int] = mapped_column(
-        ForeignKey("variante.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    tipo: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
-    ruta: Mapped[str] = mapped_column(Text(), nullable=False)
-    es_legacy: Mapped[bool] = mapped_column(default=False, nullable=False, index=True)
-    checksum: Mapped[str | None] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-    )
-
-    variante: Mapped["Variante"] = relationship(back_populates="assets")
-
-
-class ImportacionCatalogo(Base):
-    __tablename__ = "importacion_catalogo"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    fuente_nombre: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
-    fuente_ruta: Mapped[str] = mapped_column(Text(), nullable=False)
-    reporte_ruta: Mapped[str | None] = mapped_column(Text())
-    filas_leidas: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    familias_creadas: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    variantes_creadas: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    assets_creados: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    movimientos_stock_creados: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    duplicados_fallback: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    max_sku_legacy: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    observaciones: Mapped[str | None] = mapped_column(Text())
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-        index=True,
-    )
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
-
-    filas: Mapped[list["ImportacionCatalogoFila"]] = relationship(
-        back_populates="importacion",
-        cascade="all, delete-orphan",
-    )
-    incidencias: Mapped[list["ImportacionCatalogoIncidencia"]] = relationship(
-        back_populates="importacion",
-        cascade="all, delete-orphan",
-    )
-
-
 class ImportacionCatalogoFila(Base):
+    """Una fila de la importación única del Gestor viejo (marzo 2026).
+
+    Sigue viva porque el catálogo y el inventario leen `producto_fallback`.
+    Sus tablas hermanas (`importacion_catalogo`, `importacion_catalogo_incidencia`
+    y `producto_asset`) se archivaron en el esquema `archivo` el 2026-12-02;
+    por eso `importacion_id` ya no es llave foránea.
+    """
+
     __tablename__ = "importacion_catalogo_fila"
     __table_args__ = (
         UniqueConstraint("importacion_id", "legacy_sku", name="importacion_catalogo_fila_sku_unico"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    importacion_id: Mapped[int] = mapped_column(
-        ForeignKey("importacion_catalogo.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
+    importacion_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     legacy_sku: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     legacy_nombre: Mapped[str] = mapped_column(String(220), nullable=False)
     legacy_nombre_base: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
@@ -1216,45 +1074,6 @@ class ImportacionCatalogoFila(Base):
         server_default=func.now(),
         nullable=False,
     )
-
-    importacion: Mapped["ImportacionCatalogo"] = relationship(back_populates="filas")
-
-
-class ImportacionCatalogoIncidencia(Base):
-    __tablename__ = "importacion_catalogo_incidencia"
-    __table_args__ = (
-        CheckConstraint(
-            "severidad IN ('INFO', 'WARNING', 'ERROR')",
-            name="importacion_catalogo_incidencia_severidad_valida",
-        ),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    importacion_id: Mapped[int] = mapped_column(
-        ForeignKey("importacion_catalogo.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    fila_id: Mapped[int | None] = mapped_column(
-        ForeignKey("importacion_catalogo_fila.id", ondelete="SET NULL"),
-        index=True,
-    )
-    producto_id: Mapped[int | None] = mapped_column(ForeignKey("producto.id", ondelete="SET NULL"), index=True)
-    variante_id: Mapped[int | None] = mapped_column(ForeignKey("variante.id", ondelete="SET NULL"), index=True)
-    severidad: Mapped[str] = mapped_column(String(20), nullable=False, default="WARNING", index=True)
-    tipo: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    legacy_sku: Mapped[str | None] = mapped_column(String(64), index=True)
-    descripcion: Mapped[str] = mapped_column(Text(), nullable=False)
-    detalle_json: Mapped[str | None] = mapped_column(Text())
-    resuelta: Mapped[bool] = mapped_column(default=False, nullable=False, index=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-        index=True,
-    )
-
-    importacion: Mapped["ImportacionCatalogo"] = relationship(back_populates="incidencias")
 
 
 class AjusteInventarioLote(Base):

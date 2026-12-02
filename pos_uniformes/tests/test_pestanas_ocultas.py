@@ -249,10 +249,12 @@ class HistorialCajaAntiguaRetiradoTests(unittest.TestCase):
             self.assertIn(hoja, fuente)
 
     def test_los_datos_de_la_caja_antigua_no_se_borran(self) -> None:
-        from pos_uniformes.database.models import MovimientoCaja, SesionCaja
+        # 2026-12-02: las tablas pasaron al esquema `archivo` (no se borran);
+        # el programa ya no tiene sus modelos. Ver test_archivo_tablas_viejas.
+        from pos_uniformes.database import models
 
-        self.assertEqual(SesionCaja.__tablename__, "sesion_caja")
-        self.assertEqual(MovimientoCaja.__tablename__, "movimiento_caja")
+        self.assertFalse(hasattr(models, "SesionCaja"))
+        self.assertFalse(hasattr(models, "MovimientoCaja"))
 
 
 class KioskoConservaSuCorteTests(unittest.TestCase):

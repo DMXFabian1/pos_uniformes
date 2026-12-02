@@ -1,6 +1,7 @@
 """Corte de caja por periodo con reactivo (fondo). Distinto de la Caja
 antigua del POS principal (tablas sesion_caja / movimiento_caja), cuyo
-caja_service.py se retiró el 2026-11-12: esas tablas quedaron congeladas.
+caja_service.py se retiró el 2026-11-12: esas tablas quedaron congeladas y
+el 2026-12-02 pasaron al esquema `archivo` de la base (no se borraron).
 
 Reglas (Daniel, 2026-09-08):
 - El cajón siempre tiene un fondo ("reactivo"). Efectivo esperado =
