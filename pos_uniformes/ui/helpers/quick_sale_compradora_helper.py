@@ -7,6 +7,9 @@ pasó su tope o es promo 3pz). Las reglas viven en `incentivo_empleada_service`;
 aquí solo se pregunta, se guarda el estado y se marcan los renglones.
 
 Sin conexión, o si el dueño elige «Otra persona», queda el 5 % de siempre.
+Desde 2026-12-02 «Otra persona» también puede ir con 10 o 15 % (Daniel:
+«añadimos otros dos botones, uno del 10 y 15»): parejo, sin tope, igual que
+el 5 %. El % elegido viaja en las reglas de la venta (`pct_otra_persona`).
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from decimal import Decimal
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
+from pos_uniformes.services.beneficios.contrato import PCT_OTRA_PERSONA_OPCIONES
 from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
 _logger = logging.getLogger(__name__)
@@ -40,6 +44,8 @@ class CompradoraEmpleadaMixin:
     """Se mezcla en QuickSaleView. Estado: `self._compradora` (EstadoCompradora o None)."""
 
     _compradora = None
+    #: El % de «Otra persona» elegido en «¿Quién compra?» (5, 10 o 15).
+    _pct_otra_persona = inc.PCT_BASE
 
     # ─── Discreto en la caja (2026-11-12) ─────────────────────────────
     #
@@ -81,7 +87,7 @@ class CompradoraEmpleadaMixin:
         c = self._compradora
         if c is None:
             texto.setText(
-                f"Con <b>{inc.fmt_pct(inc.PCT_BASE)}</b> · sin compradora"
+                f"Con <b>{inc.fmt_pct(self._pct_otra_persona)}</b> · sin compradora"
                 "<br><span style='color:#9a8a7c'>Otra persona, o sin conexión para saber quién.</span>"
             )
         else:
@@ -368,8 +374,10 @@ class CompradoraEmpleadaMixin:
     def _elegir_compradora(self) -> None:
         """Ella escanea SU gafete (Daniel, 2026-11-12): con una lista se podía
         elegir a otra empleada con más descuento. Sin gafete, «Otra persona»
-        o sin conexión: el 5 % de siempre, sin compradora."""
+        con 5, 10 o 15 % (2026-12-02), sin compradora. Sin conexión, o si se
+        cierra la ventana sin elegir: el 5 % de siempre."""
         self._compradora = None
+        self._pct_otra_persona = inc.PCT_BASE
         empleadas = self._cargar_empleadas_compradoras()
         if not empleadas:
             return
@@ -403,11 +411,29 @@ class CompradoraEmpleadaMixin:
         error.setWordWrap(True)
         error.setVisible(False)
         ly.addWidget(error)
-        otra = QPushButton(f"Otra persona ({inc.fmt_pct(inc.PCT_BASE)})")
-        otra.setAutoDefault(False)
-        otra.clicked.connect(dlg.reject)
-        ly.addWidget(otra)
         elegida: dict = {}
+        # «Otra persona»: quien no es empleada, con 5, 10 o 15 % (2026-12-02).
+        sub = QLabel("OTRA PERSONA")
+        sub.setStyleSheet("font-size: 12px; font-weight: 800; color: #8a7a68; letter-spacing: 1.2px; margin-top: 6px;")
+        ly.addWidget(sub)
+        fila = QHBoxLayout()
+        fila.setSpacing(10)
+        self._botones_otra_persona = {}
+        for pct in PCT_OTRA_PERSONA_OPCIONES:
+            b = QPushButton(inc.fmt_pct(pct))
+            b.setAutoDefault(False)
+            b.setMinimumHeight(52)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setAccessibleName(f"Otra persona ({inc.fmt_pct(pct)})")
+
+            def _otra(_=False, p=pct) -> None:
+                elegida["otra"] = p
+                dlg.reject()
+
+            b.clicked.connect(_otra)
+            fila.addWidget(b, 1)
+            self._botones_otra_persona[pct] = b  # para las pruebas
+        ly.addLayout(fila)
 
         def _escanear() -> None:
             quien = compradora_por_gafete(self._clean_scanned_code(entrada.text()), empleadas, dueno=self._OWNER_CODE)
@@ -425,11 +451,14 @@ class CompradoraEmpleadaMixin:
         self._dialogo_compradora_error = error
         entrada.setFocus()
         if dlg.exec() != QDialog.DialogCode.Accepted or "quien" not in elegida:
+            self._pct_otra_persona = elegida.get("otra", inc.PCT_BASE)
             return
         codigo, nombre = elegida["quien"]
         self._compradora = self._estado_de_compradora(codigo, nombre)
+
     def _quitar_compradora(self) -> None:
         self._compradora = None
+        self._pct_otra_persona = inc.PCT_BASE
         for it in getattr(self, "_items", []) or []:
             it.pop(inc.LLAVE_PCT, None)
 
@@ -477,6 +506,21 @@ class CompradoraEmpleadaMixin:
         for it in items:
             if inc.LLAVE_CATEGORIA not in it and cache.get(str(it.get("sku") or "")):
                 it[inc.LLAVE_CATEGORIA] = cache[str(it.get("sku") or "")]
+
+    def _pct_base_renglones(self) -> Decimal:
+        """El % parejo de quien compra sin nivel: el de «Otra persona» si no
+        escaneó gafete (5, 10 o 15), o el 5 % base de la empleada sin nivel."""
+        if self._compradora is None:
+            return Decimal(str(getattr(self, "_pct_otra_persona", inc.PCT_BASE)))
+        return inc.PCT_BASE
+
+    def _pct_otra_persona_motor(self) -> Decimal | None:
+        """Para las reglas de la venta: None (el 5 % de siempre) salvo que se
+        haya elegido 10 o 15 % para «Otra persona»."""
+        if self._compradora is not None or not getattr(self, "_discount_active", False):
+            return None
+        pct = Decimal(str(getattr(self, "_pct_otra_persona", inc.PCT_BASE)))
+        return None if pct == inc.PCT_BASE else pct
 
     def _hay_pct_por_renglon(self, items: list[dict]) -> bool:
         return any(it.get(inc.LLAVE_PCT) not in (None, "") for it in items)

@@ -33,6 +33,7 @@ from pos_uniformes.services.beneficios.contrato import (
     EntradaVenta,
     LineaEntrada,
     Rebaja,
+    ReglasCtx,
 )
 
 LLAVE_UID = "linea_uid"
@@ -154,6 +155,7 @@ def entrada_desde_carrito(
     vendedora: str | None = None,
     origen_calculo: str | None = None,
     descuento_qr_pct=None,
+    pct_otra_persona=None,
 ) -> EntradaVenta:
     asegurar_uids(items)
     lineas = tuple(linea_desde_item(it) for it in items if int(it.get("cantidad", 0) or 0) > 0)
@@ -174,6 +176,8 @@ def entrada_desde_carrito(
         vendedora=(str(vendedora) if vendedora else None),
         # QR de temporada (2026-11-16): el % elegido tras validar el QR.
         descuento_qr_pct=_pct(descuento_qr_pct),
+        # «Otra persona» con 10 o 15 % (2026-12-02); sin decirlo, el 5 % de siempre.
+        reglas=(ReglasCtx(pct_otra_persona=Decimal(str(pct_otra_persona))) if pct_otra_persona else ReglasCtx()),
     )
 
 
