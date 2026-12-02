@@ -173,3 +173,32 @@ def abrir_whatsapp_web(url: str, parent: QWidget | None = None) -> bool:
     if _abrir_como_ventana(url):
         return True
     return bool(QDesktopServices.openUrl(QUrl(url)))
+
+
+#: Cuánto esperar después de abrir el kiosko para precargar WhatsApp: que el
+#: arranque (catálogo, avisos) termine primero en la PC lenta.
+PRECARGA_WHATSAPP_MS = 60_000
+
+
+def programar_precarga_whatsapp(ventana: QWidget, espera_ms: int = PRECARGA_WHATSAPP_MS) -> bool:
+    """Deja WhatsApp Web cargado y escondido un rato después de abrir.
+
+    Solo si hay motor web y esta PC ya vinculó WhatsApp (si nunca se ha
+    escaneado el QR, no tiene caso gastar memoria). Si algo falla, no pasa
+    nada: la primera credencial lo abre como siempre."""
+    if not _hay_motor_web():
+        return False
+    from PyQt6.QtCore import QTimer
+
+    def _precargar() -> None:
+        try:
+            from pos_uniformes.ui.dialogs.visor_consulta_dialog import hay_sesion_de_whatsapp, precargar_whatsapp
+
+            if hay_sesion_de_whatsapp():
+                precargar_whatsapp(ventana)
+                logger.info("WhatsApp Web precargado")
+        except Exception:  # noqa: BLE001 — es una ayuda, no debe tumbar el kiosko
+            logger.warning("WhatsApp Web: no se pudo precargar", exc_info=True)
+
+    QTimer.singleShot(int(espera_ms), _precargar)
+    return True
