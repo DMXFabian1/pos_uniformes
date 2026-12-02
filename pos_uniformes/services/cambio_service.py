@@ -93,18 +93,27 @@ class SaldoNecesitaDueno(CambioError):
 TOPE_A_FAVOR_SIN_DUENO = Decimal("300.00")
 
 
-def razon_saldo_con_dueno(a_favor, cliente_venta_id, cliente_destino_id) -> str | None:
+def razon_saldo_con_dueno(
+    a_favor, cliente_venta_id, cliente_destino_id, estado_monedero_destino: str | None = None
+) -> str | None:
     """Por qué el saldo a favor de un cambio necesita al dueño, o None (pura).
 
-    Dos casos (2026-12-02, revisión del Monedero):
+    Tres casos (2026-12-02, revisión del Monedero):
     1. Lo que queda a favor pasa de `TOPE_A_FAVOR_SIN_DUENO`: regresar
        prendas sin llevarse casi nada vuelve la venta saldo.
     2. La venta tenía cliente y el saldo iría a OTRO: el saldo es de quien
        compró. Si la venta no tenía cliente, se identifica a quien vino
-       (eso ya lo pedía `NecesitaCliente`) y basta con el tope."""
+       (eso ya lo pedía `NecesitaCliente`) y basta con el tope.
+    3. El Monedero de quien recibe está bloqueado o cerrado (hueco 7): el
+       saldo entraría a un monedero que no se puede usar y nadie lo notaría.
+       `estado_monedero_destino` None = todavía no tiene monedero (se crea
+       activo al abonar)."""
     a_favor = _d(a_favor)
     if a_favor <= 0:
         return None
+    estado = str(estado_monedero_destino or "").strip().lower()
+    if estado and estado != "activo":
+        return f"El Monedero de este cliente está {estado}: el saldo a favor solo con autorización del dueño."
     if a_favor > TOPE_A_FAVOR_SIN_DUENO:
         return (
             f"Quedan ${a_favor:,.2f} a favor: más de ${TOPE_A_FAVOR_SIN_DUENO:,.0f} "
@@ -569,7 +578,11 @@ def registrar_cambio(
             f"Le quedan ${c.a_favor:,.2f} a favor y la venta no tiene cliente: "
             "identifícalo o dalo de alta para abonarlo a su Monedero."
         )
-    razon = razon_saldo_con_dueno(c.a_favor, venta.cliente_id, cliente_id)
+    estado_destino = None
+    if c.a_favor > 0 and cliente_id is not None:
+        monedero_destino = mon.monedero_de_cliente(session, int(cliente_id))
+        estado_destino = monedero_destino.estado if monedero_destino is not None else None
+    razon = razon_saldo_con_dueno(c.a_favor, venta.cliente_id, cliente_id, estado_destino)
     if razon and not autorizo_dueno:
         raise SaldoNecesitaDueno(razon)
     folio = folio_corto(venta.operacion_uuid) if venta.operacion_uuid else f"#{venta.id}"

@@ -1179,19 +1179,37 @@ def cambiar_pago_tarjeta(session, operacion_id: int, tarjeta: bool):
     return entry
 
 
+class PagoNoCambiable(ValueError):
+    """La forma de pago no se puede cambiar (el texto se le muestra tal cual)."""
+
+
+MENSAJE_PAGO_CON_CAMBIOS = (
+    "Esta venta ya tuvo cambios de prenda: su forma de pago ya no se puede cambiar "
+    "(el Monedero de lo que regresó se descontaría dos veces)."
+)
+
+
 def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool):
     """Como `cambiar_pago_tarjeta`, y además corrige el cashback que ya se
     abonó, en la misma transacción (Daniel, 2026-12-01: «estaría bien
     arreglar eso»). Antes el Monedero se quedaba como se abonó: una venta
     corregida de efectivo a tarjeta conservaba el cashback de efectivo.
 
+    Desde 2026-12-02 (revisión del Monedero, hueco 6) una venta que ya tuvo
+    cambios de prenda no cambia de forma de pago: el cambio ya le quitó el
+    Monedero de lo que regresó, y el reajuste lo contaría otra vez. Lanza
+    `PagoNoCambiable`, igual que borrar esa venta tampoco se permite.
+
     Devuelve (registro, ReajustePago | None); (None, None) si no existe."""
+    from pos_uniformes.services import cambio_service
     from pos_uniformes.services.fidelizacion import monedero_service
 
     entry = session.get(LibretaVenta, int(operacion_id))
     if entry is None:
         return None, None
     cambia = bool(getattr(entry, "pago_tarjeta", False)) != bool(tarjeta)
+    if cambia and str(getattr(entry, "tipo", "")) == "venta" and cambio_service.cambios_de_venta(session, entry):
+        raise PagoNoCambiable(MENSAJE_PAGO_CON_CAMBIOS)
     total = Decimal(str(entry.monto_total or 0)).quantize(Decimal("0.01"))
     monedero = Decimal(str(getattr(entry, "monto_monedero", 0) or 0))
     neto = neto_de_cobro(total, monedero, bool(tarjeta))

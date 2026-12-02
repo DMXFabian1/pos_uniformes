@@ -203,6 +203,28 @@ class CashbackTest(_Base):
         _, mov = self._cashback("100")
         self.assertIsNone(mov)
 
+    def test_lo_comprado_bloqueado_se_pierde_aunque_lo_desbloqueen(self):
+        """Hueco 5 (Daniel, 2026-12-02: «Se pierde»): al desbloquear, la red de
+        seguridad ya no abona lo que se compró mientras estaba bloqueado."""
+        mon.cambiar_estado(self.s, cliente_id=self.cliente.id, estado=mon.BLOQUEADO, motivo="revisión", usuario_id=self.admin.id)
+        v, mov = self._cashback("100")
+        self.assertIsNone(mov)
+        self.assertEqual(v.calculo[mon.MARCA_SIN_CASHBACK_POR_ESTADO]["estado"], mon.BLOQUEADO)
+        mon.cambiar_estado(self.s, cliente_id=self.cliente.id, estado=mon.ACTIVO, motivo="ok", usuario_id=self.admin.id)
+        self.assertEqual(mon.acreditar_faltantes(self.s, dias=30, momento=T0 + timedelta(days=1)), 0)
+        self.assertIsNone(mon.acreditar_cashback(self.s, libreta_venta=v, momento=T0 + timedelta(days=1)))
+        self.assertFalse(mon.tiene_movimientos(self.s, v.id))
+        _, despues = self._cashback("100")                     # lo nuevo sí gana
+        self.assertIsNotNone(despues)
+
+    def test_la_marca_no_borra_lo_que_ya_traia_el_calculo(self):
+        mon.cambiar_estado(self.s, cliente_id=self.cliente.id, estado=mon.CERRADO, motivo="baja", usuario_id=self.admin.id)
+        v = self._venta("100")
+        v.calculo = {"programa": "club"}
+        self.assertIsNone(mon.acreditar_cashback(self.s, libreta_venta=v, momento=T0))
+        self.assertEqual(v.calculo["programa"], "club")
+        self.assertEqual(v.calculo[mon.MARCA_SIN_CASHBACK_POR_ESTADO]["estado"], mon.CERRADO)
+
 
 class CanjeTest(_Base):
     def setUp(self) -> None:

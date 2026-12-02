@@ -210,12 +210,23 @@ class FolioVentaMixin:
             elegir_cliente=lambda: self._elegir_cliente_para_cambio(dialogo),
             es_dueno=lambda codigo: self._dueno_autoriza_cambio(dialogo, codigo),
             registrar=registrar,
+            estado_monedero=self._estado_monedero_para_cambio,
         )
         dialogo.exec()
         if hecho.get("texto"):
             from pos_uniformes.ui.helpers.ticket_routing_helper import route_tickets
 
             route_tickets(self, "Ticket de cambio", [hecho["texto"]])
+
+    def _estado_monedero_para_cambio(self, cliente_id: int) -> str | None:
+        """El estado del Monedero de quien recibiría el saldo a favor de un
+        cambio, o None si aún no tiene (2026-12-02, hueco 7)."""
+        from pos_uniformes.database.connection import get_session
+        from pos_uniformes.services.fidelizacion import monedero_service as mon
+
+        with get_session() as session:
+            monedero = mon.monedero_de_cliente(session, int(cliente_id))
+            return monedero.estado if monedero is not None else None
 
     def _dueno_autoriza_cambio(self, dialogo, codigo) -> bool:
         """Cambio fuera de plazo, de Liquidación o con saldo a favor que pide

@@ -125,3 +125,32 @@ class CorregirFormaDePagoTest(_Tarjeta):
         self.assertEqual(mon.texto_reajuste_pago(r), "Monedero de la clienta: -$38.77 (queda en $35.43).")
         r = mon.ReajustePago(D("35.43"), D("74.20"), None)
         self.assertEqual(mon.texto_reajuste_pago(r), "Monedero de la clienta: +$38.77 (queda en $74.20).")
+
+
+class PagoConCambiosTest(_Tarjeta):
+    """Hueco 6 (2026-12-02): una venta con cambios de prenda ya no cambia de
+    forma de pago; el reajuste contaría otra vez el Monedero de lo devuelto."""
+
+    def _cambio_de(self, v):
+        c = self._venta("0", tipo="cambio", cuando=DIC)
+        c.calculo = {"cambio": {"venta_id": v.id}}
+        self.s.flush()
+        return c
+
+    def test_venta_con_cambios_no_cambia_de_pago(self):
+        v, _mov = self._venta_pago("1000", tarjeta=False)
+        self._cambio_de(v)
+        antes = (v.pago_tarjeta, v.monto_neto, self._disponible(momento=DIC))
+        with self.assertRaises(lib.PagoNoCambiable):
+            self._cambiar(v, True)
+        self.assertEqual((v.pago_tarjeta, v.monto_neto, self._disponible(momento=DIC)), antes)
+
+    def test_dejarla_igual_no_truena(self):
+        v, _mov = self._venta_pago("1000", tarjeta=False)
+        self._cambio_de(v)
+        self.assertIsNone(self._cambiar(v, False))
+
+    def test_venta_sin_cambios_si_cambia(self):
+        v, _mov = self._venta_pago("1000", tarjeta=False)
+        self.assertIsNotNone(self._cambiar(v, True))
+        self.assertTrue(v.pago_tarjeta)

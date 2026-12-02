@@ -798,6 +798,22 @@ def _vigentes(session, monedero_id: int, momento: datetime) -> list[CreditoResta
     ]
 
 
+#: Marca en `libreta_venta.calculo` de una venta que no ganó cashback porque
+#: el monedero estaba bloqueado o cerrado. Daniel (2026-12-02, hueco 5:
+#: «Se pierde»): lo comprado mientras estaba bloqueado nunca abona, aunque
+#: luego se desbloquee; sin la marca, `acreditar_faltantes` lo abonaba de
+#: golpe al desbloquear (dentro de sus 30 días).
+MARCA_SIN_CASHBACK_POR_ESTADO = "monedero_sin_cashback"
+
+
+def _marcar_sin_cashback_por_estado(libreta_venta: LibretaVenta, estado: str, momento: datetime) -> None:
+    calculo = dict(libreta_venta.calculo or {})
+    if calculo.get(MARCA_SIN_CASHBACK_POR_ESTADO):
+        return
+    calculo[MARCA_SIN_CASHBACK_POR_ESTADO] = {"estado": str(estado), "at": momento.isoformat()}
+    libreta_venta.calculo = calculo  # se reasigna para que SQLAlchemy lo guarde
+
+
 def acreditar_cashback(
     session,
     *,
@@ -810,7 +826,8 @@ def acreditar_cashback(
     no genera cashback: sin cliente, no es venta, cashback apagado en la
     fecha de la venta, cliente sin programa, eligió descuento de programa
     en vez de Monedero, llevó descuento de empleada, importe cero, o monedero
-    bloqueado/cerrado. La tasa es la del programa del cliente cuando se HIZO
+    bloqueado/cerrado (y entonces la venta queda marcada y ya no gana nunca,
+    ver `MARCA_SIN_CASHBACK_POR_ESTADO`). La tasa es la del programa del cliente cuando se HIZO
     la venta (no al sincronizar), y queda guardada en el movimiento."""
     if libreta_venta is None or libreta_venta.cliente_id is None:
         return None
@@ -826,6 +843,8 @@ def acreditar_cashback(
     existente = _por_llave(session, llave)
     if existente is not None:
         return existente
+    if (libreta_venta.calculo or {}).get(MARCA_SIN_CASHBACK_POR_ESTADO):
+        return None  # hueco 5: se hizo con el monedero bloqueado, ya no gana
     fecha_venta = _con_zona(libreta_venta.created_at) or _ahora(momento)
     tasa = tasa_para_cliente(session, libreta_venta.cliente_id, fecha_venta)
     if tasa is None:
@@ -837,6 +856,7 @@ def acreditar_cashback(
         return None
     monedero = _obtener_o_crear(session, libreta_venta.cliente_id)
     if monedero.estado != ACTIVO:
+        _marcar_sin_cashback_por_estado(libreta_venta, monedero.estado, _ahora(momento))
         return None
     acreditado = _ahora(momento)
     return _nuevo_movimiento(
