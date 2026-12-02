@@ -1,0 +1,125 @@
+"""Apartados en la Venta rápida: abonar y entregar (entrega 2, 2026-12-01).
+
+- «Abono» busca primero el apartado de la clienta y abre su ventana, con lo
+  que debe. Sin conexión, o si pide «Abono sin apartado», es el abono de
+  siempre (`_on_abono_suelto`).
+- Escanear el QR del ticket de apartado abre esa misma ventana.
+- El abono viaja por la cola de la Libreta con `apartado_uuid`; entregar
+  escribe directo en la base (necesita conexión) después de subir la cola,
+  para que el último abono ya cuente.
+
+La lógica está en services/apartados/apartado_kiosko_service.py.
+"""
+
+from __future__ import annotations
+
+import logging
+from decimal import Decimal
+
+_logger = logging.getLogger(__name__)
+
+
+class ApartadoKioskoMixin:
+    """Se mezcla en QuickSaleWidget. Usa de él: _employee_code/_employee_name,
+    _en_linea, _on_abono_suelto, _registrar_abono, _reimprimir_venta y
+    _buscar_venta_por_folio."""
+
+    # ── abrir ───────────────────────────────────────────────────────────
+    def _on_abono(self) -> None:
+        from PyQt6.QtWidgets import QDialog, QMessageBox
+
+        if not self._employee_code:
+            QMessageBox.warning(self, "Sin autorizar", "Escanea primero tu QR de empleada.")
+            return
+        if not self._en_linea():
+            # Sin red no se ve el saldo: el abono de siempre (sube después).
+            self._on_abono_suelto()
+            return
+        from pos_uniformes.ui.dialogs.apartado_buscar_dialog import ApartadoBuscarDialog
+
+        dialogo = ApartadoBuscarDialog(self, buscar=self._buscar_apartados)
+        if dialogo.exec() != int(QDialog.DialogCode.Accepted):
+            return
+        if dialogo.suelto:
+            self._on_abono_suelto()
+        elif dialogo.elegido is not None:
+            self._abrir_apartado(dialogo.elegido)
+
+    def _buscar_apartados(self, texto: str):
+        from pos_uniformes.database.connection import get_session
+        from pos_uniformes.services.apartados import apartado_kiosko_service as k
+        from pos_uniformes.services.ventas.folio_venta_service import es_folio
+
+        with get_session() as session:
+            if texto and es_folio(texto):
+                r = k.por_folio(session, texto)
+                return [r] if r is not None else []
+            return k.buscar_abiertos(session, texto)
+
+    def _apartado_de_venta(self, venta):
+        """El apartado formal de un renglón «apartado» de la Libreta, o None
+        (los de antes de esta versión no tienen)."""
+        from pos_uniformes.database.connection import get_session
+        from pos_uniformes.services.apartados import apartado_kiosko_service as k
+
+        if str(getattr(venta, "tipo", "")) != "apartado":
+            return None
+        try:
+            with get_session() as session:
+                return k.por_libreta(session, int(venta.id))
+        except Exception:  # noqa: BLE001 — sin la ficha se enseña la venta como antes
+            _logger.exception("Apartado: no se pudo leer la ficha de la Libreta %s", getattr(venta, "id", None))
+            return None
+
+    def _abrir_apartado(self, resumen, *, venta=None) -> None:
+        from pos_uniformes.ui.dialogs.apartado_dialog import ApartadoDialog
+
+        reimprimir = None
+        if venta is None and resumen.operacion_uuid:
+            try:
+                venta = self._buscar_venta_por_folio(resumen.folio)
+            except Exception:  # noqa: BLE001
+                _logger.debug("Apartado: sin la venta para reimprimir", exc_info=True)
+        if venta is not None:
+            reimprimir = lambda: self._reimprimir_venta(venta)  # noqa: E731
+        dialogo = ApartadoDialog(
+            resumen, self,
+            abonar=lambda monto, tarjeta: self._abonar_a_apartado(dialogo.resumen, monto, tarjeta),
+            entregar=lambda: self._entregar_apartado(dialogo.resumen),
+            reimprimir=reimprimir,
+        )
+        dialogo.exec()
+
+    # ── acciones ────────────────────────────────────────────────────────
+    def _abonar_a_apartado(self, resumen, monto: Decimal, tarjeta: bool) -> str | None:
+        """Encola el abono ligado a su apartado. None si quedó anotado."""
+        anotado = self._registrar_abono(
+            resumen.cliente, monto, pago_tarjeta=tarjeta,
+            aviso="Abono registrado en su apartado", apartado_uuid=resumen.operacion_uuid,
+        )
+        return None if anotado else "No se pudo guardar el abono; inténtalo de nuevo."
+
+    def _entregar_apartado(self, resumen):
+        """Lo marca entregado. Devuelve el resumen nuevo o el texto del problema."""
+        from pos_uniformes.database.connection import get_session
+        from pos_uniformes.services.apartados import apartado_kiosko_service as k
+        from pos_uniformes.services.libreta import libreta_local_queue_service as cola
+
+        if not self._en_linea():
+            return "Sin conexión: se puede entregar cuando vuelva la red."
+        try:
+            with get_session() as session:
+                # El abono de hace un momento puede ir todavía en la cola.
+                cola.drenar_pendientes(session)
+                hecho = k.entregar(
+                    session, resumen.id,
+                    employee_code=str(self._employee_code or ""),
+                    employee_name=str(self._employee_name or ""),
+                )
+                session.commit()
+                return hecho
+        except k.ApartadoError as exc:
+            return str(exc)
+        except Exception as exc:  # noqa: BLE001
+            _logger.exception("Apartado: no se pudo entregar %s", resumen.id)
+            return f"No se pudo entregar: {exc}"

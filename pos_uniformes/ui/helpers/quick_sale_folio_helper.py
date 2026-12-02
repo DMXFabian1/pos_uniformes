@@ -63,6 +63,12 @@ class FolioVentaMixin:
                 "todavía no sube: inténtalo en un rato.",
             )
             return
+        # El QR de un ticket de apartado abre el apartado: saldo, abonar y
+        # entregar (2026-12-01). Los de antes de esa versión, como venta.
+        apartado = self._apartado_de_venta(venta)
+        if apartado is not None:
+            self._abrir_apartado(apartado, venta=venta)
+            return
         from pos_uniformes.ui.dialogs.venta_folio_dialog import VentaFolioDialog
 
         VentaFolioDialog(
