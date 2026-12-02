@@ -70,6 +70,11 @@ if ($LASTEXITCODE -ne 0) {
 Copy-Item (Join-Path $projectRoot "pos_uniformes.env.example") `
     (Join-Path $bundleDir "pos_uniformes.env") -Force
 
+# Icono del acceso "Kiosko MAXIMODA": viaja con el bundle y el lanzador lo
+# pone en el acceso del Escritorio (02/12: salia en blanco).
+$iconoKiosko = Join-Path $projectRoot "assets\kiosko_maximoda.ico"
+if (Test-Path $iconoKiosko) { Copy-Item $iconoKiosko (Join-Path $bundleDir "kiosko_maximoda.ico") -Force }
+
 # VERSION.txt (version+commit) va DENTRO del bundle: la app lo lee como su
 # version instalada y lo compara contra el publicado en el share. Si la build
 # no lo trajera, la app compararia "2026.11.11" contra "2026.11.11+abc123" y

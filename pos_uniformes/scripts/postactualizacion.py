@@ -413,7 +413,23 @@ def aplicar(*, forzar: bool = False) -> list[str]:
     else:
         hechos.append(f"infraestructura ya en la version {INFRA_VERSION}")
     hechos.extend(limpiar_registro_satelites())
+    # Cada vez (es barato y no hace nada si ya está bien): el acceso del
+    # Escritorio se llama «Oficina MAXIMODA» y lleva su icono.
+    if not acceso_oficina():
+        hechos.append("no se pudo revisar el acceso del Escritorio (Oficina MAXIMODA)")
     return hechos
+
+
+def acceso_oficina() -> bool:
+    """Deja el acceso del Escritorio como «Oficina MAXIMODA», con su icono, y
+    retira el viejo «POS Uniformes» si abría este repo. Solo donde ya había
+    acceso: no crea uno en una PC que nunca lo tuvo. (Dany, 2026-12-02: esta
+    PC «ahora pasó a ser mi oficina»; los íconos salían en blanco.)"""
+    ps1 = scripts_dir() / "crear_accesos_principal.ps1"
+    if not ps1.exists():
+        return True
+    return _correr(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                    "-File", str(ps1), "-SoloSiExiste"], timeout=30.0)
 
 
 def limpiar_registro_satelites() -> list[str]:
