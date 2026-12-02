@@ -424,7 +424,10 @@ def acceso_oficina() -> bool:
     """Deja el acceso del Escritorio como «Oficina MAXIMODA», con su icono, y
     retira el viejo «POS Uniformes» si abría este repo. Solo donde ya había
     acceso: no crea uno en una PC que nunca lo tuvo. (Dany, 2026-12-02: esta
-    PC «ahora pasó a ser mi oficina»; los íconos salían en blanco.)"""
+    PC «ahora pasó a ser mi oficina»; los íconos salían en blanco.)
+    También deja «Kiosko MAXIMODA» si falta, para abrir el kiosko en esta misma
+    PC (Dany, 2026-12-02: «no me crea el acceso directo de satélite en la pc
+    principal»)."""
     ps1 = scripts_dir() / "crear_accesos_principal.ps1"
     if not ps1.exists():
         return True

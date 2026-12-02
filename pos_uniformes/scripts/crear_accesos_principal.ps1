@@ -39,6 +39,39 @@ function Es-Nuestro($ruta) {
     return ($a -like "*$repo\*")
 }
 
+# El kiosko en ESTA misma PC: "Kiosko MAXIMODA" en el Escritorio (Dany, 02/12:
+# "oficina maximoda no me crea el acceso directo de satelite en la pc
+# principal"). Va antes del -SoloSiExiste: no depende del acceso de la oficina.
+# Si el lanzador del kiosko no esta instalado aqui, se copia de lo publicado
+# (C:\pos_updates), igual que instalar_kiosko_aqui.bat. Solo se crea si falta:
+# el lanzador corrige su icono al abrir.
+try {
+    $kioskoDir = "C:\PresupuestosSatelite"
+    $kioskoBat = Join-Path $kioskoDir "lanzador_satelite.bat"
+    $publicado = "C:\pos_updates"
+    $pubBat = Join-Path $publicado "lanzador_satelite.bat"
+    $pubPs1 = Join-Path $publicado "lanzador_satelite.ps1"
+    if (-not (Test-Path $kioskoBat) -and (Test-Path $pubBat) -and (Test-Path $pubPs1)) {
+        New-Item -ItemType Directory -Force -Path $kioskoDir | Out-Null
+        Copy-Item -LiteralPath $pubBat -Destination $kioskoDir -Force
+        Copy-Item -LiteralPath $pubPs1 -Destination $kioskoDir -Force
+        Write-Host "Lanzador del kiosko instalado en $kioskoDir"
+    }
+    $kiosko = Join-Path $desktop "Kiosko MAXIMODA.lnk"
+    if ((Test-Path $kioskoBat) -and -not (Test-Path $kiosko)) {
+        $lk = $shell.CreateShortcut($kiosko)
+        $lk.TargetPath = $kioskoBat
+        $lk.WorkingDirectory = $kioskoDir
+        $lk.Description = "Abre el kiosko MAXIMODA (se actualiza solo)"
+        $iconoK = Join-Path $repo "assets\kiosko_maximoda.ico"
+        if (Test-Path $iconoK) { $lk.IconLocation = "$iconoK,0" }
+        $lk.Save()
+        Write-Host "Acceso al dia en el Escritorio: Kiosko MAXIMODA"
+    }
+} catch {
+    Write-Host "No se pudo revisar el acceso del kiosko: $($_.Exception.Message)"
+}
+
 $habia = (Test-Path $nuevo) -or (@($viejos | Where-Object { Es-Nuestro $_ }).Count -gt 0)
 if ($SoloSiExiste -and -not $habia) { exit 0 }
 
