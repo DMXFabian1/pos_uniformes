@@ -376,8 +376,8 @@ def page_chalecos(doc: Document) -> None:
 
     columns_layout(doc, [
         ("Excepciones — Primaria (1/2)", ["Escuela", "Tallas", "Precio"],
-         [["Huizache", "6, 8", "$240"], ["Huizache", "10, 12", "$245"],
-          ["Huizache", "14, 16", "$250"], ["Huizache", "34, 36", "$270"],
+         [["Huizache", "6, 8", "$249"], ["Huizache", "10–16", "$269"],
+          ["Huizache", "34", "$289"], ["Huizache", "36", "$299"],
           ["Albino García Ramos", "36–42", "$290"]]),
         ("Excepciones — Primaria (2/2)", ["Escuela", "Tallas", "Precio"],
          [["Francisco Villa", "10, 12", "$250"], ["Francisco Villa", "14, 16", "$260"],
@@ -387,7 +387,7 @@ def page_chalecos(doc: Document) -> None:
           ["Miguel Hidalgo", "40, 42", "$285"]]),
     ], n_cols=2, exception=True)
 
-    note_line(doc, "Huizache se normaliza con la escalera de Chaleco Oficial Primaria.")
+    note_line(doc, "Huizache es escuela propia; su Chaleco Negro lleva estos precios (caja, 2026-12-02).")
 
 
 def page_camisas(doc: Document) -> None:

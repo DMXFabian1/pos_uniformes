@@ -27,9 +27,9 @@ corrige la guía. Se actualizan con la skill `cambio-precios-catalogo`.
 ## Pendiente de revisar
 
 > [!WARNING]
-> Seis copias viejas de `pos_uniformes/docs/` tenían precios o secciones que no
-> están aquí (por ejemplo la sección de Bata en las reglas). Se guardaron en
-> [precios divergentes](../../_archivo/precios_divergentes_docs/README.md) para
-> confirmarlas contra la caja.
+> **Bata Manga Larga:** la guía dice 439, pero en la caja está a 365, más barata
+> que la Manga Corta (395). Falta que Daniel decida cuál es el bueno (revisado el
+> 2026-12-02). Las demás diferencias entre copias viejas se resolvieron contra la
+> caja ese mismo día.
 
 Related: [Generadores de tarifarios](../generadores/README.md), [Costos de proveedores](../../pos_uniformes/docs/costos_proveedores.md), [Plantillas por patrón](../../pos_uniformes/docs/plantillas_por_patron.md)
