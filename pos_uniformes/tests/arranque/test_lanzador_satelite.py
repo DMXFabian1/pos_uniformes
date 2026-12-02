@@ -20,16 +20,20 @@ class LanzadorTests(unittest.TestCase):
 
     def test_la_version_se_escribe_hasta_el_final(self) -> None:
         # robocopy no copia VERSION.txt...
-        self.assertIn("/XF VERSION.txt", self.texto)
-        # ...y solo se copia si la copia quedó completa.
-        i_ok = self.texto.index("if ($copiaOk)")
-        i_version = self.texto.index('Copy-Item (Join-Path $share "VERSION.txt")')
-        self.assertLess(i_ok, i_version)
+        self.assertIn('"/XF", "VERSION.txt"', self.texto)
+        # ...y solo se escribe (en la carpeta aparte) si la copia quedó completa y revisada.
+        bloque = self.texto[self.texto.index("$codigo = Copy-ConAvance $share $prepDir"):]
+        i_revisa = bloque.index("$motivo = Test-CopiaCompleta $prepDir $versionRemota $share")
+        i_version = bloque.index('Copy-Item (Join-Path $share "VERSION.txt") (Join-Path $prepDir "VERSION.txt")')
+        i_cambio = bloque.index("Rename-Item $prepDir $hoja -ErrorAction Stop")
+        self.assertLess(i_revisa, i_version)
+        self.assertLess(i_version, i_cambio)
 
     def test_verifica_el_tamano_del_programa(self) -> None:
+        # Sin lista de huellas (PC principal de antes), como siempre: el tamaño del programa.
         self.assertIn("$exeRemoto.Length", self.texto)
         self.assertIn("$codigo = $LASTEXITCODE", self.texto)
-        self.assertIn("-lt 8", self.texto)  # robocopy: 8 o más es error
+        self.assertIn("if ($codigo -ge 8)", self.texto)  # robocopy: 8 o más es error
 
     def test_recupera_un_exe_incompleto_aunque_la_version_coincida(self) -> None:
         self.assertIn("quedo incompleto", self.texto)

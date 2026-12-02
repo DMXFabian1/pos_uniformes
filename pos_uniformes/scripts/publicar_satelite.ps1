@@ -53,6 +53,37 @@ if ($versionPublicada -and ($versionPublicada -ne $publishedVersion)) {
     }
 }
 
+# --- Solo lo que cambio + lista de huellas ---------------------------------
+# PyInstaller deja TODOS los archivos con fecha nueva aunque salgan identicos,
+# y robocopy (aqui y en cada kiosko) decide por fecha y tamano: cada kiosko
+# copiaba los ~300 MB en cada actualizacion (Dany, 02/12: "es un procesador
+# mas humilde y suele tardar mas"). Si un archivo de la build es identico
+# (tamano y SHA256) al ya publicado, se le pone la fecha del publicado: el
+# contenido es el mismo, y robocopy lo salta aqui y en los kioskos.
+# MANIFIESTO.txt lleva tamano y SHA256 de cada archivo de ESTA version: el
+# kiosko revisa su copia contra el antes de usarla.
+$BundleDir = [System.IO.Path]::GetFullPath($BundleDir).TrimEnd('\')
+$manifiesto = New-Object System.Collections.Generic.List[string]
+$manifiesto.Add("# version $publishedVersion")
+$iguales = 0
+$archivos = 0
+foreach ($f in Get-ChildItem -LiteralPath $BundleDir -Recurse -File) {
+    $rel = $f.FullName.Substring($BundleDir.Length + 1)
+    if ($rel -eq "VERSION.txt" -or $rel -eq "MANIFIESTO.txt") { continue }
+    $archivos++
+    $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+    $publicado = Join-Path $publishDir $rel
+    if ((Test-Path -LiteralPath $publicado) -and ((Get-Item -LiteralPath $publicado).Length -eq $f.Length)) {
+        if ((Get-FileHash -LiteralPath $publicado -Algorithm SHA256).Hash -eq $hash) {
+            $f.LastWriteTimeUtc = (Get-Item -LiteralPath $publicado).LastWriteTimeUtc
+            $iguales++
+        }
+    }
+    $manifiesto.Add("$hash`t$($f.Length)`t$rel")
+}
+[System.IO.File]::WriteAllLines((Join-Path $BundleDir "MANIFIESTO.txt"), $manifiesto)
+Write-Host "  $iguales de $archivos archivos salieron identicos: los kioskos solo bajan $($archivos - $iguales)."
+
 robocopy $BundleDir $publishDir /MIR /R:2 /W:2 | Out-Null
 if ($LASTEXITCODE -ge 8) {
     Write-Host "*** No se pudo copiar la build a $publishDir (robocopy $LASTEXITCODE). ***"
