@@ -436,6 +436,46 @@ def canje_ajustado(total, disponible, deseado=None) -> Decimal:
     return canje if canje > 0 else _CERO
 
 
+# ─── Quién usa el saldo ──────────────────────────────────────────────────
+
+#: Cuántas veces se puede fallar el teléfono antes de no dejar usar el saldo
+#: de ese cliente en la venta en curso.
+INTENTOS_TITULAR = 3
+
+
+def _digitos(texto) -> str:
+    return "".join(ch for ch in str(texto or "") if ch.isdigit())
+
+
+def titular_por_telefono(telefono_normalizado, telefono, ultimos4) -> bool | None:
+    """¿Los 4 dígitos que dio son los últimos de su teléfono? (pura)
+
+    Daniel, 2026-12-02 («hazlo», revisión del Monedero, hueco 2): el QR del
+    cliente es solo su código (`CLI-000123`), consecutivo, y se puede
+    teclear. Para USAR saldo ahora se pide además lo que solo sabe el
+    titular: los últimos 4 dígitos de su teléfono.
+
+    None si el cliente no tiene un teléfono con al menos 4 dígitos (entonces
+    lo autoriza el dueño con su PIN)."""
+    registrado = _digitos(telefono_normalizado) or _digitos(telefono)
+    if len(registrado) < 4:
+        return None
+    dados = _digitos(ultimos4)
+    return len(dados) == 4 and registrado[-4:] == dados
+
+
+def titular_de_cliente(session, cliente_id: int, ultimos4) -> bool | None:
+    """`titular_por_telefono` con el teléfono que hay en la base."""
+    cliente = session.get(Cliente, int(cliente_id))
+    if cliente is None:
+        return False
+    return titular_por_telefono(cliente.telefono_normalizado, cliente.telefono, ultimos4)
+
+
+def tiene_telefono(session, cliente_id: int) -> bool:
+    return titular_de_cliente(session, cliente_id, "") is not None
+
+
 # ─── Configuración ───────────────────────────────────────────────────────
 
 
@@ -599,22 +639,33 @@ class CreditoRestante:
         return _con_zona(self.movimiento.expira_at)
 
 
-def _creditos(session, monedero_id: int) -> list[CreditoRestante]:
-    """Cada crédito con lo que le queda (monto − lo que ya consumieron)."""
+def _creditos(session, monedero_id: int | None) -> list[CreditoRestante]:
+    """Cada crédito con lo que le queda (monto − lo que ya consumieron).
+
+    `monedero_id` None: los créditos de TODOS los monederos en una sola
+    consulta (para el reporte).
+
+    2026-12-02 (Daniel, «vamos a lo seguro»): la suma de lo aplicado se
+    filtra por monedero ANTES de agrupar. Antes se sumaban las aplicaciones
+    de toda la tienda en cada consulta de saldo y luego se tomaban las de un
+    cliente; el resultado es el mismo, pero crecía con todo el libro."""
+    credito = MonederoMovimiento.__table__.alias("credito_aplicado")
     aplicado = (
         select(MonederoAplicacion.credito_id, func.coalesce(func.sum(MonederoAplicacion.monto), 0).label("aplicado"))
-        .group_by(MonederoAplicacion.credito_id)
-        .subquery()
+        .join(credito, credito.c.id == MonederoAplicacion.credito_id)
     )
-    filas = session.execute(
+    if monedero_id is not None:
+        aplicado = aplicado.where(credito.c.monedero_id == int(monedero_id))
+    aplicado = aplicado.group_by(MonederoAplicacion.credito_id).subquery()
+    stmt = (
         select(MonederoMovimiento, func.coalesce(aplicado.c.aplicado, 0))
         .outerjoin(aplicado, aplicado.c.credito_id == MonederoMovimiento.id)
-        .where(
-            MonederoMovimiento.monedero_id == int(monedero_id),
-            MonederoMovimiento.tipo.in_(TIPOS_CREDITO),
-        )
+        .where(MonederoMovimiento.tipo.in_(TIPOS_CREDITO))
         .order_by(MonederoMovimiento.expira_at.asc(), MonederoMovimiento.id.asc())
-    ).all()
+    )
+    if monedero_id is not None:
+        stmt = stmt.where(MonederoMovimiento.monedero_id == int(monedero_id))
+    filas = session.execute(stmt).all()
     return [CreditoRestante(mov, (_d(mov.monto) - _d(usado)).quantize(_CENT)) for mov, usado in filas]
 
 
@@ -1414,14 +1465,14 @@ def reporte(session, desde: datetime, hasta: datetime, *, dias_proximo: int = 30
     conteos = {tipo: int(n) for tipo, _total, n in filas}
     limite = momento + timedelta(days=dias_proximo)
     vigente = proximo = _CERO
-    monederos = session.scalars(select(Monedero.id)).all()
-    for monedero_id in monederos:
-        for credito in _creditos(session, monedero_id):
-            if credito.restante <= 0 or credito.expira_at is None or credito.expira_at <= momento:
-                continue
-            vigente += credito.restante
-            if credito.expira_at <= limite:
-                proximo += credito.restante
+    # 2026-12-02: todos los créditos en una consulta (antes, una por monedero).
+    clientes_con_monedero = int(session.scalar(select(func.count(Monedero.id))) or 0)
+    for credito in _creditos(session, None):
+        if credito.restante <= 0 or credito.expira_at is None or credito.expira_at <= momento:
+            continue
+        vigente += credito.restante
+        if credito.expira_at <= limite:
+            proximo += credito.restante
     ajustes = list(
         session.scalars(
             select(MonederoMovimiento)
@@ -1441,7 +1492,7 @@ def reporte(session, desde: datetime, hasta: datetime, *, dias_proximo: int = 30
         saldo_vigente_total=vigente.quantize(_CENT),
         proximo_a_vencer=proximo.quantize(_CENT),
         dias_proximo=dias_proximo,
-        clientes_con_monedero=len(monederos),
+        clientes_con_monedero=clientes_con_monedero,
         ajustes=ajustes,
     )
 

@@ -812,6 +812,7 @@ def procesar(session_factory, enviar, vigilante: Vigilante | None = None) -> int
                 enviadas += _descansos(session, enviar)
                 enviadas += _membresias(session, enviar)
                 enviadas += _abonos_faltantes(session, enviar)
+                enviadas += _revision_libro_monedero(session, enviar)
     except Exception as exc:  # noqa: BLE001 — base sin migrar, sin red...
         _avisar_vuelta_fallida(exc)
         _vuelta_sin_base(exc, enviar)
@@ -944,6 +945,35 @@ def _abonos_faltantes(session, enviar, ahora: datetime | None = None) -> int:
                    f"se habían quedado sin su abono. Ya se repus{'ieron' if repuestos != 1 else 'o'}."),
     )
     if not encolar(session, texto, ""):
+        return 0
+    return enviar_pendientes(session, enviar)
+
+
+#: El día en que ya se revisó el libro del Monedero (una vez al día).
+_ultima_revision_libro: date | None = None
+
+
+def _revision_libro_monedero(session, enviar, hoy: date | None = None) -> int:
+    """Una vez al día revisa que el libro del Monedero cuadre (2026-12-02,
+    Daniel: «vamos a lo seguro»). Si cuadra, no dice nada; si no, avisa a
+    Daniel. Solo lee; nunca tumba la vuelta."""
+    global _ultima_revision_libro
+    hoy = hoy or date.today()
+    if _ultima_revision_libro == hoy:
+        return 0
+    _ultima_revision_libro = hoy
+    from pos_uniformes.services.fidelizacion import monedero_revision_service as rev
+
+    try:
+        texto = rev.texto_aviso(rev.revisar_libro(session))
+    except Exception:  # noqa: BLE001 — base sin migrar: no tumba las alertas
+        logger.debug("Monedero: no se pudo revisar el libro", exc_info=True)
+        session.rollback()
+        return 0
+    if not texto:
+        return 0
+    logger.warning("Monedero: el libro no cuadra")
+    if not encolar(session, mensaje("⚠️", "Monedero", principal=texto), ""):
         return 0
     return enviar_pendientes(session, enviar)
 

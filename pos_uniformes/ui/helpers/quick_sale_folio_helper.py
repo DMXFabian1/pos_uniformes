@@ -218,12 +218,13 @@ class FolioVentaMixin:
             route_tickets(self, "Ticket de cambio", [hecho["texto"]])
 
     def _dueno_autoriza_cambio(self, dialogo, codigo) -> bool:
-        """Cambio fuera de plazo o de Liquidación: el gafete del dueño Y su PIN.
+        """Cambio fuera de plazo, de Liquidación o con saldo a favor que pide
+        al dueño (2026-12-02): el gafete del dueño Y su PIN.
         El gafete se limpia igual que en la pantalla de gafete (EMP:, Ñ → :)."""
         if self._clean_scanned_code(str(codigo or "")) != self._OWNER_CODE:
             return False
         return self._pedir_pin_dueno(
-            "Para autorizar el cambio fuera de plazo o de Liquidación.", parent=dialogo,
+            "Para autorizar el cambio (plazo, Liquidación o saldo a favor).", parent=dialogo,
         )
 
     def _build_cambio_text(self, r, saldo=None) -> str:

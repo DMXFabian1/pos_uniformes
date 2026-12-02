@@ -30,6 +30,12 @@ tiene). Lo que paga de diferencia se redondea como cualquier cobro (R1).
    Oferta o Liquidación, la playera que se queda pierde la promo: se cobra la
    diferencia contra su precio normal (`cargo_promo_3pz`).
 
+7. (2026-12-02, Daniel: «te doy libertad») Saldo a favor con el dueño: si
+   lo que queda a favor pasa de $300 (`TOPE_A_FAVOR_SIN_DUENO`) o iría a un
+   cliente distinto al de la venta, hace falta el gafete y el PIN del dueño
+   (`razon_saldo_con_dueno`). Antes, dentro de los 15 días, regresar todo sin
+   llevarse nada pasaba la venta entera al Monedero sin autorización.
+
 En la Libreta queda una operación tipo «cambio»: su monto es la diferencia
 que entró al cajón (el corte la cuenta como dinero de venta), sin piezas ni
 comisiones (no es una venta nueva). El stock se mueve con su referencia: lo
@@ -74,6 +80,40 @@ MENSAJE_LIQUIDACION = "Las prendas en Liquidación no tienen cambio ni devoluci�
 
 class NecesitaCliente(CambioError):
     """Queda saldo a favor y la venta no tiene cliente: hay que identificarlo."""
+
+
+class SaldoNecesitaDueno(CambioError):
+    """El saldo a favor pasa del tope o va a otro cliente: solo con el dueño."""
+
+
+#: Lo más que puede ir a Monedero en un cambio sin el gafete del dueño
+#: (Daniel, 2026-12-02: «te doy libertad, no había pensado en cómo gestionar
+#: las devoluciones»). Un cambio de talla queda parejo y no lo toca; lo que
+#: pasa de aquí es, en la práctica, una devolución convertida en saldo.
+TOPE_A_FAVOR_SIN_DUENO = Decimal("300.00")
+
+
+def razon_saldo_con_dueno(a_favor, cliente_venta_id, cliente_destino_id) -> str | None:
+    """Por qué el saldo a favor de un cambio necesita al dueño, o None (pura).
+
+    Dos casos (2026-12-02, revisión del Monedero):
+    1. Lo que queda a favor pasa de `TOPE_A_FAVOR_SIN_DUENO`: regresar
+       prendas sin llevarse casi nada vuelve la venta saldo.
+    2. La venta tenía cliente y el saldo iría a OTRO: el saldo es de quien
+       compró. Si la venta no tenía cliente, se identifica a quien vino
+       (eso ya lo pedía `NecesitaCliente`) y basta con el tope."""
+    a_favor = _d(a_favor)
+    if a_favor <= 0:
+        return None
+    if a_favor > TOPE_A_FAVOR_SIN_DUENO:
+        return (
+            f"Quedan ${a_favor:,.2f} a favor: más de ${TOPE_A_FAVOR_SIN_DUENO:,.0f} "
+            "a Monedero solo con autorización del dueño."
+        )
+    if cliente_venta_id is not None and cliente_destino_id is not None \
+            and int(cliente_destino_id) != int(cliente_venta_id):
+        return "El saldo iría a otro cliente, no al de la venta: solo con autorización del dueño."
+    return None
 
 
 def _d(valor) -> Decimal:
@@ -529,6 +569,9 @@ def registrar_cambio(
             f"Le quedan ${c.a_favor:,.2f} a favor y la venta no tiene cliente: "
             "identifícalo o dalo de alta para abonarlo a su Monedero."
         )
+    razon = razon_saldo_con_dueno(c.a_favor, venta.cliente_id, cliente_id)
+    if razon and not autorizo_dueno:
+        raise SaldoNecesitaDueno(razon)
     folio = folio_corto(venta.operacion_uuid) if venta.operacion_uuid else f"#{venta.id}"
     renglones_regresa = [
         {
