@@ -6,6 +6,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Sin barras de progreso (la de Compress-Archive se pintaba encima de la
+# portada del actualizador, 02/12). No cambia ningun paso; de paso, comprime mas rapido.
+$ProgressPreference = "SilentlyContinue"
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $venvPython = Join-Path $projectRoot ".venv\Scripts\python.exe"
