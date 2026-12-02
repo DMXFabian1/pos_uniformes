@@ -682,14 +682,31 @@ def descontar_stock(session, entry: LibretaVenta) -> int:
     return hechas
 
 
-def devolver_stock(session, entry: LibretaVenta) -> int:
-    """Regresa al stock lo que descontó una operación (cuando el dueño la
-    borra). Devuelve cuántas tallas regresaron."""
+_DEVOLUCIONES = {
+    "borrada": "Operación borrada de la Libreta",
+    "cancelada": "Apartado cancelado en el kiosko",
+}
+
+
+def devolver_stock(session, entry: LibretaVenta, *, motivo: str = "borrada") -> int:
+    """Regresa al stock lo que descontó una operación: cuando el dueño la
+    borra (`borrada`) o cuando se cancela su apartado (`cancelada`, 2026-12-02).
+    Solo una vez: si ya regresó por cualquiera de los dos, no vuelve a sumar.
+    Devuelve cuántas tallas regresaron."""
     from pos_uniformes.database.models import MovimientoInventario, TipoMovimientoInventario, Variante
     from pos_uniformes.services.inventario.inventario_service import InventarioService
 
     referencia = _referencia(entry)
     if referencia is None:
+        return 0
+    if motivo not in _DEVOLUCIONES:
+        raise ValueError(f"Motivo de devolución desconocido: {motivo}")
+    ya_regreso = session.scalar(
+        select(MovimientoInventario.id).where(
+            MovimientoInventario.referencia.in_([f"{referencia}:{m}" for m in _DEVOLUCIONES])
+        ).limit(1)
+    )
+    if ya_regreso is not None:
         return 0
     # Todo lo que la operación movió con su referencia: la salida de cada talla
     # y, si vendió una chamarra, el pants suelto que dejó (AJUSTE_ENTRADA).
@@ -714,8 +731,8 @@ def devolver_stock(session, entry: LibretaVenta) -> int:
                     session, variante,
                     TipoMovimientoInventario.CANCELACION_VENTA if regresa > 0 else TipoMovimientoInventario.AJUSTE_SALIDA,
                     regresa,
-                    referencia=f"{referencia}:borrada",
-                    observacion="Operación borrada de la Libreta",
+                    referencia=f"{referencia}:{motivo}",
+                    observacion=_DEVOLUCIONES[motivo],
                     creado_por="dueno",
                     allow_negative_stock=True,
                 )

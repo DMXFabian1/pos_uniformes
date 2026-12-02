@@ -4,10 +4,14 @@ Antes el abono pedía un nombre libre y quedaba suelto. Ahora se escribe el
 nombre (o se escanea el QR del ticket en la Venta rápida) y se elige su
 apartado de la lista, con lo que debe a la vista. Si no aparece (un apartado
 de antes de esta versión), «Abono sin apartado» abre el abono de siempre.
+
+Entrega 3 (2026-12-02): «Vencidos» enseña solo los que ya pasaron su fecha y
+todavía deben, del más atrasado al más reciente, para llamarles o cancelarlos.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 
 from PyQt6.QtCore import QTimer
@@ -26,6 +30,8 @@ from pos_uniformes.services.apartados import apartado_kiosko_service as k
 from pos_uniformes.ui.dialogs.apartado_dialog import estado_visible
 from pos_uniformes.ui.dialogs.venta_folio_dialog import CAFE, CREMA, GRIS
 
+_logger = logging.getLogger(__name__)
+
 
 def texto_renglon(r: k.ResumenApartado) -> str:
     estado, _fondo, _color = estado_visible(r)
@@ -36,13 +42,21 @@ def texto_renglon(r: k.ResumenApartado) -> str:
 class ApartadoBuscarDialog(QDialog):
     """`elegido` queda con el apartado; `suelto` en True si pidió el abono de siempre."""
 
-    def __init__(self, parent=None, *, buscar: Callable[[str], list[k.ResumenApartado]]) -> None:
+    def __init__(
+        self,
+        parent=None,
+        *,
+        buscar: Callable[..., list[k.ResumenApartado]],
+        contar_vencidos: Callable[[], int] | None = None,
+    ) -> None:
         super().__init__(parent)
         self._buscar = buscar
+        self._contar_vencidos = contar_vencidos
+        self.solo_vencidos = False
         self.elegido: k.ResumenApartado | None = None
         self.suelto = False
         self._resultados: list[k.ResumenApartado] = []
-        self.setWindowTitle("Abono a apartado")
+        self.setWindowTitle("Apartados")
         self.setMinimumSize(600, 520)
         self.setStyleSheet(
             f"QDialog {{ background: {CREMA}; }}"
@@ -58,7 +72,26 @@ class ApartadoBuscarDialog(QDialog):
         ly.setSpacing(12)
         titulo = QLabel("¿De quién es el apartado?")
         titulo.setStyleSheet(f"font-size: 20px; font-weight: 800; color: {CAFE};")
-        ly.addWidget(titulo)
+        filtro = QHBoxLayout()
+        self.btn_todos = QPushButton("Abiertos")
+        self.btn_vencidos = QPushButton("⚠ Vencidos")
+        for b in (self.btn_todos, self.btn_vencidos):
+            b.setCheckable(True)
+            b.setAutoDefault(False)
+            b.setStyleSheet(
+                "QPushButton { background: #ffffff; color: #2c2a27; border: 2px solid #ddd0c0; border-radius: 12px;"
+                "  min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 700; }"
+                "QPushButton:checked { background: #f7e3d8; color: #73341c; border: 3px solid #a84f2d; }"
+            )
+        self.btn_todos.setChecked(True)
+        self.btn_todos.clicked.connect(lambda: self._set_vencidos(False))
+        self.btn_vencidos.clicked.connect(lambda: self._set_vencidos(True))
+        filtro.addWidget(titulo)
+        filtro.addStretch(1)
+        filtro.addWidget(self.btn_todos)
+        filtro.addWidget(self.btn_vencidos)
+        ly.addLayout(filtro)
+        self._pintar_cuenta_vencidos()
         ayuda = QLabel("Escribe su nombre o el folio del ticket (3F9A-12BC).")
         ayuda.setStyleSheet(f"font-size: 13px; color: {GRIS}; font-weight: 700;")
         ly.addWidget(ayuda)
@@ -112,18 +145,42 @@ class ApartadoBuscarDialog(QDialog):
     def refrescar(self) -> None:
         texto = self.buscador.text().strip()
         try:
-            self._resultados = list(self._buscar(texto))
+            if self.solo_vencidos:
+                self._resultados = list(self._buscar(texto, solo_vencidos=True))
+            else:
+                self._resultados = list(self._buscar(texto))
         except Exception as exc:  # noqa: BLE001 — la búsqueda nunca tumba el kiosko
             self._resultados = []
             self.vacio.setText(f"No se pudo buscar: {exc}")
         else:
-            self.vacio.setText("" if self._resultados else "No hay apartados abiertos con ese nombre.")
+            if self._resultados:
+                self.vacio.setText("")
+            elif self.solo_vencidos:
+                self.vacio.setText("No hay apartados vencidos" + (" con ese nombre." if texto else "."))
+            else:
+                self.vacio.setText("No hay apartados abiertos con ese nombre.")
         self.lista.clear()
         for r in self._resultados:
             self.lista.addItem(QListWidgetItem(texto_renglon(r)))
         if self._resultados:
             self.lista.setCurrentRow(0)
         self.btn_abrir.setEnabled(bool(self._resultados))
+
+    def _set_vencidos(self, vencidos: bool) -> None:
+        self.solo_vencidos = vencidos
+        self.btn_todos.setChecked(not vencidos)
+        self.btn_vencidos.setChecked(vencidos)
+        self.refrescar()
+
+    def _pintar_cuenta_vencidos(self) -> None:
+        if self._contar_vencidos is None:
+            return
+        try:
+            cuantos = int(self._contar_vencidos())
+        except Exception:  # noqa: BLE001 — el número es de adorno
+            _logger.debug("Apartados: no se pudo contar los vencidos", exc_info=True)
+            return
+        self.btn_vencidos.setText(f"⚠ Vencidos ({cuantos})" if cuantos else "⚠ Vencidos")
 
     def _on_abrir(self) -> None:
         fila = self.lista.currentRow()

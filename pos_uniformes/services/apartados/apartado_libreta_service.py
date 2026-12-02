@@ -120,31 +120,33 @@ def crear_desde_libreta(session, entry: LibretaVenta, *, plazo_dias: int | None 
     # Una fila por talla (la tabla no deja repetir variante): se suman.
     por_variante: dict[int, ApartadoDetalle] = {}
     subtotal = Decimal("0.00")
-    for linea in entry.detalle or []:
-        sku = str(linea.get("sku") or "").strip()
-        try:
-            cantidad = int(linea.get("cantidad") or 0)
-        except (TypeError, ValueError):
-            continue
-        if not sku or cantidad <= 0:
-            continue
-        variante = session.scalar(select(Variante).where(Variante.sku == sku))
-        if variante is None:
-            logger.warning("Apartado %s: el SKU %s ya no existe; queda fuera del detalle", apartado.folio, sku)
-            continue
-        precio = _d(linea.get("precio"))
-        renglon = (precio * cantidad).quantize(_CENTAVOS)
-        subtotal += renglon
-        detalle = por_variante.get(variante.id)
-        if detalle is None:
-            detalle = ApartadoDetalle(
-                variante=variante, cantidad=cantidad, precio_unitario=precio, subtotal_linea=renglon
-            )
-            por_variante[variante.id] = detalle
-            apartado.detalles.append(detalle)
-        else:
-            detalle.cantidad += cantidad
-            detalle.subtotal_linea = _d(detalle.subtotal_linea) + renglon
+    # Sin autoflush: buscar la variante no debe empujar un detalle a medio armar.
+    with session.no_autoflush:
+        for linea in entry.detalle or []:
+            sku = str(linea.get("sku") or "").strip()
+            try:
+                cantidad = int(linea.get("cantidad") or 0)
+            except (TypeError, ValueError):
+                continue
+            if not sku or cantidad <= 0:
+                continue
+            variante = session.scalar(select(Variante).where(Variante.sku == sku))
+            if variante is None:
+                logger.warning("Apartado %s: el SKU %s ya no existe; queda fuera del detalle", apartado.folio, sku)
+                continue
+            precio = _d(linea.get("precio"))
+            renglon = (precio * cantidad).quantize(_CENTAVOS)
+            subtotal += renglon
+            detalle = por_variante.get(variante.id)
+            if detalle is None:
+                detalle = ApartadoDetalle(
+                    variante=variante, cantidad=cantidad, precio_unitario=precio, subtotal_linea=renglon
+                )
+                por_variante[variante.id] = detalle
+                apartado.detalles.append(detalle)
+            else:
+                detalle.cantidad += cantidad
+                detalle.subtotal_linea = _d(detalle.subtotal_linea) + renglon
     if subtotal > 0:
         apartado.subtotal = subtotal
 
