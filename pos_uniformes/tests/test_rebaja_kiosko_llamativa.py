@@ -245,7 +245,11 @@ class PresupuestoEnPantallaTest(_Qt):
         self.assertIn("line-through", textos)
         self.assertIn("$399.00", textos)
         self.assertIn("$199.00", textos)
-        self.assertIn("¡LIQUIDACIÓN! −50%", textos)
+        # Rediseño del recuadro (2026-12-02): la cinta corta «★ −50%» como en
+        # Venta rápida; el letrero completo va en su globito.
+        self.assertIn("★ −50%", textos)
+        globitos = " ".join(l.toolTip() for l in tarjeta.findChildren(QLabel))
+        self.assertIn("¡LIQUIDACIÓN! −50%", globitos)
 
 
 if __name__ == "__main__":
