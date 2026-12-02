@@ -313,7 +313,20 @@ def _subir(session, entry: dict):
         apartado_uuid=entry.get("apartado_uuid") or None,
         # y el apartado, el plazo elegido (junio y julio: 1, 2 o 3 meses).
         plazo_dias=entry.get("plazo_dias") or None,
+        # 2026-12-02: cómo se identificó al cliente (solo se guarda).
+        cliente_por=_cliente_por_de(entry),
     )
+
+
+def _cliente_por_de(entry: dict) -> str | None:
+    """«qr» o «busqueda» como lo mandó el kiosko. Una entrada de antes que
+    solo trae el código del QR escaneado sin conexión fue por QR; sin dato,
+    None."""
+    if entry.get("cliente_por"):
+        return str(entry["cliente_por"])
+    if entry.get("cliente_id") is None and str(entry.get("cliente_codigo") or "").strip():
+        return "qr"
+    return None
 
 
 def registrar_entrada(session, entry: dict):

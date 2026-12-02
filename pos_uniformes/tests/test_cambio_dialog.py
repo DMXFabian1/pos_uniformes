@@ -108,8 +108,35 @@ class CambioDialogTests(_Qt):
         self.assertFalse(dlg.btn_hacer.isEnabled())
         self.assertFalse(dlg.btn_cliente.isHidden())
         dlg.btn_cliente.click()
-        self.assertTrue(dlg.btn_hacer.isEnabled())
         self.assertIn("Ana", dlg.ficha_cliente.text())
+        # 2026-12-02: $405 pasa del tope de $300 → también hace falta el dueño.
+        self.assertFalse(dlg.btn_hacer.isEnabled())
+        dlg.gafete.setText("VEND-1")
+        dlg._autorizar()
+        self.assertTrue(dlg.btn_hacer.isEnabled())
+
+    def test_saldo_a_favor_de_mas_de_300_pide_al_dueno(self):
+        """2026-12-02 (Daniel: «te doy libertad»): regresar sin llevarse nada."""
+        recibido = []
+        dlg = self._dialogo(cliente=(7, "Ana"), registrar=lambda d: recibido.append(d),
+                            renglones=[cs.RenglonVendido(0, "S1", "Pants", "8", 1, 0, D("450"), False)])
+        dlg._mover(0, +1)
+        self.assertEqual(dlg.resultado.text(), "A favor $450.00 → Monedero")
+        self.assertFalse(dlg.aviso_plazo.isHidden())
+        self.assertIn("Quedan $450.00 a favor.", dlg.texto_plazo.text())
+        self.assertFalse(dlg.btn_hacer.isEnabled())
+        dlg.gafete.setText("VEND-1")
+        dlg._autorizar()
+        self.assertIn("autorizó el saldo a favor", dlg.texto_plazo.text())
+        dlg.btn_hacer.click()
+        self.assertTrue(recibido[0]["autorizo_dueno"])
+
+    def test_saldo_a_favor_chico_al_mismo_cliente_no_pide_al_dueno(self):
+        dlg = self._dialogo(cliente=(7, "Ana"))
+        dlg._mover(1, +1)                       # regresa una playera de $200
+        self.assertEqual(dlg.resultado.text(), "A favor $200.00 → Monedero")
+        self.assertTrue(dlg.aviso_plazo.isHidden())
+        self.assertTrue(dlg.btn_hacer.isEnabled())
 
     def test_fuera_de_plazo_solo_con_el_gafete_del_dueno(self):
         dlg = self._dialogo(dias=20)

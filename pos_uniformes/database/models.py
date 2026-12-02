@@ -2499,6 +2499,11 @@ class LibretaVenta(Base):
     #: E6: en una compra de empleada, quién compra (su nivel y su tope). Vacío
     #: en las de antes y cuando el dueño no eligió a nadie (5 % de siempre).
     compradora_code: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    #: Cómo se identificó al cliente de la venta (2026-12-02): «qr» (escaneó o
+    #: tecleó su código CLI-…) o «busqueda» (se eligió por nombre o teléfono).
+    #: NULL sin cliente y en las ventas de antes. Solo se guarda para auditar
+    #: quién liga ventas a qué cliente; no cambia ninguna regla.
+    cliente_por: Mapped[str | None] = mapped_column(String(10), nullable=True)
     monto_monedero: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
     )
