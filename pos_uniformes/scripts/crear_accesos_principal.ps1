@@ -34,6 +34,7 @@ function Es-Nuestro($ruta) {
     $t = "$($l.TargetPath)"
     $a = "$($l.Arguments)"
     if (($t -like "*\scripts\abrir_pos.bat") -or ($t -like "*\scripts\actualizar_pc_principal.bat")) { return $true }
+    if ($t -like "*\POSUniformes-*.exe") { return $true }               # el POS empaquetado (build de Windows)
     if ($t -like "$repo\*") { return $true }
     return ($a -like "*$repo\*")
 }

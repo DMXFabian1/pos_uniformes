@@ -89,6 +89,7 @@ class OficinaTests(unittest.TestCase):
         cuerpo = self.ps1[i:self.ps1.index("\n}\n", i)]
         self.assertIn('$t -like "$repo\\*"', cuerpo)
         self.assertIn('$a -like "*$repo\\*"', cuerpo)
+        self.assertIn('$t -like "*\\POSUniformes-*.exe"', cuerpo)   # la «M negra»: el POS empaquetado
 
     def test_cada_actualizacion_corrige_el_acceso_sin_crear_uno(self) -> None:
         llamadas: list[list[str]] = []
