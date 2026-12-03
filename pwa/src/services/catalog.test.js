@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  guidedStep, groupVariantsByColor, isVisibleColor,
-  selectFavoriteFamilies, toggleInSet,
+  guidedStep, groupVariantsByColor, isVisibleColor, selectFavoriteFamilies, toggleInSet, hasMixedPrices, pushRecentSchool, validRecentSchools, MAX_RECENT_SCHOOLS,
 } from './catalog'
 
 describe('guidedStep', () => {
@@ -79,5 +78,42 @@ describe('toggleInSet', () => {
   it('respeta el estado forzado que manda el servidor', () => {
     expect(toggleInSet(new Set(['a']), 'a', true).has('a')).toBe(true)
     expect(toggleInSet(new Set(), 'a', false).has('a')).toBe(false)
+  })
+})
+
+describe('hasMixedPrices', () => {
+  it('detecta precios distintos aunque vengan como texto', () => {
+    expect(hasMixedPrices([{ precio_venta: '150.00' }, { precio_venta: 150 }])).toBe(false)
+    expect(hasMixedPrices([{ precio_venta: '150' }, { precio_venta: '170' }])).toBe(true)
+    expect(hasMixedPrices([])).toBe(false)
+  })
+})
+
+describe('escuelas recientes', () => {
+  const e = id => ({ nivelId: 1, nivelNombre: 'Primaria', escuelaId: id, escuelaNombre: `Esc ${id}` })
+
+  it('la mas nueva va primero y no se repite', () => {
+    let r = pushRecentSchool([], e(1))
+    r = pushRecentSchool(r, e(2))
+    r = pushRecentSchool(r, e(1))
+    expect(r.map(x => x.escuelaId)).toEqual([1, 2])
+  })
+
+  it('recorta al maximo', () => {
+    let r = []
+    for (let i = 1; i <= MAX_RECENT_SCHOOLS + 2; i++) r = pushRecentSchool(r, e(i))
+    expect(r).toHaveLength(MAX_RECENT_SCHOOLS)
+    expect(r[0].escuelaId).toBe(MAX_RECENT_SCHOOLS + 2)
+  })
+
+  it('entrada sin escuela no cambia nada', () => {
+    const r = [e(1)]
+    expect(pushRecentSchool(r, null)).toBe(r)
+  })
+
+  it('descarta las que ya no existen en el servidor', () => {
+    const options = { niveles: [{ id: 1, escuelas: [{ id: 2 }] }] }
+    expect(validRecentSchools([e(1), e(2)], options).map(x => x.escuelaId)).toEqual([2])
+    expect(validRecentSchools([e(2)], null)).toEqual([])
   })
 })

@@ -17,7 +17,7 @@ export default function GuidedProducts({ guided, favorites, onAdd, addedSku }) {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       {(showPrenda || showGenero || showPieza) && (
-        <div className="bg-surface-0 border-b border-surface-200 px-4 py-3 shrink-0 space-y-2.5">
+        <div className="bg-surface-0 border-b border-surface-200 px-4 py-2.5 shrink-0 space-y-2">
           {showPrenda && (
             <FilterChips
               options={products.tipo_prenda_options}
@@ -45,14 +45,14 @@ export default function GuidedProducts({ guided, favorites, onAdd, addedSku }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-28 space-y-3">
         {loadingProducts && <ListSkeleton count={3} />}
 
         {!loadingProducts && products?.families?.length === 0 && (
           <EmptyState
             icon="search"
             className="py-16"
-            message={`Sin productos para esta seleccion.${isSchool && !filters.tipoPrenda ? ' Selecciona un tipo de uniforme.' : ''}`}
+            message={`No hay prendas con estos filtros.${isSchool && !filters.tipoPrenda ? ' Elige Oficial o Deportivo arriba.' : ''}`}
           />
         )}
 

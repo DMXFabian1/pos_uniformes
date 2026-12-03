@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Scanner from '../../components/Scanner'
 import { useCart } from '../../context/CartContext'
-import { useToast } from '../../components/Toast'
+import { useAddToCart } from '../../hooks/useAddToCart'
 import { clientsApi } from '../../api/clients'
 import { catalogApi } from '../../api/catalog'
 import { resolveCode, historyEntry, pushHistory } from '../../services/scan'
@@ -25,8 +25,8 @@ export default function ScannerScreen() {
   const [result, setResult] = useState(null)
   const [qty, setQty] = useState(1)
   const [history, setHistory] = useState([])
-  const { setClient, addLine } = useCart()
-  const { show: toast } = useToast()
+  const { setClient } = useCart()
+  const addToCart = useAddToCart()
   const navigate = useNavigate()
   const processing = useRef(false)
   const autoTimer = useRef(null)
@@ -66,9 +66,7 @@ export default function ScannerScreen() {
 
   function addToCartAndReset() {
     const v = result.data
-    const nombre = v.nombre ?? v.sku
-    addLine({ sku: v.sku, talla: v.talla, color: v.color, precio_venta: Number(v.precio_venta) }, { nombre }, qty)
-    toast(`${nombre} T${v.talla} agregado${qty > 1 ? ` (x${qty})` : ''}`)
+    addToCart(v, v.nombre ?? v.sku, qty)
     reset()
   }
 
@@ -83,7 +81,9 @@ export default function ScannerScreen() {
 
         {idle && history.length === 0 && (
           <div className="absolute bottom-4 left-0 right-0 flex flex-col items-center pointer-events-none">
-            <p className="text-white/40 text-xs tracking-wide">Apunta al QR del cliente o codigo del producto</p>
+            <p className="text-white/70 text-sm font-semibold bg-ink-900/60 backdrop-blur px-4 py-2 rounded-full">
+              Apunta a la etiqueta o al QR del cliente
+            </p>
           </div>
         )}
 
@@ -118,7 +118,7 @@ function LoadingBar() {
       </div>
       <div className="flex items-center justify-center mt-3">
         <span className="bg-ink-900/70 backdrop-blur-md text-white/80 text-xs px-4 py-2 rounded-full font-medium">
-          Identificando...
+          Buscando…
         </span>
       </div>
     </div>

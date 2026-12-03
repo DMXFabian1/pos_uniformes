@@ -6,7 +6,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogApi } from '../api/catalog'
-import { guidedStep } from '../services/catalog'
+import { guidedStep, pushRecentSchool, validRecentSchools } from '../services/catalog'
+import { KEYS, readJson, writeJson } from '../lib/storage'
 
 const EMPTY_FILTERS = { tipoPrenda: null, genero: null, tipoPiezaId: null }
 
@@ -20,6 +21,7 @@ export function useGuidedCatalog() {
   const [loadingOptions, setLoadingOptions] = useState(true)
   const [products, setProducts] = useState(null)
   const [loadingProducts, setLoadingProducts] = useState(false)
+  const [recents, setRecents] = useState(() => readJson(KEYS.recentSchools) ?? [])
 
   useEffect(() => {
     catalogApi.guidedOptions()
@@ -57,6 +59,34 @@ export function useGuidedCatalog() {
     setEscuelaIdState(id); setFilters(EMPTY_FILTERS)
   }, [])
 
+  // Recuerda la escuela elegida para ofrecerla a un toque la proxima vez.
+  const rememberSchool = useCallback((entry) => {
+    setRecents(prev => {
+      const next = pushRecentSchool(prev, entry)
+      writeJson(KEYS.recentSchools, next)
+      return next
+    })
+  }, [])
+
+  /** Elegir escuela dentro del nivel actual (y recordarla). */
+  const pickEscuela = useCallback((escuelaObj) => {
+    const nivelObj = options?.niveles.find(n => n.id === nivelId)
+    rememberSchool({
+      nivelId, nivelNombre: nivelObj?.nombre,
+      escuelaId: escuelaObj.id, escuelaNombre: escuelaObj.nombre,
+    })
+    setEscuelaId(escuelaObj.id)
+  }, [options, nivelId, rememberSchool, setEscuelaId])
+
+  /** Saltar directo a una escuela reciente: Uniformes -> nivel -> escuela. */
+  const goToSchool = useCallback((recent) => {
+    setModeState('school')
+    setNivelIdState(recent.nivelId)
+    setEscuelaIdState(recent.escuelaId)
+    setFilters(EMPTY_FILTERS)
+    rememberSchool(recent)
+  }, [rememberSchool])
+
   // Elegir otro tipo de prenda reinicia el genero.
   const setTipoPrenda = useCallback((v) => setFilters(f => ({ ...f, tipoPrenda: v, genero: null })), [])
   const setGenero = useCallback((v) => setFilters(f => ({ ...f, genero: v })), [])
@@ -65,18 +95,29 @@ export function useGuidedCatalog() {
   const nivel = useMemo(() => options?.niveles.find(n => n.id === nivelId), [options, nivelId])
   const escuela = useMemo(() => nivel?.escuelas.find(e => e.id === escuelaId), [nivel, escuelaId])
   const step = guidedStep({ mode, nivelId, escuelaId })
+  const recentSchools = useMemo(() => validRecentSchools(recents, options), [recents, options])
 
+  // Migas: tocar una abre ese punto de la ruta; la ultima es donde estas.
   const crumbs = useMemo(() => {
     if (!mode) return []
-    const items = [{ label: mode === 'school' ? 'Uniformes' : 'Basicos', onClick: () => setMode(null) }]
-    if (mode === 'school' && nivel) items.push({ label: nivel.nombre, onClick: () => setNivelId(null) })
-    if (mode === 'school' && escuela) items.push({ label: escuela.nombre, onClick: () => setEscuelaId(null) })
+    const items = [{ label: mode === 'school' ? 'Uniformes' : 'Básicos', onClick: mode === 'school' ? () => setNivelId(null) : null }]
+    if (mode === 'school' && nivel) items.push({ label: nivel.nombre, onClick: () => setEscuelaId(null) })
+    if (mode === 'school' && escuela) items.push({ label: escuela.nombre, onClick: null })
+    items[items.length - 1].onClick = null
     return items
-  }, [mode, nivel, escuela, setMode, setNivelId, setEscuelaId])
+  }, [mode, nivel, escuela, setNivelId, setEscuelaId])
+
+  /** Sube un nivel: escuela -> lista de escuelas -> niveles -> inicio. */
+  const goBack = useCallback(() => {
+    if (escuelaId) setEscuelaId(null)
+    else if (nivelId) setNivelId(null)
+    else setMode(null)
+  }, [escuelaId, nivelId, setEscuelaId, setNivelId, setMode])
 
   return {
-    mode, step, nivel, escuela, filters, options, products, crumbs,
+    mode, step, nivel, escuela, filters, options, products, crumbs, goBack, recentSchools,
     loadingOptions, loadingProducts,
-    setMode, setNivelId, setEscuelaId, setTipoPrenda, setGenero, setTipoPiezaId,
+    setMode, setNivelId, setEscuelaId, pickEscuela, goToSchool,
+    setTipoPrenda, setGenero, setTipoPiezaId,
   }
 }

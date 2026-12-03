@@ -10,6 +10,7 @@ describe('addVariant', () => {
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatchObject({
       sku: 'SKU001',
+      nombre: 'Playera Polo',
       descripcion: 'Playera Polo 10 Blanco',
       precio: 150,
       cantidad: 1,

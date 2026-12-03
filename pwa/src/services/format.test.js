@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { formatMoney, formatDateTime, initials, plural } from './format'
+import {
+  formatMoney, formatDateTime, initials, plural, greeting, firstName, avatarColorIndex, AVATAR_COLORS,
+} from './format'
 
 describe('formatMoney', () => {
   it('usa separador de miles y dos decimales', () => {
@@ -47,5 +49,33 @@ describe('plural', () => {
   })
   it('acepta plural irregular', () => {
     expect(plural(3, 'linea', 'lineas')).toBe('3 lineas')
+  })
+})
+
+describe('greeting', () => {
+  const at = h => new Date(2026, 11, 3, h, 0)
+  it('cambia segun la hora', () => {
+    expect(greeting(at(8))).toBe('Buenos días')
+    expect(greeting(at(12))).toBe('Buenas tardes')
+    expect(greeting(at(18))).toBe('Buenas tardes')
+    expect(greeting(at(19))).toBe('Buenas noches')
+  })
+})
+
+describe('firstName', () => {
+  it('toma la primera palabra', () => {
+    expect(firstName('  Maria   Lopez ')).toBe('Maria')
+    expect(firstName(undefined)).toBe('')
+  })
+})
+
+describe('avatarColorIndex', () => {
+  it('es estable y esta en rango', () => {
+    expect(avatarColorIndex('Maria')).toBe(avatarColorIndex('Maria'))
+    for (const n of ['Ana', 'Lupita', 'Sofia', '', null]) {
+      const i = avatarColorIndex(n)
+      expect(i).toBeGreaterThanOrEqual(0)
+      expect(i).toBeLessThan(AVATAR_COLORS)
+    }
   })
 })

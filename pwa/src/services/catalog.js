@@ -4,8 +4,8 @@
  */
 
 export const GENERO_LABEL = {
-  HOMBRE: 'Nino', NINO: 'Nino',
-  MUJER: 'Nina', NINA: 'Nina',
+  HOMBRE: 'Niño', NINO: 'Niño',
+  MUJER: 'Niña', NINA: 'Niña',
   UNISEX: 'Todos', COMPARTIDO: 'Todos', TODOS: 'Todos',
 }
 
@@ -69,4 +69,29 @@ export function toggleInSet(set, key, active = !set.has(key)) {
   if (active) next.add(key)
   else next.delete(key)
   return next
+}
+
+/** true si las tallas de una familia no cuestan lo mismo (se muestra precio por talla). */
+export function hasMixedPrices(variantes = []) {
+  return new Set(variantes.map(v => Number(v.precio_venta))).size > 1
+}
+
+export const MAX_RECENT_SCHOOLS = 4
+
+/**
+ * Escuelas consultadas recientemente (la mas nueva primero, sin repetir).
+ * Una entrada: { nivelId, nivelNombre, escuelaId, escuelaNombre }.
+ */
+export function pushRecentSchool(recents, entry, max = MAX_RECENT_SCHOOLS) {
+  if (!entry?.escuelaId) return recents
+  const rest = (recents ?? []).filter(r => r.escuelaId !== entry.escuelaId)
+  return [entry, ...rest].slice(0, max)
+}
+
+/** Quita escuelas recientes que ya no existen en las opciones del servidor. */
+export function validRecentSchools(recents, options) {
+  if (!options?.niveles) return []
+  return (recents ?? []).filter(r =>
+    options.niveles.some(n => n.id === r.nivelId && n.escuelas.some(e => e.id === r.escuelaId)),
+  )
 }

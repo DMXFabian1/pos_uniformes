@@ -23,16 +23,16 @@ export default function ScannerActions({ onSubmitCode, onGoToCatalog }) {
             type="text"
             value={value}
             onChange={e => setValue(e.target.value)}
-            placeholder="Escribe SKU o codigo..."
-            className="flex-1 bg-white/10 text-white placeholder-white/30 rounded-2xl px-4 py-3 text-sm outline-none border border-white/10 focus:border-brand-400"
+            placeholder="Escribe el código…"
+            className="flex-1 bg-white/10 text-white placeholder-white/30 rounded-2xl px-4 py-3.5 text-base outline-none border border-white/10 focus:border-brand-400"
           />
-          <button type="submit" className="btn-primary px-5 py-3 text-sm">Buscar</button>
-          <button type="button" onClick={() => setManual(false)} className="text-white/40 px-2 text-sm active:text-white">✕</button>
+          <button type="submit" className="btn-primary px-5 py-3.5">Buscar</button>
+          <button type="button" onClick={() => setManual(false)} aria-label="Cerrar" className="text-white/60 px-3 text-lg active:text-white">✕</button>
         </form>
       ) : (
         <div className="flex gap-2.5">
-          <DarkButton onClick={() => setManual(true)}>Ingresar codigo</DarkButton>
-          <DarkButton onClick={onGoToCatalog}>Ir al catalogo</DarkButton>
+          <DarkButton onClick={() => setManual(true)}>⌨️ Escribir código</DarkButton>
+          <DarkButton onClick={onGoToCatalog}>📚 Ir al catálogo</DarkButton>
         </div>
       )}
     </div>
@@ -43,7 +43,7 @@ function DarkButton({ onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className="flex-1 bg-white/10 text-white/70 py-3 rounded-2xl text-sm font-medium active:bg-white/20 border border-white/5 touch-target"
+      className="flex-1 bg-white/10 text-white py-4 rounded-2xl text-[15px] font-bold active:bg-white/20 border border-white/10"
     >
       {children}
     </button>
