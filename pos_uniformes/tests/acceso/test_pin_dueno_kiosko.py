@@ -1,7 +1,8 @@
 """El PIN del dueño en las puertas del kiosko (Daniel, 2026-11-19).
 
-Libreta, Conteos, precio especial, cambio fuera de plazo y el detalle del día
-del Calendario: con el gafete del dueño ya no basta, hace falta su PIN. Y la
+Libreta, Conteos, cambio fuera de plazo y el detalle del día del Calendario:
+con el gafete del dueño ya no basta, hace falta su PIN. El precio especial lo
+pidió hasta 2026-12-02; ahora solo avisa por el bot (sección c). Y la
 sesión del dueño se cierra sola a los 5 minutos sin tocar el kiosko.
 
 Ninguna prueba abre un diálogo de verdad: se parchea el helper
@@ -495,10 +496,16 @@ class ConteosTests(_ConCopiaLocal):
             abrir.assert_called_once_with(dueno)
 
 
-# ── c) Precio especial ───────────────────────────────────────────────────
+# ── c) Precio especial (sin PIN desde 2026-12-02) ───────────────────────
+
+_AVISO = "pos_uniformes.services.telegram.telegram_precio_especial_service.avisar_en_segundo_plano"
+
 
 
 class PrecioEspecialTests(_ConCopiaLocal):
+    """Desde 2026-12-02 el precio especial ya NO pide el PIN del dueño: se
+    pone directo y al dueño le llega un aviso del bot, solo informativo."""
+
     def _kiosko(self, offline=False):
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 
@@ -508,37 +515,48 @@ class PrecioEspecialTests(_ConCopiaLocal):
         self.addCleanup(w.deleteLater)
         return w
 
-    def test_solo_pide_el_pin(self) -> None:
-        w = self._kiosko(offline=True)
-        llamadas = []
-        pin_svc.guardar_copia_local(HASH_INVENTADO)
-        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno", _teclea(PIN_INVENTADO, llamadas)):
-            self.assertTrue(w._authorize_owner())
-        self.assertEqual(llamadas[0]["en_linea"], False)
-        self.assertIs(llamadas[0]["parent"], w)
-        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno", _teclea("1234")):
-            self.assertFalse(w._authorize_owner())
-
-    def test_sin_conexion_sin_copia_no_autoriza(self) -> None:
-        w = self._kiosko(offline=True)
-        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno", _teclea(PIN_INVENTADO)):
-            self.assertFalse(w._authorize_owner())
-
-    def test_en_linea_pasa_en_linea(self) -> None:
-        w = self._kiosko(offline=False)
-        llamadas = []
-        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno",
-                   lambda parent, **kw: llamadas.append(kw) or True):
-            self.assertTrue(w._authorize_owner())
-        self.assertTrue(llamadas[0]["en_linea"])
-
-    def test_pin_malo_no_pone_el_precio_especial(self) -> None:
+    def test_ya_no_pide_el_pin_y_avisa(self) -> None:
         w = self._kiosko()
-        with patch.object(w, "_pedir_pin_dueno", return_value=False), \
-                patch.object(w, "_elegir_compradora") as elegir:
+        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno") as pin, \
+                patch.object(w, "_elegir_compradora") as elegir, \
+                patch(_AVISO) as avisar:
             w._accion_precio_especial.trigger()
+        pin.assert_not_called()
+        elegir.assert_called_once()
+        self.assertTrue(w._discount_active)
+        avisar.assert_called_once()
+        texto = avisar.call_args.args[0]
+        self.assertIn("PRECIO ESPECIAL", texto)
+        self.assertIn("Fanny", texto)
+        self.assertIn("otra persona", texto)
+        self.assertIn("Solo es aviso", texto)
+
+    def test_sin_conexion_tampoco_pide_pin(self) -> None:
+        w = self._kiosko(offline=True)
+        with patch("pos_uniformes.ui.helpers.pin_dueno_dialog.pedir_pin_dueno") as pin, \
+                patch.object(w, "_elegir_compradora"), patch(_AVISO):
+            w._accion_precio_especial.trigger()
+        pin.assert_not_called()
+        self.assertTrue(w._discount_active)
+
+    def test_quitarlo_no_avisa(self) -> None:
+        w = self._kiosko()
+        with patch.object(w, "_elegir_compradora"), patch(_AVISO) as avisar:
+            w._accion_precio_especial.trigger()
+            w._accion_precio_especial.trigger()   # se quita
         self.assertFalse(w._discount_active)
-        elegir.assert_not_called()
+        avisar.assert_called_once()
+
+    def test_si_el_aviso_truena_la_venta_sigue(self) -> None:
+        w = self._kiosko()
+        with patch.object(w, "_elegir_compradora"), patch(_AVISO, side_effect=RuntimeError("sin red")):
+            w._accion_precio_especial.trigger()
+        self.assertTrue(w._discount_active)
+
+    def test_ya_no_hay_autorizacion_del_dueno(self) -> None:
+        from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
+
+        self.assertFalse(hasattr(QuickSaleWidget, "_authorize_owner"))
 
     def test_ya_no_hay_regla_por_nombre(self) -> None:
         from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
