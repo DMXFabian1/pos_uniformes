@@ -390,7 +390,24 @@ class ConteosDelKioskoMixin:
         except Exception:  # noqa: BLE001 — sin conexión: no molestar
             etiqueta.setText("")
             return
+        self._conteos_pintar_pendiente(vencidas)
 
+    def _conteos_pintar_pendiente(self, vencidas, *, sin_conexion: bool = False) -> None:
+        """Pinta la tarjeta POR CONTAR y el aviso de conexión con lo que ya se
+        leyó (en el hilo de `_refresh_conteos_vista`, desde 2026-12-03).
+        `vencidas` None = no se pudo leer: no se toca la tarjeta."""
+        etiqueta = getattr(self, "conteos_pendiente_label", None)
+        if etiqueta is None:
+            return
+        if sin_conexion:
+            etiqueta.setText("Sin conexion con la PC principal: no se puede saber qué escuela toca.")
+            etiqueta.setVisible(True)
+            self._conteos_card("por_contar", "—", "sin conexión")
+            return
+        etiqueta.setVisible(False)
+        if vencidas is None:
+            etiqueta.setText("")
+            return
         nombres = ", ".join(v.escuela_nombre for v in vencidas[:2])
         if len(vencidas) > 2:
             nombres += f" y {len(vencidas) - 2} más"
@@ -612,25 +629,45 @@ class ConteosDelKioskoMixin:
         pantalla completa (2026-09-22). Mientras llega, lo que ya estaba
         pintado se queda y el encabezado dice que está actualizando.
         """
-        self._refresh_conteos_pendiente()
+        # Antes aquí se llamaba `_refresh_conteos_pendiente()`, que esperaba a la
+        # PC principal y consultaba en el hilo de la pantalla: la congelaba en
+        # cada refresco. Desde 2026-12-03 esa lectura va en el mismo hilo que
+        # todo lo demás y se pinta al llegar (paso 2 del rediseño).
         if getattr(self, "_conteos_cargando", False):
             return
         code = str(self._conteos_code or "")
+        # El mapa se arma con la misma lectura cuando lo va a ver el dueño (lo
+        # tiene abierto) o ya está a la vista; si no, solo se lee el resumen.
+        mapa_w = getattr(self, "conteos_mapa", None)
+        from pos_uniformes.services.inventario.conteo_reglas import DUENO_CODE
+
+        con_mapa = mapa_w is not None and (code == DUENO_CODE or mapa_w.isVisible())
         self._conteos_cargando = True
         self._conteos_avisar_cargando(True)
         import threading
 
         def _worker() -> None:
-            datos = {"code": code, "abiertas": [], "por_revisar": [], "recientes": [], "toca": [], "sin_conexion": False}
+            datos = {"code": code, "abiertas": [], "por_revisar": [], "recientes": [], "toca": [], "sin_conexion": False,
+                     "vencidas": None, "mapa": None}
             try:
                 from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
 
                 if self.offline_mode or not probe_database_host(0.5):
                     datos["sin_conexion"] = True
+                    datos["sin_red"] = True   # la PC principal no contesta
                 else:
                     from pos_uniformes.services.inventario import conteo_jornada_service as jn
+                    from pos_uniformes.services.inventario import conteo_mapa_service as mapa_service
+                    from pos_uniformes.services.inventario.conteo_calendario_service import (
+                        escuelas_con_conteo_vencido,
+                    )
 
                     with get_session() as session:
+                        try:   # como antes: si esto falla, la página sigue
+                            datos["vencidas"] = escuelas_con_conteo_vencido(session)
+                        except Exception:  # noqa: BLE001
+                            logger.debug("Conteos: no se pudo leer lo vencido", exc_info=True)
+                            session.rollback()
                         cache: dict = {}   # las tallas de cada escuela, una sola vez
                         jornadas_abiertas = jn.jornadas_abiertas(session)
                         pendientes = jn.jornadas_por_revisar(session) if code == jn.DUENO_CODE else []
@@ -643,7 +680,11 @@ class ConteosDelKioskoMixin:
                         ]
                         datos["por_revisar"] = [(jn.ref(j), avances[int(j.id)]) for j in pendientes]
                         datos["recientes"] = jn.tablero_conteos(session, cache=cache)
-                        datos["toca"] = jn.lo_que_toca(session)
+                        # Una sola lectura de las tallas para «lo que toca» y el
+                        # mapa (antes eran dos, más ~70 del mapa por su lado).
+                        resumen = mapa_service.todo(session) if con_mapa else mapa_service.resumen(session)
+                        datos["mapa"] = resumen if con_mapa else None
+                        datos["toca"] = jn.lo_que_toca(session, mapa=resumen)
             except Exception:  # noqa: BLE001 — sin conexión: la página sigue
                 logger.exception("Conteos: no se pudieron leer las jornadas")
                 datos["sin_conexion"] = True
@@ -672,11 +713,17 @@ class ConteosDelKioskoMixin:
             recientes=datos.get("recientes") or [],
             code=code,
         )
+        pintar_pendiente = getattr(self, "_conteos_pintar_pendiente", None)
+        if pintar_pendiente is not None:
+            pintar_pendiente(datos.get("vencidas"), sin_conexion=bool(datos.get("sin_red")))
         self._conteos_aplicar_rol()
         self._conteos_pintar_toca(datos.get("toca") or [])
         mapa = getattr(self, "conteos_mapa", None)
         if mapa is not None and mapa.isVisible():
-            mapa.recargar()   # en hilo; no más de una vez por minuto
+            if datos.get("mapa"):
+                mapa.poner_datos(datos["mapa"])   # lo que ya se leyó: no vuelve a la base
+            else:
+                mapa.recargar()   # en hilo; no más de una vez por minuto
 
     def _conteos_imprimir_hoja(
         self, *, escuela_id=None, tipo_pieza: str = "", titulo: str = "", prenda: str = "",

@@ -99,6 +99,11 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   dueño. Los módulos de antes ofrecen los mismos nombres tomándolos de ahí, y
   `tests/conteo/test_conteo_reglas.py` no deja que nadie vuelva a escribir su
   propio número.
+- **La sección Conteos lee una sola vez** (desde 2026-12-03): su refresco va
+  en un hilo y trae ahí también lo vencido; `conteo_mapa_service.todo` arma el
+  mapa con una sola lectura (`_leer`, 11 consultas sin importar cuántas
+  escuelas) y la misma sirve para «lo que toca». El mapa la recibe con
+  `ConteoMapaWidget.poner_datos`.
 - **Avisos en vivo**: anuncios entre PCs por el canal `anuncio`
   (`ui/helpers/anuncio_listener.py`).
 - **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).

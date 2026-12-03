@@ -119,51 +119,81 @@ def _jornadas_por_clave(session: Session) -> dict:
     return out
 
 
-def resumen(session: Session) -> dict:
+def _leer(session: Session) -> dict:
+    """Lo que el mapa necesita de la base, de un solo jalón (2026-12-03).
+
+    Las variantes de todas las escuelas en dos consultas y las de básicos en
+    otra. `resumen`, `escuela`, `basicos` y `todo` salen de aquí; antes `todo`
+    volvía a leer escuela por escuela y todos los básicos una vez por tipo
+    (unas 70 idas a la base por cada vez que se pintaba el mapa)."""
     escuelas = list(session.scalars(select(Escuela).where(Escuela.activo.is_(True)).order_by(Escuela.nombre)).all())
-    por_escuela = obtener_variantes_para_conteo_varias(session, [int(e.id) for e in escuelas])
+    return {
+        "escuelas": [(int(e.id), str(e.nombre)) for e in escuelas],
+        "por_escuela": obtener_variantes_para_conteo_varias(session, [int(e.id) for e in escuelas]),
+        "basicos": list(obtener_variantes_basicos_para_conteo(session)),
+    }
+
+
+def _resumen_de(session: Session, leido: dict) -> dict:
+    por_escuela = leido["por_escuela"]
     niveles = _niveles_por_escuela(session)
     jornadas = _jornadas_por_clave(session)
     filas = []
-    for e in escuelas:
-        vs = [v for v in por_escuela.get(int(e.id), []) if v.tipo_pieza not in _TIPOS_VIRTUALES]
+    for eid, nombre in leido["escuelas"]:
+        vs = [v for v in por_escuela.get(eid, []) if v.tipo_pieza not in _TIPOS_VIRTUALES]
         if not vs:
             continue
-        j = jornadas.get(int(e.id), {})
-        filas.append({"escuela_id": int(e.id), "nombre": str(e.nombre), "nivel": niveles.get(int(e.id), "Sin nivel"),
+        j = jornadas.get(eid, {})
+        filas.append({"escuela_id": eid, "nombre": nombre, "nivel": niveles.get(eid, "Sin nivel"),
                       "en_proceso": j.get("en_proceso", ""), "quien": j.get("quien", ""), **_cifras(vs)})
-    basicos_vs = [v for v in obtener_variantes_basicos_para_conteo(session) if v.tipo_pieza not in _TIPOS_VIRTUALES]
+    basicos_vs = [v for v in leido["basicos"] if v.tipo_pieza not in _TIPOS_VIRTUALES]
     por_tipo: dict[str, list] = defaultdict(list)
     for v in basicos_vs:
         por_tipo[v.tipo_pieza or "Sin tipo"].append(v)
-    basicos = []
+    basicos_filas = []
     for t, vs in sorted(por_tipo.items()):
         j = jornadas.get(("basicos", t), {})
-        basicos.append({"tipo_pieza": t, "en_proceso": j.get("en_proceso", ""), "quien": j.get("quien", ""), **_cifras(vs)})
-    todo = [v for vs in por_escuela.values() for v in vs if v.tipo_pieza not in _TIPOS_VIRTUALES] + basicos_vs
-    return {"total": _cifras(todo), "escuelas": filas, "basicos": basicos}
+        basicos_filas.append({"tipo_pieza": t, "en_proceso": j.get("en_proceso", ""), "quien": j.get("quien", ""), **_cifras(vs)})
+    todas = [v for vs in por_escuela.values() for v in vs if v.tipo_pieza not in _TIPOS_VIRTUALES] + basicos_vs
+    return {"total": _cifras(todas), "escuelas": filas, "basicos": basicos_filas}
+
+
+def _detalle(titulo: str, vs) -> dict:
+    prendas = _prendas(agrupar_variantes_por_producto(vs))
+    return {"titulo": titulo, "prendas": prendas, **_cifras([v for v in vs if v.tipo_pieza not in _TIPOS_VIRTUALES])}
+
+
+def _basicos_de_tipo(vs, tipo_pieza: str) -> list:
+    return [v for v in vs if (v.tipo_pieza or "Sin tipo") == tipo_pieza]
+
+
+def resumen(session: Session) -> dict:
+    return _resumen_de(session, _leer(session))
 
 
 def escuela(session: Session, escuela_id: int) -> dict:
     e = session.get(Escuela, int(escuela_id))
     vs = obtener_variantes_para_conteo_varias(session, [int(escuela_id)]).get(int(escuela_id), [])
-    prendas = _prendas(agrupar_variantes_por_producto(vs))
-    return {"titulo": str(e.nombre) if e else f"Escuela {escuela_id}", "prendas": prendas,
-            **_cifras([v for v in vs if v.tipo_pieza not in _TIPOS_VIRTUALES])}
+    return _detalle(str(e.nombre) if e else f"Escuela {escuela_id}", vs)
 
 
 def basicos(session: Session, tipo_pieza: str) -> dict:
-    vs = [v for v in obtener_variantes_basicos_para_conteo(session) if (v.tipo_pieza or "Sin tipo") == tipo_pieza]
-    prendas = _prendas(agrupar_variantes_por_producto(vs))
-    return {"titulo": f"Básicos · {tipo_pieza}", "prendas": prendas, **_cifras([v for v in vs if v.tipo_pieza not in _TIPOS_VIRTUALES])}
+    vs = _basicos_de_tipo(obtener_variantes_basicos_para_conteo(session), tipo_pieza)
+    return _detalle(f"Básicos · {tipo_pieza}", vs)
 
 
 def todo(session: Session) -> dict:
-    """Las tres capas de un jalón (para el kiosko, que lo pinta sin servidor)."""
-    r = resumen(session)
+    """Las tres capas de un jalón (para el kiosko, que lo pinta sin servidor).
+
+    Lee la base una sola vez (`_leer`) y arma de ahí el resumen y el detalle
+    de cada escuela y tipo de básicos: el mismo resultado que llamar
+    `escuela()` y `basicos()` uno por uno, sin volver a preguntar."""
+    leido = _leer(session)
+    r = _resumen_de(session, leido)
     detalles = {
-        **{f"e{e['escuela_id']}": escuela(session, e["escuela_id"]) for e in r["escuelas"]},
-        **{f"b{b['tipo_pieza']}": basicos(session, b["tipo_pieza"]) for b in r["basicos"]},
+        **{f"e{e['escuela_id']}": _detalle(e["nombre"], leido["por_escuela"].get(e["escuela_id"], [])) for e in r["escuelas"]},
+        **{f"b{b['tipo_pieza']}": _detalle(f"Básicos · {b['tipo_pieza']}", _basicos_de_tipo(leido["basicos"], b["tipo_pieza"]))
+           for b in r["basicos"]},
     }
     return {**r, "detalles": detalles}
 
