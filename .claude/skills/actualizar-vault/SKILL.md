@@ -7,23 +7,25 @@ description: Mantener al día el vault de Obsidian del POS (~/Documents/Obsidian
 
 Vault: `/Users/danielfabian/Documents/Obsidian Vault/`. Si la sesión no tiene acceso, pedir acceso a esa carpeta. El vault es la documentación viva y vive fuera del repo; la copia vieja `pos_uniformes/docs/obsidian/` se quitó del repo el 2026-11-19.
 
+Desde el 2026-12-03 el vault va por áreas y el POS vive en `1 Tienda/POS Uniformes/`, con sus notas en carpetas por tema (`1 Empezar`, `2 Cómo está hecho`, `3 Vender y clientes`, `4 Dinero y empleadas`, `5 Inventario`, `6 Kiosko y avisos`, `7 Tableros y precios`, `8 Calidad`, `Bitácora`). En la tabla de abajo las notas van por **nombre**: buscar el archivo por nombre (`find … -name '21 - Sesión de Trabajo.md'`) en vez de armar la ruta, y no crear una nota con el mismo nombre en otra carpeta. Las reglas y el mapa de rutas están en `Cómo funciona la bóveda.md`, en la raíz del vault.
+
 ## Qué nota tocar
 
 | Cambio | Nota |
 |---|---|
-| Cualquier sesión de trabajo | `POS Uniformes/21 - Sesión de Trabajo.md`: estado actual y pendientes |
-| Algo que ya llegó a la tienda (versión, migración, función nueva) | `POS Uniformes/47 - Novedades y estado.md`: arriba, con fecha. La portada `00 - Índice General` ya no lleva noticias: explica qué es el sistema y enlaza |
-| Una palabra nueva de la tienda o un tema nuevo | El glosario y el mapa de `POS Uniformes/23 - Cómo leer este vault.md`, la guía para quien llega nuevo |
-| Servicio o flujo (ventas, apartados, caja, Libreta, nómina, Telegram, satélite, conteos, buzón…) | La nota numerada del dominio; buscarla en `POS Uniformes/00 - Índice General.md` |
-| Tablas o migraciones nuevas | `POS Uniformes/02 - Base de Datos.md`, más las migraciones pendientes de aplicar en la tienda |
-| Precios o escuelas | `Gestor de Precios/02 - Historial de Sesiones de Precios.md` y, si cambia una regla, `01 - Reglas de Precios.md` |
-| IPs, rutas, PINs, comandos | `POS Uniformes/22 - Referencia Rápida.md` (solo en el vault, nunca en el repo) |
-| Deuda o pendiente nuevo | `POS Uniformes/19 - Deuda Técnica.md` |
-| Tema nuevo sin nota | Nota nueva `NN - Título.md` (siguiente número libre), enlazada desde `00 - Índice General` |
+| Cualquier sesión de trabajo | `21 - Sesión de Trabajo.md`: estado actual y pendientes |
+| Algo que ya llegó a la tienda (versión, migración, función nueva) | `47 - Novedades y estado.md`: arriba, con fecha. La portada `00 - Índice General` ya no lleva noticias: explica qué es el sistema y enlaza |
+| Una palabra nueva de la tienda o un tema nuevo | El glosario y el mapa de `23 - Cómo leer este vault.md`, la guía para quien llega nuevo |
+| Servicio o flujo (ventas, apartados, caja, Libreta, nómina, Telegram, satélite, conteos, buzón…) | La nota numerada del dominio; buscarla en `00 - Índice General.md` |
+| Tablas o migraciones nuevas | `02 - Base de Datos.md`, más las migraciones pendientes de aplicar en la tienda |
+| Precios o escuelas | `02 - Historial de Sesiones de Precios.md` y, si cambia una regla, `01 - Reglas de Precios.md` |
+| IPs, rutas, PINs, comandos | `22 - Referencia Rápida.md` (solo en el vault, nunca en el repo) |
+| Deuda o pendiente nuevo | `19 - Deuda Técnica.md` |
+| Tema nuevo sin nota | Nota nueva `NN - Título.md` (siguiente número libre, hoy 48) en la carpeta de su tema, enlazada desde `00 - Índice General` |
 
 ## Cómo escribir
 
-- Editar la sección vigente: **reemplazar** lo que quedó viejo en vez de solo agregar abajo. Las notas largas (`21 - Historial de Sesiones` supera las 1800 líneas) no deben crecer más. Si `21 - Sesión de Trabajo` se llena, mover lo cerrado a `21 - Historial de Sesiones`.
+- Editar la sección vigente: **reemplazar** lo que quedó viejo en vez de solo agregar abajo. Las notas no deben volverse muros. Si `21 - Sesión de Trabajo` se llena, mover lo cerrado a la nota del mes, `21 - Historial de Sesiones AAAA-MM` (en `Bitácora/`); si el mes no existe, crearla y enlazarla desde el índice `21 - Historial de Sesiones`.
 - Fechar las afirmaciones que envejecen ("(2026-11-10)") y citar el commit corto cuando lo haya.
 - Enlazar con wikilinks usando el nombre completo de la nota, por ejemplo `[[22 - Referencia Rápida#Rutas en producción]]`; los nombres son únicos. Cerrar las notas nuevas con una línea `Related:`.
 - Si el código contradice una nota, corregir la nota y decirlo.
