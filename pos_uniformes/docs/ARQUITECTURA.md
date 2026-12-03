@@ -104,6 +104,11 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   mapa con una sola lectura (`_leer`, 11 consultas sin importar cuántas
   escuelas) y la misma sirve para «lo que toca». El mapa la recibe con
   `ConteoMapaWidget.poner_datos`.
+- **Contar desde la PWA** (desde 2026-12-03): la app React de `pwa/` trae la
+  pestaña «Contar» (`pwa/src/screens/conteos/`), que usa la misma API que la
+  Libreta (`api/routers/conteos_movil.py`) sin cambiarla: una prenda a la vez,
+  − y + por talla, autoguardado y borrador en el teléfono, y un modo escáner
+  opcional que suma 1 por etiqueta (busca el SKU con `/api/v1/catalog/sku`).
 - **«Contar ›» pregunta papel o pantalla** (desde 2026-12-03): cada renglón de
   «Te toca contar» trae un solo botón que abre `ui/dialogs/conteo_como_dialog.py`
   («¿Cómo vas a contar?»). Papel va a `_conteos_imprimir_hoja(destino=…)`;

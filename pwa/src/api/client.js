@@ -32,8 +32,10 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => null)
 
   if (!res.ok) {
-    const message = data?.error?.message ?? `Error ${res.status}`
-    const code = data?.error?.code ?? 'error_desconocido'
+    // FastAPI manda los errores de HTTPException dentro de `detail`.
+    const info = data?.error ?? data?.detail?.error
+    const message = info?.message ?? `Error ${res.status}`
+    const code = info?.code ?? 'error_desconocido'
     const err = new Error(message)
     err.code = code
     err.status = res.status

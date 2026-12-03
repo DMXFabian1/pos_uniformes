@@ -7,7 +7,8 @@ const HIDDEN_ON = ['/quote', '/scanner']
 
 /** ¿Se esta mostrando la barra? (el aviso de Toast se acomoda encima). */
 export function cartBarVisible(lines, pathname) {
-  return lines.length > 0 && !HIDDEN_ON.includes(pathname)
+  // Al contar inventario el presupuesto no estorba.
+  return lines.length > 0 && !HIDDEN_ON.includes(pathname) && !pathname.startsWith('/contar')
 }
 
 /** Barra flotante "3 prendas · $450.00  Ver presupuesto ›" sobre la navegacion. */

@@ -11,6 +11,9 @@ export const KEYS = {
   recentSchools: 'pos_recent_schools',
 }
 
+/** Borrador de un conteo: lo capturado que aún no sube (por jornada). */
+export const conteoBorradorKey = (jornadaId) => `pos_conteo_${jornadaId}`
+
 export function readItem(key) {
   try { return localStorage.getItem(key) } catch { return null }
 }

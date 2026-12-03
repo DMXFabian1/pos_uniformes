@@ -2,7 +2,7 @@ name: PWA
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/reorganizacion-repo]
     paths: ['pwa/**', '.github/workflows/pwa.yml']
   pull_request:
     paths: ['pwa/**', '.github/workflows/pwa.yml']

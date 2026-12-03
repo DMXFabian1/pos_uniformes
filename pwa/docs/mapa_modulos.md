@@ -5,7 +5,7 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 ## Entrada
 
 - `main.jsx`: monta los providers en este orden: Router → Sesión → Carrito → Toast → Confirm → `App`.
-- `App.jsx`: sin sesión muestra `LoginScreen`. Con sesión, el layout fijo (`Banner`, `TopBar`, rutas, `FloatingCart`, `BottomNav`). Rutas: `/scanner` (inicio), `/catalog`, `/quote`, `/sales`. `/quotes*` y `/tickets` redirigen.
+- `App.jsx`: sin sesión muestra `LoginScreen`. Con sesión, el layout fijo (`Banner`, `TopBar`, rutas, `FloatingCart`, `BottomNav`). Rutas: `/scanner` (inicio), `/catalog`, `/contar`, `/contar/:id`, `/quote`, `/sales`. En `/contar/:id` se esconde `TopBar` para dar lugar a la hoja. `/quotes*` y `/tickets` redirigen.
 - `index.css`: base de Tailwind y clases propias (`btn-primary`, `btn-secondary`, `btn-ghost`, `card`, `chip*`, `input-field`, `touch-target`, `safe-area-*`).
 
 ## `services/`: reglas puras (con pruebas)
@@ -14,12 +14,14 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 - `cart.js`: `addVariant` (suma si el SKU ya existe y acepta cantidad), `setQuantity` (0 elimina la línea), `removeSku`, `cartTotal`, `toQuotePayload` (cuerpo de `POST /quotes`).
 - `catalog.js`: `guidedStep`, `groupVariantsByColor`, `isVisibleColor` (oculta "Sin color"), `selectFavoriteFamilies` (filtra, quita duplicados y ordena por `PIEZA_ORDER` y luego por nombre), `toggleInSet`, `hasMixedPrices`, `pushRecentSchool`, `validRecentSchools`, y las etiquetas `GENERO_LABEL` y `PRENDA_LABEL`.
 - `scan.js`: `resolveCode` (cliente → SKU → no reconocido, con las búsquedas inyectadas), `historyEntry`, `pushHistory` y `MAX_SCAN_HISTORY`.
+- `conteo.js`: reglas de «Contar» (vacío no es cero): `agruparEscuelas` (Contando ahora → Te toca → Nunca → Contadas, esconde las recientes), `filtrarBasicos`, `separarAbiertas`, `limpiarValor`, `capturaInicial` y `prendasConBorrador` (el borrador del teléfono gana), `sumar`, `indexarHoja`, `itemsDePrenda`, `prendaCompleta`, `avanceLocal`, `piezasDePrenda`, `primeraPendiente`, `resumenParaTerminar`, `queSeCuenta`, `colorVisible` y `crearGuardiaRepeticion` (el escáner no cuenta dos veces la misma etiqueta mientras sigue enfrente).
 - `format.js`: `formatMoney` (`1,234.50`), `formatDateTime`, `initials`, `plural`, `greeting`, `firstName` y `avatarColorIndex`.
 - `*.test.js`: pruebas de Vitest (`npm test`).
 
 ## `api/`: un archivo por recurso
 
 - `client.js`: `fetch` con token y errores normalizados (`message`, `code`, `status`; sin red da `status 0`).
+- `conteos.js`: `/api/v1/movil/conteos` (la misma API de la Libreta): `inicio`, `abrir`, `hoja`, `guardar` y `terminar`.
 - `auth.js`, `catalog.js`, `clients.js`, `favorites.js`, `quotes.js` y `sales.js`: funciones delgadas por endpoint (ver la tabla en `arquitectura.md`).
 
 ## `hooks/`
@@ -27,6 +29,7 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 - `useGuidedCatalog.js`: estado del guiado (modo, nivel, escuela y filtros), opciones y productos, migas, `goBack`, y escuelas recientes (`pickEscuela`, `goToSchool`).
 - `useAddToCart.js`: agrega al carrito con vibración y aviso "Deshacer".
 - `useFavorites.js`: favoritos con actualización optimista.
+- `useConteoHoja.js`: la hoja abierta: captura, autoguardado por prenda (1.5 s), borrador en `localStorage` que se reintenta al abrir, conflictos con otra compañera, `subirTodo` y `terminar`.
 - `useDebouncedValue.js`: retrasa un valor (búsqueda rápida, 250 ms).
 
 ## `context/`
@@ -36,21 +39,21 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 
 ## `lib/`
 
-- `storage.js`: las llaves de `localStorage` (`KEYS`) y la lectura y escritura seguras (no truena en modo privado).
+- `storage.js`: las llaves de `localStorage` (`KEYS` y `conteoBorradorKey(id)`) y la lectura y escritura seguras (no truena en modo privado).
 
 ## `components/`: UI compartida
 
 - `Avatar.jsx`: círculo con iniciales y color estable por persona.
 - `Banner.jsx`: aviso naranja si `/health` falla (revisa cada 30 s).
-- `BottomNav.jsx`: barra inferior de 4 pestañas, con el número de prendas en Presupuesto.
+- `BottomNav.jsx`: barra inferior de 5 pestañas (Escanear, Catálogo, Contar, Presupuesto, Mis ventas), con el número de prendas en Presupuesto.
 - `BottomSheet.jsx`: hoja inferior que se cierra arrastrando.
 - `ConfirmModal.jsx`: `useConfirm()` devuelve una promesa `true/false`.
 - `EmptyState.jsx`: ícono, título y texto para listas vacías.
-- `FloatingCart.jsx`: barra "n prendas · $total · Ver presupuesto" (oculta en Escanear y Presupuesto); `cartBarVisible` también lo usa `Toast`.
+- `FloatingCart.jsx`: barra "n prendas · $total · Ver presupuesto" (oculta en Escanear, Presupuesto y Contar); `cartBarVisible` también lo usa `Toast`.
 - `icons.jsx`: `<Icon name="search|close|chevronLeft|chevronRight|heart|school|box|cart|document|chart|ticket" />`.
 - `PinKeypad.jsx`: teclado numérico del login.
 - `PullToRefresh.jsx`: jalar para recargar en las listas.
-- `Scanner.jsx`: cámara con `html5-qrcode`, linterna, zoom y manejo del permiso negado.
+- `Scanner.jsx`: cámara con `html5-qrcode`, linterna, zoom y manejo del permiso negado. Con `repeatGuard` no se detiene entre lecturas (contar pieza por pieza).
 - `SearchInput.jsx`: campo con lupa y botón para limpiar.
 - `Skeleton.jsx`: `Skeleton`, `CardSkeleton` y `ListSkeleton`.
 - `Spinner.jsx`: indicador de carga.
@@ -74,6 +77,13 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
   - `FavoritesTab.jsx`: familias marcadas.
   - `FamilyList.jsx` y `FamilyCard.jsx`: una tarjeta por familia, con tallas por color y el corazón.
   - `FilterChips.jsx`: chips de un solo valor (con "Todas" opcional).
+- `conteos/ConteosScreen.jsx` (`/contar`): «Sigue donde te quedaste», lo que cuentan las compañeras, y Escuelas / Básicos con buscador. Confirma antes de empezar y avisa si se contó hace menos de 7 días.
+  - `HojaScreen.jsx` (`/contar/:id`): una prenda a la vez, tira de prendas para brincar, «Anterior / Siguiente», «No hay de las demás (0)», terminar con resumen.
+  - `TallaFila.jsx`: talla con − número + (vacío se ve «—»).
+  - `EscanerConteo.jsx`: cada etiqueta suma 1 a su talla, con «Deshacer la última»; avisa si la pieza no es de este conteo.
+  - `ConflictoSheet.jsx`: otra compañera anotó otro número: «Dejar el de ella» o «Poner el mío».
+  - `ElegirPrendaSheet.jsx`: básicos, todas o una prenda.
+  - `ListaParaContar.jsx` (`Renglon`, `GrupoTitulo`), `BarraAvance.jsx` y `Hoja.jsx` (hoja inferior fija).
 - `quote/QuoteScreen.jsx`: presupuesto en curso, "Mandar a caja" / "Guardar para después" y guardados.
   - `CartLine.jsx`: prenda con contador grande (− se vuelve 🗑 en 1).
   - `SavedQuotes.jsx`: guardados por mandar a caja.

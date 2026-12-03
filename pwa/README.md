@@ -87,7 +87,7 @@ Se sigue el mismo protocolo que el POS principal ([`protocolo_cambios.md`](../po
 2. Ninguna pantalla debe volver a pasar de unas 250 líneas. Si crece, se parte en su carpeta.
 3. Toda llamada que cambie datos en el servidor (guardar, mandar a caja, cancelar) atrapa el error y lo muestra con un toast rojo. La vendedora nunca debe creer que algo se guardó si no se guardó.
 4. Los textos de la UI van en español y hablan como la vendedora ("Mandar a caja", no "Marcar como ready").
-5. Corre `npm test` y `npm run build` y agrega una entrada en [`historial_refactors.md`](../pos_uniformes/docs/historial_refactors.md).
+5. Corre `npm test` y `npm run build` y anota el cambio en [`ARQUITECTURA.md`](../pos_uniformes/docs/ARQUITECTURA.md) si lo vuelve falso, y en `docs/mapa_modulos.md` y `docs/arquitectura.md` de la PWA.
 
 ### Prueba manual mínima en el teléfono
 

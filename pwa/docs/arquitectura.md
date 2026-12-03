@@ -66,7 +66,7 @@ screens/  ──>  hooks/  ──>  api/  ──fetch──>  FastAPI (PC princi
 |---|---|---|
 | `api/auth.js` | `GET /auth/employees`, `POST /auth/login`, `GET /health` | Login, Banner |
 | `api/clients.js` | `GET /clients/by-qr/:codigo` | Escanear |
-| `api/catalog.js` | `GET /catalog/sku/:sku` | Escanear |
+| `api/catalog.js` | `GET /catalog/sku/:sku` | Escanear, escáner de Contar |
 | | `GET /catalog/guided/options`, `GET /catalog/guided/products` | Catálogo, Favoritos |
 | | `GET /search` | Catálogo (búsqueda rápida) |
 | | `GET /catalog`, `GET /catalog/:id` | *sin uso hoy* |
@@ -74,17 +74,20 @@ screens/  ──>  hooks/  ──>  api/  ──fetch──>  FastAPI (PC princi
 | `api/quotes.js` | `GET/POST /quotes`, `POST /quotes/:id/ready`, `DELETE /quotes/:id` | Presupuesto |
 | | `GET/PUT /quotes/:id` | *sin uso hoy* |
 | `api/sales.js` | `GET /sales/today`, `GET /sales`, `GET /sales/:id` | Mis ventas |
+| `api/conteos.js` | `GET/POST /movil/conteos`, `GET /movil/conteos/:id`, `POST /movil/conteos/:id/tallas`, `POST /movil/conteos/:id/terminar` | Contar |
 
-Todos van con el prefijo `/api/v1` menos `/health`. Los errores de la API llegan como `{ error: { code, message } }`. `api/client.js` los convierte en `Error` con `message`, `code` y `status`. Si no hay red, el error es `status: 0` y `code: 'sin_conexion'`.
+Todos van con el prefijo `/api/v1` menos `/health`. Los errores de la API llegan como `{ error: { code, message } }` o, si vienen de un `HTTPException`, como `{ detail: { error: … } }`; el cliente lee los dos. `api/client.js` los convierte en `Error` con `message`, `code` y `status`. Si no hay red, el error es `status: 0` y `code: 'sin_conexion'`.
 
 ## Sin conexión
 
 - `Banner` consulta `/health` cada 30 s y muestra "Sin conexion con la PC principal" en naranja.
 - El service worker sirve la app (HTML, JS, CSS e íconos) desde el cache, y `/api/v1/catalog*` con `StaleWhileRevalidate` por 4 h.
 - Nada que escriba datos funciona sin red, y la UI lo dice (principio 4 del documento base: *degradación explícita*).
+- Excepción: en Contar, lo capturado que no alcanza a subir se queda en `localStorage` (`pos_conteo_<jornada>`) y se reintenta al volver a abrir la hoja. La hoja dice «Sin subir (está en el teléfono)».
 
 ## Decisiones registradas
 
 - `2026-12-03`: se retira la pestaña "Búsqueda" (catálogo paginado). No tenía botón para abrirse desde que la búsqueda rápida la reemplazó. Los endpoints siguen en `api/catalog.js` por si vuelve.
 - `2026-12-03`: rediseño para las vendedoras. 4 pestañas (Escanear, Catálogo, Presupuesto, Mis ventas); las rutas viejas `/quotes*` y `/tickets` redirigen. "Mandar a caja" en un toque, escuelas recientes, Deshacer al agregar, avisos abajo cerca del pulgar, textos con acentos y tono amable.
+- `2026-12-03`: la PWA pasa al tronco (`chore/reorganizacion-repo`) y estrena la pestaña **Contar**: conteos de inventario sin papel con la API `/api/v1/movil/conteos` (la de la Libreta, sin cambios). Una prenda a la vez con − y + por talla, autoguardado por prenda, borrador en el teléfono si no hay WiFi, conflictos con otra compañera en una hoja amable, y un escáner opcional que suma 1 por etiqueta. Reglas: vacío no es cero, nunca se enseña el stock del sistema y nada toca el inventario hasta que el dueño revise.
 - `2026-12-03`: `package-lock.json` entra al repo y la CI usa `npm ci`, para que todos los teléfonos reciban el mismo build.
