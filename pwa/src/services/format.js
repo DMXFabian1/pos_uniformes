@@ -34,3 +34,25 @@ export function initials(name) {
 export function plural(count, singular, pluralForm = `${singular}s`) {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
+
+/** Saludo segun la hora local: "Buenos dias" / "Buenas tardes" / "Buenas noches". */
+export function greeting(date = new Date()) {
+  const h = date.getHours()
+  if (h < 12) return 'Buenos días'
+  if (h < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+/** Primer nombre: "Maria Lopez" -> "Maria". */
+export function firstName(name) {
+  return String(name ?? '').trim().split(/\s+/)[0] ?? ''
+}
+
+export const AVATAR_COLORS = 6
+
+/** Color estable (0..AVATAR_COLORS-1) para el avatar de una persona. */
+export function avatarColorIndex(name) {
+  let hash = 0
+  for (const ch of String(name ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return hash % AVATAR_COLORS
+}

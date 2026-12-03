@@ -8,6 +8,7 @@ export const KEYS = {
   token: 'pos_token',
   deviceId: 'pos_device_id',
   lastEmployeeId: 'pos_last_employee_id',
+  recentSchools: 'pos_recent_schools',
 }
 
 export function readItem(key) {

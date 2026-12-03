@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 const THRESHOLD = 80
 const DELETE_WIDTH = 80
 
-export default function SwipeToDelete({ children, onDelete }) {
+export default function SwipeToDelete({ children, onDelete, rounded = true }) {
   const startX = useRef(0)
   const [offsetX, setOffsetX] = useState(0)
   const [swiping, setSwiping] = useState(false)
@@ -43,7 +43,7 @@ export default function SwipeToDelete({ children, onDelete }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div className={`relative overflow-hidden ${rounded ? 'rounded-2xl' : ''}`}>
       <div
         className="absolute right-0 top-0 bottom-0 flex items-center justify-center bg-danger-500"
         style={{ width: DELETE_WIDTH }}

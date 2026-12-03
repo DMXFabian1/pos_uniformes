@@ -69,7 +69,9 @@ pwa/
 │   ├── lib/               utilidades de plataforma (localStorage)
 │   ├── components/        UI compartida (BottomSheet, Toast, Icon, Scanner…)
 │   └── screens/           una pantalla por ruta; las grandes tienen carpeta
-│       ├── catalog/       Catálogo (guiado, favoritos, búsqueda rápida)
+│       ├── catalog/       Catálogo (escuelas recientes, guiado, favoritos, búsqueda)
+│       ├── quote/         Presupuesto (en curso + guardados, "Mandar a caja")
+│       ├── sales/         Mis ventas (resumen del día + tickets)
 │       └── scanner/       Escanear (cámara, hojas de resultado, historial)
 ├── vite.config.js         PWA, HTTPS, proxy y Vitest
 └── tailwind.config.js     paleta (brand, surface, ink…) y animaciones
@@ -84,7 +86,7 @@ Se sigue el mismo protocolo que el POS principal ([`protocolo_cambios.md`](../po
 1. Si es una regla (cálculo, orden, decisión), va en `src/services/` con su prueba. Las pantallas solo la llaman.
 2. Ninguna pantalla debe volver a pasar de unas 250 líneas. Si crece, se parte en su carpeta.
 3. Toda llamada que cambie datos en el servidor (guardar, mandar a caja, cancelar) atrapa el error y lo muestra con un toast rojo. La vendedora nunca debe creer que algo se guardó si no se guardó.
-4. Los textos de la UI van en español y hablan como la vendedora ("Listo para caja", no "Marcar como ready").
+4. Los textos de la UI van en español y hablan como la vendedora ("Mandar a caja", no "Marcar como ready").
 5. Corre `npm test` y `npm run build` y agrega una entrada en [`historial_refactors.md`](../pos_uniformes/docs/historial_refactors.md).
 
 ### Prueba manual mínima en el teléfono
@@ -94,8 +96,11 @@ Se sigue el mismo protocolo que el POS principal ([`protocolo_cambios.md`](../po
 - Escanear un SKU, cambiar la cantidad y agregar.
 - Guiado: Uniformes → nivel → escuela → filtros → agregar una talla.
 - Marcar y desmarcar un favorito.
-- Guardar el presupuesto, mandarlo a caja y verlo llegar en el POS.
-- Apagar la API: aparece el aviso naranja y "Listo para caja" muestra el error.
+- "Mandar a caja": aparece el folio en grande y el presupuesto llega al POS.
+- "Guardar para después" y luego mandarlo desde "Guardados".
+- Agregar una talla y tocar "Deshacer".
+- Volver al Catálogo: la escuela usada aparece en "Escuelas recientes".
+- Apagar la API: aparece el aviso naranja, y "Mandar a caja" dice que se guardó pero falta mandarlo (o que no se pudo guardar).
 
 ## Problemas conocidos
 

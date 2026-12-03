@@ -4,7 +4,8 @@ import { authApi } from '../api/auth'
 import { useSession } from '../context/SessionContext'
 import PinKeypad from '../components/PinKeypad'
 import Spinner from '../components/Spinner'
-import { initials } from '../services/format'
+import { firstName } from '../services/format'
+import Avatar from '../components/Avatar'
 import { KEYS, readItem, writeItem } from '../lib/storage'
 
 /** Login de empleada: elegir nombre y teclear PIN (recuerda la ultima usada). */
@@ -28,7 +29,7 @@ export default function LoginScreen() {
           if (last) setSelected(last)
         }
       })
-      .catch(() => setError('No se pudo conectar con la PC principal.'))
+      .catch(() => setError('No hay conexión con la computadora de la tienda. Revisa que esté prendida y que estés en el Wi-Fi.'))
       .finally(() => setFetching(false))
   }, [])
 
@@ -42,7 +43,9 @@ export default function LoginScreen() {
       login(data)
       navigate('/scanner', { replace: true })
     } catch (e) {
-      setError(e.message ?? 'PIN incorrecto.')
+      // El servidor manda 401 tanto para PIN incorrecto como para "sin PIN";
+      // solo el primero se reescribe en tono amable.
+      setError(e.message === 'PIN incorrecto.' ? 'Ese PIN no es correcto. Intenta otra vez.' : (e.message ?? 'No se pudo entrar.'))
       setPin('')
     } finally {
       setLoading(false)
@@ -50,80 +53,62 @@ export default function LoginScreen() {
   }
 
   if (fetching) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-700">
-      <Spinner className="text-white" size="lg" />
-      <p className="mt-4 text-white/60 text-sm">Conectando...</p>
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-surface-50">
+      <Spinner size="lg" />
+      <p className="mt-4 text-ink-400">Conectando con la tienda…</p>
     </div>
   )
 
+  const withPin = employees.filter(e => e.tiene_pin)
+
   return (
-    <div className="min-h-screen bg-brand-700 flex flex-col safe-area-top">
-      <div className="flex flex-col items-center pt-14 pb-8 px-6">
-        <div className="w-16 h-16 bg-white/10 backdrop-blur-sm rounded-3xl flex items-center justify-center mb-5 shadow-lg border border-white/10">
-          <span className="text-3xl">U</span>
-        </div>
-        <h1 className="text-white text-xl font-bold tracking-tight">POS Uniformes</h1>
-        <p className="text-white/50 text-sm mt-1.5">
-          {selected ? 'Ingresa tu PIN' : 'Selecciona tu nombre'}
+    <div className="min-h-[100dvh] bg-surface-50 flex flex-col safe-area-top">
+      <div className="px-6 pt-12 pb-6 text-center">
+        <div className="text-5xl mb-3">👋</div>
+        <h1 className="text-ink-900 text-2xl font-black">
+          {selected ? `¡Hola, ${firstName(selected.nombre_visible)}!` : '¿Quién eres?'}
+        </h1>
+        <p className="text-ink-500 mt-1">
+          {selected ? 'Escribe tu PIN para entrar' : 'Toca tu nombre para empezar'}
         </p>
       </div>
 
-      <div className="flex-1 bg-surface-0 rounded-t-[32px] px-6 pt-8 pb-6 overflow-auto shadow-[0_-4px_32px_rgba(0,0,0,0.1)]">
+      <div className="flex-1 px-5 pb-8 overflow-auto">
+        {error && (
+          <div className="mb-5 bg-danger-50 border border-danger-100 text-danger-500 rounded-2xl px-4 py-3 text-center font-semibold">
+            {error}
+          </div>
+        )}
+
         {!selected ? (
-          <>
-            <h2 className="text-ink-700 font-bold text-base mb-4">Quien eres?</h2>
-            {employees.length === 0 ? (
-              <p className="text-center text-ink-400 py-8 text-sm">No hay empleadas activas con PIN configurado.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {employees.filter(e => e.tiene_pin).map(emp => (
-                  <button
-                    key={emp.id}
-                    onClick={() => { setSelected(emp); setPin('') }}
-                    className="w-full flex items-center gap-3.5 p-4 rounded-2xl border border-surface-300
-                      active:bg-brand-50 active:border-brand-300 active:scale-[0.98] transition-all text-left touch-target"
-                  >
-                    <div className="w-11 h-11 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-sm shrink-0">
-                      {initials(emp.nombre_visible)}
-                    </div>
-                    <span className="font-semibold text-ink-900">{emp.nombre_visible}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
+          withPin.length === 0 ? (
+            !error && <p className="text-center text-ink-400 py-8">No hay vendedoras con PIN. Pídele a la encargada que te asigne uno.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {withPin.map(emp => (
+                <button
+                  key={emp.id}
+                  onClick={() => { setSelected(emp); setPin(''); setError('') }}
+                  className="card flex flex-col items-center gap-2.5 px-3 py-5 active:scale-[0.97] active:bg-brand-50 transition-all"
+                >
+                  <Avatar name={emp.nombre_visible} size="lg" />
+                  <span className="font-bold text-ink-900 text-center leading-tight">{emp.nombre_visible}</span>
+                </button>
+              ))}
+            </div>
+          )
         ) : (
           <>
-            <div className="flex items-center gap-3 mb-8">
+            <div className="flex flex-col items-center mb-6">
+              <Avatar name={selected.nombre_visible} size="lg" />
               <button
                 onClick={() => { setSelected(null); setPin(''); setError('') }}
-                className="btn-ghost text-sm px-3 py-2"
+                className="mt-3 text-brand-600 font-bold px-4 py-2 rounded-xl active:bg-brand-50"
               >
-                <svg className="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-                </svg>
-                Cambiar
+                No soy yo
               </button>
-              <div className="flex items-center gap-2.5 ml-auto">
-                <div className="w-9 h-9 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
-                  {initials(selected.nombre_visible)}
-                </div>
-                <span className="font-semibold text-ink-900 text-sm">{selected.nombre_visible}</span>
-              </div>
             </div>
-
-            {error && (
-              <div className="mb-5 bg-danger-50 border border-danger-100 text-danger-500 rounded-2xl px-4 py-3 text-sm text-center font-medium">
-                {error}
-              </div>
-            )}
-
-            <PinKeypad
-              value={pin}
-              onChange={setPin}
-              onSubmit={handleLogin}
-              loading={loading}
-            />
+            <PinKeypad value={pin} onChange={setPin} onSubmit={handleLogin} loading={loading} />
           </>
         )}
       </div>

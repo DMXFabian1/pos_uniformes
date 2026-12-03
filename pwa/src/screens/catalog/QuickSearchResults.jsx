@@ -23,10 +23,10 @@ export default function QuickSearchResults({ query, favorites, onAdd, addedSku }
   }, [debounced])
 
   return (
-    <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3">
+    <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-28 space-y-3">
       {loading && <ListSkeleton count={3} />}
       {!loading && results?.length === 0 && (
-        <EmptyState icon="search" className="py-16" message={`Sin resultados para "${query}"`} />
+        <EmptyState icon="search" className="py-16" message={`No encontré “${query}”. Prueba con otra palabra.`} />
       )}
       {!loading && results && (
         <FamilyList families={results} favorites={favorites} onAdd={onAdd} addedSku={addedSku} />

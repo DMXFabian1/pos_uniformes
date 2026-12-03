@@ -2,7 +2,7 @@
  * Reglas del carrito (presupuesto en construccion).
  * Funciones puras: reciben la lista de lineas y devuelven una nueva.
  *
- * Una linea: { sku, descripcion, talla, color, precio, cantidad, subtotal }
+ * Una linea: { sku, nombre, descripcion, talla, color, precio, cantidad, subtotal }
  */
 
 /**
@@ -27,6 +27,7 @@ export function addVariant(lines, variante, nombre, cantidad = 1) {
     ...lines,
     {
       sku: variante.sku,
+      nombre: nombre ?? '',
       descripcion: `${nombre ?? ''} ${variante.talla ?? ''} ${variante.color ?? ''}`.replace(/\s+/g, ' ').trim(),
       talla: variante.talla,
       color: variante.color,

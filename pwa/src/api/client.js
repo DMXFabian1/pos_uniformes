@@ -21,7 +21,7 @@ async function request(path, options = {}) {
   try {
     res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
   } catch {
-    const err = new Error('Sin conexion con la PC principal.')
+    const err = new Error('Sin conexión con la computadora de la tienda.')
     err.code = 'sin_conexion'
     err.status = 0
     throw err

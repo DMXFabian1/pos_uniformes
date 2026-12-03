@@ -34,14 +34,14 @@ export default function FavoritesTab({ favorites, onAdd, addedSku }) {
         icon="heart"
         size="lg"
         className="flex-1 px-8"
-        title="Sin favoritos"
-        message="Toca el corazon en las piezas del catalogo guiado para marcarlas aqui."
+        title="Aún no tienes favoritos"
+        message="Toca el ♥ de las prendas que más vendes para tenerlas aquí a la mano."
       />
     )
   }
 
   return (
-    <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3">
+    <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-28 space-y-3">
       <FamilyList families={families} favorites={favorites} onAdd={onAdd} addedSku={addedSku} />
     </div>
   )
