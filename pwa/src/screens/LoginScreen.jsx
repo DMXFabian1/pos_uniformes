@@ -4,7 +4,10 @@ import { authApi } from '../api/auth'
 import { useSession } from '../context/SessionContext'
 import PinKeypad from '../components/PinKeypad'
 import Spinner from '../components/Spinner'
+import { initials } from '../services/format'
+import { KEYS, readItem, writeItem } from '../lib/storage'
 
+/** Login de empleada: elegir nombre y teclear PIN (recuerda la ultima usada). */
 export default function LoginScreen() {
   const [employees, setEmployees] = useState([])
   const [selected, setSelected]   = useState(null)
@@ -19,7 +22,7 @@ export default function LoginScreen() {
     authApi.getEmployees()
       .then(data => {
         setEmployees(data)
-        const lastId = localStorage.getItem('pos_last_employee_id')
+        const lastId = readItem(KEYS.lastEmployeeId)
         if (lastId) {
           const last = data.find(e => String(e.id) === lastId && e.tiene_pin)
           if (last) setSelected(last)
@@ -35,7 +38,7 @@ export default function LoginScreen() {
     setError('')
     try {
       const data = await authApi.login(selected.id, pin, deviceId)
-      localStorage.setItem('pos_last_employee_id', String(selected.id))
+      writeItem(KEYS.lastEmployeeId, String(selected.id))
       login(data)
       navigate('/scanner', { replace: true })
     } catch (e) {
@@ -81,7 +84,7 @@ export default function LoginScreen() {
                       active:bg-brand-50 active:border-brand-300 active:scale-[0.98] transition-all text-left touch-target"
                   >
                     <div className="w-11 h-11 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-sm shrink-0">
-                      {emp.nombre_visible.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                      {initials(emp.nombre_visible)}
                     </div>
                     <span className="font-semibold text-ink-900">{emp.nombre_visible}</span>
                   </button>
@@ -103,7 +106,7 @@ export default function LoginScreen() {
               </button>
               <div className="flex items-center gap-2.5 ml-auto">
                 <div className="w-9 h-9 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
-                  {selected.nombre_visible.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                  {initials(selected.nombre_visible)}
                 </div>
                 <span className="font-semibold text-ink-900 text-sm">{selected.nombre_visible}</span>
               </div>

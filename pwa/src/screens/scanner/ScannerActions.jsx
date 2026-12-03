@@ -1,0 +1,51 @@
+import { useState } from 'react'
+
+/** Barra inferior de la camara: teclear un codigo a mano o ir al catalogo. */
+export default function ScannerActions({ onSubmitCode, onGoToCatalog }) {
+  const [manual, setManual] = useState(false)
+  const [value, setValue] = useState('')
+
+  function submit(e) {
+    e.preventDefault()
+    const code = value.trim()
+    if (!code) return
+    setManual(false)
+    setValue('')
+    onSubmitCode(code)
+  }
+
+  return (
+    <div className="shrink-0 bg-ink-900 px-5 py-3 pb-5 border-t border-white/5">
+      {manual ? (
+        <form onSubmit={submit} className="flex gap-2">
+          <input
+            autoFocus
+            type="text"
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            placeholder="Escribe SKU o codigo..."
+            className="flex-1 bg-white/10 text-white placeholder-white/30 rounded-2xl px-4 py-3 text-sm outline-none border border-white/10 focus:border-brand-400"
+          />
+          <button type="submit" className="btn-primary px-5 py-3 text-sm">Buscar</button>
+          <button type="button" onClick={() => setManual(false)} className="text-white/40 px-2 text-sm active:text-white">✕</button>
+        </form>
+      ) : (
+        <div className="flex gap-2.5">
+          <DarkButton onClick={() => setManual(true)}>Ingresar codigo</DarkButton>
+          <DarkButton onClick={onGoToCatalog}>Ir al catalogo</DarkButton>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DarkButton({ onClick, children }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex-1 bg-white/10 text-white/70 py-3 rounded-2xl text-sm font-medium active:bg-white/20 border border-white/5 touch-target"
+    >
+      {children}
+    </button>
+  )
+}

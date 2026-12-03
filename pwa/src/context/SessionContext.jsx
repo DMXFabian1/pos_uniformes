@@ -1,30 +1,19 @@
+/**
+ * Sesion de la empleada (token + identidad) persistida en localStorage.
+ * El device_id sobrevive al logout para que la API reconozca el telefono.
+ */
 import { createContext, useContext, useState, useCallback } from 'react'
-
-const STORAGE_KEY = 'pos_session'
-const TOKEN_KEY = 'pos_token'
-const DEVICE_KEY = 'pos_device_id'
-
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch { return null }
-}
-
-function saveSession(session) {
-  if (session) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    localStorage.setItem(TOKEN_KEY, session.token)
-  } else {
-    localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(TOKEN_KEY)
-  }
-}
+import { KEYS, readItem, writeItem, readJson, writeJson } from '../lib/storage'
 
 const SessionContext = createContext(null)
 
+function persist(session) {
+  writeJson(KEYS.session, session)
+  writeItem(KEYS.token, session?.token ?? null)
+}
+
 export function SessionProvider({ children }) {
-  const [session, setSession] = useState(loadSession)
+  const [session, setSession] = useState(() => readJson(KEYS.session))
 
   const login = useCallback((data) => {
     const s = {
@@ -33,17 +22,17 @@ export function SessionProvider({ children }) {
       employee_id: data.employee_id,
       employee_name: data.employee_name,
     }
-    saveSession(s)
-    localStorage.setItem(DEVICE_KEY, data.device_id)
+    persist(s)
+    writeItem(KEYS.deviceId, data.device_id)
     setSession(s)
   }, [])
 
   const logout = useCallback(() => {
-    saveSession(null)
+    persist(null)
     setSession(null)
   }, [])
 
-  const deviceId = localStorage.getItem(DEVICE_KEY) ?? undefined
+  const deviceId = readItem(KEYS.deviceId) ?? undefined
 
   return (
     <SessionContext.Provider value={{ session, login, logout, deviceId }}>

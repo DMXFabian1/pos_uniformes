@@ -180,7 +180,13 @@ export default function Scanner({ onScan, active = true }) {
       setZoom(1)
       setZoomRange(null)
       trackRef.current = null
-      if (scanner) { scanner.stop().catch(() => {}); scanner = null }
+      // html5-qrcode lanza de forma SINCRONA si la camara nunca arranco
+      // (permiso negado, camara ocupada, salir antes de que inicie). Sin el
+      // try, ese throw tumbaba React y la siguiente pantalla quedaba en blanco.
+      if (scanner) {
+        try { scanner.stop().catch(() => {}) } catch { /* no estaba corriendo */ }
+        scanner = null
+      }
     }
   }, [active, retryKey])
 
