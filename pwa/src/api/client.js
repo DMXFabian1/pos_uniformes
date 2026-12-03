@@ -1,12 +1,15 @@
 /**
- * Cliente HTTP base para la API del POS.
- * Lee el token de sessionStorage y lo adjunta en cada request.
+ * Cliente HTTP base para la API del POS (FastAPI en la PC principal).
+ * Adjunta el token de la empleada y normaliza los errores:
+ * cada error lanzado trae `message`, `code` y `status`.
+ * Si no hay red, `status` es 0 y `code` es 'sin_conexion'.
  */
+import { KEYS, readItem } from '../lib/storage'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
 function getToken() {
-  return sessionStorage.getItem('pos_token') ?? localStorage.getItem('pos_token')
+  return readItem(KEYS.token)
 }
 
 async function request(path, options = {}) {
@@ -14,7 +17,15 @@ async function request(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers }
   if (token) headers['Authorization'] = `Bearer ${token}`
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  let res
+  try {
+    res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  } catch {
+    const err = new Error('Sin conexión con la computadora de la tienda.')
+    err.code = 'sin_conexion'
+    err.status = 0
+    throw err
+  }
 
   if (res.status === 204) return null
 
