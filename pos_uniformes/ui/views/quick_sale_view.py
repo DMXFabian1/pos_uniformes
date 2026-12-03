@@ -1299,21 +1299,16 @@ class QuickSaleWidget(
 
     def _on_discount_toggle(self) -> None:
         if self._discount_check.isChecked():
-            if not self._authorize_owner():
-                self._discount_check.setChecked(False)
-                return
+            # Sin PIN del dueño (Daniel, 2026-12-02): se pone directo y al
+            # dueño le llega un aviso del bot, solo informativo.
             self._discount_active = True
             # E6: su nivel según lo que vendió el mes pasado.
             self._elegir_compradora()
+            self._avisar_precio_especial()
         else:
             self._discount_active = False
             self._quitar_compradora()
         self._refresh_totals()
-
-    def _authorize_owner(self) -> bool:
-        """Precio especial (y de ahí la compra a cuenta): lo autoriza el dueño
-        con su PIN. Antes bastaba su gafete, o teclear su código sin red."""
-        return self._pedir_pin_dueno("Para autorizar el precio especial.")
 
     def _pedir_pin_dueno(self, motivo: str, parent=None) -> bool:
         """El PIN del dueño (diálogo del kiosko). Las pruebas lo parchean aquí."""

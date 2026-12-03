@@ -20,6 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pos_uniformes.services.nomina import incentivo_empleada_service as inc
 
 D = Decimal
+_AVISO = "pos_uniformes.services.telegram.telegram_precio_especial_service.avisar_en_segundo_plano"
 CRISTAL = inc.EstadoCompradora("VEND-3", "Cristal", D("20"), D("3000"), D("0"))
 
 
@@ -54,7 +55,7 @@ class CajaTests(unittest.TestCase):
 
     def test_el_menu_pone_y_quita_el_precio_especial(self):
         w = self._kiosko([self._pants()])
-        with patch.object(w, "_authorize_owner", return_value=True), \
+        with patch(_AVISO), \
              patch.object(w, "_elegir_compradora", side_effect=lambda: setattr(w, "_compradora", CRISTAL)):
             w._accion_precio_especial.trigger()
         self.assertTrue(w._discount_active)
@@ -79,7 +80,7 @@ class CajaTests(unittest.TestCase):
         from PyQt6.QtCore import QTimer
 
         w = self._kiosko([self._pants()])
-        with patch.object(w, "_authorize_owner", return_value=True), \
+        with patch(_AVISO), \
              patch.object(w, "_elegir_compradora", side_effect=lambda: setattr(w, "_compradora", CRISTAL)):
             w._accion_precio_especial.trigger()
         vista = {}
@@ -96,7 +97,7 @@ class CajaTests(unittest.TestCase):
 
     def test_sin_compradora_lo_dice(self):
         w = self._kiosko([self._pants()])
-        with patch.object(w, "_authorize_owner", return_value=True), \
+        with patch(_AVISO), \
              patch.object(w, "_elegir_compradora", return_value=None):
             w._accion_precio_especial.trigger()
         self.assertIn("sin compradora", w._compradora_texto.text())

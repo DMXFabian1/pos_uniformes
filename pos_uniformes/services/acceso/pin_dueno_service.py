@@ -6,6 +6,9 @@ gafete, se pide su PIN: el mismo que se define en el POS principal
 (Configuración › Empleadas › Definir PIN) y que se guarda en
 `Empleada.pin_hash` con `AuthService.hash_password`.
 
+El precio especial dejó de pedirlo el 2026-12-02: se pone sin PIN y al dueño
+le llega un aviso del bot (`telegram/telegram_precio_especial_service`).
+
 Sin la PC principal se valida contra una copia local del hash, que el kiosko
 refresca cada vez que tiene base (`data/pin_dueno.json`, fuera de git).
 

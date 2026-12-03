@@ -1,6 +1,7 @@
 """E6: en el kiosko, quién compra con el descuento de empleada (Daniel, 2026-11-10).
 
-Después de que el dueño autoriza el descuento, la empleada que compra
+Al poner el precio especial (desde 2026-12-02 sin PIN del dueño: solo le
+llega un aviso del bot, ver `telegram_precio_especial_service`), la empleada que compra
 escanea SU gafete (desde 2026-11-12; antes se elegía de una lista y se podía
 elegir a otra con más descuento). Con eso cada renglón lleva su % (su nivel del mes, o el 5 % base si ya
 pasó su tope o es promo 3pz). Las reglas viven en `incentivo_empleada_service`;
@@ -455,6 +456,28 @@ class CompradoraEmpleadaMixin:
             return
         codigo, nombre = elegida["quien"]
         self._compradora = self._estado_de_compradora(codigo, nombre)
+
+    def _avisar_precio_especial(self) -> None:
+        """Le avisa al dueño por Telegram que se puso el precio especial: quién
+        cobra, quién compra y con cuánto. Solo informativo (Daniel, 2026-12-02);
+        antes se pedía su PIN. Nunca detiene la venta."""
+        from datetime import datetime
+
+        from pos_uniformes.services.telegram import telegram_precio_especial_service as aviso
+
+        c = self._compradora
+        if c is None:
+            compra, con = None, inc.fmt_pct(self._pct_otra_persona)
+        else:
+            compra = c.nombre
+            con = inc.fmt_nivel(c.porcentaje) if c.tiene_nivel else inc.fmt_pct(inc.PCT_BASE)
+        try:
+            texto = aviso.aviso_precio_especial(
+                cobra=getattr(self, "_employee_name", None), compra=compra, con=con, cuando=datetime.now(),
+            )
+            aviso.avisar_en_segundo_plano(texto)
+        except Exception:  # noqa: BLE001 — informativo: la venta sigue igual
+            _logger.warning("Precio especial: no se pudo armar el aviso", exc_info=True)
 
     def _quitar_compradora(self) -> None:
         self._compradora = None
