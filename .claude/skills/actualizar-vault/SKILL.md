@@ -21,6 +21,8 @@ Desde el 2026-12-03 el vault va por áreas y el POS vive en `1 Tienda/POS Unifor
 | Precios o escuelas | `02 - Historial de Sesiones de Precios.md` y, si cambia una regla, `01 - Reglas de Precios.md` |
 | IPs, rutas, PINs, comandos | `22 - Referencia Rápida.md` (solo en el vault, nunca en el repo) |
 | Deuda o pendiente nuevo | `19 - Deuda Técnica.md` |
+| Una decisión de Daniel (regla, precio, qué sí y qué no) | Una línea en `49 - Registro de decisiones.md`: fecha, qué, por qué (con sus palabras) y enlace al detalle |
+| Se cierra un mes | Su etapa en `48 - Historia del proyecto.md`: el problema, qué se hizo, a dónde llegó y el enlace al historial del mes |
 | Tema nuevo sin nota | Nota nueva `NN - Título.md` (siguiente número libre, hoy 48) en la carpeta de su tema, enlazada desde `00 - Índice General` |
 
 ## Cómo escribir
