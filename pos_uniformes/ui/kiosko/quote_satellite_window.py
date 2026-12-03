@@ -144,6 +144,7 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (  # noqa: F401  (
     _table_item,
 )
 from pos_uniformes.ui.kiosko.barra_sin_conexion import BarraSinConexion
+from pos_uniformes.ui.kiosko import refresco_a_mano
 from pos_uniformes.ui.kiosko.quote_satellite_libreta import (  # noqa: F401  (movidos 2026-11-30)
     LibretaDelKioskoMixin,
     _TarjetaEmpleada,
@@ -695,6 +696,8 @@ class QuoteSatelliteWindow(
         self._db_refresh_running = False
         a_mano = getattr(self, "_reconexion_a_mano", False)
         self._reconexion_a_mano = False
+        refresco = getattr(self, "_refresco_a_mano", False)
+        self._refresco_a_mano = False
         if not rows:
             # DB no disponible ahora — seguimos con el cache, sin cerrar nada.
             self._db_online = False
@@ -702,6 +705,9 @@ class QuoteSatelliteWindow(
             if a_mano:
                 self.offline_banner.avisar_sin_respuesta()
                 self._set_status("La PC principal no contestó.")
+            if refresco:
+                self._botones_refrescar.terminar(False)
+                self._set_status(refresco_a_mano.TEXTO_ESTADO_SIN_CONEXION)
             return
         self._db_online = True
         # El servidor volvió: drena de una lo que se haya acumulado en la cola.
@@ -731,6 +737,44 @@ class QuoteSatelliteWindow(
         self._set_db_connectivity_banner(online=True)
         if a_mano:
             self._set_status("Listo: de vuelta con la PC principal.")
+        if refresco:
+            self._terminar_refresco_a_mano(len(rows))
+
+    def _refrescar_a_mano(self) -> None:
+        """Botones «Refrescar»: el catálogo baja en el hilo de fondo del
+        watchdog y la pantalla no se traba (2026-12-03). Antes era
+        `refresh_all()`, todo en el hilo de la pantalla."""
+        if not self._botones_refrescar.empezar():
+            return
+        logger.info("Kiosko: refrescar a mano")
+        self._refresco_a_mano = True
+        self._set_status(refresco_a_mano.TEXTO_ESTADO_TRABAJANDO)
+        self._start_background_db_refresh()
+
+    def _terminar_refresco_a_mano(self, prendas: int) -> None:
+        """Ya llegó el catálogo: lo poco que faltaba de `refresh_all` (clientes,
+        presupuestos, escuelas del tarifario), que son consultas chicas."""
+        if not self.offline_mode:
+            try:
+                with get_session() as session:
+                    self._refresh_client_combo(session)
+                    self._refresh_quotes(session)
+                    self._refresh_tariff_schools(session)
+            except Exception:  # noqa: BLE001 — el catálogo ya quedó; esto es lo de menos
+                logger.warning("Refrescar: no se pudieron traer clientes/presupuestos", exc_info=True)
+        self._refresh_quote_cart_table()
+        self._refresh_recent_lookup_table()
+        # Filas nuevas: que la búsqueda rápida (Meilisearch) también se ponga
+        # al día, en segundo plano, como hacía el refresco de antes.
+        try:
+            from pos_uniformes.services import meilisearch_service
+
+            meilisearch_service.notify_catalog_changed()
+            self._update_meilisearch_status()
+        except Exception:  # noqa: BLE001
+            logger.debug("Refrescar: Meilisearch no se avisó", exc_info=True)
+        self._botones_refrescar.terminar(True)
+        self._set_status(refresco_a_mano.texto_catalogo_al_dia(prendas))
 
     def _set_db_connectivity_banner(self, *, online: bool) -> None:
         """Actualiza el banner según la conectividad detectada en runtime."""
@@ -1724,7 +1768,12 @@ class QuoteSatelliteWindow(
         return editor_box
 
     def _bind_events(self) -> None:
-        self.refresh_button.clicked.connect(self.refresh_all)
+        # Los tres «Refrescar» bajan el catálogo en segundo plano (2026-12-03).
+        self._botones_refrescar = refresco_a_mano.BotonesRefrescar(
+            [self.refresh_button, self.quote_refresh_button, self.catalog_refresh_button],
+            parent=self,
+        )
+        self.refresh_button.clicked.connect(self._refrescar_a_mano)
         self.exit_button.clicked.connect(self.close)
         self.nav_kiosk_button.clicked.connect(lambda: self._set_page("kiosk"))
         self.nav_catalog_button.clicked.connect(lambda: self._set_page("catalog"))
@@ -1744,12 +1793,12 @@ class QuoteSatelliteWindow(
         self.quick_scan_input.returnPressed.connect(self._handle_quick_scan)
         self.kiosk_open_quote_button.clicked.connect(lambda: self._set_page("quote"))
         self.kiosk_open_search_button.clicked.connect(lambda: self._set_page("catalog"))
-        self.quote_refresh_button.clicked.connect(self.refresh_all)
+        self.quote_refresh_button.clicked.connect(self._refrescar_a_mano)
         self.kiosk_lookup_button.clicked.connect(self._handle_lookup_scan)
         self.kiosk_scan_input.returnPressed.connect(self._handle_lookup_scan)
         self.kiosk_add_button.clicked.connect(self._handle_add_lookup_to_quote)
         self.kiosk_recent_table.itemSelectionChanged.connect(self._handle_recent_scan_selection)
-        self.catalog_refresh_button.clicked.connect(self.refresh_all)
+        self.catalog_refresh_button.clicked.connect(self._refrescar_a_mano)
         self.catalog_search_input.textChanged.connect(lambda _: self._schedule_catalog_browser_refresh_reset_page())
         self.catalog_search_input.returnPressed.connect(self._handle_catalog_browser_filters_changed_reset_page)
         self.catalog_level_combo.currentIndexChanged.connect(self._handle_catalog_level_changed)
