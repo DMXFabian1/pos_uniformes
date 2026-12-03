@@ -155,6 +155,10 @@ def pintar_jornadas(window, *, abiertas, por_revisar, code: str, recientes=()) -
 
     reasignar = getattr(window, "_conteos_reasignar", None)
     eliminar = getattr(window, "_conteos_eliminar", None)
+    if code != DUENO_CODE:
+        # A la empleada, lo suyo primero: es lo que tiene que terminar (paso 3
+        # del rediseño, 2026-12-03). El dueño las ve en el orden de siempre.
+        abiertas = sorted(abiertas, key=lambda t: t[0].empleada_code != code)
     for foto, avance, puede in abiertas:
         # Reasignar: solo el dueño. Eliminar: el dueño o quien la abrió (para
         # las duplicadas o abiertas por error, como pidió Daniel el 2026-09-13).

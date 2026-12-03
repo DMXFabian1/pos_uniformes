@@ -25,7 +25,7 @@ ACCIONES = {
         "_handle_delete_offline_quote",
     ),
     "quote_satellite_conteos.py": (
-        "_conteos_empezar",
+        "_conteos_contar_en_pantalla",   # «Contar ›» y «Ya conté» abren por aquí
         "_conteos_eliminar",
         "_conteos_reasignar",
     ),
