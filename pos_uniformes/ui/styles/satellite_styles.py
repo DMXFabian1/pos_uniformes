@@ -148,13 +148,32 @@ QPushButton#exitButton:hover {
     color: rgba(255, 255, 255, 0.85);
     border-color: rgba(255, 255, 255, 0.45);
 }
-QLabel#offlineBanner {
+QFrame#offlineBanner {
     background: #f5c842;
+    border-radius: 8px;
+}
+QLabel#offlineBannerText {
+    background: transparent;
     color: #3d2600;
     font-size: 13px;
     font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 8px;
+    padding: 2px 0;
+}
+QPushButton#reconnectButton {
+    background: #3d2600;
+    color: #fff7dc;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 18px;
+    font-size: 15px;
+    font-weight: 700;
+}
+QPushButton#reconnectButton:pressed {
+    background: #5c3b06;
+}
+QPushButton#reconnectButton:disabled {
+    background: #8a6a2c;
+    color: #f3e4b8;
 }
 QGroupBox {
     border: 1px solid #ddd0c0;

@@ -143,6 +143,7 @@ from pos_uniformes.ui.helpers.satelite_pantalla_helper import (  # noqa: F401  (
     _style_badge_label,
     _table_item,
 )
+from pos_uniformes.ui.kiosko.barra_sin_conexion import BarraSinConexion
 from pos_uniformes.ui.kiosko.quote_satellite_libreta import (  # noqa: F401  (movidos 2026-11-30)
     LibretaDelKioskoMixin,
     _TarjetaEmpleada,
@@ -681,13 +682,26 @@ class QuoteSatelliteWindow(
 
         threading.Thread(target=_worker, daemon=True, name="satellite-db-watchdog").start()
 
+    def _reconectar_ahora(self) -> None:
+        """Botón «Reconectar» de la barra amarilla: el mismo chequeo de fondo
+        del watchdog, pero ya, sin esperar sus cinco minutos (2026-12-03)."""
+        logger.info("Kiosko: reconectar a mano con la PC principal")
+        self._reconexion_a_mano = True
+        self._set_status("Buscando la PC principal…")
+        self._start_background_db_refresh()
+
     def _on_db_refresh_ready(self, rows, links) -> None:
         """Slot en hilo de UI: aplica el catálogo fresco (o marca sin conexión)."""
         self._db_refresh_running = False
+        a_mano = getattr(self, "_reconexion_a_mano", False)
+        self._reconexion_a_mano = False
         if not rows:
             # DB no disponible ahora — seguimos con el cache, sin cerrar nada.
             self._db_online = False
             self._set_db_connectivity_banner(online=False)
+            if a_mano:
+                self.offline_banner.avisar_sin_respuesta()
+                self._set_status("La PC principal no contestó.")
             return
         self._db_online = True
         # El servidor volvió: drena de una lo que se haya acumulado en la cola.
@@ -715,11 +729,14 @@ class QuoteSatelliteWindow(
         self._refresh_catalog_browser()
         self._refresh_guided_browser()
         self._set_db_connectivity_banner(online=True)
+        if a_mano:
+            self._set_status("Listo: de vuelta con la PC principal.")
 
     def _set_db_connectivity_banner(self, *, online: bool) -> None:
         """Actualiza el banner según la conectividad detectada en runtime."""
         if online:
             # Con conexión: ocultar el banner de modo local (si estaba).
+            self.offline_banner.mostrar_boton(False)
             if not self.offline_mode:
                 self.offline_banner.setVisible(False)
             else:
@@ -739,6 +756,8 @@ class QuoteSatelliteWindow(
                 "puedes seguir vendiendo, todo se guarda y se sube solo cuando vuelva. "
                 f"(Catálogo {age_text}.)"
             )
+            self.offline_banner.mostrar_boton(True)
+            self.offline_banner.listo()
             self.offline_banner.setVisible(True)
 
     def _init_offline(self, cache_rows: list[dict]) -> None:
@@ -754,6 +773,7 @@ class QuoteSatelliteWindow(
             f"Modo local \u2014 Catalogo {age_text}. "
             "Enciende la PC principal para datos en vivo."
         )
+        self.offline_banner.mostrar_boton(True)
         self.offline_banner.setVisible(True)
 
         # Deshabilitar pestanas que requieren base de datos
@@ -785,10 +805,10 @@ class QuoteSatelliteWindow(
         self.operator_label = QLabel("Sin operador")
         self.version_label = QLabel(satellite_build_label())
         self.status_label = QLabel("Listo.")
-        self.offline_banner = QLabel("")
-        self.offline_banner.setObjectName("offlineBanner")
-        self.offline_banner.setWordWrap(True)
+        # Barra amarilla de sin conexión, con su botón «Reconectar» (2026-12-03).
+        self.offline_banner = BarraSinConexion()
         self.offline_banner.setVisible(False)
+        self.offline_banner.reconectar_pedido.connect(self._reconectar_ahora)
         self.quick_scan_input = QLineEdit()
         self.quick_scan_button = QPushButton("Escanear")
         self.refresh_button = QPushButton("Refrescar")
