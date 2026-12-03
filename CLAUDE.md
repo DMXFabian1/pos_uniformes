@@ -57,7 +57,7 @@ Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `pyt
 
 ## Documentación: el vault de Obsidian manda
 
-- La documentación viva está en el vault `~/Documents/Obsidian Vault/` (carpetas `POS Uniformes/`, `Gestor de Precios/`, `PWA Móvil/`, `Mapa Tienda/`). La entrada es `POS Uniformes/00 - Índice General.md`, y la nota de la sesión actual es `21 - Sesión de Trabajo.md`.
+- La documentación viva está en el vault `~/Documents/Obsidian Vault/`, ordenado por áreas (2026-12-03): el POS vive en `1 Tienda/POS Uniformes/` (con `Gestor de Precios/`, `Mapa Tienda/` y `Arasaka/` al lado; la PWA vieja está en `9 Archivo/`). La entrada es `Índice POS Uniformes.md`, y la nota de la sesión actual es `Sesión de Trabajo.md`. Las notas no llevan número desde el 2026-12-03 (la entrada es `Índice POS Uniformes.md`) y están en carpetas por tema: **buscarlas por nombre**, no por ruta; el mapa de rutas está en la nota `Cómo funciona la bóveda.md` de la raíz del vault.
 - `pos_uniformes/docs/obsidian/` (una copia vieja con secretos) salió del repo el 2026-11-19 y está en `.gitignore`: **no volver a copiar notas del vault al repo**.
 - El mapa vigente del código es `pos_uniformes/docs/ARQUITECTURA.md`: si un cambio lo vuelve falso, corregirlo en el mismo PR. Los docs viejos (arquitectura, diagrama de base, mapa de módulos, planes y checklists de marzo a julio) se movieron a `pos_uniformes/docs/_historico/` el 2026-11-30. Ante una contradicción, ganan el código y el vault.
 - Las notas del vault usan wikilinks `[[Nota]]` y tienen nombres únicos. Para revisarlo, usar la skill `obsidian-notes`.

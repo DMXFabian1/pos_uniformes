@@ -8,7 +8,7 @@ Para lo vigente:
 
 - Mapa del repo: [../ARQUITECTURA.md](../ARQUITECTURA.md)
 - Cómo hacer un cambio: [../protocolo_cambios.md](../protocolo_cambios.md)
-- Documentación viva: el vault de Obsidian (`POS Uniformes/00 - Índice General.md`)
+- Documentación viva: el vault de Obsidian (`1 Tienda/POS Uniformes/Índice POS Uniformes.md`)
 
 Las rutas `docs/<archivo>.md` que aparecen dentro de estos archivos se escribieron
 antes de la mudanza (2026-11-30). Si el archivo no está junto a ellas, búscalo

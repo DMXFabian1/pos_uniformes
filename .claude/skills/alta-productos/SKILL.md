@@ -120,4 +120,4 @@ Si sale "faltan migraciones": no migrar la caja sin permiso. Para probar, usar u
   Quedan `<salida>/qr/SKU.png`, `<salida>/standard/SKU_standard.png` y `<salida>/dk1221/SKU_dk1221.png`. Un SKU que no existe se dice y sigue con los demás (sale con código 1). No acepta una `--salida` dentro del repo.
 - `productos.db` (Gestor) **no** se actualiza solo y tiene su propio contador de SKU. Solo agregar ahí si Daniel lo pide, con el mismo SKU de la caja.
 - Los tarifarios `*_db.py` toman los cambios al regenerarse (skill `cambio-precios-catalogo`, paso 5).
-- Anotar con la skill `actualizar-vault`. Los cambios de escuelas van en `07 - Servicios - Catálogo e Inventario` y en `Gestor de Precios/02`.
+- Anotar con la skill `actualizar-vault`. Los cambios de escuelas van en `Servicios - Catálogo e Inventario` y en `Historial de Sesiones de Precios`.
