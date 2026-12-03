@@ -32,7 +32,15 @@ from pos_uniformes.services.inventario.conteo_service import (
 import logging
 logger = logging.getLogger(__name__)
 
-AL_DIA, VIEJA, NUNCA = "al_dia", "vieja", "nunca"
+from pos_uniformes.services.inventario.conteo_reglas import (  # noqa: E402
+    AL_DIA,
+    AMBAR,
+    NUNCA,
+    ROJO,
+    VERDE,
+    VIEJA,
+    semaforo,
+)
 
 
 def estado_talla(v) -> str:
@@ -41,29 +49,8 @@ def estado_talla(v) -> str:
     return VIEJA if v.requiere_conteo else AL_DIA
 
 
-#: El semáforo, en un solo lugar. Lo usan el mapa, el panel, el celular y el
-#: kiosko; si cada uno lo decidiera, una escuela saldría roja en una pantalla y
-#: gris en otra — que es lo que pasaba en el kiosko hasta el 2026-09-22.
-ROJO, AMBAR, VERDE = "rojo", "ambar", "verde"
-
-
-def semaforo(en_rojo: int, faltan: int, *, nunca: int = 0, tallas: int = 0) -> str:
-    """Cómo va algo que se cuenta: una escuela, un tipo de básicos, lo que sea.
-
-    `rojo` en dos casos, y los dos quieren decir *"aquí no sabemos qué hay"*:
-      - el sistema cree que hay **menos que nada** (se vendió sin contar), o
-      - **nunca se ha contado** ni una talla, así que el número nunca fue
-        verificado por nadie (Daniel, 2026-09-22).
-    `ambar` = le falta contarse: ya venció, o se contó a medias.
-    `verde` = contado y al día.
-    """
-    if en_rojo:
-        return ROJO
-    if tallas and nunca >= tallas:
-        return ROJO
-    if faltan:
-        return AMBAR
-    return VERDE
+# El semáforo, en un solo lugar (`conteo_reglas.semaforo`). Lo usan el mapa,
+# el panel, el celular y el kiosko; se sigue ofreciendo aquí con su nombre.
 
 
 def _cifras(variantes) -> dict:
