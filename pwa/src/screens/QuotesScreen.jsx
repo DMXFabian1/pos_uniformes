@@ -6,10 +6,17 @@ import { useConfirm } from '../components/ConfirmModal'
 import { useToast } from '../components/Toast'
 import { ListSkeleton } from '../components/Skeleton'
 import PullToRefresh from '../components/PullToRefresh'
+import EmptyState from '../components/EmptyState'
+import ScreenHeader from '../components/ScreenHeader'
+import { Icon } from '../components/icons'
+import { formatMoney, plural } from '../services/format'
+
+/** Borradores de presupuesto de la empleada: mandarlos a caja o cancelarlos. */
 
 export default function QuotesScreen() {
   const [quotes, setQuotes] = useState([])
   const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId]   = useState(null)
   const { lines }             = useCart()
   const navigate              = useNavigate()
   const { confirm }           = useConfirm()
@@ -24,11 +31,24 @@ export default function QuotesScreen() {
 
   useEffect(() => { loadQuotes() }, [loadQuotes])
 
-  async function markReady(id, e) {
+  // Antes un fallo de red aqui quedaba como promesa rechazada sin aviso:
+  // la vendedora creia que el presupuesto ya estaba en caja.
+  async function runAction(id, action, successMessage, toastOpts) {
+    setBusyId(id)
+    try {
+      await action(id)
+      setQuotes(q => q.filter(p => p.id !== id))
+      toast(successMessage, toastOpts)
+    } catch (err) {
+      toast(err.message ?? 'No se pudo completar la accion.', { type: 'error', duration: 3500 })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  function markReady(id, e) {
     e.stopPropagation()
-    await quotesApi.markReady(id)
-    setQuotes(q => q.filter(p => p.id !== id))
-    toast('Presupuesto enviado a caja')
+    return runAction(id, quotesApi.markReady, 'Presupuesto enviado a caja')
   }
 
   async function cancel(id, e) {
@@ -41,17 +61,12 @@ export default function QuotesScreen() {
       danger: true,
     })
     if (!ok) return
-    await quotesApi.cancel(id)
-    setQuotes(q => q.filter(p => p.id !== id))
-    toast('Presupuesto cancelado', { type: 'info' })
+    return runAction(id, quotesApi.cancel, 'Presupuesto cancelado', { type: 'info' })
   }
 
   return (
     <div className="flex flex-col h-full bg-surface-50">
-      <div className="bg-surface-0 px-5 pt-5 pb-4 border-b border-surface-200">
-        <h2 className="font-bold text-ink-900 text-lg">Mis presupuestos</h2>
-        <p className="text-xs text-ink-400 mt-0.5">Borradores activos en el servidor</p>
-      </div>
+      <ScreenHeader title="Mis presupuestos" subtitle="Borradores activos en el servidor" />
 
       <PullToRefresh onRefresh={loadQuotes} className="flex-1 px-4 py-4 space-y-3">
         {lines.length > 0 && (
@@ -62,11 +77,9 @@ export default function QuotesScreen() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-bold">Presupuesto en curso</p>
-                <p className="text-sm text-white/70 mt-0.5">{lines.length} producto{lines.length !== 1 ? 's' : ''}</p>
+                <p className="text-sm text-white/70 mt-0.5">{plural(lines.length, 'producto')}</p>
               </div>
-              <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-              </svg>
+              <Icon name="chevronRight" strokeWidth={2} className="w-5 h-5 text-white/60" />
             </div>
           </button>
         )}
@@ -74,15 +87,13 @@ export default function QuotesScreen() {
         {loading && <ListSkeleton count={3} />}
 
         {!loading && quotes.length === 0 && lines.length === 0 && (
-          <div className="text-center py-16">
-            <div className="w-16 h-16 rounded-3xl bg-surface-100 border border-surface-200 flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-ink-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-              </svg>
-            </div>
-            <p className="text-ink-700 font-semibold">Sin borradores activos</p>
-            <p className="text-sm text-ink-400 mt-1">Empieza uno desde el catalogo</p>
-          </div>
+          <EmptyState
+            icon="document"
+            size="lg"
+            className="py-16"
+            title="Sin borradores activos"
+            message="Empieza uno desde el catalogo"
+          />
         )}
 
         {!loading && quotes.map(q => (
@@ -91,22 +102,24 @@ export default function QuotesScreen() {
               <div>
                 <p className="font-bold text-ink-900 text-sm">{q.folio}</p>
                 {q.cliente_nombre && <p className="text-xs text-ink-500 mt-0.5">Cliente: {q.cliente_nombre}</p>}
-                <p className="text-xs text-ink-400 mt-0.5">{q.total_lineas} linea{q.total_lineas !== 1 ? 's' : ''}</p>
+                <p className="text-xs text-ink-400 mt-0.5">{plural(q.total_lineas, 'linea')}</p>
               </div>
               <p className="font-bold text-brand-600 text-lg">
-                ${Number(q.total).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                ${formatMoney(q.total)}
               </p>
             </div>
             <div className="flex gap-2.5 mt-4">
               <button
                 onClick={(e) => markReady(q.id, e)}
-                className="flex-1 bg-success-500 text-white text-sm font-semibold py-3 rounded-xl active:bg-success-600 active:scale-[0.98] transition-all touch-target"
+                disabled={busyId === q.id}
+                className="flex-1 bg-success-500 text-white text-sm font-semibold py-3 rounded-xl active:bg-success-600 active:scale-[0.98] transition-all touch-target disabled:opacity-40"
               >
                 Listo para caja
               </button>
               <button
                 onClick={(e) => cancel(q.id, e)}
-                className="btn-secondary px-4 py-3 text-sm"
+                disabled={busyId === q.id}
+                className="btn-secondary px-4 py-3 text-sm disabled:opacity-40"
               >
                 Cancelar
               </button>

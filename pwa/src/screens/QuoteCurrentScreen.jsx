@@ -5,7 +5,11 @@ import { quotesApi } from '../api/quotes'
 import { useConfirm } from '../components/ConfirmModal'
 import { useToast } from '../components/Toast'
 import SwipeToDelete from '../components/SwipeToDelete'
+import EmptyState from '../components/EmptyState'
+import { formatMoney } from '../services/format'
+import { toQuotePayload } from '../services/cart'
 
+/** Presupuesto en construccion: ajustar cantidades y guardarlo en el servidor. */
 export default function QuoteCurrentScreen() {
   const { lines, client, total, updateQty, removeLine, clear } = useCart()
   const [saving, setSaving] = useState(false)
@@ -16,18 +20,17 @@ export default function QuoteCurrentScreen() {
 
   if (lines.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-center px-6">
-        <div className="w-20 h-20 rounded-3xl bg-surface-100 border border-surface-200 flex items-center justify-center mb-5">
-          <svg className="w-10 h-10 text-ink-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
-          </svg>
-        </div>
-        <p className="font-bold text-ink-700 mb-2 text-lg">Presupuesto vacio</p>
-        <p className="text-sm text-ink-400 mb-6">Agrega productos desde el catalogo</p>
-        <button onClick={() => navigate('/catalog')} className="btn-primary px-8 py-3.5">
+      <EmptyState
+        icon="cart"
+        size="lg"
+        className="h-full px-6"
+        title="Presupuesto vacio"
+        message="Agrega productos desde el catalogo"
+      >
+        <button onClick={() => navigate('/catalog')} className="btn-primary px-8 py-3.5 mt-6">
           Ir al catalogo
         </button>
-      </div>
+      </EmptyState>
     )
   }
 
@@ -35,15 +38,7 @@ export default function QuoteCurrentScreen() {
     setSaving(true)
     setError('')
     try {
-      await quotesApi.create({
-        cliente_id: client?.id ?? null,
-        cliente_nombre: client?.nombre ?? null,
-        lineas: lines.map(l => ({
-          sku: l.sku,
-          cantidad: l.cantidad,
-          precio_unitario: l.precio,
-        })),
-      })
+      await quotesApi.create(toQuotePayload(lines, client))
       clear()
       toast('Presupuesto guardado')
       navigate('/quotes', { replace: true })
@@ -99,10 +94,8 @@ export default function QuoteCurrentScreen() {
                     className="w-10 h-10 flex items-center justify-center text-ink-700 text-lg font-bold active:bg-surface-200 rounded-r-xl touch-target">+</button>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-ink-400">${Number(l.precio).toFixed(2)} c/u</p>
-                  <p className="font-bold text-brand-600">
-                    ${Number(l.subtotal).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                  </p>
+                  <p className="text-[11px] text-ink-400">${formatMoney(l.precio)} c/u</p>
+                  <p className="font-bold text-brand-600">${formatMoney(l.subtotal)}</p>
                 </div>
               </div>
             </div>
@@ -120,7 +113,7 @@ export default function QuoteCurrentScreen() {
         <div className="flex justify-between items-center">
           <span className="text-ink-500 font-medium">Total</span>
           <span className="text-2xl font-bold text-brand-600">
-            ${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            ${formatMoney(total)}
           </span>
         </div>
 
