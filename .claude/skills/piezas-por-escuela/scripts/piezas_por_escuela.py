@@ -1,27 +1,33 @@
-"""Qué piezas tiene cada escuela, cuántas hay y cómo se mueven. SOLO LECTURA.
+"""Cuántas piezas lleva el uniforme de cada escuela, y cuáles. SOLO LECTURA.
 
 Lo usa la skill «piezas-por-escuela» (guardada en la cuenta de Daniel; ver el
 README de esta carpeta). Se conecta con `default_transaction_read_only=on` y
 no escribe nada. No hace cuentas propias: junta lo que ya saben los servicios
 del POS, así que las cifras cuadran con sus pantallas.
 
-  escuela_piezas_service.catalogo_por_escuela   prendas, tallas, precio y existencia
-                                                 (propias + generales de su uniforme)
-  hermanos_service.comparar_escuela              «ya tiene / le falta» contra su nivel
-  hermanos_service.escuelas_sin_pieza            qué escuelas no tienen una pieza
-  escuela_estado_service.estado_de               conteo, vendido, pedido y lo que
-                                                 pidieron y no había (últimos N días)
+  uniforme / uniforme_pieza (uniforme_service)   qué prendas forman el uniforme de
+                                                 la escuela: grupo (Diario, Deportivo,
+                                                 Escolta…), obligatoria u opcional,
+                                                 color, género, propia o general
+  conjunto_componente                            de qué piezas se arma un Pants 3pz
+                                                 o una Chamarra
+  escuela_piezas_service.catalogo_por_escuela    tallas, precio y existencia
+  hermanos_service                               «le falta» contra su nivel y qué
+                                                 escuelas no tienen una pieza
+  escuela_estado_service.estado_de               vendido y conteo (últimos N días)
 
-Tres formas:
-  (sin opciones)            todas las escuelas en una tabla: tipos de pieza, prendas,
-                            tallas, piezas en existencia, agotadas y en negativo.
-  --escuela "UVEG"          la ficha de una escuela, pieza por pieza, con lo que le
-                            falta, lo vendido y lo que pidieron y no había.
+Cuatro formas:
+  (sin opciones)            todas las escuelas: cuántas piezas lleva su uniforme, por
+                            grupo, obligatorias, y cuántas lleva un niño y una niña.
+  --escuela "UVEG"          el uniforme de esa escuela pieza por pieza (con receta,
+                            precios y existencia), lo que le falta contra su nivel,
+                            lo vendido y su conteo.
   --pieza Chaleco --nivel Primaria   qué escuelas del nivel no tienen esa pieza.
+  --existencias             la tabla vieja: existencia, agotadas y negativas por escuela.
 
 Uso (desde la raíz del repo, con el Python del proyecto):
   "$PY" .claude/skills/piezas-por-escuela/scripts/piezas_por_escuela.py --env-file "<env de la caja>"
-        [--escuela TEXTO] [--nivel N] [--pieza P] [--dias 30] [--tallas] [--top 60]
+        [--escuela TEXTO] [--nivel N] [--pieza P] [--existencias] [--dias 30] [--tallas] [--top 60]
 """
 from __future__ import annotations
 
@@ -98,8 +104,139 @@ def _escuela_id(session, texto: str) -> tuple[int, str]:
     raise SystemExit(f"«{texto}» coincide con varias escuelas: {nombres}. Escribir el nombre completo.")
 
 
-# ── todas ────────────────────────────────────────────────────────────────────
-def todas(session, args) -> None:
+# ── el uniforme ──────────────────────────────────────────────────────────────
+GRUPOS_ORDEN = ("Diario", "Deportivo", "Escolta", "Accesorio", "Otro")
+
+
+def _genero(texto: object) -> str:
+    """«M» (niña), «H» (niño) o «U» (los dos), del género de la prenda."""
+    t = _norm(texto)
+    if any(x in t for x in ("muj", "nina", "dama", "fem")):
+        return "M"
+    if any(x in t for x in ("homb", "nino", "cab", "masc")):
+        return "H"
+    return "U"
+
+
+def _uniformes(session, nivel: str | None = None) -> list[dict]:
+    """Cada uniforme activo con sus piezas (las de `uniforme_service.piezas_de`)
+    más el género, el nivel y la receta de cada una. Una escuela sin uniforme
+    armado sale con la propuesta de `uniforme_service.proponer` (armado=False)."""
+    from sqlalchemy import select
+
+    from pos_uniformes.database.models import ConjuntoComponente, Escuela, NivelEducativo, Producto, Uniforme
+    from pos_uniformes.services import uniforme_service
+
+    generos = dict(session.execute(select(Producto.id, Producto.genero)).all())
+    niveles_prod = dict(session.execute(
+        select(Producto.id, NivelEducativo.nombre).join(NivelEducativo, NivelEducativo.id == Producto.nivel_educativo_id)
+    ).all())
+    nombres = dict(session.execute(select(Producto.id, Producto.nombre)).all())
+    recetas: dict[int, list[str]] = defaultdict(list)
+    for conj, comp, cant in session.execute(
+        select(ConjuntoComponente.conjunto_id, ConjuntoComponente.componente_id, ConjuntoComponente.cantidad)
+        .order_by(ConjuntoComponente.grupo, ConjuntoComponente.id)
+    ).all():
+        txt = str(nombres.get(comp, comp))
+        recetas[int(conj)].append(txt if cant == 1 else (f"{cant}× {txt}" if cant > 0 else f"deja {txt}"))
+    nivel_uni = dict(session.execute(
+        select(NivelEducativo.id, NivelEducativo.nombre)
+    ).all())
+
+    salida = []
+    escuelas = session.execute(select(Escuela.id, Escuela.nombre).where(Escuela.activo.is_(True))).all()
+    for eid, enombre in sorted(escuelas, key=lambda e: _norm(e[1])):
+        unis = session.scalars(
+            select(Uniforme).where(Uniforme.escuela_id == eid, Uniforme.activo.is_(True)).order_by(Uniforme.id)
+        ).all()
+        bloques = [(u.nombre, nivel_uni.get(u.nivel_educativo_id), True, uniforme_service.piezas_de(session, u.id))
+                   for u in unis] or [("(sin armar)", None, False, uniforme_service.proponer(session, eid))]
+        for unombre, univel, armado, piezas in bloques:
+            for pz in piezas:
+                pz["genero"] = _genero(generos.get(pz["producto_id"]))
+                pz["genero_texto"] = str(generos.get(pz["producto_id"]) or "")
+                pz["receta"] = recetas.get(pz["producto_id"], [])
+            niveles = sorted({niveles_prod[p["producto_id"]] for p in piezas if p["producto_id"] in niveles_prod})
+            nivel_txt = univel or ", ".join(niveles) or "—"
+            if nivel and _norm(nivel) not in {_norm(n) for n in (niveles + ([univel] if univel else []))}:
+                continue
+            salida.append({"escuela_id": int(eid), "escuela": str(enombre), "uniforme": str(unombre),
+                           "nivel": nivel_txt, "armado": armado, "piezas": piezas})
+    return salida
+
+
+def _cuenta(piezas: list[dict]) -> dict:
+    por_grupo = defaultdict(int)
+    for p in piezas:
+        por_grupo[p["grupo"] if p["grupo"] in GRUPOS_ORDEN else "Otro"] += 1
+    oblig = [p for p in piezas if p["obligatoria"]]
+    return {
+        "total": len(piezas),
+        "obligatorias": len(oblig),
+        "grupos": por_grupo,
+        "nino": sum(1 for p in oblig if p["genero"] in ("H", "U")),
+        "nina": sum(1 for p in oblig if p["genero"] in ("M", "U")),
+        "propias": sum(1 for p in piezas if p["origen"] == "Escuela"),
+        "generales": sum(1 for p in piezas if p["origen"] == "General"),
+    }
+
+
+def uniformes(session, args) -> None:
+    unis = _uniformes(session, args.nivel)
+    print(f"\n## Cuántas piezas lleva cada uniforme{' · ' + args.nivel if args.nivel else ''}: {len(unis)} uniformes")
+    print("Niño / Niña = piezas obligatorias que lleva cada uno (las unisex cuentan en los dos). "
+          "Un Pants 3pz cuenta como una pieza.")
+    print("| Escuela | Nivel | Piezas | Obligatorias | Diario | Deportivo | Otras | Niño | Niña | Propias / generales |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---|")
+    for u in unis[: args.top]:
+        c = _cuenta(u["piezas"])
+        otras = c["total"] - c["grupos"]["Diario"] - c["grupos"]["Deportivo"]
+        nombre = u["escuela"] + ("" if u["uniforme"] in ("Uniforme", "(sin armar)") else f" · {u['uniforme']}")
+        nombre += "" if u["armado"] else " (sin armar: propuesta)"
+        print(f"| {nombre} | {u['nivel']} | {c['total']} | {c['obligatorias']} | {c['grupos']['Diario']} | "
+              f"{c['grupos']['Deportivo']} | {otras} | {c['nino']} | {c['nina']} | {c['propias']} / {c['generales']} |")
+    if len(unis) > args.top:
+        print(f"… y {len(unis) - args.top} más (--top)")
+    # Lo normal por nivel, para ver qué uniforme sale de lo común.
+    por_nivel: dict[str, list[int]] = defaultdict(list)
+    for u in unis:
+        if u["armado"]:
+            por_nivel[u["nivel"]].append(_cuenta(u["piezas"])["total"])
+    if por_nivel:
+        print("\nLo más común por nivel: " + "; ".join(_lo_comun(n, v) for n, v in sorted(por_nivel.items())))
+    sin = [u["escuela"] for u in unis if not u["armado"]]
+    if sin:
+        print(f"Sin uniforme armado ({len(sin)}): {', '.join(sin[:20])}{' …' if len(sin) > 20 else ''}")
+
+
+def _lo_comun(nivel: str, cuantas: list[int]) -> str:
+    """«Primaria: 5 piezas (31 de 44 uniformes)», o el rango si ninguna cifra se repite."""
+    from collections import Counter
+
+    valor, veces = max(Counter(cuantas).items(), key=lambda vc: (vc[1], vc[0]))
+    if veces == 1 and len(cuantas) > 1:
+        return f"{nivel}: entre {min(cuantas)} y {max(cuantas)} piezas ({len(cuantas)} uniformes)"
+    return f"{nivel}: {valor} piezas ({veces} de {len(cuantas)} uniformes)"
+
+
+def _imprimir_uniforme(u: dict) -> None:
+    c = _cuenta(u["piezas"])
+    titulo = "Uniforme" if u["uniforme"] in ("Uniforme", "(sin armar)") else u["uniforme"]
+    estado = "" if u["armado"] else " — SIN ARMAR: lo que el POS propondría"
+    print(f"\n## {titulo} ({u['nivel']}){estado}: {c['total']} piezas, {c['obligatorias']} obligatorias · "
+          f"un niño lleva {c['nino']}, una niña {c['nina']}")
+    print("| Grupo | Pieza | Prenda | Color | Género | ¿Obligatoria? | De dónde | Se arma de |")
+    print("|---|---|---|---|---|---|---|---|")
+    for p in sorted(u["piezas"], key=lambda p: (GRUPOS_ORDEN.index(p["grupo"]) if p["grupo"] in GRUPOS_ORDEN else 9,
+                                               p["orden"])):
+        print(f"| {p['grupo']} | {p['tipo_pieza']} | {p['nombre']} | {p['color'] or '—'} | "
+              f"{p['genero_texto'] or 'Unisex'} | {'sí' if p['obligatoria'] else 'opcional'} | "
+              f"{'de la escuela' if p['origen'] == 'Escuela' else 'general'} | "
+              f"{' + '.join(p['receta']) or '—'}{' · ' + p['nota'] if p['nota'] else ''} |")
+
+
+# ── existencias (tabla vieja) ────────────────────────────────────────────────────────────────────
+def existencias(session, args) -> None:
     filas = _filas(session)
     if args.nivel:
         filas = [f for f in filas if _norm(f["nivel"]) == _norm(args.nivel)]
@@ -134,6 +271,9 @@ def ficha(session, args) -> None:
     if args.nivel:
         filas = [f for f in filas if _norm(f["nivel"]) == _norm(args.nivel)]
     print(f"\n# {nombre} ({', '.join(niveles) or 'sin prendas'})")
+    for u in [u for u in _uniformes(session, args.nivel) if u["escuela_id"] == eid]:
+        _imprimir_uniforme(u)
+    print("\n## Existencia")
     r = _resumen(filas)
     print(f"{len(r['piezas'])} tipos de pieza · {len(r['prendas'])} prendas · {r['tallas']} tallas · "
           f"{r['existencia']} piezas en existencia ({_peso(r['valor'])} a precio de venta) · "
@@ -142,7 +282,7 @@ def ficha(session, args) -> None:
     por_pieza: dict[tuple, list] = defaultdict(list)
     for f in filas:
         por_pieza[(f["nivel"], f["tipo_pieza"], f["nombre_base"], f["producto_escuela_id"] is None)].append(f)
-    print("\n## Pieza por pieza")
+    print("\n### Prenda por prenda (con las del catálogo de la escuela que no estén en el uniforme)")
     print("| Nivel | Pieza | Prenda | Tallas | Existencia | Agotadas | Negativas | Precios |")
     print("|---|---|---|---:|---:|---:|---:|---|")
     for (nivel, pieza, prenda, general), fs in sorted(por_pieza.items(), key=lambda kv: tuple(map(_norm, kv[0][:3]))):
@@ -208,6 +348,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--escuela", help="ficha de esta escuela (nombre o parte)")
     ap.add_argument("--nivel", help="solo este nivel (Primaria, Secundaria…)")
     ap.add_argument("--pieza", help="con --nivel: qué escuelas no tienen esta pieza")
+    ap.add_argument("--existencias", action="store_true", help="tabla de existencia, agotadas y negativas por escuela")
     ap.add_argument("--dias", type=int, default=30, help="ventana de vendido y faltas (ficha)")
     ap.add_argument("--tallas", action="store_true", help="en la ficha, cada talla con SKU, existencia y precio")
     ap.add_argument("--top", type=int, default=60)
@@ -223,8 +364,10 @@ def main(argv: list[str] | None = None) -> int:
             sin_pieza(session, args)
         elif args.escuela:
             ficha(session, args)
+        elif args.existencias:
+            existencias(session, args)
         else:
-            todas(session, args)
+            uniformes(session, args)
     return 0
 
 

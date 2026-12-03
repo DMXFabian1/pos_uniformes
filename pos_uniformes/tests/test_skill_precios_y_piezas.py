@@ -103,8 +103,48 @@ class AnalisisPrecios(_Base):
 
 
 class PiezasPorEscuela(_Base):
-    def test_todas_las_escuelas(self) -> None:
+    def setUp(self) -> None:
+        super().setUp()
+        # Justo Sierra: una falda de niña, opcional, en el grupo Diario.
+        from sqlalchemy.orm import Session
+
+        from pos_uniformes.database.models import (
+            Escuela, NivelEducativo, Producto, TipoPieza, TipoPrenda, Uniforme, UniformePieza,
+        )
+
+        with Session(self.engine) as s:
+            esc = s.scalar(select(Escuela).where(Escuela.nombre == "Justo Sierra"))
+            molde = s.scalar(select(Producto).where(Producto.escuela_id == esc.id))
+            pieza = TipoPieza(nombre="Falda")
+            s.add(pieza)
+            s.flush()
+            falda = Producto(nombre="Falda Tableada Justo Sierra", nombre_base="Falda Tableada Justo Sierra",
+                             categoria_id=molde.categoria_id, marca_id=molde.marca_id, escuela_id=esc.id,
+                             tipo_prenda_id=s.scalar(select(TipoPrenda.id).where(TipoPrenda.nombre == "Oficial")),
+                             tipo_pieza_id=pieza.id, genero="Mujer",
+                             nivel_educativo_id=s.scalar(select(NivelEducativo.id).where(NivelEducativo.nombre == "Primaria")))
+            s.add(falda)
+            s.flush()
+            uni = s.scalar(select(Uniforme).where(Uniforme.escuela_id == esc.id))
+            s.add(UniformePieza(uniforme_id=uni.id, producto_id=falda.id, grupo="Diario", orden=0, obligatoria=False))
+            s.commit()
+
+    def test_cuantas_piezas_lleva_cada_uniforme(self) -> None:
         texto = self.correr("piezas-por-escuela", "piezas_por_escuela")
+        # Escuela | Nivel | Piezas | Obligatorias | Diario | Deportivo | Otras | Niño | Niña
+        self.assertIn("| Ignacio Allende | Primaria | 7 | 7 | 2 | 5 | 0 | 7 | 7 |", texto)
+        self.assertIn("| Justo Sierra | Primaria | 6 | 5 | 1 | 5 | 0 | 5 | 5 |", texto)
+        self.assertIn("| Técnica 18 | Secundaria | 1 | 1 |", texto)
+        self.assertIn("Lo más común por nivel: Primaria: entre 3 y 7 piezas (5 uniformes)", texto)
+
+    def test_ficha_lista_el_uniforme_con_genero_y_receta(self) -> None:
+        texto = self.correr("piezas-por-escuela", "piezas_por_escuela", "--escuela", "Justo Sierra")
+        self.assertIn("6 piezas, 5 obligatorias", texto)
+        self.assertIn("| Diario | Falda | Falda Tableada Justo Sierra | — | Mujer | opcional | de la escuela | — |", texto)
+        self.assertIn("Pants 2pz Deportivo Justo Sierra + Playera Deportiva Justo Sierra", texto)
+
+    def test_existencias_por_escuela(self) -> None:
+        texto = self.correr("piezas-por-escuela", "piezas_por_escuela", "--existencias")
         self.assertIn("| Ignacio Allende | Primaria | 7 | 7 |", texto)
         self.assertIn("| Técnica 18 | Secundaria | 1 | 1 | 6 |", texto)
 
