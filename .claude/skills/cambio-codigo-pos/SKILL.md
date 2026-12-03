@@ -8,7 +8,7 @@ description: Flujo para agregar o corregir funcionalidad en el POS (pos_uniforme
 ## 1. Ubicar antes de leer de más
 
 - Revisar que la rama salga del tronco vivo y no de `main` (`git log -1 --format=%cs` reciente). Ver `CLAUDE.md`.
-- Para entender el dominio, leer primero la nota del vault que lo cubre (está listada en `POS Uniformes/00 - Índice General.md`) en vez de explorar muchos archivos de código.
+- Para entender el dominio, leer primero la nota del vault que lo cubre (está listada en `1 Tienda/POS Uniformes/Índice POS Uniformes.md`) en vez de explorar muchos archivos de código.
 - Buscar con `grep -rn` el texto de la UI o el nombre del dominio en `pos_uniformes/services/` y `pos_uniformes/ui/`. **No leer `ui/pos/main_window.py` completo**: buscar el método exacto y leer solo ese rango.
 - Si ya existe un servicio del dominio, extenderlo en vez de crear otro.
 - Si el cambio toca UI **y** base de datos a la vez, avisar y partirlo.
@@ -42,4 +42,4 @@ Mostrar solo el resumen y los nombres de las pruebas que fallan. Las pruebas mar
 - Dar la verificación manual por dominio, según `pos_uniformes/docs/protocolo_cambios.md`.
 - Si cambia lo que se ve en el `.exe`, preguntar si hay que subir `pos_uniformes/VERSION`.
 - Commit: `feat(<dominio>): …` o `fix(<dominio>): …`, en español, explicando el porqué.
-- Documentar con la skill `actualizar-vault`: nota del dominio y `21 - Sesión de Trabajo`. **No** copiar notas del vault al repo (es público).
+- Documentar con la skill `actualizar-vault`: nota del dominio y `Sesión de Trabajo`. **No** copiar notas del vault al repo (es público).

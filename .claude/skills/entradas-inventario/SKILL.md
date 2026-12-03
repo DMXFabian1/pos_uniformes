@@ -99,4 +99,4 @@ Para corregir muchos negativos de una vez: `negativos.py --plantilla <scratchpad
 - La vista previa avisaba «⚠ el conteo mueve +16 piezas» en tallas sin un solo movimiento. Desde aquí sale como `· primera existencia`.
 - **Chamarra Tipo Yellowstone:** «otra talla Niño 289». No había «Niño» en la caja; Daniel eligió Infantil. La talla se agregó con `alta-productos` (SKU005704, el siguiente libre de la secuencia) y las 13 piezas entraron con un conteo de esta skill.
 
-Notas del vault: `POS Uniformes/07 - Servicios - Catálogo e Inventario.md` y `21 - Sesión de Trabajo.md`.
+Notas del vault: `Servicios - Catálogo e Inventario.md` y `Sesión de Trabajo.md`.

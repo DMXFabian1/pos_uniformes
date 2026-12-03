@@ -108,4 +108,4 @@ Una excepción se anota con la fecha, por ejemplo: `` - `Escuela` Nivel: 2pz `65
 ## 6. Cerrar
 
 - Commit con una línea por cambio y la fecha, por ejemplo `precios: Pants 2pz Deportivo Técnica 18 a 650 (10-nov-2026)`. En el cuerpo: tallas, antes y después, y "aplicado en la caja (con bitácora en cambio_catalogo) y en productos.db".
-- Proponer la nota para el vault (`Gestor de Precios/02 - Historial de Sesiones de Precios.md`) con la skill `actualizar-vault`.
+- Proponer la nota para el vault (`Historial de Sesiones de Precios.md`) con la skill `actualizar-vault`.

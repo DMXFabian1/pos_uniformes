@@ -66,8 +66,8 @@ Contarle a Daniel, en palabras de la tienda:
 
 ### 5. Cerrar
 Anotar con `actualizar-vault`:
-- en `21 - Sesión de Trabajo`, la línea «Tienda:» (qué PC quedó en qué commit y la fecha);
-- si hubo un susto nuevo, en `29 - Updates y Mensajería`.
+- en `Sesión de Trabajo`, la línea «Tienda:» (qué PC quedó en qué commit y la fecha);
+- si hubo un susto nuevo, en `Updates y Mensajería`.
 
 ## Nunca
 
@@ -93,4 +93,4 @@ Anotar con `actualizar-vault`:
 - **Solo los kioskos**: `scripts\volver_version_anterior.bat` en la PC principal. Se niega si la versión anterior no conoce la revisión de la caja. **`/volver si` en Telegram NO revisa la base**: después de una versión con migración, deja kioskos que no abren. Solo usarlo si la versión no traía migración (compruébalo antes con `estado_tienda.py`).
 - **La base**: no hay vuelta automática. El respaldo previo está en `pos_uniformes\backups\database\` de la PC principal. Restaurarlo es decisión de Daniel, con él presente.
 
-Notas del vault: `POS Uniformes/29 - Updates y Mensajería.md` (historia de cada susto) y `21 - Sesión de Trabajo.md` (en qué versión quedó la tienda).
+Notas del vault: `Updates y Mensajería.md` (historia de cada susto) y `Sesión de Trabajo.md` (en qué versión quedó la tienda).

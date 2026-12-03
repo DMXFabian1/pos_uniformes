@@ -2,7 +2,7 @@
 
 > Revisado contra el código el 2026-11-30 (rama `chore/reorganizacion-repo`).
 > Este es el mapa corto del repo. El detalle de cada flujo vive en el vault de
-> Obsidian (`POS Uniformes/00 - Índice General.md`). Si algo de aquí contradice
+> Obsidian (`1 Tienda/POS Uniformes/Índice POS Uniformes.md`). Si algo de aquí contradice
 > al código, gana el código: corrige este archivo en el mismo PR.
 
 ## Qué es
