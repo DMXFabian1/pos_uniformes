@@ -130,6 +130,17 @@ class ConteoMapaWidget(QWidget):
         threading.Thread(target=_worker, daemon=True, name="conteo-mapa").start()
         return True
 
+    def poner_datos(self, datos: dict) -> None:
+        """Pinta datos que ya leyó otro (el refresco de la sección Conteos, que
+        arma el mapa en su mismo hilo): sin otra vuelta a la base. Cuenta como
+        recién armado, así que `recargar()` sin forzar espera su minuto."""
+        if not datos:
+            return
+        self._datos = datos
+        self._generado_en = time.monotonic()
+        self.estado.setText("Toca una escuela o un tipo de básicos; luego una prenda para ver sus tallas.")
+        self._pintar()
+
     def _recibir(self, datos) -> None:
         self._generando = False
         self.refrescar_btn.setEnabled(True)
