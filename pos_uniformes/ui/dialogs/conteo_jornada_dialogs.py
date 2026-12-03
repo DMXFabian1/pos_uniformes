@@ -372,7 +372,9 @@ class ConteoNuevaJornadaDialog(QDialog):
             return
         f = u.fecha.astimezone().date() if u.fecha.tzinfo else u.fecha.date()
         dias = (date.today() - f).days
-        if dias < 7:
+        from pos_uniformes.services.inventario.conteo_reglas import DIAS_AVISO_YA_CONTADA
+
+        if dias < DIAS_AVISO_YA_CONTADA:
             self._ultimo_label.setText(f"Ojo: ya se contó {texto}. ¿De verdad hace falta otra vez?")
             self._ultimo_label.setStyleSheet("color: #2f6b2f; font-size: 12px; font-weight: 700;")
         else:

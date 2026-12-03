@@ -30,12 +30,16 @@ from pos_uniformes.database.models import (
     Variante,
 )
 
-DIAS_VIGENCIA_DEFAULT = 90
-
-# "Productos básicos" (sin escuela) se tratan como una entidad más en el
-# calendario. Usan este id-centinela (no hay Escuela con id 0) y este nombre.
-ESCUELA_ID_BASICOS = 0
-NOMBRE_BASICOS = "Productos básicos"
+# Las reglas (vigencia, básicos, piezas que no se cuentan) viven en
+# `conteo_reglas`; aquí se ofrecen con los mismos nombres de siempre.
+from pos_uniformes.services.inventario.conteo_reglas import (  # noqa: E402
+    CATEGORIAS_ROPA_NORMAL,
+    DIAS_VIGENCIA_DEFAULT,
+    ESCUELA_ID_BASICOS,
+    NOMBRE_BASICOS,
+    TIPOS_VIRTUALES as _TIPOS_VIRTUALES,
+    requiere_conteo,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -415,10 +419,9 @@ def _variante_para_conteo(
             # SQLite (tests) devuelve la fecha sin zona; Postgres con zona.
             ultimo = ultimo.replace(tzinfo=timezone.utc)
         dias = (ahora - ultimo).days
-        requiere = dias >= dias_vigencia
     else:
         dias = None
-        requiere = True
+    requiere = requiere_conteo(dias, dias_vigencia)
 
     tipo_nombre = v.producto.tipo_pieza.nombre if v.producto.tipo_pieza else ""
 
@@ -449,14 +452,7 @@ _PIEZA_ORDER = {
     "Mascada": 19, "Boina": 20, "Guante": 21, "Bata": 22, "Jeans": 23,
 }
 
-_TIPOS_VIRTUALES = {"Pants 3pz", "Chamarra"}
-
-# Lo que NO es uniforme y por eso no entra a básicos (misma lista que el
-# formulario de catálogo usa para "ropa normal": ui/helpers/categorias_catalogo).
-# En minúsculas: se compara contra categoría y tipo de prenda.
-CATEGORIAS_ROPA_NORMAL = frozenset({
-    "ropa casual", "casual", "calzado", "accesorios", "temporada", "ropa interior", "interior", "pijamas", "descanso", "deportivo casual", "formal",
-})
+# `_TIPOS_VIRTUALES` y `CATEGORIAS_ROPA_NORMAL` vienen de `conteo_reglas`.
 
 _LETRA_ORDER = {
     "CH": 0, "MD": 1, "GD": 2, "EXG": 3,

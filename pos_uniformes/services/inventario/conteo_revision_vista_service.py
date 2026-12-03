@@ -37,8 +37,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 ZONA_TIENDA = "America/Mexico_City"
-DIAS_AVISO_VIEJO = 7       # desde aquí, aviso ámbar: conviene recontar
-DIAS_BOTON_VIEJO = 14      # desde aquí, el botón de corregir dice la edad del conteo
+# Desde DIAS_AVISO_VIEJO (7) el aviso ámbar; desde DIAS_BOTON_VIEJO (14) el
+# botón de corregir dice la edad del conteo. Viven en `conteo_reglas`.
+from pos_uniformes.services.inventario.conteo_reglas import DIAS_AVISO_VIEJO, DIAS_BOTON_VIEJO  # noqa: E402
 
 _DIAS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 _MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")

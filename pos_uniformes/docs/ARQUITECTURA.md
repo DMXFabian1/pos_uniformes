@@ -92,6 +92,13 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   Inventario (sus listas de ~5,000 tallas, su ficha y su tabla) también queda
   pendiente si no está a la vista; se rehace al abrir la pestaña
   (`_al_cambiar_de_pestana`) o cuando algo refresca su tabla directo.
+- **Reglas de los conteos** (desde 2026-12-03): todas en
+  `services/inventario/conteo_reglas.py`, archivo puro sin Qt ni base: vigencia
+  (90 días por omisión y `requiere_conteo`), los 7 y 14 días de los avisos, el
+  semáforo, qué es un básico, las piezas que no se cuentan y el gafete del
+  dueño. Los módulos de antes ofrecen los mismos nombres tomándolos de ahí, y
+  `tests/conteo/test_conteo_reglas.py` no deja que nadie vuelva a escribir su
+  propio número.
 - **Avisos en vivo**: anuncios entre PCs por el canal `anuncio`
   (`ui/helpers/anuncio_listener.py`).
 - **Búsqueda**: Meilisearch, que arranca solo (`services/meilisearch_service.py`).

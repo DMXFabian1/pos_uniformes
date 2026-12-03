@@ -43,6 +43,7 @@ class _ChipRecordatorio(QLabel):
         ev.accept()  # consume el clic: no llega a la celda del día
 from sqlalchemy.orm import Session
 
+from pos_uniformes.services.inventario.conteo_reglas import DIAS_POR_VENCER
 from pos_uniformes.services.inventario.conteo_calendario_service import (
     agrupar_calendario_por_dia,
     obtener_calendario_conteo,
@@ -520,7 +521,7 @@ class ConteoCalendarioMesPanel(QWidget):
     def _chip(e) -> QLabel:
         if e.vencida:
             bg, fg, punto = _COLOR_VENCIDA
-        elif e.dias_para_vencer is not None and e.dias_para_vencer <= 7:
+        elif e.dias_para_vencer is not None and e.dias_para_vencer <= DIAS_POR_VENCER:
             bg, fg, punto = _COLOR_PRONTO
         else:
             bg, fg, punto = _COLOR_CONTEO

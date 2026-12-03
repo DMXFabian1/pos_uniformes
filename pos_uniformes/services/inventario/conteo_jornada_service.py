@@ -25,9 +25,11 @@ from sqlalchemy.orm import Session
 from pos_uniformes.database.models import ConteoInventario, ConteoJornada, Escuela
 from pos_uniformes.services.nombres_empleadas_service import mostrar, nombres_por_codigo
 
-DUENO_CODE = "VEND-1"
-# Marca en `notas` de una jornada que el dueño descartó (sin aplicar).
-DESCARTADA = "descartada"
+from pos_uniformes.services.inventario.conteo_reglas import (  # noqa: E402 — reglas en un solo lugar
+    DESCARTADA,
+    DIAS_RECIEN_CONTADA,
+    DUENO_CODE,
+)
 
 
 class JornadaAjena(Exception):
@@ -864,7 +866,8 @@ def cuando(momento: datetime | None) -> str:
 
 
 # ─── ¿Cuándo se contó por última vez? ───────────────────────────────────
-DIAS_RECIEN_CONTADA = 14   # contada hace menos de esto: fuera del menú, salvo "Ver todas"
+# DIAS_RECIEN_CONTADA (14): contada hace menos de esto, fuera del menú salvo
+# "Ver todas". Vive en `conteo_reglas`.
 
 
 @dataclass(frozen=True)

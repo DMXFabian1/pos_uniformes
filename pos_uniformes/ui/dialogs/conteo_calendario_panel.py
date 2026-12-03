@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 )
 from sqlalchemy.orm import Session
 
+from pos_uniformes.services.inventario.conteo_reglas import DIAS_POR_VENCER
 from pos_uniformes.services.inventario.conteo_calendario_service import obtener_calendario_conteo
 from pos_uniformes.services.inventario.conteo_service import (
     ESCUELA_ID_BASICOS,
@@ -194,7 +195,7 @@ class ConteoCalendarioPanel(QWidget):
     def _estado_pill(self, e) -> QWidget:
         if e.nunca_contada or e.vencida:
             bg, fg = "#fbe3e0", "#b0341f"
-        elif e.dias_para_vencer is not None and e.dias_para_vencer <= 7:
+        elif e.dias_para_vencer is not None and e.dias_para_vencer <= DIAS_POR_VENCER:
             bg, fg = "#fbeecb", "#a06a10"
         else:
             bg, fg = "#e3f0e0", "#2e7d32"
