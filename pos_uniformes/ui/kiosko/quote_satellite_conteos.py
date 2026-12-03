@@ -164,12 +164,14 @@ class ConteosDelKioskoMixin:
         orden_btn.setToolTip("Para contar algo que no está en la lista de arriba")
         orden_btn.clicked.connect(lambda: self._conteos_imprimir_hoja())
         acciones_ly.addWidget(orden_btn)
+        self.conteos_imprimir_otra_btn = orden_btn
         acciones_ly.addStretch()
         empezar_btn = QPushButton("＋ Ya conté — capturar lo que anoté")
         empezar_btn.setObjectName("primaryButton")
         empezar_btn.setAutoDefault(False)
         empezar_btn.clicked.connect(self._conteos_empezar)
         acciones_ly.addWidget(empezar_btn)
+        self.conteos_ya_conte_btn = empezar_btn
         layout.addWidget(self.conteos_acciones_bar)
 
         def _panel() -> tuple[QFrame, QVBoxLayout]:
@@ -208,6 +210,23 @@ class ConteosDelKioskoMixin:
         self.conteos_revisar_panel, self.conteos_revisar_box = _panel()
         self.conteos_revisar_panel.setVisible(False)
         layout.addWidget(self.conteos_revisar_panel)
+
+        # Para la empleada, en lugar de la barra de arriba: un solo botón, bajo
+        # su lista, para lo que no está ahí. Elige qué y luego la misma pregunta
+        # de «Contar ›» (paso 3, 2026-12-03). Va después de las secciones que
+        # se reacomodan, así que siempre queda al final de ellas.
+        self.conteos_otra_fila = QWidget()
+        otra_ly = QHBoxLayout(self.conteos_otra_fila)
+        otra_ly.setContentsMargins(0, 0, 0, 0)
+        self.conteos_otra_btn = QPushButton("＋ Contar otra cosa…")
+        self.conteos_otra_btn.setAutoDefault(False)
+        self.conteos_otra_btn.setMinimumHeight(44)
+        self.conteos_otra_btn.setToolTip("Para contar algo que no está en la lista")
+        self.conteos_otra_btn.clicked.connect(self._conteos_contar_otra_cosa)
+        otra_ly.addWidget(self.conteos_otra_btn)
+        otra_ly.addStretch()
+        self.conteos_otra_fila.setVisible(False)
+        layout.addWidget(self.conteos_otra_fila)
 
         # Tablero: TODAS las escuelas y prendas básicas con su último conteo
         # (antes eran solo las 8 jornadas más recientes, y Daniel no veía las
@@ -473,6 +492,22 @@ class ConteosDelKioskoMixin:
         else:
             self._conteos_destacar_card("por_contar")
         self._conteos_ordenar_secciones(dueno)
+        # La barra de arriba: el dueño la conserva con sus dos botones; la
+        # empleada tiene uno solo bajo su lista («Contar otra cosa»), porque
+        # cada renglón ya trae su «Contar ›».
+        for nombre, visible in (
+            ("conteos_acciones_bar", dueno),
+            ("conteos_otra_fila", not dueno),
+        ):
+            w = getattr(self, nombre, None)
+            if w is not None:
+                w.setVisible(visible)
+        jornadas_titulo = getattr(self, "conteos_jornadas_titulo", None)
+        if jornadas_titulo is not None:
+            jornadas_titulo.setText(
+                "JORNADAS SIN TERMINAR  ·  toca Seguir para retomar la tuya" if dueno
+                else "LO QUE VA A MEDIAS  ·  toca Seguir para retomar lo tuyo"
+            )
         # El mapa: abierto para el dueño; para la empleada, un botón que lo abre.
         boton = getattr(self, "conteos_mapa_abrir_btn", None)
         mapa = getattr(self, "conteos_mapa", None)
@@ -495,18 +530,23 @@ class ConteosDelKioskoMixin:
             mapa.setVisible(dueno)
 
     def _conteos_ordenar_secciones(self, dueno: bool) -> None:
-        """Para el dueño, lo que espera su revisión va antes que la lista de lo
-        que falta contar; para quien viene a contar, al revés."""
+        """El orden de las secciones según quién entró.
+
+        - Dueño: lo que espera su revisión, luego lo que toca contar, luego
+          las jornadas a medias (como hasta ahora).
+        - Empleada (paso 3, 2026-12-03): primero lo suyo a medias, que es lo
+          que hay que terminar, y luego lo que le toca.
+        """
         layout = getattr(self, "conteos_layout", None)
-        piezas = [
-            getattr(self, n, None)
-            for n in ("conteos_revisar_titulo", "conteos_revisar_panel",
-                      "conteos_toca_titulo", "conteos_toca_panel")
-        ]
-        if layout is None or any(w is None for w in piezas):
+        nombres = (
+            ("conteos_revisar_titulo", "conteos_revisar_panel", "conteos_toca_titulo", "conteos_toca_panel",
+             "conteos_jornadas_titulo", "conteos_jornadas_panel") if dueno
+            else ("conteos_jornadas_titulo", "conteos_jornadas_panel", "conteos_toca_titulo", "conteos_toca_panel",
+                  "conteos_revisar_titulo", "conteos_revisar_panel")
+        )
+        orden = [w for w in (getattr(self, n, None) for n in nombres) if w is not None]
+        if layout is None or len(orden) < 2 or any(layout.indexOf(w) < 0 for w in orden):
             return
-        revisar_t, revisar_p, toca_t, toca_p = piezas
-        orden = [revisar_t, revisar_p, toca_t, toca_p] if dueno else [toca_t, toca_p, revisar_t, revisar_p]
         if [layout.indexOf(w) for w in orden] == sorted(layout.indexOf(w) for w in orden):
             return   # ya están en ese orden
         base = min(layout.indexOf(w) for w in orden)
@@ -611,10 +651,14 @@ class ConteosDelKioskoMixin:
         sub.setStyleSheet(f"font-size: 12px; color: {color}; background: transparent; border: none;")
         col.addWidget(sub)
         ly.addLayout(col, 1)
-        boton = QPushButton("🖨 Imprimir hoja")
+        # Un solo botón: «Contar ›» pregunta en papel o en la pantalla (Daniel,
+        # 2026-12-03: «que elijan cada vez»). Antes era «Imprimir hoja».
+        boton = QPushButton("Contar ›")
+        boton.setObjectName("primaryButton")
         boton.setAutoDefault(False)
+        boton.setMinimumSize(120, 44)
         boton.clicked.connect(
-            lambda _c=False, f=fila: self._conteos_imprimir_hoja(
+            lambda _c=False, f=fila: self._conteos_contar(
                 escuela_id=f.escuela_id, tipo_pieza=f.tipo_pieza, titulo=f.titulo,
                 solo_lo_que_falta=f.empezado,
             )
@@ -727,7 +771,7 @@ class ConteosDelKioskoMixin:
 
     def _conteos_imprimir_hoja(
         self, *, escuela_id=None, tipo_pieza: str = "", titulo: str = "", prenda: str = "",
-        solo_lo_que_falta: bool = False, preguntar_destino: bool = True,
+        solo_lo_que_falta: bool = False, preguntar_destino: bool = True, destino: str = "",
     ) -> None:
         """La hoja de conteo en papel carta (HP), para una escuela o prenda.
 
@@ -739,6 +783,9 @@ class ConteosDelKioskoMixin:
         es lo que pide el botón de **una** prenda en el mapa, donde elegir entre
         carta y tira para una sola hoja estorba más de lo que ayuda (Daniel,
         2026-09-22). Cuando son varias prendas se sigue preguntando.
+
+        `destino` («carta» o «tira») ya decidido: no vuelve a preguntar. Lo usa
+        «Contar ›», que pregunta papel o pantalla de una vez (2026-12-03).
         """
         from types import SimpleNamespace
 
@@ -767,7 +814,9 @@ class ConteosDelKioskoMixin:
         # tira es el respaldo cuando la HP anda fallando (2026-09-11).
         from pos_uniformes.ui.dialogs.conteo_jornada_dialogs import ConteoDestinoDialog
 
-        if preguntar_destino:
+        if destino:
+            pass   # ya lo eligió en «¿Cómo vas a contar?»
+        elif preguntar_destino:
             destino_dlg = ConteoDestinoDialog(self, titulo=dlg.titulo)
             if destino_dlg.exec() != int(QDialog.DialogCode.Accepted) or not destino_dlg.destino:
                 return
@@ -902,15 +951,67 @@ class ConteosDelKioskoMixin:
         dlg = ConteoNuevaJornadaDialog(self)
         if dlg.exec() != int(QDialog.DialogCode.Accepted):
             return
+        self._conteos_contar_en_pantalla(dlg.escuela_id, dlg.tipo_pieza, getattr(dlg, "prenda", ""))
+
+    def _conteos_contar(
+        self, *, escuela_id, tipo_pieza: str = "", titulo: str = "", prenda: str = "",
+        solo_lo_que_falta: bool = False,
+    ) -> None:
+        """«Contar ›»: pregunta una vez si en papel o aquí en la pantalla.
+
+        Papel → la hoja de siempre, ya sin preguntar a qué impresora.
+        Pantalla → abre la jornada y entra directo a capturar.
+        (Paso 3 del rediseño; Daniel, 2026-12-03: «que elijan cada vez».)
+        """
+        if self._conteos_contado_por() is None:
+            return
+        from pos_uniformes.ui.dialogs.conteo_como_dialog import ConteoComoDialog, preguntar_como
+
+        como = preguntar_como(self, titulo=titulo)
+        if not como:
+            return
+        if como == ConteoComoDialog.PANTALLA:
+            self._conteos_contar_en_pantalla(escuela_id, tipo_pieza, prenda)
+            return
+        self._conteos_imprimir_hoja(
+            escuela_id=escuela_id, tipo_pieza=tipo_pieza, titulo=titulo or "Conteo", prenda=prenda,
+            solo_lo_que_falta=solo_lo_que_falta, destino=como,
+        )
+
+    def _conteos_contar_otra_cosa(self) -> None:
+        """Lo que no está en la lista: elige qué y luego la misma pregunta.
+        Si eso ya lo está contando alguien, ofrece seguirlo en lugar de abrir otro."""
+        if self._conteos_contado_por() is None:
+            return
+        from pos_uniformes.ui.dialogs.conteo_jornada_dialogs import ConteoNuevaJornadaDialog
+
+        dlg = ConteoNuevaJornadaDialog(self, titulo="Contar otra cosa", boton="Siguiente ›")
+        if dlg.exec() != int(QDialog.DialogCode.Accepted):
+            return
+        abierta = dlg.abierta_elegida()
+        if abierta is not None:
+            self._conteos_ofrecer_seguir(abierta)
+            return
+        self._conteos_contar(
+            escuela_id=dlg.escuela_id, tipo_pieza=dlg.tipo_pieza,
+            titulo=dlg.titulo, prenda=getattr(dlg, "prenda", ""),
+        )
+
+    def _conteos_contar_en_pantalla(self, escuela_id, tipo_pieza: str = "", prenda: str = "") -> None:
+        """Abre la jornada a nombre de quien cuenta y entra a capturar. Si ya
+        la está contando alguien, no abre otra: ofrece seguir esa."""
+        quien = self._conteos_contado_por()
+        if quien is None:
+            return
         from pos_uniformes.services.inventario import conteo_jornada_service as jn
 
         try:
             with get_session() as session:
                 jornada = jn.abrir_jornada(
                     session,
-                    escuela_id=dlg.escuela_id,
-                    tipo_pieza=dlg.tipo_pieza,
-                    prenda=getattr(dlg, "prenda", ""),
+                    escuela_id=escuela_id,
+                    tipo_pieza=tipo_pieza,
+                    prenda=prenda,
                     empleada_code=str(self._conteos_code or ""),
                     empleada_nombre=str(self._conteos_nombre or ""),
                 )
