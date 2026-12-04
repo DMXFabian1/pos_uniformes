@@ -34,6 +34,15 @@ class MonederosDialogTests(unittest.TestCase):
         self.assertTrue(dlg._habilitado.isChecked())
         self.assertIn("3.50%", dlg._config_estado.text())
 
+    def test_trae_la_pestana_ligar_venta_sin_leer_la_caja_al_abrir(self):
+        from pos_uniformes.ui.dialogs.ligar_venta_tab import LigarVentaTab
+
+        with patch.object(MonederosDialog, "_leer", return_value=None), \
+                patch.object(LigarVentaTab, "cargar") as cargar:
+            dlg = MonederosDialog(None, usuario_id=1)
+        cargar.assert_not_called()
+        self.assertFalse(dlg._tab_ligar.btn_ligar.isEnabled())
+
 
 if __name__ == "__main__":
     unittest.main()
