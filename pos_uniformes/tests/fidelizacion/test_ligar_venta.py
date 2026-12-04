@@ -203,6 +203,60 @@ class DesdeLaLibretaTest(_Base):
                                 motivo="Desde la Libreta", momento=AHORA)
 
 
+class AvisoPorWhatsappTest(_Base):
+    """El mensaje que se abre en su WhatsApp al ligar (Dany eligió «un toque»)."""
+
+    def test_mensaje_y_enlace(self):
+        from pos_uniformes.services.fidelizacion import aviso_monedero_ligado as aviso
+
+        self.gaby.telefono = "55 1234 7799"
+        v = self._venta()
+        r = self._ligar(v)
+        listo = aviso.preparar(self.s, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id)
+        self.assertIn("¡Hola Gabriela!", listo.mensaje)
+        self.assertIn("$32.80", listo.mensaje)
+        self.assertIn("4 de diciembre", listo.mensaje)
+        self.assertIn("CLI-000026", listo.mensaje)
+        self.assertTrue(listo.url_web.startswith("https://web.whatsapp.com/send?phone=5512347799&text="))
+
+    def test_sin_telefono_o_sin_abono_no_hay_aviso(self):
+        from pos_uniformes.services.fidelizacion import aviso_monedero_ligado as aviso
+
+        v = self._venta()
+        r = self._ligar(v)
+        self.assertIsNone(aviso.preparar(self.s, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id))
+        self.gaby.telefono = "5512347799"
+        self.assertIsNone(aviso.preparar(self.s, cliente_id=self.gaby.id, abono=D("0"), venta_id=v.id))
+
+    def test_abre_su_chat_y_limpia_el_portapapeles(self):
+        import os
+        from contextlib import contextmanager
+        from unittest.mock import patch
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication
+
+        from pos_uniformes.ui.helpers import libreta_ligar_clienta_helper as h
+
+        AvisoPorWhatsappTest.app = QApplication.instance() or QApplication([])
+        self.gaby.telefono = "5512347799"
+        v = self._venta()
+        r = self._ligar(v)
+        QApplication.clipboard().setText("credencial vieja")
+
+        @contextmanager
+        def _sesion():
+            yield self.s
+
+        with patch("pos_uniformes.database.connection.get_session", _sesion), \
+                patch("pos_uniformes.ui.helpers.abrir_consultas.abrir_whatsapp_web", return_value=True) as abrir:
+            texto = h.avisar_por_whatsapp(None, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id)
+        self.assertIn("revisa y da Enviar", texto)
+        self.assertIn("web.whatsapp.com/send?phone=5512347799", abrir.call_args.args[0])
+        self.assertEqual(abrir.call_args.kwargs["paso"], h.PASO_WHATSAPP)
+        self.assertEqual(QApplication.clipboard().text(), "")
+
+
 class ReporteDeEmpleadasTest(_Base):
     def test_lo_ligado_en_oficina_no_se_le_cuenta_a_la_empleada(self):
         self._ligar(self._venta())
@@ -239,7 +293,9 @@ class PestanaTest(_Base):
                 patch.object(lig, "PLAZO_DIAS", 100_000), \
                 patch.object(tab_mod.QInputDialog, "getText", return_value=("Se registró después", True)), \
                 patch.object(tab_mod.QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
-                patch.object(tab_mod.QMessageBox, "information") as aviso:
+                patch.object(tab_mod.QMessageBox, "information") as aviso, \
+                patch("pos_uniformes.ui.helpers.libreta_ligar_clienta_helper.avisar_por_whatsapp",
+                      return_value="Se abrió su WhatsApp") as whatsapp:
             tab = tab_mod.LigarVentaTab(None, usuario_id=self.admin.id)
             tab.cargar()
             self.assertEqual(tab.tabla_ventas.rowCount(), 1)
@@ -251,3 +307,5 @@ class PestanaTest(_Base):
         self.assertEqual(v.cliente_id, self.gaby.id)
         self.assertIn("32.80", aviso.call_args.args[2])
         self.assertEqual(tab.tabla_ventas.rowCount(), 0)
+        self.assertEqual(whatsapp.call_args.kwargs["abono"], D("32.80"))
+        self.assertIn("WhatsApp", tab.detalle.text())

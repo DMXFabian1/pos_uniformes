@@ -13,6 +13,7 @@ confirmación con «Cancelar» por defecto.
 from __future__ import annotations
 
 import logging
+from decimal import Decimal
 
 from PyQt6.QtWidgets import QDialog, QMessageBox, QPushButton
 
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 TEXTO_BOTON = "⭐ Ligar clienta"
 MOTIVO = "Ligada desde la Libreta del kiosko (se registró después de cobrar)"
+PASO_WHATSAPP = "Revisa el mensaje del Monedero y da Enviar"
 
 
 def crear_boton(ventana) -> QPushButton:
@@ -59,6 +61,34 @@ def texto_confirmacion(r: lig.Revision) -> tuple[str, str]:
     else:
         detalle = f"Gana ${r.cashback:,.2f} de Monedero" + (f" ({r.programa})." if r.programa else ".")
     return pregunta, detalle + "\nQueda anotado en la venta y en la ficha de la clienta."
+
+
+def avisar_por_whatsapp(ventana, *, cliente_id: int, abono, venta_id: int) -> str:
+    """Abre el chat de la clienta con el aviso de su Monedero ya escrito
+    (Dany eligió «WhatsApp del kiosko, un toque», 2026-12-04): él da Enviar.
+    Devuelve una frase para el aviso final ("" si no hubo qué abrir).
+
+    Antes de abrir se limpia el portapapeles: la ventana de WhatsApp pega
+    sola la imagen que encuentre ahí (es para la credencial) y no debe pegar
+    una credencial vieja en este chat."""
+    from PyQt6.QtWidgets import QApplication
+
+    from pos_uniformes.database.connection import get_session
+    from pos_uniformes.services.fidelizacion import aviso_monedero_ligado as aviso
+    from pos_uniformes.ui.helpers.abrir_consultas import abrir_whatsapp_web
+
+    try:
+        with get_session() as session:
+            listo = aviso.preparar(session, cliente_id=int(cliente_id), abono=abono, venta_id=int(venta_id))
+    except Exception:  # noqa: BLE001 — el aviso es extra: la venta ya quedó ligada
+        logger.exception("Ligar clienta: no se pudo preparar el WhatsApp de la clienta %s", cliente_id)
+        return "No se pudo preparar el WhatsApp; avísale tú."
+    if listo is None:
+        return "No tiene un teléfono de 10 dígitos para WhatsApp." if Decimal(str(abono or 0)) > 0 else ""
+    QApplication.clipboard().clear()
+    if not abrir_whatsapp_web(listo.url_web, ventana, paso=PASO_WHATSAPP):
+        return "No se pudo abrir WhatsApp; avísale tú."
+    return "Se abrió su WhatsApp con el mensaje: revisa y da Enviar."
 
 
 def _fila_elegida(ventana):
@@ -153,7 +183,11 @@ def al_tocar(ventana) -> None:
     set_status = getattr(ventana, "_set_status", None)
     if set_status is not None:
         set_status(mensaje)
-    QMessageBox.information(ventana, "Ligar clienta", mensaje)
     refrescar = getattr(ventana, "_refresh_libreta_view", None)
     if refrescar is not None:
         refrescar()
+    QMessageBox.information(ventana, "Ligar clienta", mensaje)
+    # Después del aviso, para que la ventana de WhatsApp quede al frente.
+    whatsapp = avisar_por_whatsapp(ventana, cliente_id=hecho.cliente_id, abono=hecho.cashback, venta_id=hecho.venta_id)
+    if whatsapp and set_status is not None:
+        set_status(f"{mensaje} {whatsapp}")
