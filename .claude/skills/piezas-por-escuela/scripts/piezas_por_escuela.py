@@ -200,11 +200,12 @@ def uniformes(session, args) -> None:
     # Lo normal por nivel, para ver qué uniforme sale de lo común.
     por_nivel: dict[str, list[int]] = defaultdict(list)
     for u in unis:
-        if u["armado"]:
+        if u["armado"] and "," not in u["nivel"]:  # una escuela de dos niveles no marca lo común
             por_nivel[u["nivel"]].append(_cuenta(u["piezas"])["total"])
     if por_nivel:
         print("\nLo más común por nivel: " + "; ".join(_lo_comun(n, v) for n, v in sorted(por_nivel.items())))
     sin = [u["escuela"] for u in unis if not u["armado"]]
+    print(f"Uniformes sin armar: {len(sin)}.")
     if sin:
         print(f"Sin uniforme armado ({len(sin)}): {', '.join(sin[:20])}{' …' if len(sin) > 20 else ''}")
 
