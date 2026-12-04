@@ -228,6 +228,38 @@ class AvisoPorWhatsappTest(_Base):
         self.gaby.telefono = "5512347799"
         self.assertIsNone(aviso.preparar(self.s, cliente_id=self.gaby.id, abono=D("0"), venta_id=v.id))
 
+    def test_queda_anotado_en_el_centro_y_ya_no_sale_pendiente(self):
+        """Con el Centro de WhatsApp (PR #125): el aviso abierto al ligar queda
+        en su historial con la clave de «Monedero abonado», una sola vez."""
+        from pos_uniformes.database.models import WhatsappMensaje
+        from pos_uniformes.services.fidelizacion import aviso_monedero_ligado as aviso
+        from pos_uniformes.services.whatsapp import centro_whatsapp_service as cw
+
+        self.gaby.telefono = "5512347799"
+        v = self._venta()
+        r = self._ligar(v)
+        clave = f"{cw.AVISO_MONEDERO_ABONO}:{r.movimiento_id}"
+        pendientes = [a.clave for a in cw.avisos_pendientes(self.s, AHORA)]
+        self.assertIn(clave, pendientes)
+
+        listo = aviso.preparar(self.s, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id)
+        # Desde la Libreta no hay usuario del POS: firma el primer ADMIN.
+        m = aviso.anotar_en_centro(self.s, listo, movimiento_id=r.movimiento_id)
+        aviso.anotar_en_centro(self.s, listo, movimiento_id=r.movimiento_id, usuario_id=self.admin.id)
+        self.assertEqual((m.clave, m.tipo, m.estado, m.usuario_id), (clave, cw.AVISO, cw.ENVIADO, self.admin.id))
+        self.assertEqual(m.cliente_id, self.gaby.id)
+        self.assertEqual(len(self.s.scalars(select(WhatsappMensaje)).all()), 1)
+        self.assertNotIn(clave, [a.clave for a in cw.avisos_pendientes(self.s, AHORA)])
+
+    def test_sin_movimiento_no_anota(self):
+        from pos_uniformes.services.fidelizacion import aviso_monedero_ligado as aviso
+
+        self.gaby.telefono = "5512347799"
+        v = self._venta()
+        r = self._ligar(v)
+        listo = aviso.preparar(self.s, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id)
+        self.assertIsNone(aviso.anotar_en_centro(self.s, listo, movimiento_id=None))
+
     def test_abre_su_chat_y_limpia_el_portapapeles(self):
         import os
         from contextlib import contextmanager
@@ -250,8 +282,13 @@ class AvisoPorWhatsappTest(_Base):
 
         with patch("pos_uniformes.database.connection.get_session", _sesion), \
                 patch("pos_uniformes.ui.helpers.abrir_consultas.abrir_whatsapp_web", return_value=True) as abrir:
-            texto = h.avisar_por_whatsapp(None, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id)
+            texto = h.avisar_por_whatsapp(None, cliente_id=self.gaby.id, abono=r.cashback, venta_id=v.id,
+                                          movimiento_id=r.movimiento_id)
         self.assertIn("revisa y da Enviar", texto)
+        from pos_uniformes.database.models import WhatsappMensaje
+
+        anotado, = self.s.scalars(select(WhatsappMensaje)).all()
+        self.assertEqual(anotado.clave, f"monedero_abono:{r.movimiento_id}")
         self.assertIn("web.whatsapp.com/send?phone=5512347799", abrir.call_args.args[0])
         self.assertEqual(abrir.call_args.kwargs["paso"], h.PASO_WHATSAPP)
         self.assertEqual(QApplication.clipboard().text(), "")

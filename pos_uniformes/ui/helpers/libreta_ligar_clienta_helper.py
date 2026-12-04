@@ -63,14 +63,19 @@ def texto_confirmacion(r: lig.Revision) -> tuple[str, str]:
     return pregunta, detalle + "\nQueda anotado en la venta y en la ficha de la clienta."
 
 
-def avisar_por_whatsapp(ventana, *, cliente_id: int, abono, venta_id: int) -> str:
+def avisar_por_whatsapp(
+    ventana, *, cliente_id: int, abono, venta_id: int, movimiento_id: int | None = None, usuario_id: int | None = None
+) -> str:
     """Abre el chat de la clienta con el aviso de su Monedero ya escrito
     (Dany eligió «WhatsApp del kiosko, un toque», 2026-12-04): él da Enviar.
     Devuelve una frase para el aviso final ("" si no hubo qué abrir).
 
     Antes de abrir se limpia el portapapeles: la ventana de WhatsApp pega
     sola la imagen que encuentre ahí (es para la credencial) y no debe pegar
-    una credencial vieja en este chat."""
+    una credencial vieja en este chat.
+
+    Si el chat se abrió, se anota en el Centro de WhatsApp (firma
+    `usuario_id`, o el primer ADMIN si se ligó desde la Libreta)."""
     from PyQt6.QtWidgets import QApplication
 
     from pos_uniformes.database.connection import get_session
@@ -88,6 +93,12 @@ def avisar_por_whatsapp(ventana, *, cliente_id: int, abono, venta_id: int) -> st
     QApplication.clipboard().clear()
     if not abrir_whatsapp_web(listo.url_web, ventana, paso=PASO_WHATSAPP):
         return "No se pudo abrir WhatsApp; avísale tú."
+    try:
+        with get_session() as session:
+            if aviso.anotar_en_centro(session, listo, movimiento_id=movimiento_id, usuario_id=usuario_id) is not None:
+                session.commit()
+    except Exception:  # noqa: BLE001 — anotarlo es extra: el chat ya se abrió
+        logger.exception("Ligar clienta: no se pudo anotar el aviso en el Centro de WhatsApp (mov %s)", movimiento_id)
     return "Se abrió su WhatsApp con el mensaje: revisa y da Enviar."
 
 
@@ -188,6 +199,9 @@ def al_tocar(ventana) -> None:
         refrescar()
     QMessageBox.information(ventana, "Ligar clienta", mensaje)
     # Después del aviso, para que la ventana de WhatsApp quede al frente.
-    whatsapp = avisar_por_whatsapp(ventana, cliente_id=hecho.cliente_id, abono=hecho.cashback, venta_id=hecho.venta_id)
+    whatsapp = avisar_por_whatsapp(
+        ventana, cliente_id=hecho.cliente_id, abono=hecho.cashback, venta_id=hecho.venta_id,
+        movimiento_id=hecho.movimiento_id,
+    )
     if whatsapp and set_status is not None:
         set_status(f"{mensaje} {whatsapp}")
