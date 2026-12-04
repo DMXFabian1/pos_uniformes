@@ -278,6 +278,12 @@ class LigarVentaTab(QWidget):
             f"Monedero abonado: ${hecho.cashback:,.2f}",
         )
         self.cargar()
+        # 2026-12-04: su chat de WhatsApp con el aviso del Monedero ya escrito.
+        from pos_uniformes.ui.helpers.libreta_ligar_clienta_helper import avisar_por_whatsapp
+
+        whatsapp = avisar_por_whatsapp(self, cliente_id=hecho.cliente_id, abono=hecho.cashback, venta_id=hecho.venta_id)
+        if whatsapp:
+            self.detalle.setText(whatsapp)
 
 
 def texto_revision(r: lig.Revision) -> str:
