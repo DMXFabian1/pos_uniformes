@@ -923,7 +923,7 @@ class MainWindow(
         self.settings_business_button = QPushButton("Negocio e impresion")
         self.settings_meilisearch_button = QPushButton("Meilisearch (búsqueda)")
         self.settings_monederos_button = QPushButton("Monederos de clientes")
-        self.settings_centro_whatsapp_button = QPushButton("💬 Centro de WhatsApp")
+        self.settings_centro_whatsapp_button = QPushButton("Centro de WhatsApp")
         self.settings_users_table = QTableWidget()
         self.settings_users_status_label = QLabel("Sin usuarios cargados.")
         self.settings_create_user_button = QPushButton("Crear usuario")

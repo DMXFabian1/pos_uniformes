@@ -87,7 +87,7 @@ def build_settings_tab(window: "MainWindow") -> QWidget:
         (
             window.settings_centro_whatsapp_button,
             "Avisos y promociones por WhatsApp a clientas, con reglas para no molestarlas.",
-            QStyle.StandardPixmap.SP_MessageBoxQuestion,
+            QStyle.StandardPixmap.SP_DialogYesButton,
             window._open_centro_whatsapp_dialog,
         ),
     ]
