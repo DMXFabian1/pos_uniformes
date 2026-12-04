@@ -174,6 +174,35 @@ class LoQueNoSeDebeTest(_Base):
         self.assertEqual(lig.ventas_sin_cliente(self.s, momento=AHORA), [])
 
 
+class DesdeLaLibretaTest(_Base):
+    """«⭐ Ligar clienta» en la Libreta del kiosko: gafete del dueño (VEND-1)."""
+
+    def test_el_dueno_liga_con_su_gafete(self):
+        v = self._venta()
+        r = lig.ligar_por_dueno(self.s, venta_id=v.id, cliente_id=self.gaby.id, actor="vend-1",
+                                motivo="Desde la Libreta", momento=AHORA)
+        self.assertEqual(r.cashback, D("32.80"))
+        self.assertEqual(v.calculo[lig.MARCA_LIGADA]["donde"], "libreta")
+        self.assertEqual(v.calculo[lig.MARCA_LIGADA]["employee_code"], "VEND-1")
+        evento = self.s.scalars(select(ClienteEvento).where(ClienteEvento.tipo == lig.EVENTO_VENTA_LIGADA)).one()
+        self.assertEqual(evento.employee_code, "VEND-1")
+        self.assertIsNone(evento.usuario_id)
+
+    def test_otra_empleada_no(self):
+        v = self._venta()
+        with self.assertRaises(mon.SinPermiso):
+            lig.ligar_por_dueno(self.s, venta_id=v.id, cliente_id=self.gaby.id, actor="VEND-4",
+                                motivo="Desde la Libreta", momento=AHORA)
+        self.assertIsNone(v.cliente_id)
+
+    def test_mismas_reglas_no_dos_veces(self):
+        v = self._venta()
+        self._ligar(v)
+        with self.assertRaises(lig.NoSePuedeLigar):
+            lig.ligar_por_dueno(self.s, venta_id=v.id, cliente_id=self.gaby.id, actor="VEND-1",
+                                motivo="Desde la Libreta", momento=AHORA)
+
+
 class ReporteDeEmpleadasTest(_Base):
     def test_lo_ligado_en_oficina_no_se_le_cuenta_a_la_empleada(self):
         self._ligar(self._venta())

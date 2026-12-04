@@ -54,14 +54,25 @@ def _fecha(momento) -> str:
 
 
 def _tabla(columnas: list[str], estirar: int) -> QTableWidget:
+    """Tabla con la estética de clientes (`cliTabla`, ui/styles/clientes_styles.py)."""
     t = QTableWidget(0, len(columnas))
+    t.setObjectName("cliTabla")
     t.setHorizontalHeaderLabels(columnas)
     t.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
     t.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
     t.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
     t.horizontalHeader().setSectionResizeMode(estirar, QHeaderView.ResizeMode.Stretch)
     t.verticalHeader().setVisible(False)
+    t.verticalHeader().setDefaultSectionSize(40)
+    t.setShowGrid(False)
+    t.setAlternatingRowColors(True)
     return t
+
+
+def _seccion(texto: str) -> QLabel:
+    etiqueta = QLabel(texto)
+    etiqueta.setObjectName("cliSeccion")
+    return etiqueta
 
 
 class LigarVentaTab(QWidget):
@@ -73,6 +84,7 @@ class LigarVentaTab(QWidget):
         self._cargado = False
 
         ly = QVBoxLayout(self)
+        ly.setSpacing(10)
         explica = QLabel(
             f"Para una venta que se cobró sin cliente (de los últimos {lig.PLAZO_DIAS} días), "
             "por ejemplo cuando la clienta se registró después de pagar. Elige la venta y la "
@@ -81,27 +93,34 @@ class LigarVentaTab(QWidget):
             "la ligó y por qué."
         )
         explica.setWordWrap(True)
+        explica.setObjectName("cliNota")
         ly.addWidget(explica)
 
         cuerpo = QHBoxLayout()
+        cuerpo.setSpacing(14)
         izq = QVBoxLayout()
-        izq.addWidget(QLabel("<b>1. Venta sin cliente</b>"))
+        izq.addWidget(_seccion("1. VENTA SIN CLIENTE"))
         self.tabla_ventas = _tabla(["Núm.", "Fecha", "Empleada", "Total", "Pago"], 2)
         self.tabla_ventas.itemSelectionChanged.connect(self._revisar)
         izq.addWidget(self.tabla_ventas, 1)
         actualizar = QPushButton("Actualizar")
+        actualizar.setObjectName("toolbarGhostButton")
+        actualizar.setAutoDefault(False)
         actualizar.clicked.connect(self.cargar)
         izq.addWidget(actualizar, alignment=Qt.AlignmentFlag.AlignLeft)
         cuerpo.addLayout(izq, 1)
 
         der = QVBoxLayout()
-        der.addWidget(QLabel("<b>2. Cliente</b> (primero los más nuevos)"))
+        der.addWidget(_seccion("2. CLIENTE · PRIMERO LOS MÁS NUEVOS"))
         fila = QHBoxLayout()
         self.buscar = QLineEdit()
+        self.buscar.setObjectName("cliBuscar")
         self.buscar.setPlaceholderText("Nombre, teléfono o código CLI-…")
         self.buscar.returnPressed.connect(self._buscar_clientes)
         fila.addWidget(self.buscar, 1)
         btn = QPushButton("Buscar")
+        btn.setObjectName("toolbarSecondaryButton")
+        btn.setAutoDefault(False)
         btn.clicked.connect(self._buscar_clientes)
         fila.addWidget(btn)
         der.addLayout(fila)
@@ -111,14 +130,19 @@ class LigarVentaTab(QWidget):
         cuerpo.addLayout(der, 1)
         ly.addLayout(cuerpo, 1)
 
+        pie = QHBoxLayout()
         self.detalle = QLabel("Elige una venta y un cliente.")
+        self.detalle.setObjectName("cliNota")
         self.detalle.setWordWrap(True)
         self.detalle.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        ly.addWidget(self.detalle)
+        pie.addWidget(self.detalle, 1)
         self.btn_ligar = QPushButton("Ligar y dar Monedero…")
+        self.btn_ligar.setObjectName("toolbarPrimaryButton")
+        self.btn_ligar.setAutoDefault(False)
         self.btn_ligar.setEnabled(False)
         self.btn_ligar.clicked.connect(self._ligar)
-        ly.addWidget(self.btn_ligar, alignment=Qt.AlignmentFlag.AlignLeft)
+        pie.addWidget(self.btn_ligar, 0, Qt.AlignmentFlag.AlignVCenter)
+        ly.addLayout(pie)
 
     # ─── Lectura ─────────────────────────────────────────────────────────
 
