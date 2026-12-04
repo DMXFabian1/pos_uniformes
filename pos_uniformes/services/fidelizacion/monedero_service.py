@@ -865,6 +865,7 @@ def acreditar_cashback(
     *,
     libreta_venta: LibretaVenta,
     momento: datetime | None = None,
+    fecha_programa: datetime | None = None,
 ) -> MonederoMovimiento | None:
     """Acredita el cashback de una venta confirmada de la Libreta.
 
@@ -874,7 +875,12 @@ def acreditar_cashback(
     en vez de Monedero, llevó descuento de empleada, importe cero, o monedero
     bloqueado/cerrado (y entonces la venta queda marcada y ya no gana nunca,
     ver `MARCA_SIN_CASHBACK_POR_ESTADO`). La tasa es la del programa del cliente cuando se HIZO
-    la venta (no al sincronizar), y queda guardada en el movimiento."""
+    la venta (no al sincronizar), y queda guardada en el movimiento.
+
+    `fecha_programa` (2026-12-04, ligar una venta desde la oficina): la fecha
+    con la que se busca el programa del cliente cuando se dio de alta DESPUÉS
+    de la venta. Sin ella, la de la venta. El interruptor del Monedero
+    (`tasa_vigente`) se mira siempre en la fecha de la venta."""
     if libreta_venta is None or libreta_venta.cliente_id is None:
         return None
     if str(libreta_venta.tipo) != "venta":
@@ -893,6 +899,8 @@ def acreditar_cashback(
         return None  # hueco 5: se hizo con el monedero bloqueado, ya no gana
     fecha_venta = _con_zona(libreta_venta.created_at) or _ahora(momento)
     tasa = tasa_para_cliente(session, libreta_venta.cliente_id, fecha_venta)
+    if tasa is None and fecha_programa is not None and tasa_vigente(session, fecha_venta) is not None:
+        tasa = tasa_para_cliente(session, libreta_venta.cliente_id, _con_zona(fecha_programa))
     if tasa is None:
         return None
     base, con_tarjeta = base_cashback_de_venta(libreta_venta)

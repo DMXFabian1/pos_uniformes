@@ -2,6 +2,7 @@
 
 Configuración del cashback, consulta de clientes y sus movimientos, ajustes
 manuales con motivo, bloqueo, anulación de ventas que movieron el monedero,
+ligar a un cliente una venta cobrada sin él (pestaña en ligar_venta_tab.py),
 reporte y proceso de vencimientos. Todas las reglas están en
 services/fidelizacion/monedero_service.py; cada acción vuelve a validar que el usuario
 sea ADMIN.
@@ -73,6 +74,14 @@ class MonederosDialog(QDialog):
         tabs.addTab(self._tab_config(), "Configuración")
         tabs.addTab(self._tab_clientes(), "Clientes")
         tabs.addTab(self._tab_anular(), "Anular venta")
+        # 2026-12-04: ligar a un cliente una venta que se cobró sin él.
+        from pos_uniformes.ui.dialogs.ligar_venta_tab import LigarVentaTab
+
+        self._tab_ligar = LigarVentaTab(self, usuario_id=self.usuario_id)
+        tabs.addTab(self._tab_ligar, "Ligar venta")
+        tabs.currentChanged.connect(
+            lambda _i: self._tab_ligar.cargar_si_hace_falta() if tabs.currentWidget() is self._tab_ligar else None
+        )
         tabs.addTab(self._tab_reporte(), "Reporte")
         ly.addWidget(tabs)
         cerrar = QPushButton("Cerrar")

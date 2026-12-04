@@ -18,6 +18,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 
 from pos_uniformes.database.models import LibretaVenta
+from pos_uniformes.services.fidelizacion.ligar_venta_service import CLIENTE_POR_OFICINA
 from pos_uniformes.services.libreta.libreta_service import CLIENTE_POR_BUSQUEDA, CLIENTE_POR_QR
 
 
@@ -28,6 +29,9 @@ class FilaIdentificacion:
     por_busqueda: int
     sin_dato: int          # ventas de antes de guardar el dato
     clientes_distintos: int
+    #: 2026-12-04: ventas que el dueño ligó después desde la oficina
+    #: (`ligar_venta_service`): no las ligó la empleada, no cuentan en `total`.
+    por_oficina: int = 0
 
     @property
     def total(self) -> int:
@@ -65,11 +69,16 @@ def por_empleada(session, desde: datetime, hasta: datetime) -> list[FilaIdentifi
     )
     cuentas: dict[str, dict[str, int]] = {}
     for codigo, por, n in filas:
-        c = cuentas.setdefault(str(codigo or ""), {"qr": 0, "busqueda": 0, "nada": 0})
-        llave = "qr" if por == CLIENTE_POR_QR else "busqueda" if por == CLIENTE_POR_BUSQUEDA else "nada"
+        c = cuentas.setdefault(str(codigo or ""), {"qr": 0, "busqueda": 0, "nada": 0, "oficina": 0})
+        llave = (
+            "qr" if por == CLIENTE_POR_QR
+            else "busqueda" if por == CLIENTE_POR_BUSQUEDA
+            else "oficina" if por == CLIENTE_POR_OFICINA
+            else "nada"
+        )
         c[llave] += int(n)
     resultado = [
-        FilaIdentificacion(codigo, c["qr"], c["busqueda"], c["nada"], int(distintos.get(codigo, 0)))
+        FilaIdentificacion(codigo, c["qr"], c["busqueda"], c["nada"], int(distintos.get(codigo, 0)), c["oficina"])
         for codigo, c in cuentas.items()
     ]
     return sorted(resultado, key=lambda f: (-f.por_busqueda, -f.total, f.employee_code))
