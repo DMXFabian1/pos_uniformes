@@ -137,6 +137,10 @@ class ApiWhatsappTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.client.get(f"{URL}/bajas").json()["bajas"], [])
 
+    def test_la_lista_de_gafetes_trae_el_codigo_para_encontrar_al_dueno(self) -> None:
+        lista = self.client.get("/api/v1/auth/employees").json()
+        self.assertIn("VEND-1", [e["codigo"] for e in lista])
+
     def test_en_la_copia_de_la_casa_solo_se_consulta(self) -> None:
         with patch("pos_uniformes.api.routers.movil._modo_servidor", return_value="casa"):
             self.assertEqual(self.client.get(f"{URL}/avisos").status_code, 200)

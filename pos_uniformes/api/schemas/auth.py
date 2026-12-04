@@ -11,6 +11,8 @@ class EmpleadaPublica(BaseModel):
     nombre_completo: str
     nombre_visible: str
     tiene_pin: bool
+    #: El gafete (VEND-1…), para que Arasaka encuentre al dueño (2026-12-04).
+    codigo: str | None = None
 
     model_config = {"from_attributes": True}
 

@@ -41,6 +41,7 @@ def list_active_employees(db: Session = Depends(get_db)) -> list[EmpleadaPublica
             nombre_completo=e.nombre_completo,
             nombre_visible=EmployeeIdentityService.build_visible_employee_name(e.nombre_completo),
             tiene_pin=EmployeeIdentityService.has_pin(e),
+            codigo=e.codigo,
         )
         for e in empleadas
     ]
