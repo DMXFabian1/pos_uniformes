@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from pos_uniformes.api.routers import health, auth, bodega_movil, catalog, clients, conteos_movil, favorites, movil, quotes, sales, search
+from pos_uniformes.api.routers import health, auth, bodega_movil, catalog, clients, conteos_movil, favorites, movil, quotes, sales, search, whatsapp
 
 import logging
 logger = logging.getLogger(__name__)
@@ -115,6 +115,7 @@ app.include_router(bodega_movil.router)
 app.include_router(quotes.router)
 app.include_router(sales.router)
 app.include_router(search.router)
+app.include_router(whatsapp.router)
 
 # PWA (Libreta móvil): estáticos en /app, y la raíz redirige ahí.
 from pathlib import Path as _Path
