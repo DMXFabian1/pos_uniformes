@@ -747,12 +747,18 @@ class LibretaDelKioskoMixin:
 
         self.libreta_unir_button = libreta_unir_helper.crear_boton(self)
         acciones_grid.addWidget(self.libreta_unir_button, 3, 0, 1, 2)
+        # Ligar clienta (2026-12-04): la venta se cobró sin ella (se registró
+        # después de pagar) y así gana su Monedero. Solo el dueño.
+        from pos_uniformes.ui.helpers import libreta_ligar_clienta_helper
+
+        self.libreta_ligar_button = libreta_ligar_clienta_helper.crear_boton(self)
+        acciones_grid.addWidget(self.libreta_ligar_button, 4, 0, 1, 2)
         # Borrar va aparte y en otro tono: es lo único que no tiene vuelta.
         self.libreta_delete_button.setText("🗑 Borrar este movimiento")
         self.libreta_delete_button.setObjectName("libretaAccionBorrar")
         self.libreta_delete_button.setAutoDefault(False)
         self.libreta_delete_button.setMinimumHeight(36)
-        acciones_grid.addWidget(self.libreta_delete_button, 4, 0, 1, 2)
+        acciones_grid.addWidget(self.libreta_delete_button, 5, 0, 1, 2)
         acciones_ly.addLayout(acciones_grid)
         self.libreta_acciones_bar.setVisible(False)
         # Sin nada elegido, la columna dice para qué sirve en vez de quedar vacía.
@@ -2432,6 +2438,12 @@ class LibretaDelKioskoMixin:
             getattr(self, "libreta_unir_button", None), row,
             es_dueno=bool(getattr(self, "_libreta_is_owner", False)),
             rows=getattr(self, "_libreta_rows_completas", None),
+        )
+        from pos_uniformes.ui.helpers.libreta_ligar_clienta_helper import actualizar_boton as actualizar_ligar
+
+        actualizar_ligar(
+            getattr(self, "libreta_ligar_button", None), row,
+            es_dueno=bool(getattr(self, "_libreta_is_owner", False)),
         )
         boton = getattr(self, "libreta_privado_button", None)
         if boton is None:

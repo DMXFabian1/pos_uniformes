@@ -113,8 +113,21 @@ def etiqueta_cliente(c: ClienteEncontrado) -> str:
 
 class ClienteRapidoDialog(QDialog):
     def __init__(
-        self, parent: QWidget | None, *, buscar: Buscar, registrar: Registrar, reenviar: Reenviar | None = None
+        self,
+        parent: QWidget | None,
+        *,
+        buscar: Buscar,
+        registrar: Registrar,
+        reenviar: Reenviar | None = None,
+        permitir_alta: bool = True,
+        titulo: str | None = None,
+        subtitulo: str | None = None,
+        sugeridos: list[ClienteEncontrado] | None = None,
     ) -> None:
+        """`permitir_alta=False`, `titulo`, `subtitulo` y `sugeridos`
+        (2026-12-04) son para «Ligar clienta» de la Libreta: solo se elige a
+        alguien que ya existe, y de entrada se ven los clientes más nuevos. Con
+        los valores por omisión el diálogo es el mismo de siempre."""
         super().__init__(parent)
         self.setWindowTitle("Cliente")
         self.setModal(True)
@@ -127,6 +140,7 @@ class ClienteRapidoDialog(QDialog):
         self.elegido: ClienteEncontrado | None = None
         #: True si `elegido` se acaba de registrar aquí (no se eligió de la lista).
         self.es_nuevo = False
+        self._permitir_alta = bool(permitir_alta)
 
         kiosko_clientes_styles.aplicar(self)
         self.setMinimumSize(620, 660)
@@ -134,9 +148,11 @@ class ClienteRapidoDialog(QDialog):
         layout.setContentsMargins(22, 20, 22, 18)
         layout.setSpacing(12)
 
-        titulo = QLabel("¿Quién compra?")
+        titulo = QLabel(titulo or "¿Quién compra?")
         titulo.setObjectName("kcTitulo")
-        subtitulo = QLabel("Escribe su nombre, código o los últimos dígitos del teléfono. Si no aparece, regístrala abajo.")
+        subtitulo = QLabel(
+            subtitulo or "Escribe su nombre, código o los últimos dígitos del teléfono. Si no aparece, regístrala abajo."
+        )
         subtitulo.setWordWrap(True)
         subtitulo.setObjectName("kcSubtitulo")
         layout.addWidget(titulo)
@@ -236,6 +252,8 @@ class ClienteRapidoDialog(QDialog):
         self._nombre_sugerido = ""
         self._pintar_pista_telefono()
         layout.addWidget(tarjeta)
+        self.alta_tarjeta = tarjeta
+        tarjeta.setVisible(self._permitir_alta)
 
         pie = QHBoxLayout()
         cancelar = QPushButton("Cancelar")
@@ -246,6 +264,9 @@ class ClienteRapidoDialog(QDialog):
         pie.addWidget(cancelar)
         layout.addLayout(pie)
         self._actualizar_botones()
+        if sugeridos:
+            self.estado_label.setText("Los más nuevos primero. Si no está, búscala por nombre o teléfono.")
+            self._mostrar(list(sugeridos))
         self.busqueda_input.setFocus()
 
     # -- vista --------------------------------------------------------------
@@ -312,6 +333,8 @@ class ClienteRapidoDialog(QDialog):
         if encontrados:
             n = len(encontrados)
             self.estado_label.setText(f"{n} cliente{'s' if n != 1 else ''} encontrado{'s' if n != 1 else ''}.")
+        elif not self._permitir_alta:
+            self.estado_label.setText(f"No encontramos «{texto}».")
         else:
             self.estado_label.setText(f"No encontramos «{texto}». Regístrala abajo ↓")
             self._sugerir_alta(texto, enfocar=not en_vivo)

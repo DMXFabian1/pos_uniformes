@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QDateEdit,
     QDialog,
     QDoubleSpinBox,
+    QFrame,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
@@ -39,6 +40,7 @@ from PyQt6.QtWidgets import (
 
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.services.fidelizacion import monedero_service as mon
+from pos_uniformes.ui.styles import clientes_styles
 
 _logger = logging.getLogger(__name__)
 
@@ -55,6 +57,21 @@ def _item(texto: str, derecha: bool = False) -> QTableWidgetItem:
     return it
 
 
+def _nombre(boton, estilo: str):
+    """Le pone a un botón uno de los estilos de clientes_styles."""
+    boton.setObjectName(estilo)
+    boton.setAutoDefault(False)
+    return boton
+
+
+def _tabla_bonita(tabla: QTableWidget) -> QTableWidget:
+    tabla.setObjectName("cliTabla")
+    tabla.verticalHeader().setDefaultSectionSize(36)
+    tabla.setShowGrid(False)
+    tabla.setAlternatingRowColors(True)
+    return tabla
+
+
 def _fecha(momento) -> str:
     if momento is None:
         return ""
@@ -66,11 +83,29 @@ def _fecha(momento) -> str:
 class MonederosDialog(QDialog):
     def __init__(self, parent, *, usuario_id: int) -> None:
         super().__init__(parent)
+        # 2026-12-04, Dany: «no tiene la misma estética que el resto del
+        # programa». Misma hoja que Clientes y Programas (crema, tarjetas, vino).
+        clientes_styles.aplicar(self)
         self.usuario_id = int(usuario_id)
         self.setWindowTitle("Monederos de clientes")
-        self.resize(900, 620)
+        self.resize(1000, 680)
         ly = QVBoxLayout(self)
+        ly.setContentsMargins(18, 18, 18, 14)
+        ly.setSpacing(12)
+        encabezado = QFrame()
+        encabezado.setObjectName("cliHeaderCard")
+        ly_enc = QVBoxLayout(encabezado)
+        ly_enc.setContentsMargins(18, 14, 18, 14)
+        ly_enc.setSpacing(2)
+        titulo = QLabel("Monederos de clientes")
+        titulo.setObjectName("cliTitulo")
+        subtitulo = QLabel("Saldo de fidelización de cada cliente: configuración, movimientos, correcciones y reporte.")
+        subtitulo.setObjectName("cliSubtitulo")
+        ly_enc.addWidget(titulo)
+        ly_enc.addWidget(subtitulo)
+        ly.addWidget(encabezado)
         tabs = QTabWidget()
+        tabs.setObjectName("fichaPestanas")
         tabs.addTab(self._tab_config(), "Configuración")
         tabs.addTab(self._tab_clientes(), "Clientes")
         tabs.addTab(self._tab_anular(), "Anular venta")
@@ -83,8 +118,9 @@ class MonederosDialog(QDialog):
             lambda _i: self._tab_ligar.cargar_si_hace_falta() if tabs.currentWidget() is self._tab_ligar else None
         )
         tabs.addTab(self._tab_reporte(), "Reporte")
-        ly.addWidget(tabs)
+        ly.addWidget(tabs, 1)
         cerrar = QPushButton("Cerrar")
+        _nombre(cerrar, "toolbarGhostButton")
         cerrar.clicked.connect(self.accept)
         ly.addWidget(cerrar, alignment=Qt.AlignmentFlag.AlignRight)
         self._cargar_config()
@@ -140,7 +176,7 @@ class MonederosDialog(QDialog):
         self._nota.setPlaceholderText("Motivo del cambio (opcional)")
         form.addRow("Nota:", self._nota)
         ly.addLayout(form)
-        guardar = QPushButton("Guardar configuración")
+        guardar = _nombre(QPushButton("Guardar configuración"), "toolbarPrimaryButton")
         guardar.clicked.connect(self._guardar_config)
         ly.addWidget(guardar, alignment=Qt.AlignmentFlag.AlignLeft)
         reglas = QLabel(
@@ -149,7 +185,7 @@ class MonederosDialog(QDialog):
             "ventas desde ese momento (nunca hacia atrás). Apartados y abonos no generan ni aceptan saldo."
         )
         reglas.setWordWrap(True)
-        reglas.setStyleSheet("color: #6b6258;")
+        reglas.setObjectName("cliNota")
         ly.addWidget(reglas)
         ly.addStretch()
         return w
@@ -199,14 +235,15 @@ class MonederosDialog(QDialog):
         ly = QVBoxLayout(w)
         fila = QHBoxLayout()
         self._buscar = QLineEdit()
+        self._buscar.setObjectName("cliBuscar")
         self._buscar.setPlaceholderText("Nombre, teléfono o código CLI-…")
         self._buscar.returnPressed.connect(self._buscar_clientes)
         fila.addWidget(self._buscar, 1)
-        btn = QPushButton("Buscar")
+        btn = _nombre(QPushButton("Buscar"), "toolbarSecondaryButton")
         btn.clicked.connect(self._buscar_clientes)
         fila.addWidget(btn)
         ly.addLayout(fila)
-        self._tabla_clientes = QTableWidget(0, 5)
+        self._tabla_clientes = _tabla_bonita(QTableWidget(0, 5))
         self._tabla_clientes.setHorizontalHeaderLabels(["Código", "Nombre", "Saldo disponible", "Próximo a vencer", "Estado"])
         self._tabla_clientes.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._tabla_clientes.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -219,7 +256,7 @@ class MonederosDialog(QDialog):
             ("Ajustar saldo…", self._ajustar),
             ("Bloquear / desbloquear…", self._cambiar_estado),
         ):
-            b = QPushButton(texto)
+            b = _nombre(QPushButton(texto), "toolbarSecondaryButton")
             b.clicked.connect(fn)
             acciones.addWidget(b)
         acciones.addStretch()
@@ -361,13 +398,14 @@ class MonederosDialog(QDialog):
             "de esta venta no se puede anular sin antes hacer un ajuste."
         )
         explica.setWordWrap(True)
+        explica.setObjectName("cliNota")
         ly.addWidget(explica)
         fila = QHBoxLayout()
         fila.addWidget(QLabel("Núm. de operación de la Libreta:"))
         self._op_id = QSpinBox()
         self._op_id.setRange(1, 2_000_000_000)
         fila.addWidget(self._op_id)
-        ver = QPushButton("Ver")
+        ver = _nombre(QPushButton("Ver"), "toolbarSecondaryButton")
         ver.clicked.connect(self._ver_operacion)
         fila.addWidget(ver)
         fila.addStretch()
@@ -376,7 +414,7 @@ class MonederosDialog(QDialog):
         self._op_detalle.setWordWrap(True)
         self._op_detalle.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         ly.addWidget(self._op_detalle)
-        self._btn_anular = QPushButton("Anular venta…")
+        self._btn_anular = _nombre(QPushButton("Anular venta…"), "cliPeligro")
         self._btn_anular.setEnabled(False)
         self._btn_anular.clicked.connect(self._anular)
         ly.addWidget(self._btn_anular, alignment=Qt.AlignmentFlag.AlignLeft)
@@ -455,11 +493,11 @@ class MonederosDialog(QDialog):
         fila.addWidget(self._desde)
         fila.addWidget(QLabel("Hasta"))
         fila.addWidget(self._hasta)
-        gen = QPushButton("Generar")
+        gen = _nombre(QPushButton("Generar"), "toolbarSecondaryButton")
         gen.clicked.connect(self._generar_reporte)
         fila.addWidget(gen)
         fila.addStretch()
-        venc = QPushButton("Procesar vencimientos ahora")
+        venc = _nombre(QPushButton("Procesar vencimientos ahora"), "toolbarGhostButton")
         venc.clicked.connect(self._procesar_vencimientos)
         fila.addWidget(venc)
         ly.addLayout(fila)
