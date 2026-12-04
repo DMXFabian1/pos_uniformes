@@ -370,6 +370,11 @@ class ConfiguracionDelPOSMixin:
 
         open_monederos_dialog(self, usuario_id=self.user_id)
 
+    def _open_centro_whatsapp_dialog(self) -> None:
+        from pos_uniformes.ui.dialogs.centro_whatsapp_dialog import open_centro_whatsapp_dialog
+
+        open_centro_whatsapp_dialog(self, usuario_id=self.user_id)
+
     def _open_meilisearch_settings_dialog(self) -> None:
         from pos_uniformes.ui.dialogs.meilisearch_settings_dialog import open_meilisearch_settings_dialog
         open_meilisearch_settings_dialog(self)

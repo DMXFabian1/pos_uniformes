@@ -84,6 +84,12 @@ def build_settings_tab(window: "MainWindow") -> QWidget:
             QStyle.StandardPixmap.SP_DialogSaveButton,
             window._open_monederos_settings_dialog,
         ),
+        (
+            window.settings_centro_whatsapp_button,
+            "Avisos y promociones por WhatsApp a clientas, con reglas para no molestarlas.",
+            QStyle.StandardPixmap.SP_MessageBoxQuestion,
+            window._open_centro_whatsapp_dialog,
+        ),
     ]
     for index, (button, description, icon_name, handler) in enumerate(settings_buttons):
         row, column = divmod(index, 3)

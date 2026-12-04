@@ -310,6 +310,11 @@ class Cliente(Base):
     # flujo, pero sus operaciones conservan su `cliente_id` (C12).
     archivado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archivado_motivo: Mapped[str | None] = mapped_column(String(255))
+    #: Centro de WhatsApp (2026-12-04): la clienta respondió BAJA y ya no
+    #: entra en promociones. Vacío = sí recibe. Los avisos de servicio
+    #: (Monedero abonado, apartado listo) le siguen llegando.
+    whatsapp_baja_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    whatsapp_baja_motivo: Mapped[str | None] = mapped_column(String(200))
     cliente_desde: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -360,6 +365,55 @@ class ClienteTipo(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
+    )
+
+
+class WhatsappCampana(Base):
+    """Una campaña de promoción del Centro de WhatsApp (2026-12-04).
+
+    El texto ya trae el pie de baja; `filtros` guarda a quién iba dirigida.
+    Ver services/whatsapp/centro_whatsapp_service.py."""
+
+    __tablename__ = "whatsapp_campana"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    texto: Mapped[str] = mapped_column(Text(), nullable=False)
+    filtros: Mapped[dict | None] = mapped_column(JSON().with_variant(JSONB(), "postgresql"))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    cerrada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WhatsappMensaje(Base):
+    """Cada mensaje de WhatsApp que el dueño marcó como enviado o saltado.
+
+    Con esto se cumplen las reglas para no molestar (1 promoción cada 14
+    días, máximo 2 al mes) y no se repite un aviso: `clave` + `telefono` es
+    única («campana:7», «monedero_abono:123»)."""
+
+    __tablename__ = "whatsapp_mensaje"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('promocion', 'aviso')", name="whatsapp_mensaje_tipo_valido"),
+        CheckConstraint("estado IN ('enviado', 'saltado')", name="whatsapp_mensaje_estado_valido"),
+        UniqueConstraint("clave", "telefono", name="uq_whatsapp_mensaje_clave_telefono"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("cliente.id", ondelete="SET NULL"), index=True)
+    telefono: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    tipo: Mapped[str] = mapped_column(String(20), nullable=False)
+    clave: Mapped[str] = mapped_column(String(80), nullable=False)
+    campana_id: Mapped[int | None] = mapped_column(
+        ForeignKey("whatsapp_campana.id", ondelete="RESTRICT"), index=True
+    )
+    estado: Mapped[str] = mapped_column(String(20), nullable=False)
+    texto: Mapped[str] = mapped_column(Text(), nullable=False, default="", server_default="")
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
 
 
