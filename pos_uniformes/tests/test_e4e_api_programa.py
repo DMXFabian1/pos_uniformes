@@ -67,9 +67,12 @@ class PwaEscanerTests(unittest.TestCase):
     def test_el_escaner_pinta_la_etiqueta_si_viene(self) -> None:
         from pathlib import Path
 
-        jsx = (Path(__file__).resolve().parents[2] / "pwa" / "src" / "screens" / "ScannerScreen.jsx").read_text(encoding="utf-8")
-        self.assertIn("{result.data.programa && (", jsx)
-        self.assertIn("★ {result.data.programa}", jsx)
+        # Desde el rediseño de la PWA (683b19d6) la ficha del cliente escaneado
+        # vive en screens/scanner/ResultSheets.jsx y lee `client.programa`.
+        jsx = (Path(__file__).resolve().parents[2] / "pwa" / "src" / "screens" / "scanner"
+               / "ResultSheets.jsx").read_text(encoding="utf-8")
+        self.assertIn("{client.programa && (", jsx)
+        self.assertIn("★ {client.programa}", jsx)
 
 
 if __name__ == "__main__":
