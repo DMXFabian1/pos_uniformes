@@ -741,3 +741,85 @@ def registrar_aviso(session, aviso: Aviso, *, estado: str, usuario_id: int,
         texto=aviso.texto if estado == ENVIADO else "",
         momento=momento,
     )
+
+
+# ─── Resumen para Telegram ──────────────────────────────────────────────
+
+_NOMBRE_AVISO = {
+    AVISO_MONEDERO_ABONO: "Monedero abonado",
+    AVISO_MONEDERO_VENCE: "Monedero por vencer",
+    AVISO_APARTADO_VENCE: "apartado por vencer",
+    AVISO_APARTADO_LIQUIDADO: "apartado listo",
+}
+
+
+def _desglose(avisos: list[Aviso]) -> str:
+    cuenta: dict[str, int] = {}
+    for a in avisos:
+        cuenta[a.tipo] = cuenta.get(a.tipo, 0) + 1
+    return ", ".join(f"{n} {_NOMBRE_AVISO.get(t, t)}" for t, n in cuenta.items())
+
+
+def linea_avisos(session, momento: datetime | None = None) -> str:
+    """Una línea para el recordatorio de mediodía: «📱 WhatsApp: 3 avisos por
+    mandar (2 Monedero abonado, 1 apartado listo)». Vacía si no hay."""
+    listos = [a for a in avisos_pendientes(session, momento) if not a.pospuesto]
+    if not listos:
+        return ""
+    n = len(listos)
+    return f"📱 WhatsApp: {n} aviso{'s' if n != 1 else ''} por mandar ({_desglose(listos)}) → Centro de WhatsApp"
+
+
+def texto_resumen(session, momento: datetime | None = None) -> str:
+    """Bloque «📱 WHATSAPP» del resumen diario por Telegram.
+
+    Dice qué falta por mandar (avisos y campañas abiertas), qué se mandó hoy y
+    si alguien pidió BAJA hoy. Vacío si no hay nada que contar: el resumen no
+    se llena de ceros."""
+    momento = ahora(momento)
+    hoy = inicio_del_dia(momento)
+    avisos = avisos_pendientes(session, momento)
+    listos = [a for a in avisos if not a.pospuesto]
+    pospuestos = len(avisos) - len(listos)
+
+    hechos = session.execute(
+        select(WhatsappMensaje.tipo, WhatsappMensaje.estado).where(WhatsappMensaje.created_at >= hoy)
+    ).all()
+    avisos_enviados = sum(1 for t, e in hechos if t == AVISO and e == ENVIADO)
+    promos_enviadas = sum(1 for t, e in hechos if t == PROMOCION and e == ENVIADO)
+    saltados = sum(1 for _, e in hechos if e == SALTADO)
+
+    bajas_hoy = session.scalar(
+        select(func.count()).select_from(Cliente).where(Cliente.whatsapp_baja_en >= hoy)
+    ) or 0
+
+    campanas = []
+    for c in campanas_abiertas(session):
+        try:
+            avance = pendientes_de_campana(session, c.id, momento)
+        except CentroWhatsappError:
+            continue
+        if avance.pendientes:
+            campanas.append((c.nombre, len(avance.pendientes)))
+
+    if not (listos or pospuestos or hechos or bajas_hoy or campanas):
+        return ""
+
+    lineas = ["📱 WHATSAPP"]
+    if listos:
+        lineas.append(f"• Por mandar: {len(listos)} aviso{'s' if len(listos) != 1 else ''} ({_desglose(listos)})")
+    if pospuestos:
+        lineas.append(f"• Para mañana: {pospuestos} (ya recibieron su aviso de hoy)")
+    for nombre, faltan in campanas:
+        lineas.append(f"• Campaña «{nombre}»: faltan {faltan}")
+    if hechos:
+        partes = []
+        if avisos_enviados:
+            partes.append(f"{avisos_enviados} aviso{'s' if avisos_enviados != 1 else ''}")
+        if promos_enviadas:
+            partes.append(f"{promos_enviadas} promo{'s' if promos_enviadas != 1 else ''}")
+        enviado = " y ".join(partes) if partes else "nada"
+        lineas.append(f"• Mandado hoy: {enviado}" + (f" · saltados {saltados}" if saltados else ""))
+    if bajas_hoy:
+        lineas.append(f"• ⚠️ Pidieron BAJA hoy: {bajas_hoy}")
+    return "\n".join(lineas)
