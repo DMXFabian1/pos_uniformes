@@ -339,3 +339,38 @@ class ResumenTelegramTest(_Base):
         cw.crear_campana(self.s, nombre="Regreso a clases", texto="Hola {cliente}",
                          filtros=cw.Filtros(), usuario_id=self.admin.id)
         self.assertIn("Campaña «Regreso a clases»: faltan 1", cw.texto_resumen(self.s, AHORA))
+
+
+class HistorialDeClientaTest(_Base):
+    """Paso 2 (2026-12-05, Dany: «solo haz lo del historial»): la ficha
+    muestra qué se le ha mandado a la clienta."""
+
+    def test_sin_mensajes_lista_vacia(self):
+        ana = self._clienta("Ana", "4420000001")
+        self.assertEqual(cw.historial_de_clienta(self.s, ana), [])
+
+    def test_avisos_y_campanas_mas_reciente_primero(self):
+        ana = self._clienta("Ana", "4420000001")
+        campana = cw.crear_campana(self.s, nombre="Regreso a clases", texto="Hola {cliente}",
+                                   filtros=cw.Filtros(), usuario_id=self.admin.id)
+        cw.registrar(self.s, telefono=ana.telefono, tipo=cw.AVISO, clave="monedero_abono:1",
+                     estado=cw.ENVIADO, usuario_id=self.admin.id, cliente_id=ana.id,
+                     texto="Hola Ana,\n tu Monedero", momento=AHORA - timedelta(days=3))
+        cw.registrar(self.s, telefono=ana.telefono, tipo=cw.PROMOCION, clave=f"campana:{campana.id}",
+                     campana_id=campana.id, estado=cw.SALTADO, usuario_id=self.admin.id,
+                     cliente_id=ana.id, momento=AHORA)
+        h = cw.historial_de_clienta(self.s, ana)
+        self.assertEqual([(m.tipo, m.que, m.estado) for m in h], [
+            ("Promoción", "Campaña «Regreso a clases»", "Saltado"),
+            ("Aviso", "Monedero abonado", "Enviado"),
+        ])
+        self.assertEqual(h[1].texto, "Hola Ana, tu Monedero")
+
+    def test_telefono_compartido_se_ve_en_las_dos_fichas(self):
+        mama = self._clienta("Mamá Lupe", "4421111111")
+        hija = self._clienta("Lupe hija", "442 111 1111")
+        cw.registrar(self.s, telefono=cw.normalizar_telefono(mama.telefono), tipo=cw.AVISO,
+                     clave="apartado_liquidado:7", estado=cw.ENVIADO, usuario_id=self.admin.id,
+                     cliente_id=mama.id, momento=AHORA)
+        self.assertEqual(len(cw.historial_de_clienta(self.s, hija)), 1)
+        self.assertEqual(cw.historial_de_clienta(self.s, hija)[0].que, "Apartado listo")

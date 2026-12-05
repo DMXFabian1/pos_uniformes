@@ -94,7 +94,7 @@ class FichaServiceTests(unittest.TestCase):
         dialogo = construir_ficha_dialog(None, ficha)
         pestanas = dialogo.findChild(QTabWidget)
         self.assertEqual([pestanas.tabText(i) for i in range(pestanas.count())],
-                         ["Datos", "Fidelizacion", "Compras", "Apartados", "Eventos"])
+                         ["Datos", "Fidelizacion", "Compras", "Apartados", "WhatsApp", "Eventos"])
         textos = [l.text() for l in dialogo.findChildren(QLabel)]
         self.assertIn(PROGRAMAS_PENDIENTES, textos)
         self.assertTrue(any("1 registro(s) privado(s)" in t for t in textos))

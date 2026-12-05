@@ -262,6 +262,11 @@ def construir_ficha_dialog(
         _tabla(["Folio", "Estado", "Total", "Saldo"], ficha.apartados, "Sin apartados."),
         "Apartados",
     )
+    # Centro de WhatsApp (2026-12-05): qué se le ha mandado, sin botones.
+    pestanas.addTab(
+        _tabla(["Tipo", "Qué", "Estado", "Mensaje"], ficha.whatsapp, "No se le ha mandado nada por el Centro de WhatsApp."),
+        "WhatsApp",
+    )
     pestanas.addTab(
         _tabla(["Evento", "Origen", "Usuario", "Detalle"], [_evento_legible(e) for e in ficha.eventos], "Sin eventos."),
         "Eventos",

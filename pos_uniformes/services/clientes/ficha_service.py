@@ -8,6 +8,7 @@ propio importe y nada más.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -17,6 +18,8 @@ from sqlalchemy.orm import Session
 
 from pos_uniformes.database.models import Apartado, Cliente, ClienteEvento, ClienteTipo, LibretaVenta, Usuario, Venta
 from pos_uniformes.services.clientes import admin_service
+
+logger = logging.getLogger(__name__)
 
 LIMITE_FILAS = 200
 
@@ -45,6 +48,8 @@ class FichaCliente:
     ventas: list[FilaHistorial] = field(default_factory=list)
     apartados: list[FilaHistorial] = field(default_factory=list)
     eventos: list[FilaHistorial] = field(default_factory=list)
+    #: Centro de WhatsApp (2026-12-05): qué se le ha mandado.
+    whatsapp: list[FilaHistorial] = field(default_factory=list)
 
 
 def _dinero(valor) -> str:
@@ -144,4 +149,19 @@ def cargar_ficha(session: Session, *, cliente_id: int, usuario_id: int) -> Ficha
         ventas=ventas,
         apartados=apartados,
         eventos=eventos,
+        whatsapp=_whatsapp(session, cliente),
     )
+
+
+def _whatsapp(session: Session, cliente: Cliente) -> list[FilaHistorial]:
+    """Historial del Centro de WhatsApp. Si la base no tiene sus tablas (sin
+    migrar), la ficha sale igual sin esa parte."""
+    from pos_uniformes.services.whatsapp.centro_whatsapp_service import historial_de_clienta
+
+    try:
+        mensajes = historial_de_clienta(session, cliente)
+    except Exception:  # noqa: BLE001 — solo lee: deshacer no pierde nada
+        logger.debug("Ficha sin historial de WhatsApp", exc_info=True)
+        session.rollback()
+        return []
+    return [FilaHistorial(fecha=m.fecha, columnas=(m.tipo, m.que, m.estado, m.texto)) for m in mensajes]

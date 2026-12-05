@@ -823,3 +823,54 @@ def texto_resumen(session, momento: datetime | None = None) -> str:
     if bajas_hoy:
         lineas.append(f"• ⚠️ Pidieron BAJA hoy: {bajas_hoy}")
     return "\n".join(lineas)
+
+
+# ─── Una clienta (para su ficha) ────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class MensajeDeClienta:
+    fecha: datetime | None
+    tipo: str        # «Aviso» / «Promoción»
+    que: str         # «Monedero abonado», «Campaña Regreso a clases»…
+    estado: str      # «Enviado» / «Saltado»
+    texto: str
+
+
+def _que_es(clave: str, campanas: dict[int, str]) -> str:
+    prefijo, _, resto = (clave or "").partition(":")
+    if prefijo == "campana":
+        try:
+            return f"Campaña «{campanas[int(resto)]}»"
+        except (KeyError, ValueError):
+            return "Campaña"
+    return _NOMBRE_AVISO.get(prefijo, prefijo).capitalize()
+
+
+def historial_de_clienta(session, cliente: Cliente, limite: int = 200) -> list[MensajeDeClienta]:
+    """Lo que se le ha mandado a esta clienta por el Centro (por su id o por
+    su teléfono, que puede ser compartido), lo más reciente primero. Solo lee."""
+    telefono = normalizar_telefono(cliente.telefono) if cliente.telefono else ""
+    condicion = WhatsappMensaje.cliente_id == cliente.id
+    if telefono:
+        condicion = condicion | (WhatsappMensaje.telefono == telefono)
+    filas = list(
+        session.scalars(
+            select(WhatsappMensaje).where(condicion)
+            .order_by(WhatsappMensaje.created_at.desc(), WhatsappMensaje.id.desc()).limit(limite)
+        ).all()
+    )
+    ids = {int(c) for c in (f.campana_id for f in filas) if c is not None}
+    campanas = dict(
+        session.execute(select(WhatsappCampana.id, WhatsappCampana.nombre).where(WhatsappCampana.id.in_(ids))).all()
+    ) if ids else {}
+    return [
+        MensajeDeClienta(
+            fecha=f.created_at,
+            tipo="Promoción" if f.tipo == PROMOCION else "Aviso",
+            que=_que_es(f.clave, campanas),
+            estado="Enviado" if f.estado == ENVIADO else "Saltado",
+            texto=" ".join((f.texto or "").split())[:160],
+        )
+        for f in filas
+    ]
