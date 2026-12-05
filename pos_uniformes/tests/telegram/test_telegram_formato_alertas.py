@@ -109,5 +109,27 @@ class ResumenTests(unittest.TestCase):
         self.assertIn("💵 Hoy toca pagar a Ana", t)
 
 
+    def test_resumen_trae_bloque_de_whatsapp(self) -> None:
+        d = rd.DatosResumen(fecha=date(2026, 12, 5), whatsapp="📱 WHATSAPP\n• Por mandar: 2 avisos (2 Monedero abonado)")
+        t = rd.formatear(d)
+        self.assertIn("📱 WHATSAPP", t)
+        self.assertLess(t.index("📱 WHATSAPP"), t.index("📅 MAÑANA"))
+
+    def test_mediodia_avisa_whatsapp_aunque_no_haya_otros_pendientes(self) -> None:
+        hoy = date.today()
+        with patch("pos_uniformes.services.pendientes_service.pendientes_del_dia", return_value=[]), \
+                patch("pos_uniformes.services.pendientes_service.texto_pendientes", return_value=""), \
+                patch("pos_uniformes.services.whatsapp.centro_whatsapp_service.linea_avisos",
+                      return_value="📱 WhatsApp: 1 aviso por mandar"):
+            t = rd.texto_solo_pendientes(None, hoy)
+        self.assertTrue(_primera(t).startswith("📌 PENDIENTES"))
+        self.assertIn("📱 WhatsApp: 1 aviso por mandar", t)
+
+    def test_mediodia_sin_nada_sigue_callado(self) -> None:
+        with patch("pos_uniformes.services.pendientes_service.pendientes_del_dia", return_value=[]), \
+                patch("pos_uniformes.services.pendientes_service.texto_pendientes", return_value=""), \
+                patch("pos_uniformes.services.whatsapp.centro_whatsapp_service.linea_avisos", return_value=""):
+            self.assertEqual(rd.texto_solo_pendientes(None, date.today()), "")
+
 if __name__ == "__main__":
     unittest.main()

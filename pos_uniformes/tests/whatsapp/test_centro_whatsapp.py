@@ -299,3 +299,43 @@ class AvisosTest(_Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResumenTelegramTest(_Base):
+    """Paso 1 (2026-12-05): lo del Centro de WhatsApp llega en el resumen diario."""
+
+    def test_sin_nada_no_dice_nada(self):
+        self._clienta("Ana", "4420000001")
+        self.assertEqual(cw.texto_resumen(self.s, AHORA), "")
+        self.assertEqual(cw.linea_avisos(self.s, AHORA), "")
+
+    def test_cuenta_avisos_por_mandar_con_desglose(self):
+        ana = self._clienta("Ana", "4420000001")
+        bety = self._clienta("Bety", "4420000002")
+        self._abono(ana)
+        self._abono(bety)
+        self._abono(bety, "10")  # segundo aviso de Bety: se pospone
+        texto = cw.texto_resumen(self.s, AHORA)
+        self.assertTrue(texto.startswith("📱 WHATSAPP"))
+        self.assertIn("Por mandar: 2 avisos (2 Monedero abonado)", texto)
+        self.assertIn("Para mañana: 1", texto)
+        self.assertIn("2 avisos por mandar", cw.linea_avisos(self.s, AHORA))
+
+    def test_lo_mandado_hoy_y_las_bajas(self):
+        ana = self._clienta("Ana", "4420000001")
+        bety = self._clienta("Bety", "4420000002")
+        aviso = cw.avisos_pendientes(self.s, AHORA)
+        self.assertEqual(aviso, [])
+        self._promo_enviada(ana, hace_dias=0, clave="campana:hoy")
+        cw.registrar(self.s, telefono=bety.telefono, tipo=cw.AVISO, clave="monedero_abono:999",
+                     estado=cw.SALTADO, usuario_id=self.admin.id, cliente_id=bety.id, momento=AHORA)
+        cw.marcar_baja(self.s, bety.id, usuario_id=self.admin.id, momento=AHORA)
+        texto = cw.texto_resumen(self.s, AHORA)
+        self.assertIn("Mandado hoy: 1 promo · saltados 1", texto)
+        self.assertIn("Pidieron BAJA hoy: 1", texto)
+
+    def test_campana_abierta_con_pendientes(self):
+        self._clienta("Ana", "4420000001")
+        cw.crear_campana(self.s, nombre="Regreso a clases", texto="Hola {cliente}",
+                         filtros=cw.Filtros(), usuario_id=self.admin.id)
+        self.assertIn("Campaña «Regreso a clases»: faltan 1", cw.texto_resumen(self.s, AHORA))

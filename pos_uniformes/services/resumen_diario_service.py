@@ -94,6 +94,8 @@ class DatosResumen:
     descansan_manana: list[str] = field(default_factory=list)
     pagos_proximos: list[tuple[str, str, Decimal]] = field(default_factory=list)  # (nombre, cuándo, total)
     pendientes: str = ""  # bloque de pendientes_service.texto_pendientes (ya formateado)
+    #: Bloque «📱 WHATSAPP» del Centro de WhatsApp ('' = nada que contar).
+    whatsapp: str = ""
     #: «💼 Tu pago: toca hoy el 3 de 4 · $2,500 → /mipago» ('' = nada que decir).
     pago_dueno: str = ""
     retiros: list[tuple[str, Decimal, str]] = field(default_factory=list)  # (motivo, monto, quién)
@@ -206,6 +208,10 @@ def formatear(d: DatosResumen) -> str:
 
     if d.pendientes:
         lineas.append(d.pendientes)
+        lineas.append("")
+
+    if d.whatsapp:
+        lineas.append(d.whatsapp)
         lineas.append("")
 
     if d.pago_dueno:
@@ -347,7 +353,16 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     _bloque(session, lambda: _pendientes(session, d, hoy))
     _bloque(session, lambda: _retiros(session, d, desde, hasta))
     _bloque(session, lambda: _pago_dueno(session, d, hoy))
+    if hoy == date.today():  # lo pendiente es de ahora; un día pasado no lo tiene
+        _bloque(session, lambda: _whatsapp(session, d))
     return d
+
+
+def _whatsapp(session, d: DatosResumen) -> None:
+    """Avisos y campañas del Centro de WhatsApp (sin sus tablas, nada)."""
+    from pos_uniformes.services.whatsapp.centro_whatsapp_service import texto_resumen
+
+    d.whatsapp = texto_resumen(session)
 
 
 def _pago_dueno(session, d: DatosResumen, hoy: date) -> None:
@@ -391,11 +406,22 @@ def texto_solo_pendientes(session, hoy: date | None = None) -> str:
 
     hoy = hoy or date.today()
     texto = texto_pendientes(pendientes_del_dia(session, hoy))
-    if not texto:
-        return ""
     renglones = texto.splitlines()
     if renglones and (renglones[0].startswith("📌") or es_encabezado(renglones[0])):
         renglones = renglones[1:]
+    # Avisos de WhatsApp por mandar: a mediodía todavía hay tiempo (10–19 h).
+    linea_wa = ""
+    if hoy == date.today():
+        try:
+            from pos_uniformes.services.whatsapp.centro_whatsapp_service import linea_avisos
+
+            linea_wa = linea_avisos(session)
+        except Exception:  # noqa: BLE001 — base sin migrar: el recordatorio sale igual
+            session.rollback()
+    if linea_wa:
+        renglones.append(linea_wa)
+    if not renglones:
+        return ""
     return mensaje("📌", "Pendientes", cuando=hoy, detalle=renglones)
 
 
