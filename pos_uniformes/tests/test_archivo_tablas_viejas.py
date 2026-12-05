@@ -84,15 +84,18 @@ class MigracionTests(unittest.TestCase):
         self.assertIn("ADD CONSTRAINT", downgrade)
         self.assertIn("RESTRICT", downgrade)  # no se lleva nada más del esquema
 
-    def test_es_la_unica_cabeza(self) -> None:
+    def test_no_parte_la_cadena(self) -> None:
+        # Antes decía «es la única cabeza»; dejó de serlo con el Centro de
+        # WhatsApp (e8c2a4f6b1d3, 2026-12-04). Lo que importa es que la cadena
+        # no se parta: a lo más una migración la sigue, y ella sigue a c9f1a3b5d7e2.
         versiones = RAIZ / "migrations" / "versions"
-        bajadas = set()
+        bajadas: list[str] = []
         for archivo in versiones.glob("*.py"):
             texto = archivo.read_text(encoding="utf-8")
             m = re.search(r"^down_revision[^=]*=\s*(.+)$", texto, re.M)
             if m:
-                bajadas.update(re.findall(r"[\"'](\w+)[\"']", m.group(1)))
-        self.assertNotIn("d4a6c8e0f2b1", bajadas)
+                bajadas.extend(re.findall(r"[\"'](\w+)[\"']", m.group(1)))
+        self.assertLessEqual(bajadas.count("d4a6c8e0f2b1"), 1)
         self.assertIn("c9f1a3b5d7e2", bajadas)
 
 

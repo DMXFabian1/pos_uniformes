@@ -157,16 +157,20 @@ def instalar_busqueda_de_consulta(ventana: QWidget) -> list[QShortcut]:
     return atajos
 
 
-def abrir_whatsapp_web(url: str, parent: QWidget | None = None) -> bool:
+def abrir_whatsapp_web(url: str, parent: QWidget | None = None, *, paso: str | None = None) -> bool:
     """WhatsApp Web, nunca la app de escritorio (Daniel, 2026-11-10).
 
     Igual que el mapa: en una ventana del programa si hay motor web; si no
-    (el kiosko), en Edge en modo aplicación; y si tampoco, en el navegador."""
+    (el kiosko), en Edge en modo aplicación; y si tampoco, en el navegador.
+    `paso` (2026-12-04): lo que dice la ventana arriba cuando no es una
+    credencial (p. ej. «Revisa el mensaje y da Enviar»)."""
     if _hay_motor_web():
         try:
             from pos_uniformes.ui.dialogs.visor_consulta_dialog import mostrar_whatsapp
 
-            mostrar_whatsapp(url, parent)
+            visor = mostrar_whatsapp(url, parent)
+            if paso:
+                visor.detalle.setText(paso)
             return True
         except Exception:  # noqa: BLE001 — sin ventana propia, abre afuera
             logger.warning("WhatsApp Web: no se pudo abrir la ventana", exc_info=True)
