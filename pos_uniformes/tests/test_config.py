@@ -85,6 +85,30 @@ class ConfigTests(unittest.TestCase):
         self.assertIsNone(settings.backup_external_dir)
 
 
+    def test_api_host_and_port_defaults_and_overrides(self) -> None:
+        """api_server.py (y ./dev.sh) leen settings.api_host/api_port al arrancar."""
+        with patch(
+            "pos_uniformes.utils.config.load_runtime_env_overrides", return_value={}
+        ), patch.dict("os.environ", {}, clear=True):
+            defaults = Settings.from_env()
+        self.assertEqual(defaults.api_host, "0.0.0.0")
+        self.assertEqual(defaults.api_port, 8000)
+
+        with patch(
+            "pos_uniformes.utils.config.load_runtime_env_overrides",
+            return_value={"POS_API_PORT": "8100"},
+        ), patch.dict("os.environ", {"POS_API_HOST": "127.0.0.1"}, clear=True):
+            custom = Settings.from_env()
+        self.assertEqual(custom.api_host, "127.0.0.1")
+        self.assertEqual(custom.api_port, 8100)
+
+        with patch(
+            "pos_uniformes.utils.config.load_runtime_env_overrides", return_value={}
+        ), patch.dict("os.environ", {"POS_API_PORT": "no-es-numero"}, clear=True):
+            invalid = Settings.from_env()
+        self.assertEqual(invalid.api_port, 8000)
+
+
 class ServerHostTests(unittest.TestCase):
     """La IP del servidor vive solo en el .env — nunca codificada en el codigo."""
 
