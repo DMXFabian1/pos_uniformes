@@ -165,6 +165,17 @@ def servicios_reales() -> list[Servicio]:
         pwa.levantar()
 
     lista.append(Servicio("PWA", vivo=lambda: pwa.responde(timeout=3.0), levantar=_pwa_arriba, reiniciar=_pwa_arriba))
+
+    # La misma API con HTTPS (8443) para la PWA de las vendedoras en iPhone:
+    # solo si la actualización ya dejó los certificados de la tienda.
+    if pwa.certificados() is not None:
+        def _pwa_segura_arriba():
+            pwa.matar(pwa._pid_guardado(seguro=True))
+            time.sleep(2)
+            pwa.levantar(seguro=True)
+
+        lista.append(Servicio("PWA segura (HTTPS)", vivo=lambda: pwa.responde(timeout=3.0, seguro=True),
+                              levantar=_pwa_segura_arriba, reiniciar=_pwa_segura_arriba))
     return lista
 
 

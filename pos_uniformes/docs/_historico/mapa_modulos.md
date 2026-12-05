@@ -15,6 +15,7 @@
   - la atribucion usa campos denormalizados `seller_employee_code` + `seller_employee_display_name` en `venta`/`presupuesto`/`apartado` (NO el `seller_employee_id` FK que proponia el diseno original)
   - documento base: `docs/arquitectura_api_movil_y_empleadas.md`
   - complementa `docs/empleadas_y_comisiones.md` y `docs/satelite_consulta_y_cache_local.md`
+  - cliente movil: PWA en `pwa/` (React + Vite), con su propio mapa en `pwa/docs/mapa_modulos.md` y arquitectura en `pwa/docs/arquitectura.md`
 
 ## Entrada
 

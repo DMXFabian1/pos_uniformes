@@ -92,6 +92,14 @@ def _to_horas(value: str, default: int = 8) -> int:
     return parsed if parsed > 0 else default
 
 
+def _to_puerto(value: str, default: int = 8000) -> int:
+    try:
+        puerto = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return puerto if 0 < puerto < 65536 else default
+
+
 def server_db_host(default: str | None = None) -> str | None:
     """IP del servidor (PC principal) leida del .env — nunca se codifica en el codigo.
 
@@ -132,6 +140,10 @@ class Settings:
     # Nunca usar este campo directo para firmar: ver llave_api.llave_sesiones().
     api_secret_key: str = ""
     api_token_expire_hours: int = 8
+    # Dónde escucha la API móvil al arrancarla con api_server.py (o ./dev.sh):
+    # POS_API_HOST / POS_API_PORT. En la tienda NSSM llama a uvicorn directo.
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
     # Techo por query en el servidor (ms). Sin esto, una query colgada congela
     # la UI hasta que los TCP keepalives maten la conexión (~60s). 30s deja
     # margen a queries legítimamente lentas (historial amplio, snapshot de
@@ -184,6 +196,8 @@ class Settings:
             ),
             api_secret_key=(env_value("POS_API_SECRET_KEY", "") or "").strip(),
             api_token_expire_hours=_to_horas(env_value("POS_API_TOKEN_EXPIRE_HOURS", "8")),
+            api_host=(env_value("POS_API_HOST", "0.0.0.0") or "").strip() or "0.0.0.0",
+            api_port=_to_puerto(env_value("POS_API_PORT", "8000")),
         )
 
 

@@ -15,7 +15,7 @@ Alrededor de esa base viven seis programas:
 |---|---|---|---|
 | POS principal | `main.py` | PC principal | Caja, catálogo, inventario, cortes, historial, configuración |
 | Kiosko o satélite | `presupuestos_satelite_main.py` | PCs de mostrador | Presupuestos, venta rápida y consulta de catálogo. Sigue abriendo sin la PC principal, con un caché local |
-| API móvil | `api_server.py` → `api/main.py` | PC principal | FastAPI para el celular. También sirve la Libreta móvil (`pwa/`) en `/app` |
+| API móvil | `api_server.py` → `api/main.py` | PC principal | FastAPI para el celular. También sirve la Libreta móvil (`pwa/`) en `/app` y, si está compilada, la PWA React de vendedoras (`../pwa/dist`) en `/` (`api/pwa_vendedora.py`). El supervisor la corre en `:8000` y, con los certificados de `data/certs_pwa/`, también con HTTPS en `:8443` |
 | Bot de Telegram | `scripts/telegram_bot.py` | PC principal | Órdenes desde el celular del dueño (corte, estado, avisos). Lo levanta `telegram_bot_vigia.py` |
 | Afluencia | `afluencia/contador_afluencia.py` | PC con el DVR | Cuenta entradas por hora con las cámaras (tabla `afluencia_hora`) |
 | Tareas programadas | `scripts/*.bat` / `*.py` | PC principal | Corte automático, respaldos, resumen diario y actualizaciones |
@@ -104,6 +104,11 @@ Código nuevo: `tests/test_capas_sin_ui.py` falla si un archivo de `services/` o
   mapa con una sola lectura (`_leer`, 11 consultas sin importar cuántas
   escuelas) y la misma sirve para «lo que toca». El mapa la recibe con
   `ConteoMapaWidget.poner_datos`.
+- **Contar desde la PWA** (desde 2026-12-03): la app React de `pwa/` trae la
+  pestaña «Contar» (`pwa/src/screens/conteos/`), que usa la misma API que la
+  Libreta (`api/routers/conteos_movil.py`) sin cambiarla: una prenda a la vez,
+  − y + por talla, autoguardado y borrador en el teléfono, y un modo escáner
+  opcional que suma 1 por etiqueta (busca el SKU con `/api/v1/catalog/sku`).
 - **«Contar ›» pregunta papel o pantalla** (desde 2026-12-03): cada renglón de
   «Te toca contar» trae un solo botón que abre `ui/dialogs/conteo_como_dialog.py`
   («¿Cómo vas a contar?»). Papel va a `_conteos_imprimir_hoja(destino=…)`;
