@@ -63,6 +63,13 @@ class BanderaTests(unittest.TestCase):
 
 
 class ServiciosRealesTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from pos_uniformes.scripts import servidor_pwa_vigia as pwa
+
+        p = patch.object(pwa, "certificados", return_value=None)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_sin_token_solo_pwa(self) -> None:
         with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value=""):
             self.assertEqual([s.nombre for s in sup.servicios_reales()], ["PWA"])
@@ -72,6 +79,14 @@ class ServiciosRealesTests(unittest.TestCase):
             "pos_uniformes.services.telegram.telegram_service.chat_id_configurado", return_value="1"
         ):
             self.assertEqual([s.nombre for s in sup.servicios_reales()], ["Telegram bot", "PWA"])
+
+    def test_con_certificados_tambien_la_pwa_segura(self) -> None:
+        from pos_uniformes.scripts import servidor_pwa_vigia as pwa
+
+        with patch("pos_uniformes.services.telegram.telegram_service.token_configurado", return_value=""), patch.object(
+            pwa, "certificados", return_value=("c", "k")
+        ):
+            self.assertEqual([s.nombre for s in sup.servicios_reales()], ["PWA", "PWA segura (HTTPS)"])
 
 
 if __name__ == "__main__":

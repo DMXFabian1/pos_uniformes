@@ -123,10 +123,18 @@ from pathlib import Path as _Path
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from pos_uniformes.api import pwa_vendedora
+
 _PWA_DIR = _Path(__file__).resolve().parents[1] / "pwa"
+_HAY_PWA_VENDEDORA = (pwa_vendedora.dir_dist() / "index.html").exists()
 if _PWA_DIR.exists():
     app.mount("/app", StaticFiles(directory=str(_PWA_DIR), html=True), name="pwa")
 
-    @app.get("/", include_in_schema=False)
-    def _raiz() -> RedirectResponse:
-        return RedirectResponse("/app/")
+    if not _HAY_PWA_VENDEDORA:
+        @app.get("/", include_in_schema=False)
+        def _raiz() -> RedirectResponse:
+            return RedirectResponse("/app/")
+
+# PWA de las vendedoras (React, compilada en pwa/dist): en la raíz. Va al
+# final porque su Mount en "/" atrapa todo lo que no atrapó la API.
+pwa_vendedora.montar(app)

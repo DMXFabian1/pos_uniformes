@@ -11,6 +11,12 @@ Lo corre una tarea de Windows al iniciar sesión y cada 5 min:
 
 Así los celulares siempre encuentran http://192.168.0.10:8000/app sin que
 nadie tenga que dejar una ventana negra abierta.
+
+Versión segura (2026-12-05): si la PC tiene los certificados de la tienda
+(`data/certs_pwa/`, los crea la actualización), el supervisor levanta OTRO
+uvicorn igual pero con HTTPS en el puerto 8443. Es el que usan los iPhone
+para la PWA de las vendedoras: sin HTTPS, Safari no presta la cámara. El de
+8000 sigue igual para la Libreta y lo que ya hablaba con él.
 """
 
 from __future__ import annotations
@@ -23,6 +29,16 @@ from pathlib import Path
 
 PUERTO = int(os.environ.get("POS_PWA_PUERTO", "8000"))
 URL_SALUD = f"http://127.0.0.1:{PUERTO}/health"
+PUERTO_SEGURO = int(os.environ.get("POS_PWA_PUERTO_SEGURO", "8443"))
+URL_SALUD_SEGURA = f"https://127.0.0.1:{PUERTO_SEGURO}/health"
+
+
+def certificados() -> tuple[Path, Path] | None:
+    """(cert, llave) de la tienda si ya existen; None si no (sin HTTPS)."""
+    from pos_uniformes.api.pwa_vendedora import dir_certs
+
+    cert, llave = dir_certs() / "cert.pem", dir_certs() / "key.pem"
+    return (cert, llave) if cert.exists() and llave.exists() else None
 
 
 def decidir(*, vivo: bool, reiniciar: bool) -> str:
@@ -32,26 +48,30 @@ def decidir(*, vivo: bool, reiniciar: bool) -> str:
     return "nada" if vivo else "levantar"
 
 
-def responde(timeout: float = 4.0) -> bool:
+def responde(timeout: float = 4.0, *, seguro: bool = False) -> bool:
     """¿El servidor contesta ya? (basta con que abra: 'degradado' cuenta)."""
+    import ssl
     from urllib.request import urlopen
 
+    # Se pregunta a 127.0.0.1: el certificado es para la IP de la LAN, así
+    # que aquí no se valida (solo importa que conteste).
+    ctx = ssl._create_unverified_context() if seguro else None  # noqa: S323
     try:
-        with urlopen(URL_SALUD, timeout=timeout) as r:  # noqa: S310 — localhost
+        with urlopen(URL_SALUD_SEGURA if seguro else URL_SALUD, timeout=timeout, context=ctx) as r:  # noqa: S310
             return 200 <= r.status < 500
     except Exception:  # noqa: BLE001
         return False
 
 
-def ruta_pid() -> Path:
+def ruta_pid(*, seguro: bool = False) -> Path:
     from pos_uniformes.utils.config import runtime_base_dir
 
-    return runtime_base_dir() / "data" / "servidor_pwa.pid"
+    return runtime_base_dir() / "data" / ("servidor_pwa_seguro.pid" if seguro else "servidor_pwa.pid")
 
 
-def _pid_guardado() -> int | None:
+def _pid_guardado(*, seguro: bool = False) -> int | None:
     try:
-        return int(ruta_pid().read_text(encoding="utf-8").strip())
+        return int(ruta_pid(seguro=seguro).read_text(encoding="utf-8").strip())
     except Exception:  # noqa: BLE001
         return None
 
@@ -72,16 +92,22 @@ def matar(pid: int | None) -> None:
         pass
 
 
-def comando() -> list[str]:
+def comando(*, seguro: bool = False) -> list[str]:
     from pos_uniformes.utils.config import python_sin_consola
 
-    return [
+    cmd = [
         python_sin_consola(), "-m", "uvicorn", "pos_uniformes.api.main:app",
-        "--host", "0.0.0.0", "--port", str(PUERTO),
+        "--host", "0.0.0.0", "--port", str(PUERTO_SEGURO if seguro else PUERTO),
     ]
+    if seguro:
+        certs = certificados()
+        if certs is None:
+            raise RuntimeError("No hay certificados de la tienda en data/certs_pwa/")
+        cmd += ["--ssl-certfile", str(certs[0]), "--ssl-keyfile", str(certs[1])]
+    return cmd
 
 
-def levantar() -> int:
+def levantar(*, seguro: bool = False) -> int:
     """Arranca uvicorn en segundo plano, sin consola. Devuelve el pid."""
     from pos_uniformes.utils.config import runtime_base_dir
 
@@ -92,9 +118,9 @@ def levantar() -> int:
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kwargs["start_new_session"] = True
-    proc = subprocess.Popen(comando(), **kwargs)
+    proc = subprocess.Popen(comando(seguro=seguro), **kwargs)
     try:
-        p = ruta_pid()
+        p = ruta_pid(seguro=seguro)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(str(proc.pid), encoding="utf-8")
     except Exception:  # noqa: BLE001 — el servidor ya arrancó; el pid es extra
