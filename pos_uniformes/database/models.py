@@ -2248,6 +2248,12 @@ class Anuncio(Base):
     cada_anio: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # True = imagen «para los huecos»: solo sale cuando ninguna otra imagen de
+    # la vitrina está al aire en esa pantalla (Dany, 5 dic 2026: la Tarjetita
+    # «¡Siempre contigo!» entre una temporada y otra).
+    relleno: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     creado_por: Mapped[str] = mapped_column(String(60), nullable=False, default="satelite")
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

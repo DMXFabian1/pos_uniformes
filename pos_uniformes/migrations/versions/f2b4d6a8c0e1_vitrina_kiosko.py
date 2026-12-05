@@ -13,6 +13,9 @@ que un aviso (vencía a las 12 h y salía revuelto en `/avisos`).
 - `anuncio.cada_anio`: se repite cada año entre el día y mes de
   `visible_desde` y los de `expira_en`. Dany mandó 13 imágenes de
   temporada («me gustaría que estas estén en cada mes»).
+- `anuncio.relleno`: imagen para los huecos entre temporadas; solo sale
+  cuando ninguna otra de la vitrina está al aire («este funcionará para
+  los huecos»).
 
 Solo agrega columnas; el downgrade las quita.
 
@@ -45,9 +48,14 @@ def upgrade() -> None:
         "anuncio",
         sa.Column("cada_anio", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
+    op.add_column(
+        "anuncio",
+        sa.Column("relleno", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("anuncio", "relleno")
     op.drop_column("anuncio", "cada_anio")
     op.drop_column("anuncio", "visible_desde")
     op.drop_index("ix_anuncio_tipo", table_name="anuncio")

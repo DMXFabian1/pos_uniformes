@@ -11,6 +11,9 @@ El calendario es un archivo de texto, una línea por imagen:
     11_Ano_Nuevo.png    | 26dic | 3ene  | Año Nuevo
 
 Las fechas se escriben igual que en Telegram. Todas quedan «cada año».
+La imagen para los huecos lleva `relleno` en lugar de las fechas:
+
+    00_Siempre_Contigo.png | relleno | | Siempre contigo
 `planear` solo lee; `aplicar` escribe (no hace commit: lo decide el script).
 Una imagen que ya está en la vitrina con el mismo nombre se salta, para que
 correrlo dos veces no la duplique.
@@ -36,6 +39,7 @@ class Temporada:
     fin: date
     problema: str = ""
     ya_esta: bool = False
+    relleno: bool = False
 
 
 def leer_calendario(texto: str, carpeta: Path, hoy: date) -> list[Temporada]:
@@ -53,6 +57,12 @@ def leer_calendario(texto: str, carpeta: Path, hoy: date) -> list[Temporada]:
                                         problema=f"línea {n}: van 4 partes separadas por |"))
             continue
         archivo, del_, al, nombre = partes
+        if del_.lower() == "relleno":
+            t = Temporada(carpeta / archivo, nombre, hoy, hoy, relleno=True)
+            if not t.archivo.is_file():
+                t.problema = f"no existe {t.archivo.name}"
+            temporadas.append(t)
+            continue
         inicio, fin = leer_fecha(del_, hoy), leer_fecha(al, hoy)
         t = Temporada(carpeta / archivo, nombre, inicio or hoy, fin or hoy)
         if inicio is None or fin is None:
@@ -64,13 +74,12 @@ def leer_calendario(texto: str, carpeta: Path, hoy: date) -> list[Temporada]:
 
 
 def planear(session, temporadas: list[Temporada]) -> list[Temporada]:
-    """Marca las que ya están en la vitrina (mismo nombre, cada año, activa)."""
+    """Marca las que ya están en la vitrina (mismo nombre, activa)."""
     ya = set(
         session.scalars(
             select(Anuncio.titulo).where(
                 Anuncio.activo.is_(True),
                 Anuncio.tipo == asvc.TIPO_VITRINA,
-                Anuncio.cada_anio.is_(True),
             )
         ).all()
     )
@@ -98,14 +107,15 @@ def aplicar(session, temporadas: list[Temporada], *, quien: str = "script") -> l
         if t.problema or t.ya_esta:
             continue
         datos, mime = preparar_imagen(t.archivo.read_bytes())
-        inicio, fin = _fechas(t)
+        inicio, fin = (None, None) if t.relleno else _fechas(t)
         creadas.append(asvc.crear_anuncio(
             session,
             titulo=t.nombre,
             imagen=datos,
             imagen_mime=mime,
             tipo=asvc.TIPO_VITRINA,
-            cada_anio=True,
+            cada_anio=not t.relleno,
+            relleno=t.relleno,
             visible_desde=inicio,
             expira_en=fin,
             creado_por=quien,

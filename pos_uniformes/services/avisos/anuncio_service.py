@@ -175,6 +175,7 @@ def crear_anuncio(
     tipo: str = TIPO_AVISO,
     visible_desde: datetime | None = None,
     cada_anio: bool = False,
+    relleno: bool = False,
 ) -> Anuncio:
     """Crea un anuncio activo. Requiere al menos texto o imagen.
 
@@ -197,6 +198,8 @@ def crear_anuncio(
         raise ValueError(f"Tipo de anuncio desconocido: {tipo!r}.")
     if tipo == TIPO_VITRINA:
         pide_acuse = False
+    if relleno and tipo != TIPO_VITRINA:
+        raise ValueError("Solo una imagen de la vitrina puede ser «para los huecos».")
     if cada_anio and (visible_desde is None or expira_en is None):
         raise ValueError("Un anuncio «cada año» necesita fecha de inicio y de fin.")
     anuncio = Anuncio(
@@ -215,6 +218,7 @@ def crear_anuncio(
         tipo=tipo,
         visible_desde=visible_desde,
         cada_anio=bool(cada_anio),
+        relleno=bool(relleno),
     )
     session.add(anuncio)
     session.flush()  # asigna id
@@ -242,9 +246,18 @@ def listar_activos(
         stmt = stmt.where(Anuncio.tipo == tipo)
     ahora = datetime.now(timezone.utc)
     activos = [a for a in session.scalars(stmt).all() if vigente(a, ahora)]
-    if para is None:
+    if para is not None:
+        activos = [a for a in activos if visible_para(a, para)]
+    return quitar_relleno_si_sobra(activos)
+
+
+def quitar_relleno_si_sobra(activos: list[Anuncio]) -> list[Anuncio]:
+    """Las imágenes «para los huecos» solo cuentan si no hay otra de la
+    vitrina al aire. Los avisos no cuentan: un recado no es una promo."""
+    hay_vitrina = any(es_vitrina(a) and not getattr(a, "relleno", False) for a in activos)
+    if not hay_vitrina:
         return activos
-    return [a for a in activos if visible_para(a, para)]
+    return [a for a in activos if not getattr(a, "relleno", False)]
 
 
 def vitrina_por_estado(
@@ -266,8 +279,13 @@ def vitrina_por_estado(
         .where(Anuncio.activo.is_(True), Anuncio.tipo == TIPO_VITRINA)
         .order_by(Anuncio.prioridad.desc(), Anuncio.creado_en.asc(), Anuncio.id.asc())
     )
-    montones: dict[str, list[Anuncio]] = {"al_aire": [], "programadas": [], "vencidas": []}
+    montones: dict[str, list[Anuncio]] = {
+        "al_aire": [], "programadas": [], "vencidas": [], "relleno": [],
+    }
     for a in session.scalars(stmt).all():
+        if a.relleno:
+            montones["relleno"].append(a)
+            continue
         if a.cada_anio:
             montones["al_aire" if en_temporada(a, momento) else "programadas"].append(a)
             continue
@@ -285,6 +303,9 @@ def vitrina_por_estado(
         return _aware(a.visible_desde)
 
     montones["programadas"].sort(key=_cuando)
+    # El relleno sale solo si no hay nada más al aire.
+    if not montones["al_aire"]:
+        montones["al_aire"], montones["relleno"] = montones["relleno"], []
     return montones
 
 

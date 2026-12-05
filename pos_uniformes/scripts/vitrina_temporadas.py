@@ -71,7 +71,9 @@ def main() -> None:
         vt.planear(session, temporadas)
         for t in temporadas:
             estado = t.problema or ("ya está, se salta" if t.ya_esta else "se pone")
-            print(f"  {t.nombre:<28} {fecha_corta(t.inicio):>7} – {fecha_corta(t.fin):<7}  {estado}")
+            cuando = ("para los huecos" if t.relleno
+                      else f"{fecha_corta(t.inicio):>7} – {fecha_corta(t.fin):<7}")
+            print(f"  {t.nombre:<28} {cuando:<17}  {estado}")
         if not args.confirmo:
             print("ENSAYO: no se escribió nada. Con --confirmo se ponen las marcadas «se pone».")
             return

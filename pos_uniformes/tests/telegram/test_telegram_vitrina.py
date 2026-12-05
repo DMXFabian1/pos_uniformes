@@ -409,3 +409,56 @@ class TemporadasDeUnaVezTests(_BaseDB):
         # Otra vez: ya están, no se duplican.
         otra = vt.planear(self.session, vt.leer_calendario(self.calendario, self.carpeta, HOY))
         self.assertEqual(vt.aplicar(self.session, otra), [])
+
+
+class ParaLosHuecosTests(_BaseDB):
+    """«Siempre contigo» sale solo entre temporadas (Dany, 5 dic 2026)."""
+
+    def test_sale_solo_si_no_hay_otra(self) -> None:
+        vi.mandar(self.session, "relleno Siempre contigo", ahora=AHORA)
+        vi.mandar(self.session, "cada año del 1dic al 25dic Navidad", ahora=AHORA)
+        vi.mandar(self.session, "cada año del 1feb al 14feb San Valentín", ahora=AHORA)
+        relleno = self.session.query(asvc.Anuncio).filter_by(relleno=True).one()
+        self.assertIsNone(relleno.expira_en)  # nunca vence
+        with patch("pos_uniformes.services.avisos.anuncio_service.datetime") as reloj:
+            reloj.now.return_value = AHORA  # 5 dic: Navidad está al aire
+            reloj.combine = datetime.combine
+            titulos = [a.titulo for a in asvc.listar_activos(self.session)]
+        self.assertEqual(titulos, ["Navidad"])
+        # En marzo no hay temporada: sale el relleno.
+        marzo = datetime(2027, 3, 10, 18, tzinfo=timezone.utc)
+        montones = asvc.vitrina_por_estado(self.session, ahora=marzo)
+        self.assertEqual([a.titulo for a in montones["al_aire"]], ["Siempre contigo"])
+        self.assertEqual(montones["relleno"], [])
+        # En diciembre va aparte, en «para los huecos».
+        montones = asvc.vitrina_por_estado(self.session, ahora=AHORA)
+        self.assertEqual([a.titulo for a in montones["al_aire"]], ["Navidad"])
+        self.assertEqual([a.titulo for a in montones["relleno"]], ["Siempre contigo"])
+
+    def test_un_aviso_no_quita_el_relleno(self) -> None:
+        vi.mandar(self.session, "relleno Siempre contigo", ahora=AHORA)
+        av.mandar(self.session, "Junta a las 6")
+        titulos = {a.titulo for a in asvc.listar_activos(self.session)}
+        self.assertEqual(titulos, {"Siempre contigo", "Junta a las 6"})
+
+    def test_la_lista_lo_dice(self) -> None:
+        texto = vi.mandar(self.session, "relleno Siempre contigo", ahora=AHORA)
+        self.assertIn("Para los huecos", texto)
+
+    def test_solo_la_vitrina_tiene_relleno(self) -> None:
+        with self.assertRaises(ValueError):
+            asvc.crear_anuncio(self.session, titulo="x", relleno=True)
+
+    def test_el_calendario_lo_carga(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from pos_uniformes.services.avisos import vitrina_temporadas_service as vt
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "00_Siempre_Contigo.png").write_bytes(_png())
+            ts = vt.leer_calendario("00_Siempre_Contigo.png | relleno | | Siempre contigo",
+                                    Path(tmp), HOY)
+            creadas = vt.aplicar(self.session, vt.planear(self.session, ts))
+        self.assertTrue(creadas[0].relleno)
+        self.assertFalse(creadas[0].cada_anio)

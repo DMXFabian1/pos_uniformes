@@ -26,6 +26,8 @@ Cómo se usa:
   se dice).
 - `cada año del 1feb al 14feb San Valentín` → sale sola todos los años en
   esas fechas (las imágenes de temporada que mandó Dany el 5 dic 2026).
+- `relleno Siempre contigo` → la imagen para los huecos: sale solo cuando
+  no hay ninguna otra al aire.
 - `/vitrina` sin nada → la lista: al aire, programadas y vencidas, con
   botones para quitarlas, darles más días o quitarles la fecha.
 
@@ -172,7 +174,8 @@ AYUDA_CORTA = (
     "/vitrina hasta 24dic Suéteres — se quita sola al acabar el 24\n"
     "/vitrina desde 2ene hasta 20ene Regreso a clases — sale sola el 2\n"
     "/vitrina @principal 10s Mochilas — solo en esa pantalla, 10 segundos\n"
-    "/vitrina cada año del 1feb al 14feb San Valentín — sale sola todos los años\n\n"
+    "/vitrina cada año del 1feb al 14feb San Valentín — sale sola todos los años\n"
+    "/vitrina relleno Siempre contigo — sale cuando no hay otra al aire\n\n"
     "El texto es el nombre para reconocerla aquí; a la clienta solo le sale "
     "la imagen. /cartel hace lo mismo.\n"
     "Para ver lo que hay: /vitrina"
@@ -190,6 +193,7 @@ class _Pedido:
         self.segundos = SEGUNDOS_DEFAULT
         self.pantalla: dict | None = None
         self.cada_anio = False
+        self.relleno = False
         self.quejas: list[str] = []
 
 
@@ -207,6 +211,10 @@ def _leer_prefijos(session, crudo: str, *, hoy: date, hay_imagen: bool) -> _Pedi
     while palabras:
         primera = palabras[0]
         clave = primera.lower()
+        if clave in ("relleno", "huecos") and (len(palabras) > 1 or hay_imagen):
+            pedido.relleno = True
+            palabras = palabras[1:]
+            continue
         if clave in ("anual", "cadaaño", "cadaanio") or (
             clave == "cada" and len(palabras) > 1
             and palabras[1].lower() in ("año", "anio", "ano")
@@ -265,7 +273,8 @@ def _fin_del_dia(fecha: date) -> datetime:
 
 
 def describir_fechas(desde: datetime | None, hasta: datetime | None,
-                     ahora: datetime | None = None, *, cada_anio: bool = False) -> str:
+                     ahora: datetime | None = None, *, cada_anio: bool = False,
+                     relleno: bool = False) -> str:
     """«Del 5 dic al 24 dic», «Desde 2 ene, sin fecha de fin», «Hasta que la quites»,
     «Cada año, del 1 feb al 14 feb»."""
     from pos_uniformes.services.avisos.anuncio_service import _aware
@@ -274,6 +283,8 @@ def describir_fechas(desde: datetime | None, hasta: datetime | None,
     # Lo que vuelve de SQLite llega sin zona: es UTC (`_aware`), no la hora de la PC.
     d = _aware(desde).astimezone(_zona()) if desde is not None else None
     h = _aware(hasta).astimezone(_zona()) if hasta is not None else None
+    if relleno:
+        return "Para los huecos: sale cuando no hay otra al aire"
     if cada_anio and d is not None and h is not None:
         return f"Cada año, del {fecha_corta(d.date())} al {fecha_corta(h.date())}"
     if d is not None and d > local:
@@ -311,6 +322,11 @@ def mandar(
     pedido = _leer_prefijos(session, crudo, hoy=local.date(), hay_imagen=imagen is not None)
     if not pedido.resto and imagen is None:
         return AYUDA_CORTA
+
+    if pedido.relleno:
+        # Para los huecos: sin fechas, sale cuando no hay otra al aire.
+        return _poner(session, pedido, quien=quien, imagen=imagen, imagen_mime=imagen_mime,
+                      local=local, desde=None, hasta=None, relleno=True)
 
     if pedido.cada_anio:
         return _mandar_cada_anio(session, pedido, quien=quien, imagen=imagen,
@@ -361,7 +377,8 @@ def _mandar_cada_anio(session, pedido: _Pedido, *, quien, imagen, imagen_mime, l
 
 
 def _poner(session, pedido: _Pedido, *, quien, imagen, imagen_mime, local,
-           desde: datetime | None, hasta: datetime | None, cada_anio: bool = False) -> str:
+           desde: datetime | None, hasta: datetime | None, cada_anio: bool = False,
+           relleno: bool = False) -> str:
     """Crea la imagen de vitrina y arma lo que se contesta. Hace commit."""
     from pos_uniformes.services.avisos import anuncio_service as asvc
     from pos_uniformes.services.telegram import telegram_avisos_service as av
@@ -381,6 +398,7 @@ def _poner(session, pedido: _Pedido, *, quien, imagen, imagen_mime, local,
         pide_acuse=False,
         tipo=asvc.TIPO_VITRINA,
         cada_anio=cada_anio,
+        relleno=relleno,
         creado_por=(quien or "telegram")[:60],
     )
     session.commit()
@@ -402,7 +420,7 @@ def _poner(session, pedido: _Pedido, *, quien, imagen, imagen_mime, local,
         lineas.append("(sin foto: sale el texto en grande)")
     lineas.append("")
     lineas.append(describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=local,
-                                   cada_anio=cada_anio)
+                                   cada_anio=cada_anio, relleno=relleno)
                   + f" · {anuncio.duracion_seg} s en pantalla.")
     lineas.append("Sale cuando nadie usa el kiosko; al tocar la pantalla se quita.")
     lineas.append("Para verla, quitarla o darle más días: /vitrina")
@@ -454,7 +472,8 @@ def _etiqueta(anuncio) -> str:
 
 def _renglon(anuncio, nombres: dict[str, str], ahora: datetime | None = None) -> list[str]:
     detalle = [describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=ahora,
-                                cada_anio=bool(anuncio.cada_anio)),
+                                cada_anio=bool(anuncio.cada_anio),
+                                relleno=bool(anuncio.relleno)),
                f"{anuncio.duracion_seg} s"]
     if anuncio.destinos:
         detalle.append("solo " + ", ".join(nombres.get(d, d) for d in anuncio.destinos))
@@ -467,6 +486,7 @@ _TITULOS = (
     ("al_aire", "🟢 Al aire"),
     ("programadas", "🕒 Programadas"),
     ("vencidas", "⚪ Vencidas (ya no salen)"),
+    ("relleno", "🔁 Para los huecos (salen cuando no hay otra)"),
 )
 
 
@@ -507,7 +527,7 @@ def detalle(session, anuncio_id: int, ahora: datetime | None = None
     if not anuncio.activo:
         return texto + "\n\n(ya la quitaste)", []
     filas: list[list[tuple[str, str]]] = [[("🗑 Quitarla", f"{PREFIJO}quitar:{anuncio.id}")]]
-    if anuncio.cada_anio:
+    if anuncio.cada_anio or anuncio.relleno:
         # Sus fechas son la temporada de cada año: «+7 días» o «que salga ya»
         # la descompondrían para siempre. Para cambiarlas, se vuelve a subir.
         return texto, filas
@@ -530,7 +550,7 @@ def texto_y_botones(session, ahora: datetime | None = None) -> tuple[str, str]:
     montones = asvc.vitrina_por_estado(session, ahora=ahora)
     filas = []
     for clave, _ in _TITULOS:
-        icono = {"al_aire": "🟢", "programadas": "🕒", "vencidas": "⚪"}[clave]
+        icono = {"al_aire": "🟢", "programadas": "🕒", "vencidas": "⚪", "relleno": "🔁"}[clave]
         filas.extend([(f"{icono} {_etiqueta(a)}", f"{PREFIJO}ver:{a.id}")] for a in montones[clave])
     if montones["vencidas"]:
         filas.append([("🧹 Quitar las vencidas", f"{PREFIJO}limpiar")])
