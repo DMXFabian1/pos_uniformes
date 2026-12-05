@@ -13,7 +13,7 @@ Sistema de punto de venta de una tienda de uniformes escolares. Todo en español
 | Carpeta | Qué es |
 |---|---|
 | `pos_uniformes/` | POS principal: PyQt6 + SQLAlchemy 2 + PostgreSQL + Alembic. Incluye la API FastAPI (`api/`), el kiosko o satélite (`presupuestos_satelite_main.py`), la Libreta móvil estática servida en `/app` (`pwa/`), el conteo de afluencia por cámaras (`afluencia/`) y `reportes/`. |
-| `pwa/` | App móvil React 18 + Vite + Tailwind (en pausa). |
+| `pwa/` | App móvil React 18 + Vite + Tailwind para las vendedoras: Escanear, Catálogo, Contar (conteos de inventario sin papel, con la misma API que la Libreta), Presupuesto y Mis ventas. Docs en `pwa/README.md` y `pwa/docs/`. |
 | `Gestor_de_Inventarios/` | App vieja (customtkinter + SQLite `data/productos.db`). Viven aquí las reglas de precios y las guías (`guias/`, única copia) y los generadores de tarifarios (`generadores/`, escriben en `tarifarios/` y `tarifarios_html/`). |
 | `mapa_tienda/`, `mapas_escuelas/` | Mapas HTML y JS de la tienda y de las escuelas. |
 | `_archivo/` | Lo que salió de la raíz en agosto de 2026. No se usa (ver su README). |

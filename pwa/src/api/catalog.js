@@ -1,6 +1,8 @@
 import { api } from './client'
 
 export const catalogApi = {
+  // list/get: busqueda paginada y detalle. Ninguna pantalla los usa hoy
+  // (la pestaña "Busqueda" se retiro); se conservan porque la API los expone.
   list: (q = '', page = 1, pageSize = 30) => {
     const params = new URLSearchParams({ page, page_size: pageSize })
     if (q) params.set('q', q)

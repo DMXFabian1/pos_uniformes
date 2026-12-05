@@ -25,7 +25,7 @@ export default function Banner() {
     <div className="bg-warning-500 text-white text-center text-sm font-semibold py-2.5 px-4 animate-slide-down safe-area-top">
       <div className="flex items-center justify-center gap-2">
         <span className="w-2 h-2 rounded-full bg-white/80 animate-pulse" />
-        Sin conexion con la PC principal
+        Sin conexión con la tienda · reintentando…
       </div>
     </div>
   )

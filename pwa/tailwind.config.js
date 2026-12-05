@@ -45,6 +45,10 @@ export default {
           500: '#c0392b',
           600: '#9a2f22',
         },
+        // Avatares de empleadas (services/format.avatarColorIndex)
+        avatar: {
+          0: '#f6d7c3', 1: '#d9e8d2', 2: '#d6e2f0', 3: '#f3dde6', 4: '#f2e6c4', 5: '#e2dcf0',
+        },
         warning: {
           50:  '#fff9ec',
           100: '#f5edda',

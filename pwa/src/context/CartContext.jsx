@@ -1,65 +1,53 @@
 /**
- * Carrito local para el presupuesto en construccion.
- * Al crear/guardar el presupuesto en el servidor se limpia.
+ * Carrito local del presupuesto en construccion.
+ * Las reglas viven en services/cart.js; aqui solo se guarda el estado.
+ * Se limpia al guardar el presupuesto en el servidor.
  */
-import { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react'
+import { addVariant, setQuantity, removeSku, cartTotal } from '../services/cart'
 
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
   const [lines, setLines] = useState([])
-  const [client, setClient] = useState(null)   // { id, nombre, codigo_cliente }
-  const [quoteId, setQuoteId] = useState(null) // ID del borrador en el servidor
+  const [client, setClient] = useState(null) // { id, nombre, codigo_cliente }
+  const beforeLastAdd = useRef(null)          // para "Deshacer" el ultimo agregado
 
-  const addLine = useCallback((variante, producto) => {
+  /** variante: { sku, talla, color, precio_venta }; producto: { nombre } */
+  const addLine = useCallback((variante, producto, cantidad = 1) => {
     setLines(prev => {
-      const existing = prev.find(l => l.sku === variante.sku)
-      if (existing) {
-        return prev.map(l =>
-          l.sku === variante.sku
-            ? { ...l, cantidad: l.cantidad + 1, subtotal: l.precio * (l.cantidad + 1) }
-            : l
-        )
-      }
-      return [...prev, {
-        sku: variante.sku,
-        descripcion: `${producto.nombre} ${variante.talla} ${variante.color}`.trim(),
-        talla: variante.talla,
-        color: variante.color,
-        precio: variante.precio_venta,
-        cantidad: 1,
-        subtotal: variante.precio_venta,
-      }]
+      beforeLastAdd.current = prev
+      return addVariant(prev, variante, producto?.nombre, cantidad)
     })
   }, [])
 
+  /** Regresa el carrito a como estaba antes del ultimo addLine. */
+  const undoLastAdd = useCallback(() => {
+    if (beforeLastAdd.current) setLines(beforeLastAdd.current)
+    beforeLastAdd.current = null
+  }, [])
+
   const removeLine = useCallback((sku) => {
-    setLines(prev => prev.filter(l => l.sku !== sku))
+    setLines(prev => removeSku(prev, sku))
   }, [])
 
   const updateQty = useCallback((sku, cantidad) => {
-    if (cantidad <= 0) {
-      setLines(prev => prev.filter(l => l.sku !== sku))
-      return
-    }
-    setLines(prev => prev.map(l =>
-      l.sku === sku ? { ...l, cantidad, subtotal: l.precio * cantidad } : l
-    ))
+    setLines(prev => setQuantity(prev, sku, cantidad))
   }, [])
 
   const clear = useCallback(() => {
+    beforeLastAdd.current = null
     setLines([])
     setClient(null)
-    setQuoteId(null)
   }, [])
 
-  const total = lines.reduce((acc, l) => acc + Number(l.subtotal), 0)
+  const total = useMemo(() => cartTotal(lines), [lines])
 
   return (
     <CartContext.Provider value={{
-      lines, client, quoteId, total,
-      setClient, setQuoteId,
-      addLine, removeLine, updateQty, clear,
+      lines, client, total,
+      setClient,
+      addLine, undoLastAdd, removeLine, updateQty, clear,
     }}>
       {children}
     </CartContext.Provider>

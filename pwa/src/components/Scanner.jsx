@@ -48,7 +48,12 @@ function isPermissionError(e) {
   )
 }
 
-export default function Scanner({ onScan, active = true }) {
+/**
+ * `repeatGuard` (opcional, de services/conteo.crearGuardiaRepeticion): cuando
+ * se pasa, la camara no se detiene entre lecturas y la misma etiqueta solo
+ * dispara una vez hasta que sale del cuadro (para contar pieza por pieza).
+ */
+export default function Scanner({ onScan, active = true, repeatGuard = null }) {
   const containerId = 'qr-scanner-container'
   const onScanRef   = useRef(onScan)
   const trackRef    = useRef(null)
@@ -61,6 +66,8 @@ export default function Scanner({ onScan, active = true }) {
   const [zoom,      setZoom]      = useState(1)
   const [zoomRange, setZoomRange] = useState(null)
   onScanRef.current = onScan
+  const guardRef = useRef(repeatGuard)
+  guardRef.current = repeatGuard
 
   // Sincronizar torch
   useEffect(() => {
@@ -136,6 +143,7 @@ export default function Scanner({ onScan, active = true }) {
           },
           (decoded) => {
             if (!alive) return
+            if (guardRef.current && !guardRef.current.leido(decoded)) return
             beep()
             if (navigator.vibrate) navigator.vibrate(55)
             setFlash(true)
@@ -143,7 +151,8 @@ export default function Scanner({ onScan, active = true }) {
             onScanRef.current(decoded)
           },
           () => {
-            // onError silencioso — dispara el pulso de "listo" continuamente
+            // onError silencioso: se llama en cada cuadro sin codigo.
+            guardRef.current?.sinCodigo()
           }
         )
 
@@ -180,7 +189,13 @@ export default function Scanner({ onScan, active = true }) {
       setZoom(1)
       setZoomRange(null)
       trackRef.current = null
-      if (scanner) { scanner.stop().catch(() => {}); scanner = null }
+      // html5-qrcode lanza de forma SINCRONA si la camara nunca arranco
+      // (permiso negado, camara ocupada, salir antes de que inicie). Sin el
+      // try, ese throw tumbaba React y la siguiente pantalla quedaba en blanco.
+      if (scanner) {
+        try { scanner.stop().catch(() => {}) } catch { /* no estaba corriendo */ }
+        scanner = null
+      }
     }
   }, [active, retryKey])
 
