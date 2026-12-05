@@ -2232,6 +2232,28 @@ class Anuncio(Base):
     pide_acuse: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # «aviso» = recado para las empleadas (lo de siempre). «vitrina» = imagen de
+    # publicidad para las clientas, que rota cuando nadie usa el kiosko (Dany,
+    # 5 dic 2026). Se separan para que una promo nunca pida «Enterada» y un
+    # recado interno nunca salga entre las promos.
+    tipo: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="aviso", server_default="aviso", index=True
+    )
+    # Desde cuándo se ve. NULL = desde ya. Una promo de regreso a clases se
+    # sube en diciembre y sale sola en enero.
+    visible_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # True = se repite cada año entre el día y mes de `visible_desde` y los de
+    # `expira_en` (el año de esas fechas no cuenta). Para las imágenes de
+    # temporada: San Valentín, Día de Muertos… (Dany, 5 dic 2026).
+    cada_anio: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    # True = imagen «para los huecos»: solo sale cuando ninguna otra imagen de
+    # la vitrina está al aire en esa pantalla (Dany, 5 dic 2026: la Tarjetita
+    # «¡Siempre contigo!» entre una temporada y otra).
+    relleno: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     creado_por: Mapped[str] = mapped_column(String(60), nullable=False, default="satelite")
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

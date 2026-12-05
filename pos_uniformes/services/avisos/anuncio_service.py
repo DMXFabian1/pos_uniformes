@@ -26,6 +26,13 @@ logger = logging.getLogger(__name__)
 # Tope defensivo del tamaño de imagen embebida (ya reducida antes de llegar aquí).
 MAX_IMAGEN_BYTES = 4 * 1024 * 1024  # 4 MB
 
+#: Recado para las empleadas: lo de siempre (`/aviso`, el menú admin).
+TIPO_AVISO = "aviso"
+#: Publicidad para las clientas: rota cuando nadie usa el kiosko (`/vitrina`,
+#: Dany 5 dic 2026). No pide «Enterada» y no sale en `/avisos`.
+TIPO_VITRINA = "vitrina"
+TIPOS = (TIPO_AVISO, TIPO_VITRINA)
+
 
 def _limpiar(texto: str | None) -> str | None:
     """Normaliza texto: recorta espacios y trata el vacío como None."""
@@ -65,17 +72,80 @@ def vence_en(horas: float) -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=horas)
 
 
+#: Las fechas de «cada año» se leen en la hora de la tienda (San Felipe, Gto.):
+#: «del 1 al 14 de febrero» es allá, no en UTC.
+ZONA_TIENDA = "America/Mexico_City"
+
+
+def _zona_tienda():
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo(ZONA_TIENDA)
+    except Exception:  # noqa: BLE001 — sin base de zonas: la hora de la PC
+        return datetime.now().astimezone().tzinfo
+
+
+def _dia_mes(momento: datetime) -> tuple[int, int]:
+    local = _aware(momento).astimezone(_zona_tienda())
+    return (local.month, local.day)
+
+
+def en_temporada(anuncio: Anuncio, ahora: datetime | None = None) -> bool:
+    """¿Hoy cae dentro de la temporada de un anuncio «cada año»?
+
+    Cuenta solo día y mes de `visible_desde` y `expira_en`, en la hora de la
+    tienda, con los dos días incluidos. Si la temporada cruza el año (26 dic a
+    3 ene) también vale.
+    """
+    desde, hasta = anuncio.visible_desde, anuncio.expira_en
+    if desde is None or hasta is None:
+        return False
+    hoy = _dia_mes(_aware(ahora) or datetime.now(timezone.utc))
+    ini, fin = _dia_mes(desde), _dia_mes(hasta)
+    if ini <= fin:
+        return ini <= hoy <= fin
+    return hoy >= ini or hoy <= fin
+
+
+def proximo_inicio(anuncio: Anuncio, ahora: datetime | None = None) -> datetime | None:
+    """Cuándo vuelve a empezar un anuncio «cada año» (hora de la tienda)."""
+    if anuncio.visible_desde is None:
+        return None
+    local = (_aware(ahora) or datetime.now(timezone.utc)).astimezone(_zona_tienda())
+    mes, dia = _dia_mes(anuncio.visible_desde)
+    for anio in (local.year, local.year + 1):
+        try:
+            inicio = datetime(anio, mes, dia, tzinfo=_zona_tienda())
+        except ValueError:  # 29 de febrero en un año que no lo tiene
+            inicio = datetime(anio, mes, 28, tzinfo=_zona_tienda())
+        if inicio.date() > local.date():
+            return inicio
+    return None
+
+
 def vigente(anuncio: Anuncio, ahora: datetime | None = None) -> bool:
-    """¿Todavía toca mostrarlo? Sin `expira_en` vive hasta que se quite.
+    """¿Toca mostrarlo ahora? Sin `expira_en` vive hasta que se quite, y sin
+    `visible_desde` se ve desde ya.
 
     La vigencia se resuelve en Python, no en SQL, para que valga igual con el
     SQLite de los tests y con Postgres, y porque los anuncios activos son
     siempre un puño.
     """
+    momento = _aware(ahora) or datetime.now(timezone.utc)
+    if getattr(anuncio, "cada_anio", False):
+        return en_temporada(anuncio, momento)
+    desde = _aware(getattr(anuncio, "visible_desde", None))
+    if desde is not None and desde > momento:
+        return False
     expira = _aware(anuncio.expira_en)
     if expira is None:
         return True
-    return expira > (_aware(ahora) or datetime.now(timezone.utc))
+    return expira > momento
+
+
+def es_vitrina(anuncio: Anuncio) -> bool:
+    return (getattr(anuncio, "tipo", None) or TIPO_AVISO) == TIPO_VITRINA
 
 
 def visible_para(anuncio: Anuncio, identificador: str | None) -> bool:
@@ -102,10 +172,15 @@ def crear_anuncio(
     pide_acuse: bool = False,
     sonido: str | None = None,
     creado_por: str = "satelite",
+    tipo: str = TIPO_AVISO,
+    visible_desde: datetime | None = None,
+    cada_anio: bool = False,
+    relleno: bool = False,
 ) -> Anuncio:
     """Crea un anuncio activo. Requiere al menos texto o imagen.
 
     `destinos`: lista de identificadores de satélite; None/vacía = todos.
+    `tipo`: «aviso» o «vitrina». Una vitrina nunca pide acuse.
     La imagen debe venir ya reducida (JPEG/PNG); se rechaza si excede el tope.
     Devuelve el Anuncio con id asignado (flush). No hace commit.
     """
@@ -119,6 +194,14 @@ def crear_anuncio(
         )
     if imagen is None:
         imagen_mime = None
+    if tipo not in TIPOS:
+        raise ValueError(f"Tipo de anuncio desconocido: {tipo!r}.")
+    if tipo == TIPO_VITRINA:
+        pide_acuse = False
+    if relleno and tipo != TIPO_VITRINA:
+        raise ValueError("Solo una imagen de la vitrina puede ser «para los huecos».")
+    if cada_anio and (visible_desde is None or expira_en is None):
+        raise ValueError("Un anuncio «cada año» necesita fecha de inicio y de fin.")
     anuncio = Anuncio(
         titulo=titulo,
         mensaje=mensaje,
@@ -132,13 +215,19 @@ def crear_anuncio(
         pide_acuse=bool(pide_acuse),
         sonido=(sonido or None),
         creado_por=(creado_por or "satelite")[:60],
+        tipo=tipo,
+        visible_desde=visible_desde,
+        cada_anio=bool(cada_anio),
+        relleno=bool(relleno),
     )
     session.add(anuncio)
     session.flush()  # asigna id
     return anuncio
 
 
-def listar_activos(session: Session, *, para: str | None = None) -> list[Anuncio]:
+def listar_activos(
+    session: Session, *, para: str | None = None, tipo: str | None = None
+) -> list[Anuncio]:
     """Anuncios activos, en el orden en que rota la cartelera.
 
     Prioridad más alta primero; a igual prioridad, el más viejo primero (orden
@@ -146,17 +235,98 @@ def listar_activos(session: Session, *, para: str | None = None) -> list[Anuncio
 
     Si `para` (identificador de satélite) se pasa, filtra a los dirigidos a ese
     satélite (o a todos). Sin `para`, devuelve todos los activos (para el admin).
+    `tipo` («aviso» o «vitrina») deja solo esos; sin `tipo`, todos.
     """
     stmt = (
         select(Anuncio)
         .where(Anuncio.activo.is_(True))
         .order_by(Anuncio.prioridad.desc(), Anuncio.creado_en.asc(), Anuncio.id.asc())
     )
+    if tipo is not None:
+        stmt = stmt.where(Anuncio.tipo == tipo)
     ahora = datetime.now(timezone.utc)
     activos = [a for a in session.scalars(stmt).all() if vigente(a, ahora)]
-    if para is None:
+    if para is not None:
+        activos = [a for a in activos if visible_para(a, para)]
+    return quitar_relleno_si_sobra(activos)
+
+
+def quitar_relleno_si_sobra(activos: list[Anuncio]) -> list[Anuncio]:
+    """Las imágenes «para los huecos» solo cuentan si no hay otra de la
+    vitrina al aire. Los avisos no cuentan: un recado no es una promo."""
+    hay_vitrina = any(es_vitrina(a) and not getattr(a, "relleno", False) for a in activos)
+    if not hay_vitrina:
         return activos
-    return [a for a in activos if visible_para(a, para)]
+    return [a for a in activos if not getattr(a, "relleno", False)]
+
+
+def vitrina_por_estado(
+    session: Session, *, ahora: datetime | None = None
+) -> dict[str, list[Anuncio]]:
+    """Las imágenes de la vitrina que no se han quitado, en tres montones:
+
+    - «al_aire»: las que hoy rotan en el kiosko.
+    - «programadas»: las que empiezan después (`visible_desde` en el futuro).
+    - «vencidas»: las que ya pasaron su fecha de fin y nadie quitó.
+
+    Las de «cada año» nunca vencen: fuera de su temporada son programadas.
+    Se ordenan por cuándo se ven: lo programado por su (próximo) inicio, lo
+    demás en el orden en que rota.
+    """
+    momento = _aware(ahora) or datetime.now(timezone.utc)
+    stmt = (
+        select(Anuncio)
+        .where(Anuncio.activo.is_(True), Anuncio.tipo == TIPO_VITRINA)
+        .order_by(Anuncio.prioridad.desc(), Anuncio.creado_en.asc(), Anuncio.id.asc())
+    )
+    montones: dict[str, list[Anuncio]] = {
+        "al_aire": [], "programadas": [], "vencidas": [], "relleno": [],
+    }
+    for a in session.scalars(stmt).all():
+        if a.relleno:
+            montones["relleno"].append(a)
+            continue
+        if a.cada_anio:
+            montones["al_aire" if en_temporada(a, momento) else "programadas"].append(a)
+            continue
+        expira = _aware(a.expira_en)
+        desde = _aware(a.visible_desde)
+        if expira is not None and expira <= momento:
+            montones["vencidas"].append(a)
+        elif desde is not None and desde > momento:
+            montones["programadas"].append(a)
+        else:
+            montones["al_aire"].append(a)
+    def _cuando(a: Anuncio) -> datetime:
+        if a.cada_anio:
+            return proximo_inicio(a, momento) or momento
+        return _aware(a.visible_desde)
+
+    montones["programadas"].sort(key=_cuando)
+    # El relleno sale solo si no hay nada más al aire.
+    if not montones["al_aire"]:
+        montones["al_aire"], montones["relleno"] = montones["relleno"], []
+    return montones
+
+
+def cambiar_fechas(
+    session: Session,
+    anuncio_id: int,
+    *,
+    visible_desde: datetime | None | object = ...,
+    expira_en: datetime | None | object = ...,
+) -> Anuncio | None:
+    """Mueve el inicio o el fin de un anuncio. `None` = sin fecha (desde ya /
+    hasta que se quite); sin pasar el argumento, no se toca. No hace commit."""
+    anuncio = session.get(Anuncio, int(anuncio_id))
+    if anuncio is None:
+        return None
+    if visible_desde is not ...:
+        anuncio.visible_desde = visible_desde
+    if expira_en is not ...:
+        anuncio.expira_en = expira_en
+    session.flush()
+    return anuncio
 
 
 def listar_todos(session: Session, *, limite: int = 200) -> list[Anuncio]:
@@ -179,9 +349,15 @@ def desactivar(session: Session, anuncio_id: int) -> Anuncio | None:
     return anuncio
 
 
-def desactivar_todos(session: Session) -> int:
-    """Apaga todos los anuncios activos de una. Devuelve cuántos apagó."""
-    stmt = update(Anuncio).where(Anuncio.activo.is_(True)).values(activo=False)
+def desactivar_todos(session: Session, *, tipo: str | None = None) -> int:
+    """Apaga todos los anuncios activos de una. Devuelve cuántos apagó.
+
+    Con `tipo`, solo los de ese tipo: «Quitar todos» en `/avisos` no debe
+    vaciar la vitrina."""
+    stmt = update(Anuncio).where(Anuncio.activo.is_(True))
+    if tipo is not None:
+        stmt = stmt.where(Anuncio.tipo == tipo)
+    stmt = stmt.values(activo=False)
     resultado = session.execute(stmt)
     return int(resultado.rowcount or 0)
 
@@ -251,11 +427,15 @@ def filas_para_cache(session: Session, *, para: str | None = None) -> list[dict]
     for a in listar_activos(session, para=para):
         if a.id in ya_vistos:
             continue
+        # En la vitrina, el texto de una imagen es el nombre con el que Dany la
+        # reconoce en la lista; a la clienta solo le sale la imagen.
+        solo_imagen = es_vitrina(a) and a.imagen is not None
         filas.append(
             {
                 "id": a.id,
-                "titulo": a.titulo,
-                "mensaje": a.mensaje,
+                "tipo": getattr(a, "tipo", None) or TIPO_AVISO,
+                "titulo": None if solo_imagen else a.titulo,
+                "mensaje": None if solo_imagen else a.mensaje,
                 "imagen_mime": a.imagen_mime,
                 "imagen_bytes": a.imagen,
                 "duracion_seg": a.duracion_seg,
@@ -378,6 +558,7 @@ def reponer(session: Session, anuncio_id: int, *, horas: float = 12.0) -> Anunci
         pide_acuse=viejo.pide_acuse,
         expira_en=vence_en(horas),
         creado_por=viejo.creado_por,
+        tipo=getattr(viejo, "tipo", None) or TIPO_AVISO,
     )
     session.add(nuevo)
     viejo.activo = False

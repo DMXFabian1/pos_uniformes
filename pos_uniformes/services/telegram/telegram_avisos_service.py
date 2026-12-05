@@ -23,9 +23,9 @@ telegram"):
 - **Una foto** mandada al bot, sin comando: sale a pantalla completa. Lo que
   escribas de pie de foto es el aviso, y ahí también valen el plazo y la
   pantalla.
-- `/cartel texto` — el que NO interrumpe: solo rota cuando nadie está tocando
-  la pantalla, sin botón «Enterada». Para promos y recordatorios.
-- `/avisos` — los puestos; tocando uno se abre con sus botones: quitarlo,
+- `/cartel texto` — desde el 5 dic 2026 es la vitrina (publicidad para las
+  clientas): vive en `telegram_vitrina_service` y tiene su propia lista.
+- `/avisos` — los puestos (sin la vitrina); tocando uno se abre con sus botones: quitarlo,
   darle más tiempo, o reponerlo para que lo vuelvan a acusar.
 
 Este módulo es solo texto y botones; el aviso lo guarda `anuncio_service` y lo
@@ -188,7 +188,7 @@ AYUDA_CORTA = (
     "/aviso 3h Hoy cerramos temprano — se quita en 3 horas\n"
     "/aviso @caja2 Ven un momento — solo en esa pantalla\n"
     "/aviso sonido=risa 🤡 Te veo... — y suena al aparecer (/sonidos los lista)\n"
-    "/cartel Promoción de mochilas — rota sin interrumpir\n\n"
+    "/vitrina Promoción de mochilas — publicidad: rota cuando nadie usa el kiosko\n\n"
     "También puedes mandarme una foto: sale a pantalla completa, y lo que "
     "escribas de pie de foto es el aviso.\n"
     "Sin plazo se quita solo en 12 h. Para ver los puestos: /avisos"
@@ -263,8 +263,9 @@ def mandar(
     """`/aviso [plazo] [@pantalla] texto` → lo crea y lo pone. Hace commit.
 
     `imagen`: los bytes ya reducidos de una foto mandada al bot.
-    `interrumpe=False` es `/cartel`: rota en la cartelera sin tapar a nadie ni
-    pedir acuse. Devuelve lo que se contesta en el chat.
+    `interrumpe=False`: rota en la cartelera sin tapar a nadie ni pedir acuse.
+    Era lo que hacía `/cartel` hasta el 5 dic 2026; hoy `/cartel` va a la
+    vitrina (`telegram_vitrina_service`). Devuelve lo que se contesta en el chat.
     """
     from pos_uniformes.services.avisos import anuncio_service as asvc
 
@@ -415,7 +416,7 @@ def resumen(session) -> str:
     """Los avisos que están puestos ahora, con quién los vio."""
     from pos_uniformes.services.avisos import anuncio_service as asvc
 
-    activos = asvc.listar_activos(session)
+    activos = asvc.listar_activos(session, tipo=asvc.TIPO_AVISO)
     if not activos:
         lineas = [encabezado("📣", "Avisos"), "No hay ningún aviso puesto.", "",
                   "Para poner uno: /aviso Junta a las 6"]
@@ -465,7 +466,7 @@ def texto_y_botones(session) -> tuple[str, str]:
     from pos_uniformes.services.avisos import anuncio_service as asvc
     from pos_uniformes.services.telegram import telegram_service
 
-    activos = asvc.listar_activos(session)
+    activos = asvc.listar_activos(session, tipo=asvc.TIPO_AVISO)
     filas = [[(_etiqueta(a), f"{PREFIJO}ver:{a.id}")] for a in activos]
     if len(activos) > 1:
         filas.append([("🗑 Quitar todos", f"{PREFIJO}todos")])
@@ -554,7 +555,7 @@ def atender(dato: str, *, session_factory) -> tuple[str, str, str]:
 
     if nombre == "todos":
         with session_factory() as session:
-            cuantos = asvc.desactivar_todos(session)
+            cuantos = asvc.desactivar_todos(session, tipo=asvc.TIPO_AVISO)
             session.commit()
             texto, botones = texto_y_botones(session)
         return f"Se quitaron {cuantos}", texto, botones

@@ -27,7 +27,9 @@ Comandos:
     /prestamos    aprobar o rechazar lo que pidieron
     /aviso X      pone X a pantalla completa en las pantallas de la tienda
     /avisos       los avisos puestos, quién los vio, y quitarlos
-    /cartel X     igual, pero sin interrumpir: rota cuando nadie toca
+    /vitrina X    publicidad: rota en el kiosko cuando nadie lo usa (con
+                  foto; `hasta 24dic`, `desde 2ene`). Sin X, la lista.
+    /cartel X     lo mismo que /vitrina (así empezó la idea)
     (una foto)    mandarle una foto al bot la pone a pantalla completa
     /ayuda        esta lista
 
@@ -107,7 +109,7 @@ AYUDA_COMPLETA = (
     "/aviso Junta a las 6 — sale a pantalla completa en la tienda\n"
     "/aviso 3h Hoy cerramos temprano — y se quita solo en 3 horas\n"
     "/aviso @caja2 Ven un momento — solo en esa pantalla\n"
-    "/cartel Promoción de mochilas — rota sin interrumpir a nadie\n"
+    "/vitrina — la publicidad del kiosko (una foto con pie /vitrina la pone)\n"
     "Mándame una foto y sale a pantalla completa (el pie de foto es el aviso)\n"
     "/avisos — los que están puestos, quién los vio, y quitarlos\n"
     "\n⚙️ EL SISTEMA\n"
@@ -546,13 +548,15 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
 
         with session_factory() as session:
             return av.mandar(session, cmd.argumento, quien=CODIGO_REMOTO)
-    if cmd.nombre in ("cartel", "cartelera"):
-        from pos_uniformes.services.telegram import telegram_avisos_service as av
+    if cmd.nombre in ("vitrina", "cartel", "cartelera"):
+        # `/cartel` fue el principio de la vitrina (Dany, 5 dic 2026): son lo
+        # mismo. Sin nada, la lista; con texto, la pone.
+        from pos_uniformes.services.telegram import telegram_vitrina_service as vi
 
         with session_factory() as session:
-            return av.mandar(
-                session, cmd.argumento, quien=CODIGO_REMOTO, interrumpe=False
-            )
+            if not cmd.argumento.strip():
+                return vi.resumen(session)
+            return vi.mandar(session, cmd.argumento, quien=CODIGO_REMOTO)
     if cmd.nombre == "avisos":
         from pos_uniformes.services.telegram import telegram_avisos_service as av
 
@@ -884,6 +888,13 @@ def responder(texto: str, *, session_factory, hoy: date | None = None) -> tuple[
 
             return texto_ayuda, menu.botones_raiz()
         return texto_ayuda, ""
+    if (cmd is not None and cmd.nombre in ("vitrina", "cartel", "cartelera")
+            and not cmd.argumento.strip()):
+        # Solo `/vitrina` a secas lleva la lista con botones; con texto, la pone.
+        from pos_uniformes.services.telegram import telegram_vitrina_service as vi
+
+        with session_factory() as session:
+            return vi.texto_y_botones(session)
     destino = _CON_BOTONES.get(cmd.nombre) if cmd is not None else None
     if destino is not None and cmd.nombre in ("vacaciones", "primas") and _vacaciones_en_obra():
         destino = None
@@ -925,24 +936,28 @@ def atender_foto(msg: dict, *, session_factory, token: str | None = None) -> str
     # Un pie que empieza con otro comando no es un aviso. Antes se atendía
     # como texto, pero por ESE camino «/corte abc» se saltaba la pregunta
     # anti-dedazo y hacía el corte (2026-10-10). Los comandos van solos.
-    if pie.startswith("/") and not pie.lower().startswith(("/aviso", "/cartel")):
+    if pie.startswith("/") and not pie.lower().startswith(("/aviso", "/cartel", "/vitrina")):
         return (
             f"No atiendo «{pie.split()[0]}» en el pie de una foto. "
-            "Mándalo como mensaje aparte; la foto sola, con /aviso o /cartel, sí la pongo."
+            "Mándalo como mensaje aparte; la foto sola, con /aviso o /vitrina, sí la pongo."
         )
-    interrumpe = True
-    if pie.lower().startswith("/cartel"):
-        interrumpe = False
+    if pie.lower().startswith(("/cartel", "/vitrina")):
+        # A la vitrina: publicidad para las clientas, sin «Enterada» (5 dic 2026).
         pie = pie.split(maxsplit=1)[1].strip() if " " in pie else ""
-    elif pie.lower().startswith("/aviso"):
+        from pos_uniformes.services.telegram import telegram_vitrina_service as vi
+
+        with session_factory() as session:
+            return vi.mandar_foto(
+                session, file_id=file_id, pie=pie, quien=CODIGO_REMOTO, token=token,
+            )
+    if pie.lower().startswith("/aviso"):
         pie = pie.split(maxsplit=1)[1].strip() if " " in pie else ""
 
     from pos_uniformes.services.telegram import telegram_avisos_service as av
 
     with session_factory() as session:
         return av.mandar_foto(
-            session, file_id=file_id, pie=pie, quien=CODIGO_REMOTO,
-            token=token, interrumpe=interrumpe,
+            session, file_id=file_id, pie=pie, quien=CODIGO_REMOTO, token=token,
         )
 
 
@@ -987,6 +1002,11 @@ def atender_toque(
 
     if av.es_de_avisos(dato):
         return av.atender(dato, session_factory=session_factory)
+
+    from pos_uniformes.services.telegram import telegram_vitrina_service as vi
+
+    if vi.es_de_vitrina(dato):
+        return vi.atender(dato, session_factory=session_factory)
 
     from pos_uniformes.services.telegram import telegram_cajon_service as cj
 
