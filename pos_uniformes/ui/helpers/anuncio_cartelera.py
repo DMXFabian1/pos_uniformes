@@ -29,7 +29,10 @@ from pos_uniformes.ui.anuncio_overlay import AnuncioOverlay
 
 _logger = logging.getLogger(__name__)
 
-_INACTIVIDAD_DEFAULT_SEG = 120     # 2 min sin tocar → entra la cartelera
+#: 10 min sin tocar → entra la cartelera. Eran 2; Dany pidió 10 el 5 dic 2026
+#: para la vitrina («que activen cada 10 minutos sin tocar el kiosko»). Los
+#: avisos de Telegram no esperan esto: salen al llegar.
+_INACTIVIDAD_DEFAULT_SEG = 600
 _CHEQUEO_INACTIVIDAD_MS = 10_000   # cada cuánto se revisa la inactividad
 _INMEDIATO_AUTO_CERRAR_SEG = 20    # el aviso inmediato se cierra solo tras esto
 _ANTIREBOTE_SEG = 0.8              # ignora descartes en el primer instante

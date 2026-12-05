@@ -14,6 +14,11 @@ Dos modos, que ahora se ven distintos de verdad:
   «Luego» existe para no dejar la caja bloqueada con un cliente enfrente: el
   aviso se esconde y vuelve a salir hasta que alguien lo acuse.
 
+- **Vitrina** (publicidad para las clientas, `tipo == "vitrina"` con imagen):
+  la imagen llena la pantalla de orilla a orilla, sin márgenes, sin pie y sin
+  el renglón «Toca la pantalla…». Dany, 5 dic 2026: que abarquen más pantalla,
+  y sin franja porque tapaba su botón «¡Solicítala Gratis!» de la imagen.
+
 El tamaño de la letra se ajusta al largo del texto: antes era fijo (64/40 px) y
 un mensaje de tres renglones se salía de la pantalla sin forma de leerlo.
 """
@@ -72,6 +77,23 @@ QPushButton#luego {
 }
 QPushButton#luego:pressed { background-color: rgba(253, 250, 246, 30); }
 """
+
+
+#: Márgenes y espacio del overlay normal (aviso o anuncio de texto/foto).
+_MARGENES = (64, 48, 64, 40)
+_ESPACIO = 18
+
+
+def es_imagen_de_vitrina(anuncio: dict) -> bool:
+    """¿Es publicidad de la vitrina con imagen (va a pantalla completa)?
+
+    Un aviso que pide acuse nunca lo es: necesita sus botones y su texto.
+    """
+    return (
+        anuncio.get("tipo") == "vitrina"
+        and bool(anuncio.get("imagen_path"))
+        and not anuncio.get("pide_acuse")
+    )
 
 
 def _tamano(texto: str, escalones, minimo: int) -> int:
@@ -139,6 +161,8 @@ class AnuncioOverlay(QWidget):
         self._modo_imagen = False
         #: True cuando el anuncio en pantalla pide acuse: un toque al aire no lo quita.
         self._pide_acuse = False
+        #: True cuando lo que está en pantalla es una imagen de la vitrina.
+        self._es_vitrina = False
 
         self._image_label = QLabel(self)
         self._image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -202,8 +226,8 @@ class AnuncioOverlay(QWidget):
         self._botones.setVisible(False)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(64, 48, 64, 40)
-        layout.setSpacing(18)
+        layout.setContentsMargins(*_MARGENES)
+        layout.setSpacing(_ESPACIO)
         layout.addStretch(1)
         layout.addWidget(self._kicker_fila)
         # Factor 1 solo para la imagen: cuando hay foto se queda con el hueco,
@@ -242,6 +266,11 @@ class AnuncioOverlay(QWidget):
     # ── API ──────────────────────────────────────────────────────────────────
 
     @property
+    def es_vitrina(self) -> bool:
+        """True si en pantalla hay una imagen de la vitrina a pantalla completa."""
+        return self._es_vitrina
+
+    @property
     def pide_acuse(self) -> bool:
         """True si lo que está en pantalla necesita que alguien lo acuse."""
         return self._pide_acuse
@@ -251,16 +280,33 @@ class AnuncioOverlay(QWidget):
         self._pide_acuse = bool(anuncio.get("pide_acuse"))
         imagen_path = anuncio.get("imagen_path")
         pixmap = QPixmap(imagen_path) if imagen_path else QPixmap()
+        self._es_vitrina = es_imagen_de_vitrina(anuncio) and not pixmap.isNull()
+        self._ajustar_marco()
         if imagen_path and not pixmap.isNull():
             self._render_imagen(pixmap, anuncio.get("titulo"), anuncio.get("mensaje"))
         else:
             self._render_texto(anuncio.get("titulo"), anuncio.get("mensaje"))
         self._render_cabecera_y_pie(anuncio)
+        if self._es_vitrina:
+            # La imagen es todo: ni pie ni renglón de abajo que tapen algo.
+            self._message_label.setVisible(False)
+            self._hint_label.setVisible(False)
+            self._reescalar_pixmap()
         # El sonido va al final, cuando lo que se ve ya quedó armado: si algo
         # del audio truena, el recado ya está en pantalla.
         from pos_uniformes.ui.helpers.anuncio_sonido import reproducir
 
         reproducir(anuncio.get("sonido"))
+
+    def _ajustar_marco(self) -> None:
+        """Sin márgenes para la vitrina; los de siempre para todo lo demás."""
+        if self._es_vitrina:
+            self._layout.setContentsMargins(0, 0, 0, 0)
+            self._layout.setSpacing(0)
+        else:
+            self._layout.setContentsMargins(*_MARGENES)
+            self._layout.setSpacing(_ESPACIO)
+            self._hint_label.setVisible(True)
 
     def _render_cabecera_y_pie(self, anuncio: dict) -> None:
         """La tirita de arriba, los botones y la línea de abajo según el modo."""
@@ -341,6 +387,9 @@ class AnuncioOverlay(QWidget):
         lo que ocupan los botones y el pie cuando los hay, para que la foto
         llegue grande pero nunca los tape.
         """
+        if self._es_vitrina:
+            # De orilla a orilla: nada más comparte la pantalla.
+            return QSize(max(1, self.width()), max(1, self.height()))
         ancho = max(1, int(self.width() * 0.92))
         # Lo que NO es la foto: márgenes, pastilla, pie, botones y el renglón de
         # abajo. Se descuenta por partes para que la foto llegue lo más grande
