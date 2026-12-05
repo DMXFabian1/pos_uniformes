@@ -308,3 +308,104 @@ class BotTests(_BaseDB):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CadaAnioTests(_BaseDB):
+    """Las imágenes de temporada salen solas todos los años (Dany, 5 dic 2026)."""
+
+    def _en(self, anio, mes, dia, hora=18):
+        return datetime(anio, mes, dia, hora, tzinfo=timezone.utc)
+
+    def test_san_valentin_sale_cada_febrero(self) -> None:
+        texto = vi.mandar(self.session, "cada año del 1feb al 14feb San Valentín", ahora=AHORA)
+        a = self._uno()
+        self.assertTrue(a.cada_anio)
+        self.assertIn("Cada año, del 1 feb al 14 feb", texto)
+        self.assertIn("PROGRAMADA", texto)
+        for anio in (2027, 2028, 2031):
+            with self.subTest(anio=anio):
+                self.assertTrue(asvc.vigente(a, self._en(anio, 2, 1)))
+                self.assertTrue(asvc.vigente(a, self._en(anio, 2, 14)))
+                self.assertFalse(asvc.vigente(a, self._en(anio, 2, 16)))
+                self.assertFalse(asvc.vigente(a, self._en(anio, 1, 30)))
+
+    def test_la_temporada_puede_cruzar_el_anio(self) -> None:
+        vi.mandar(self.session, "cada año del 26dic al 3ene Año Nuevo", ahora=AHORA)
+        a = self._uno()
+        self.assertTrue(asvc.vigente(a, self._en(2026, 12, 28)))
+        self.assertTrue(asvc.vigente(a, self._en(2028, 1, 2)))
+        self.assertFalse(asvc.vigente(a, self._en(2027, 1, 5)))
+        self.assertFalse(asvc.vigente(a, AHORA))
+
+    def test_el_dia_se_cuenta_en_la_hora_de_la_tienda(self) -> None:
+        vi.mandar(self.session, "cada año del 1feb al 14feb San Valentín", ahora=AHORA)
+        a = self._uno()
+        # 14 feb a las 23:30 en la tienda ya es 15 feb en UTC: todavía sale.
+        self.assertTrue(asvc.vigente(a, datetime(2027, 2, 15, 5, 30, tzinfo=timezone.utc)))
+        self.assertFalse(asvc.vigente(a, datetime(2027, 2, 15, 6, 30, tzinfo=timezone.utc)))
+
+    def test_si_es_temporada_sale_ya(self) -> None:
+        texto = vi.mandar(self.session, "anual del 1dic al 25dic Navidad", ahora=AHORA)
+        self.assertIn("PUESTA EN LA VITRINA", texto)
+        self.assertEqual(len(asvc.filas_para_cache(self.session)), 1)
+
+    def test_sin_las_dos_fechas_no_se_pone(self) -> None:
+        texto = vi.mandar(self.session, "cada año desde 1feb San Valentín", ahora=AHORA)
+        self.assertIn("No la puse", texto)
+        self.assertEqual(self.session.query(asvc.Anuncio).count(), 0)
+
+    def test_nunca_vence_y_en_la_lista_va_en_programadas(self) -> None:
+        vi.mandar(self.session, "cada año del 1feb al 14feb San Valentín", ahora=AHORA)
+        vi.mandar(self.session, "cada año del 26dic al 3ene Año Nuevo", ahora=AHORA)
+        lejos = datetime(2030, 6, 1, tzinfo=timezone.utc)
+        montones = asvc.vitrina_por_estado(self.session, ahora=lejos)
+        self.assertEqual(montones["vencidas"], [])
+        # La que viene primero, primero.
+        self.assertEqual([a.titulo for a in montones["programadas"]],
+                         ["Año Nuevo", "San Valentín"])
+
+    def test_solo_se_puede_quitar(self) -> None:
+        vi.mandar(self.session, "cada año del 1feb al 14feb San Valentín", ahora=AHORA)
+        _, filas = vi.detalle(self.session, self._uno().id, ahora=AHORA)
+        self.assertEqual([d for fila in filas for _, d in fila],
+                         [f"{vi.PREFIJO}quitar:{self._uno().id}"])
+
+    def test_cada_anio_sin_fechas_truena_en_el_servicio(self) -> None:
+        with self.assertRaises(ValueError):
+            asvc.crear_anuncio(self.session, titulo="x", tipo=asvc.TIPO_VITRINA, cada_anio=True)
+
+
+class TemporadasDeUnaVezTests(_BaseDB):
+    def setUp(self) -> None:
+        super().setUp()
+        import tempfile
+        from pathlib import Path
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.carpeta = Path(self.tmp.name)
+        for nombre in ("13_San_Valentin.png", "11_Ano_Nuevo.png"):
+            (self.carpeta / nombre).write_bytes(_png())
+        self.calendario = (
+            "# archivo | del | al | nombre\n"
+            "13_San_Valentin.png | 1feb | 14feb | San Valentín\n"
+            "11_Ano_Nuevo.png | 26dic | 3ene | Año Nuevo\n"
+            "99_No_Existe.png | 1mar | 5mar | Otra\n"
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+        super().tearDown()
+
+    def test_carga_las_que_hay_y_no_duplica(self) -> None:
+        from pos_uniformes.services.avisos import vitrina_temporadas_service as vt
+
+        temporadas = vt.planear(self.session, vt.leer_calendario(self.calendario, self.carpeta, HOY))
+        self.assertIn("no existe", temporadas[2].problema)
+        creadas = vt.aplicar(self.session, temporadas)
+        self.assertEqual(len(creadas), 2)
+        nuevo = self.session.query(asvc.Anuncio).filter_by(titulo="Año Nuevo").one()
+        self.assertTrue(nuevo.cada_anio)
+        self.assertTrue(asvc.vigente(nuevo, datetime(2027, 1, 2, 18, tzinfo=timezone.utc)))
+        # Otra vez: ya están, no se duplican.
+        otra = vt.planear(self.session, vt.leer_calendario(self.calendario, self.carpeta, HOY))
+        self.assertEqual(vt.aplicar(self.session, otra), [])

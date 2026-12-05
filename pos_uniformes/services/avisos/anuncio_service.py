@@ -72,6 +72,58 @@ def vence_en(horas: float) -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=horas)
 
 
+#: Las fechas de «cada año» se leen en la hora de la tienda (San Felipe, Gto.):
+#: «del 1 al 14 de febrero» es allá, no en UTC.
+ZONA_TIENDA = "America/Mexico_City"
+
+
+def _zona_tienda():
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo(ZONA_TIENDA)
+    except Exception:  # noqa: BLE001 — sin base de zonas: la hora de la PC
+        return datetime.now().astimezone().tzinfo
+
+
+def _dia_mes(momento: datetime) -> tuple[int, int]:
+    local = _aware(momento).astimezone(_zona_tienda())
+    return (local.month, local.day)
+
+
+def en_temporada(anuncio: Anuncio, ahora: datetime | None = None) -> bool:
+    """¿Hoy cae dentro de la temporada de un anuncio «cada año»?
+
+    Cuenta solo día y mes de `visible_desde` y `expira_en`, en la hora de la
+    tienda, con los dos días incluidos. Si la temporada cruza el año (26 dic a
+    3 ene) también vale.
+    """
+    desde, hasta = anuncio.visible_desde, anuncio.expira_en
+    if desde is None or hasta is None:
+        return False
+    hoy = _dia_mes(_aware(ahora) or datetime.now(timezone.utc))
+    ini, fin = _dia_mes(desde), _dia_mes(hasta)
+    if ini <= fin:
+        return ini <= hoy <= fin
+    return hoy >= ini or hoy <= fin
+
+
+def proximo_inicio(anuncio: Anuncio, ahora: datetime | None = None) -> datetime | None:
+    """Cuándo vuelve a empezar un anuncio «cada año» (hora de la tienda)."""
+    if anuncio.visible_desde is None:
+        return None
+    local = (_aware(ahora) or datetime.now(timezone.utc)).astimezone(_zona_tienda())
+    mes, dia = _dia_mes(anuncio.visible_desde)
+    for anio in (local.year, local.year + 1):
+        try:
+            inicio = datetime(anio, mes, dia, tzinfo=_zona_tienda())
+        except ValueError:  # 29 de febrero en un año que no lo tiene
+            inicio = datetime(anio, mes, 28, tzinfo=_zona_tienda())
+        if inicio.date() > local.date():
+            return inicio
+    return None
+
+
 def vigente(anuncio: Anuncio, ahora: datetime | None = None) -> bool:
     """¿Toca mostrarlo ahora? Sin `expira_en` vive hasta que se quite, y sin
     `visible_desde` se ve desde ya.
@@ -81,6 +133,8 @@ def vigente(anuncio: Anuncio, ahora: datetime | None = None) -> bool:
     siempre un puño.
     """
     momento = _aware(ahora) or datetime.now(timezone.utc)
+    if getattr(anuncio, "cada_anio", False):
+        return en_temporada(anuncio, momento)
     desde = _aware(getattr(anuncio, "visible_desde", None))
     if desde is not None and desde > momento:
         return False
@@ -120,6 +174,7 @@ def crear_anuncio(
     creado_por: str = "satelite",
     tipo: str = TIPO_AVISO,
     visible_desde: datetime | None = None,
+    cada_anio: bool = False,
 ) -> Anuncio:
     """Crea un anuncio activo. Requiere al menos texto o imagen.
 
@@ -142,6 +197,8 @@ def crear_anuncio(
         raise ValueError(f"Tipo de anuncio desconocido: {tipo!r}.")
     if tipo == TIPO_VITRINA:
         pide_acuse = False
+    if cada_anio and (visible_desde is None or expira_en is None):
+        raise ValueError("Un anuncio «cada año» necesita fecha de inicio y de fin.")
     anuncio = Anuncio(
         titulo=titulo,
         mensaje=mensaje,
@@ -157,6 +214,7 @@ def crear_anuncio(
         creado_por=(creado_por or "satelite")[:60],
         tipo=tipo,
         visible_desde=visible_desde,
+        cada_anio=bool(cada_anio),
     )
     session.add(anuncio)
     session.flush()  # asigna id
@@ -198,8 +256,9 @@ def vitrina_por_estado(
     - «programadas»: las que empiezan después (`visible_desde` en el futuro).
     - «vencidas»: las que ya pasaron su fecha de fin y nadie quitó.
 
-    Se ordenan por cuándo se ven: lo programado por su inicio, lo demás en
-    el orden en que rota.
+    Las de «cada año» nunca vencen: fuera de su temporada son programadas.
+    Se ordenan por cuándo se ven: lo programado por su (próximo) inicio, lo
+    demás en el orden en que rota.
     """
     momento = _aware(ahora) or datetime.now(timezone.utc)
     stmt = (
@@ -209,6 +268,9 @@ def vitrina_por_estado(
     )
     montones: dict[str, list[Anuncio]] = {"al_aire": [], "programadas": [], "vencidas": []}
     for a in session.scalars(stmt).all():
+        if a.cada_anio:
+            montones["al_aire" if en_temporada(a, momento) else "programadas"].append(a)
+            continue
         expira = _aware(a.expira_en)
         desde = _aware(a.visible_desde)
         if expira is not None and expira <= momento:
@@ -217,7 +279,12 @@ def vitrina_por_estado(
             montones["programadas"].append(a)
         else:
             montones["al_aire"].append(a)
-    montones["programadas"].sort(key=lambda a: _aware(a.visible_desde))
+    def _cuando(a: Anuncio) -> datetime:
+        if a.cada_anio:
+            return proximo_inicio(a, momento) or momento
+        return _aware(a.visible_desde)
+
+    montones["programadas"].sort(key=_cuando)
     return montones
 
 

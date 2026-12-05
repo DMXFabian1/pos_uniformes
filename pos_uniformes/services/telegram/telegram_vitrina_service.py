@@ -21,8 +21,11 @@ Cómo se usa:
   el nombre con el que se reconoce en la lista; a la clienta solo le sale la
   imagen.
 - Al principio del texto valen, en cualquier orden:
-  `hasta 24dic`, `desde 2ene`, `7d` (dura 7 días), `@principal` (solo esa
-  pantalla) y `10s` (segundos en pantalla; 8 si no se dice).
+  `hasta 24dic`, `desde 2ene` (o `del 2ene al 20ene`), `7d` (dura 7 días),
+  `@principal` (solo esa pantalla) y `10s` (segundos en pantalla; 8 si no
+  se dice).
+- `cada año del 1feb al 14feb San Valentín` → sale sola todos los años en
+  esas fechas (las imágenes de temporada que mandó Dany el 5 dic 2026).
 - `/vitrina` sin nada → la lista: al aire, programadas y vencidas, con
   botones para quitarlas, darles más días o quitarles la fecha.
 
@@ -168,7 +171,8 @@ AYUDA_CORTA = (
     "/vitrina Suéteres Navidad — se queda hasta que la quites\n"
     "/vitrina hasta 24dic Suéteres — se quita sola al acabar el 24\n"
     "/vitrina desde 2ene hasta 20ene Regreso a clases — sale sola el 2\n"
-    "/vitrina @principal 10s Mochilas — solo en esa pantalla, 10 segundos\n\n"
+    "/vitrina @principal 10s Mochilas — solo en esa pantalla, 10 segundos\n"
+    "/vitrina cada año del 1feb al 14feb San Valentín — sale sola todos los años\n\n"
     "El texto es el nombre para reconocerla aquí; a la clienta solo le sale "
     "la imagen. /cartel hace lo mismo.\n"
     "Para ver lo que hay: /vitrina"
@@ -185,6 +189,7 @@ class _Pedido:
         self.horas: float | None = None
         self.segundos = SEGUNDOS_DEFAULT
         self.pantalla: dict | None = None
+        self.cada_anio = False
         self.quejas: list[str] = []
 
 
@@ -202,7 +207,15 @@ def _leer_prefijos(session, crudo: str, *, hoy: date, hay_imagen: bool) -> _Pedi
     while palabras:
         primera = palabras[0]
         clave = primera.lower()
-        if clave in ("hasta", "desde") and len(palabras) > 1:
+        if clave in ("anual", "cadaaño", "cadaanio") or (
+            clave == "cada" and len(palabras) > 1
+            and palabras[1].lower() in ("año", "anio", "ano")
+        ):
+            pedido.cada_anio = True
+            palabras = palabras[1:] if clave != "cada" else palabras[2:]
+            continue
+        if clave in ("hasta", "desde", "del", "al") and len(palabras) > 1:
+            clave = {"del": "desde", "al": "hasta"}.get(clave, clave)
             fecha, usadas = _tomar_fecha(palabras[1:], hoy)
             quedan = palabras[1 + usadas:]
             if fecha is not None and (quedan or hay_imagen):
@@ -252,14 +265,17 @@ def _fin_del_dia(fecha: date) -> datetime:
 
 
 def describir_fechas(desde: datetime | None, hasta: datetime | None,
-                     ahora: datetime | None = None) -> str:
-    """«Del 5 dic al 24 dic», «Desde 2 ene, sin fecha de fin», «Hasta que la quites»."""
+                     ahora: datetime | None = None, *, cada_anio: bool = False) -> str:
+    """«Del 5 dic al 24 dic», «Desde 2 ene, sin fecha de fin», «Hasta que la quites»,
+    «Cada año, del 1 feb al 14 feb»."""
     from pos_uniformes.services.avisos.anuncio_service import _aware
 
     local = _ahora(ahora)
     # Lo que vuelve de SQLite llega sin zona: es UTC (`_aware`), no la hora de la PC.
     d = _aware(desde).astimezone(_zona()) if desde is not None else None
     h = _aware(hasta).astimezone(_zona()) if hasta is not None else None
+    if cada_anio and d is not None and h is not None:
+        return f"Cada año, del {fecha_corta(d.date())} al {fecha_corta(h.date())}"
     if d is not None and d > local:
         if h is not None:
             return f"Del {fecha_corta(d.date())} al {fecha_corta(h.date())}"
@@ -286,8 +302,6 @@ def mandar(
     pone nada y se dice por qué: más vale preguntar que poner una promo que
     nunca sale.
     """
-    from pos_uniformes.services.avisos import anuncio_service as asvc
-    from pos_uniformes.services.telegram import telegram_avisos_service as av
 
     crudo = (argumento or "").strip()
     if not crudo and imagen is None:
@@ -297,6 +311,10 @@ def mandar(
     pedido = _leer_prefijos(session, crudo, hoy=local.date(), hay_imagen=imagen is not None)
     if not pedido.resto and imagen is None:
         return AYUDA_CORTA
+
+    if pedido.cada_anio:
+        return _mandar_cada_anio(session, pedido, quien=quien, imagen=imagen,
+                                 imagen_mime=imagen_mime, local=local)
 
     desde = _inicio_del_dia(pedido.desde) if pedido.desde is not None else None
     if desde is not None and desde <= local:
@@ -319,6 +337,35 @@ def mandar(
             f"({fecha_corta(desde.date())})."
         )
 
+    return _poner(session, pedido, quien=quien, imagen=imagen, imagen_mime=imagen_mime,
+                  local=local, desde=desde, hasta=hasta)
+
+
+def _mandar_cada_anio(session, pedido: _Pedido, *, quien, imagen, imagen_mime, local) -> str:
+    """`cada año del 1feb al 14feb …`: necesita las dos fechas; el año no cuenta."""
+    if pedido.desde is None or pedido.hasta is None:
+        return (
+            "No la puse: para que salga cada año dime cuándo empieza y cuándo "
+            "termina. Ejemplo: /vitrina cada año del 1feb al 14feb San Valentín"
+        )
+    desde = _inicio_del_dia(pedido.desde)
+    fin = pedido.hasta
+    # El año solo sirve para guardar las fechas: si el fin cae antes que el
+    # inicio, la temporada cruza el año (26 dic a 3 ene).
+    try:
+        fin = fin.replace(year=desde.year + (1 if (fin.month, fin.day) < (desde.month, desde.day) else 0))
+    except ValueError:
+        fin = fin.replace(year=desde.year + 1, day=28)
+    return _poner(session, pedido, quien=quien, imagen=imagen, imagen_mime=imagen_mime,
+                  local=local, desde=desde, hasta=_fin_del_dia(fin), cada_anio=True)
+
+
+def _poner(session, pedido: _Pedido, *, quien, imagen, imagen_mime, local,
+           desde: datetime | None, hasta: datetime | None, cada_anio: bool = False) -> str:
+    """Crea la imagen de vitrina y arma lo que se contesta. Hace commit."""
+    from pos_uniformes.services.avisos import anuncio_service as asvc
+    from pos_uniformes.services.telegram import telegram_avisos_service as av
+
     titulo, mensaje = av.partir_texto(pedido.resto)
     anuncio = asvc.crear_anuncio(
         session,
@@ -333,6 +380,7 @@ def mandar(
         visible_desde=desde.astimezone(timezone.utc) if desde else None,
         pide_acuse=False,
         tipo=asvc.TIPO_VITRINA,
+        cada_anio=cada_anio,
         creado_por=(quien or "telegram")[:60],
     )
     session.commit()
@@ -344,12 +392,17 @@ def mandar(
     else:
         donde = "En todos los kioskos"
     nombre = (titulo or mensaje or "").strip()
-    que = "Programada en la vitrina" if desde is not None else "Puesta en la vitrina"
+    if cada_anio:
+        que = ("Puesta en la vitrina" if asvc.en_temporada(anuncio, local)
+               else "Programada en la vitrina")
+    else:
+        que = "Programada en la vitrina" if desde is not None else "Puesta en la vitrina"
     lineas = [f"«{nombre}»" if nombre else "(sin nombre, solo la imagen)"]
     if imagen is None:
         lineas.append("(sin foto: sale el texto en grande)")
     lineas.append("")
-    lineas.append(describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=local)
+    lineas.append(describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=local,
+                                   cada_anio=cada_anio)
                   + f" · {anuncio.duracion_seg} s en pantalla.")
     lineas.append("Sale cuando nadie usa el kiosko; al tocar la pantalla se quita.")
     lineas.append("Para verla, quitarla o darle más días: /vitrina")
@@ -400,7 +453,8 @@ def _etiqueta(anuncio) -> str:
 
 
 def _renglon(anuncio, nombres: dict[str, str], ahora: datetime | None = None) -> list[str]:
-    detalle = [describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=ahora),
+    detalle = [describir_fechas(anuncio.visible_desde, anuncio.expira_en, ahora=ahora,
+                                cada_anio=bool(anuncio.cada_anio)),
                f"{anuncio.duracion_seg} s"]
     if anuncio.destinos:
         detalle.append("solo " + ", ".join(nombres.get(d, d) for d in anuncio.destinos))
@@ -453,6 +507,10 @@ def detalle(session, anuncio_id: int, ahora: datetime | None = None
     if not anuncio.activo:
         return texto + "\n\n(ya la quitaste)", []
     filas: list[list[tuple[str, str]]] = [[("🗑 Quitarla", f"{PREFIJO}quitar:{anuncio.id}")]]
+    if anuncio.cada_anio:
+        # Sus fechas son la temporada de cada año: «+7 días» o «que salga ya»
+        # la descompondrían para siempre. Para cambiarlas, se vuelve a subir.
+        return texto, filas
     if anuncio.expira_en is not None:
         filas.append([
             ("📅 +7 días", f"{PREFIJO}mas:{anuncio.id}:7"),

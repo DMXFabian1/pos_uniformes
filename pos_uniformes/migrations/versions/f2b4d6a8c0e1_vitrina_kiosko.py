@@ -10,6 +10,9 @@ que un aviso (vencía a las 12 h y salía revuelto en `/avisos`).
   como «aviso», así que nada de lo que hoy está en las pantallas cambia.
 - `anuncio.visible_desde`: desde cuándo sale. Vacío = desde ya. Sirve
   para subir hoy una promo que empieza otro día.
+- `anuncio.cada_anio`: se repite cada año entre el día y mes de
+  `visible_desde` y los de `expira_en`. Dany mandó 13 imágenes de
+  temporada («me gustaría que estas estén en cada mes»).
 
 Solo agrega columnas; el downgrade las quita.
 
@@ -38,9 +41,14 @@ def upgrade() -> None:
         "anuncio",
         sa.Column("visible_desde", sa.DateTime(timezone=True), nullable=True),
     )
+    op.add_column(
+        "anuncio",
+        sa.Column("cada_anio", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("anuncio", "cada_anio")
     op.drop_column("anuncio", "visible_desde")
     op.drop_index("ix_anuncio_tipo", table_name="anuncio")
     op.drop_column("anuncio", "tipo")

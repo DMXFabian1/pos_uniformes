@@ -2242,6 +2242,12 @@ class Anuncio(Base):
     # Desde cuándo se ve. NULL = desde ya. Una promo de regreso a clases se
     # sube en diciembre y sale sola en enero.
     visible_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # True = se repite cada año entre el día y mes de `visible_desde` y los de
+    # `expira_en` (el año de esas fechas no cuenta). Para las imágenes de
+    # temporada: San Valentín, Día de Muertos… (Dany, 5 dic 2026).
+    cada_anio: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     creado_por: Mapped[str] = mapped_column(String(60), nullable=False, default="satelite")
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
