@@ -33,7 +33,7 @@ _RAIZ = [
     [("🧾 Cortes", "m:cortes"), ("💰 Pagos", "m:pagos"), ("💼 Mi pago", "mp:ver")],
     [("💵 Lo que salió del cajón", "m:cajon")],
     [("👥 Las muchachas…", "m:gente"), ("🏪 Qué contar", "m:contar")],
-    [("🔎 Sin surtir", "m:faltas"), ("📣 Avisos", "m:avisos")],
+    [("🔎 Sin surtir", "m:faltas"), ("📣 Avisos", "m:avisos"), ("🪟 Vitrina", "m:vitrina")],
     [("⭐ Programas", "m:programas"), ("❔ Ayuda", "m:ayuda")],
 ]
 
@@ -258,6 +258,13 @@ def atender(dato: str, *, session_factory, hoy: date | None = None) -> tuple[str
 
         with session_factory() as session:
             texto, botones = av.texto_y_botones(session)
+        return "", texto, botones
+
+    if accion == "vitrina":
+        from pos_uniformes.services.telegram import telegram_vitrina_service as vi
+
+        with session_factory() as session:
+            texto, botones = vi.texto_y_botones(session)
         return "", texto, botones
 
     if accion == "pagos":
