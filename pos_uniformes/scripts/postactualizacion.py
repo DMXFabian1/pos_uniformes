@@ -329,6 +329,18 @@ def paso_instalar_afluencia() -> bool:
     return True
 
 
+def paso_pwa_certificados() -> bool:
+    from pos_uniformes.scripts import pwa_vendedora_tienda
+
+    return pwa_vendedora_tienda.certificados()
+
+
+def paso_pwa_compilar() -> bool:
+    from pos_uniformes.scripts import pwa_vendedora_tienda
+
+    return pwa_vendedora_tienda.compilar()
+
+
 @dataclass(frozen=True)
 class PasoUnico:
     nombre: str
@@ -344,6 +356,10 @@ PASOS_UNICOS: tuple[PasoUnico, ...] = (
     # hasta que se reinicia; la siguiente actualización barre lo que dejó.
     PasoUnico("descontar_ventas_pasadas", "stock: descontadas las ventas de la Libreta que no habían descontado", paso_descontar_ventas_pasadas, cada_vez=True),
     PasoUnico("instalar_afluencia", "contador de personas instalado (afluencia)", paso_instalar_afluencia),
+    # PWA de las vendedoras en línea sin terminal (2026-12-05): certificados
+    # HTTPS una vez; compilar en cada actualización (no hace nada si pwa/ no cambió).
+    PasoUnico("pwa_vendedora_https", "PWA de vendedoras: certificado HTTPS de la tienda", paso_pwa_certificados),
+    PasoUnico("pwa_vendedora_compilar", "PWA de vendedoras compilada (pwa/dist)", paso_pwa_compilar, cada_vez=True),
 )
 
 

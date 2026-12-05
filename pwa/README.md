@@ -41,6 +41,32 @@ Copia `.env.example` a `.env`:
 |---|---|
 | `VITE_API_URL` | En desarrollo **déjala vacía**: Vite reenvía `/api` y `/health` a `http://localhost:8000`. En un build de producción servido aparte, pon la IP fija de la PC principal (`http://192.168.1.100:8000`) y agrega el origen de la PWA a `POS_CORS_ORIGINS` en la API. |
 
+## En la tienda: siempre en línea, sin terminal
+
+En la PC principal no se usa Vite ni `./dev.sh`. La misma API que ya cuida el
+supervisor (la de la Libreta, `:8000`) entrega esta PWA ya compilada:
+
+| Qué | Dónde |
+|---|---|
+| Compilar `pwa/` → `pwa/dist/` | Lo hace `actualizar_pc_principal.bat` en cada actualización, solo si cambió algo de `pwa/` (`pos_uniformes/scripts/pwa_vendedora_tienda.py`). Si no hay Node, lo instala con winget. Logs: `pos_uniformes/logs/pwa_*.log`. |
+| Servirla | `pos_uniformes/api/pwa_vendedora.py`: la PWA en `/`, la Libreta sigue en `/app`. |
+| HTTPS (para la cámara) | La primera actualización crea con mkcert una autoridad de la tienda y un certificado para la IP de la PC en `pos_uniformes/data/certs_pwa/` (fuera del repo). El supervisor, al verlos, levanta otra copia de la API con HTTPS en **8443**. |
+| Encendida siempre | El supervisor revisa cada 60 s que `:8000` y `:8443` contesten y los levanta si se cayeron. Arranca solo al iniciar sesión en Windows. |
+
+**En cada iPhone, una sola vez:**
+
+1. En Safari abre `http://192.168.0.10:8000/certificado` y acepta descargar el perfil.
+2. Ajustes → *Perfil descargado* → Instalar.
+3. Ajustes → General → Información → *Ajustes de confianza de certificados* → activa «mkcert …».
+4. Abre `https://192.168.0.10:8443` (ya sin aviso), Compartir → *Agregar a inicio*.
+
+Desde ahí la vendedora solo toca el ícono. Las actualizaciones de la PWA llegan
+solas (el service worker se renueva al abrirla).
+
+Si el iPhone no llega a `:8443` pero sí a `:8000`, es el firewall de Windows.
+En una PowerShell **como administrador**:
+`New-NetFirewallRule -DisplayName "POS PWA segura (HTTPS)" -Direction Inbound -Protocol TCP -LocalPort 8443 -RemoteAddress LocalSubnet -Action Allow`
+
 ## Scripts
 
 | Comando | Qué hace |

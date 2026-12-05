@@ -63,3 +63,20 @@ class RespondeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SeguroTests(unittest.TestCase):
+    def test_comando_seguro_usa_8443_y_certificados(self) -> None:
+        with patch.object(vigia, "certificados", return_value=("C:/c/cert.pem", "C:/c/key.pem")):
+            cmd = vigia.comando(seguro=True)
+        self.assertEqual(cmd[cmd.index("--port") + 1], str(vigia.PUERTO_SEGURO))
+        self.assertEqual(cmd[cmd.index("--ssl-certfile") + 1], "C:/c/cert.pem")
+        self.assertEqual(cmd[cmd.index("--ssl-keyfile") + 1], "C:/c/key.pem")
+
+    def test_sin_certificados_no_hay_comando_seguro(self) -> None:
+        with patch.object(vigia, "certificados", return_value=None):
+            with self.assertRaises(RuntimeError):
+                vigia.comando(seguro=True)
+
+    def test_el_normal_no_lleva_ssl(self) -> None:
+        self.assertNotIn("--ssl-certfile", vigia.comando())

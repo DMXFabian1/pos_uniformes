@@ -15,7 +15,7 @@ Alrededor de esa base viven seis programas:
 |---|---|---|---|
 | POS principal | `main.py` | PC principal | Caja, catálogo, inventario, cortes, historial, configuración |
 | Kiosko o satélite | `presupuestos_satelite_main.py` | PCs de mostrador | Presupuestos, venta rápida y consulta de catálogo. Sigue abriendo sin la PC principal, con un caché local |
-| API móvil | `api_server.py` → `api/main.py` | PC principal | FastAPI para el celular. También sirve la Libreta móvil (`pwa/`) en `/app` |
+| API móvil | `api_server.py` → `api/main.py` | PC principal | FastAPI para el celular. También sirve la Libreta móvil (`pwa/`) en `/app` y, si está compilada, la PWA React de vendedoras (`../pwa/dist`) en `/` (`api/pwa_vendedora.py`). El supervisor la corre en `:8000` y, con los certificados de `data/certs_pwa/`, también con HTTPS en `:8443` |
 | Bot de Telegram | `scripts/telegram_bot.py` | PC principal | Órdenes desde el celular del dueño (corte, estado, avisos). Lo levanta `telegram_bot_vigia.py` |
 | Afluencia | `afluencia/contador_afluencia.py` | PC con el DVR | Cuenta entradas por hora con las cámaras (tabla `afluencia_hora`) |
 | Tareas programadas | `scripts/*.bat` / `*.py` | PC principal | Corte automático, respaldos, resumen diario y actualizaciones |

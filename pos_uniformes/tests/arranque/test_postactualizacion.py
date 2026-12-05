@@ -276,16 +276,20 @@ class PasosUnicosTests(unittest.TestCase):
         pasos = tuple(post.PasoUnico(p.nombre, p.que_hace, hacer(p.nombre), p.cada_vez) for p in post.PASOS_UNICOS)
         return pasos, corridos
 
-    def test_los_tres_pasos_pendientes_de_septiembre_estan(self) -> None:
+    def test_los_pasos_estan_en_orden(self) -> None:
+        # Septiembre + la PWA de vendedoras en línea (2026-12-05).
         nombres = [p.nombre for p in post.PASOS_UNICOS]
-        self.assertEqual(nombres, ["meilisearch_s4u", "descontar_ventas_pasadas", "instalar_afluencia"])
+        self.assertEqual(nombres, ["meilisearch_s4u", "descontar_ventas_pasadas", "instalar_afluencia",
+                                   "pwa_vendedora_https", "pwa_vendedora_compilar"])
 
     def test_primera_vez_corre_todo_y_anota_los_de_una_vez(self) -> None:
         pasos, corridos = self._pasos({})
         with patch.object(post, "PASOS_UNICOS", pasos):
             hechos = post.correr_pasos_unicos()
-        self.assertEqual(corridos, ["meilisearch_s4u", "descontar_ventas_pasadas", "instalar_afluencia"])
-        self.assertEqual(post.pasos_hechos(), {"meilisearch_s4u", "instalar_afluencia"})   # el de cada vez no se anota
+        self.assertEqual(corridos, ["meilisearch_s4u", "descontar_ventas_pasadas", "instalar_afluencia",
+                                    "pwa_vendedora_https", "pwa_vendedora_compilar"])
+        # los de cada vez no se anotan
+        self.assertEqual(post.pasos_hechos(), {"meilisearch_s4u", "instalar_afluencia", "pwa_vendedora_https"})
         self.assertTrue(all(h.startswith("hecho: ") for h in hechos))
 
     def test_segunda_vez_solo_repite_el_de_cada_vez(self) -> None:
@@ -296,20 +300,20 @@ class PasosUnicosTests(unittest.TestCase):
         pasos, corridos = self._pasos({})
         with patch.object(post, "PASOS_UNICOS", pasos):
             hechos = post.correr_pasos_unicos()
-        self.assertEqual(corridos, ["descontar_ventas_pasadas"])
-        self.assertEqual(len(hechos), 1)
+        self.assertEqual(corridos, ["descontar_ventas_pasadas", "pwa_vendedora_compilar"])
+        self.assertEqual(len(hechos), 2)
 
     def test_el_que_falla_no_se_anota_y_se_reintenta_despues(self) -> None:
         pasos, corridos = self._pasos({"instalar_afluencia": False})
         with patch.object(post, "PASOS_UNICOS", pasos):
             hechos = post.correr_pasos_unicos()
-        self.assertEqual(post.pasos_hechos(), {"meilisearch_s4u"})
+        self.assertEqual(post.pasos_hechos(), {"meilisearch_s4u", "pwa_vendedora_https"})
         self.assertTrue(any(h.startswith("PENDIENTE") and "instalar_afluencia" in h for h in hechos))
         # siguiente actualización: ese, más el de cada vez
         pasos, corridos = self._pasos({})
         with patch.object(post, "PASOS_UNICOS", pasos):
             post.correr_pasos_unicos()
-        self.assertEqual(corridos, ["descontar_ventas_pasadas", "instalar_afluencia"])
+        self.assertEqual(corridos, ["descontar_ventas_pasadas", "instalar_afluencia", "pwa_vendedora_compilar"])
 
     def test_un_paso_que_truena_cuenta_como_fallido_y_los_demas_siguen(self) -> None:
         def truena() -> bool:
