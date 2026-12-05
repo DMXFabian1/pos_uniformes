@@ -46,7 +46,7 @@ def save_anuncios_cache(anuncios: list[dict]) -> None:
     """Persiste los anuncios activos en disco (metadata + imágenes).
 
     Cada dict acepta: id, titulo, mensaje, imagen_mime, imagen_bytes (bytes|None),
-    duracion_seg, prioridad, pide_acuse, sonido, creado_en (ISO). Sobreescribe el cache
+    duracion_seg, prioridad, pide_acuse, sonido, creado_en (ISO), tipo. Sobreescribe el cache
     anterior y borra las imágenes de anuncios que ya no están activos.
     """
     carpeta = _dir()
@@ -75,6 +75,8 @@ def save_anuncios_cache(anuncios: list[dict]) -> None:
                 "pide_acuse": bool(a.get("pide_acuse")),
                 "sonido": a.get("sonido") or None,
                 "creado_en": a.get("creado_en"),
+                # «aviso» o «vitrina»: la vitrina va a pantalla completa.
+                "tipo": a.get("tipo") or "aviso",
             }
         )
 
@@ -121,6 +123,8 @@ def load_anuncios_cache() -> list[dict]:
                 "pide_acuse": bool(e.get("pide_acuse")),
                 "sonido": e.get("sonido") or None,
                 "creado_en": e.get("creado_en"),
+                # Un cache de antes de la vitrina no trae tipo: todo era aviso.
+                "tipo": e.get("tipo") or "aviso",
             }
         )
     return salida
