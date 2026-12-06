@@ -4,7 +4,7 @@ Dany: «una especie de centro de control … en el que yo lo haga, para
 gestionar el marketing por WhatsApp, tampoco quiero estar molestándolos a
 cada rato y se den de baja».
 
-Pestañas: Avisos (Monedero y apartados), Campañas (promociones, una por una),
+Pestañas: Avisos (Monedero, apartados y gracias por la compra), Campañas (promociones, una por una),
 Bajas, Historial y Reglas. Nada se manda solo: el programa abre el chat con
 el mensaje listo, el dueño da Enviar en WhatsApp y luego marca aquí «Ya lo
 envié», «Saltar» o «Pidió BAJA». Todas las reglas están en
@@ -203,7 +203,8 @@ class CentroWhatsappDialog(QDialog):
         ly = QVBoxLayout(w)
         nota = QLabel(
             "Avisos de servicio: no cuentan como promoción y llegan aunque la clienta haya pedido BAJA, "
-            f"pero máximo {cw.REGLAS.max_avisos_dia} al día por clienta."
+            f"pero máximo {cw.REGLAS.max_avisos_dia} al día por clienta. "
+            "El «gracias por tu compra» sale al día siguiente y no le llega a quien pidió BAJA."
         )
         nota.setWordWrap(True)
         nota.setObjectName("cliNota")
