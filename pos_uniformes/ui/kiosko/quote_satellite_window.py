@@ -411,21 +411,37 @@ class QuoteSatelliteWindow(
             from pos_uniformes.services.negocio.print_routing_cache_service import tipos_que_atiende
             from pos_uniformes.ui.helpers.servidor_impresion_runner import mi_identificador
 
-            self._trabajo_dispatcher = TrabajoDispatcher(
+            from pos_uniformes.ui.helpers.despachador_en_segundo_plano import (
+                DespachadorEnSegundoPlano,
+                PuenteAPantalla,
+            )
+
+            # 2026-12-06 (revisión de la Venta rápida): las preguntas a la base
+            # van en un hilo propio; la impresión sigue en la pantalla, como
+            # siempre, a través del puente. Antes todo era QTimer.singleShot en
+            # el hilo de la pantalla: con el Wi-Fi caído, la venta se congelaba.
+            self._puente_impresion = PuenteAPantalla(self)
+            puente = self._puente_impresion
+            despachador = TrabajoDispatcher(
                 get_session,
-                build_handlers(),
+                {tipo: puente.envolver(h) for tipo, h in build_handlers().items()},
                 # Qué atiende ESTA PC. None = todos, como siempre. Importa desde
                 # que hay dos servidores: sin esto, el que tiene impresora de
                 # tickets pero no las Brother reclamaría etiquetas y las dejaría
                 # en ERROR (2026-10-07).
                 tipos=tipos_que_atiende(),
                 para=mi_identificador(),
-                schedule=QTimer.singleShot,
-                on_event=self._on_trabajo_event,
-                # No abrir conexión (que bloquea el hilo de UI hasta el
-                # connect_timeout) mientras el watchdog sepa que la DB está caída.
-                connectivity_probe=lambda: self._db_online,
+                on_event=puente.avisar(self._on_trabajo_event),
             )
+            self._trabajo_dispatcher = DespachadorEnSegundoPlano(
+                despachador,
+                # No abrir conexión mientras el watchdog sepa que la DB está caída.
+                connectivity_probe=lambda: self._db_online,
+                puente=puente,
+            )
+            # El hilo no debe sobrevivir a la ventana (antes el QTimer moría con ella).
+            parar = self._trabajo_dispatcher.stop
+            self.destroyed.connect(lambda *_: parar())
             self._trabajo_dispatcher.start()
         except Exception:  # noqa: BLE001 — nunca impedir que la ventana funcione
             self._trabajo_dispatcher = None
@@ -532,6 +548,13 @@ class QuoteSatelliteWindow(
                 except Exception:  # noqa: BLE001
                     logger.debug("Error ignorado en closeEvent", exc_info=True)
                     pass
+        # El despachador de impresión corre en su hilo (2026-12-06): se para.
+        despachador = getattr(self, "_trabajo_dispatcher", None)
+        if despachador is not None:
+            try:
+                despachador.stop()
+            except Exception:  # noqa: BLE001
+                logger.debug("Error ignorado en closeEvent", exc_info=True)
         for attr in ("_camera_wall_dialog", "_camera_playback_dialog"):
             camaras = getattr(self, attr, None)
             if camaras is not None:
