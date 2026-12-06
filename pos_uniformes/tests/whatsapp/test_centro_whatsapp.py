@@ -413,7 +413,7 @@ class GraciasCompraTest(_Base):
         self._abono(ana, hace_dias=40)  # saldo de otra compra
         g = self._gracias()
         self.assertEqual(len(g), 1)
-        self.assertTrue(g[0].texto.endswith("Además tienes $32.80 en tu Monedero para tu próxima compra."))
+        self.assertTrue(g[0].texto.endswith("🎁 Tu Monedero MAXIMODA tiene $32.80 esperándote para tu próxima compra."))
 
     def test_baja_y_empleada_no(self):
         ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)

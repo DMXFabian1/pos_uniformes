@@ -586,7 +586,8 @@ def texto_gracias_compra(nombre: str, saldo: Decimal) -> str:
         "Te recomendamos guardar tu ticket: lo necesitas para cualquier cambio de talla."
     )
     if saldo and saldo > 0:
-        texto += f" Además tienes {_dinero(saldo)} en tu Monedero para tu próxima compra."
+        # Línea del Monedero elegida por Dany (2026-12-06, versión «Regalo»).
+        texto += f" 🎁 Tu Monedero {TIENDA} tiene {_dinero(saldo)} esperándote para tu próxima compra."
     return texto
 
 
