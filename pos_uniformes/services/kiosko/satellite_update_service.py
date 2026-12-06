@@ -70,6 +70,21 @@ def estado_actualizacion() -> tuple[str, str | None, bool]:
     return local, remota, bool(remota) and remota != local
 
 
+def _directorio_para_el_lanzador(bat: Path) -> str:
+    """Carpeta desde la que se abre la ventana del lanzador.
+
+    Nunca la carpeta de la app: la ventana cmd heredaba el directorio del exe
+    (`...\\PresupuestosSatelite\\app`) y Windows no deja renombrar una carpeta
+    mientras un proceso está parado en ella. El lanzador traía y revisaba todo
+    y al final fallaba con «algo tiene abierta la carpeta del kiosko»
+    (Kiosko Principal, 2026-12-06). cmd no acepta rutas de red como
+    directorio, así que con el lanzador del share se usa la carpeta de Windows.
+    """
+    if str(bat).startswith(("\\\\", "//")):
+        return os.environ.get("SystemRoot") or "C:\\Windows"
+    return str(bat.parent)
+
+
 def lanzar_actualizador() -> bool:
     """Abre el lanzador (que actualizará y reabrirá la app). El caller debe
     cerrar la app inmediatamente después para soltar los archivos."""
@@ -84,7 +99,9 @@ def lanzar_actualizador() -> bool:
         try:
             if bat.exists():
                 subprocess.Popen(
-                    ["cmd", "/c", "start", "", str(bat)], close_fds=True
+                    ["cmd", "/c", "start", "", str(bat)],
+                    cwd=_directorio_para_el_lanzador(bat),
+                    close_fds=True,
                 )
                 return True
         except OSError:
