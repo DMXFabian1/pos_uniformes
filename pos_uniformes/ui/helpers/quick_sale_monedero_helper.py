@@ -169,16 +169,32 @@ class MonederoVentaMixin:
             from pos_uniformes.services.fidelizacion import monedero_service as mon
             from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 
-            with get_session() as session:
-                cliente = (
-                    session.get(Cliente, int(cliente_id))
-                    if cliente_id is not None
-                    else find_active_sale_client_by_code(session, codigo)
-                )
-                if cliente is None or not cliente.activo:
-                    self._flash_scan_hint(f"Cliente {codigo} no encontrado")
-                    return
-                r = mon.resumen_cliente(session, cliente.id)
+            from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
+
+            def _leer():
+                # Otro hilo (2026-12-06): solo base, nada de pantalla. Lee de
+                # una vez si tiene teléfono, para no volver a la caja al tocar
+                # «Usar saldo».
+                with get_session() as session:
+                    cliente = (
+                        session.get(Cliente, int(cliente_id))
+                        if cliente_id is not None
+                        else find_active_sale_client_by_code(session, codigo)
+                    )
+                    if cliente is None or not cliente.activo:
+                        return None, None
+                    resumen = mon.resumen_cliente(session, cliente.id)
+                    try:
+                        con_tel = mon.tiene_telefono(session, cliente.id)
+                    except Exception:  # noqa: BLE001 — se pregunta al usar saldo, como antes
+                        _logger.debug("Monedero: no se leyó si tiene teléfono", exc_info=True)
+                        con_tel = None
+                    return resumen, con_tel
+
+            r, con_telefono = correr_sin_congelar(self, "Leyendo el Monedero de la clienta…", _leer)
+            if r is None:
+                self._flash_scan_hint(f"Cliente {codigo} no encontrado")
+                return
         except Exception as exc:  # noqa: BLE001
             if _es_error_de_red(exc):
                 self._avisar_sin_conexion()
@@ -201,6 +217,7 @@ class MonederoVentaMixin:
             "programa": getattr(r, "programa", None),
             "proximo_vencimiento": r.proximo_vencimiento,
             "monto_proximo_vencimiento": r.monto_proximo_vencimiento,
+            "con_telefono": con_telefono,
         }
         self._usar_saldo = False
         self._saldo_deseado = None
@@ -651,11 +668,18 @@ class MonederoVentaMixin:
         if int(c.get("intentos_titular", 0)) >= mon.INTENTOS_TITULAR:
             QMessageBox.warning(self, "Monedero", MENSAJE_TITULAR_BLOQUEADO)
             return False
-        try:
-            from pos_uniformes.database.connection import get_session
+        from pos_uniformes.database.connection import get_session
+        from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
 
-            with get_session() as session:
-                con_telefono = mon.tiene_telefono(session, int(c["id"]))
+        try:
+            # Ya se leyó al escanear el QR (2026-12-06): una ida menos a la caja.
+            con_telefono = c.get("con_telefono")
+            if con_telefono is None:
+                def _tiene_telefono() -> bool:
+                    with get_session() as session:
+                        return mon.tiene_telefono(session, int(c["id"]))
+
+                con_telefono = correr_sin_congelar(self, "Revisando a la clienta…", _tiene_telefono)
         except Exception as exc:  # noqa: BLE001
             if _es_error_de_red(exc):
                 self._avisar_sin_conexion()
@@ -675,8 +699,11 @@ class MonederoVentaMixin:
         if not ok:
             return False
         try:
-            with get_session() as session:
-                es = mon.titular_de_cliente(session, int(c["id"]), digitos)
+            def _es_titular() -> bool:
+                with get_session() as session:
+                    return mon.titular_de_cliente(session, int(c["id"]), digitos)
+
+            es = correr_sin_congelar(self, "Revisando el teléfono…", _es_titular)
         except Exception as exc:  # noqa: BLE001
             if _es_error_de_red(exc):
                 self._avisar_sin_conexion()
@@ -795,49 +822,74 @@ class MonederoVentaMixin:
         if previa is None or previa[0] != huella:
             self._monedero_op = (huella, str(_uuid.uuid4()))
         operacion_uuid = self._monedero_op[1]
-        confirmando = False
-        try:
+        # 2026-12-06 (Daniel: «necesito que funcione a velocidad»): la venta,
+        # el canje, el cashback y el saldo final son unas 30 idas a la caja.
+        # En la PC de la tienda eso congelaba la pantalla; ahora va en otro
+        # hilo con el aviso «Cobrando con saldo…». El trabajo solo toca la
+        # base; los avisos y el ticket se hacen aquí, en la pantalla.
+        from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
+
+        estado = {"confirmando": False}
+        datos_compradora = self._datos_compradora_para_cola()
+        employee_code = str(self._employee_code or "")
+        employee_name = str(self._employee_name or self._employee_code or "")
+        descuento_empleada = bool(self._discount_active)
+        nombre_cliente = str(c.get("nombre") or "").strip() or None
+
+        def _registrar() -> dict:
             with get_session() as session:
                 try:
                     _venta, _mov, cashback = registrar_venta_con_monedero(
                         session,
-                        employee_code=str(self._employee_code or ""),
-                        employee_name=str(self._employee_name or self._employee_code or ""),
+                        employee_code=employee_code,
+                        employee_name=employee_name,
                         items=items,
                         monto_total=total,
                         monto_monedero=canje,
                         cliente_id=int(c["id"]),
+                        cliente=nombre_cliente,
                         operacion_uuid=operacion_uuid,
                         pago_tarjeta=bool(tarjeta),
-                        descuento_empleada=bool(self._discount_active),
+                        descuento_empleada=descuento_empleada,
                         origen=origen,
                         descuento_programa=pct_mayoreo,
                         calculo=foto,
-                        **self._datos_compradora_para_cola(),
+                        **datos_compradora,
                     )
-                    cashback_monto = Decimal(cashback.monto) if cashback is not None else _CERO
-                    # Regla B: la base con la que el servidor abonó (ya sin la comisión).
-                    base_tarjeta = (
-                        Decimal(str(cashback.base_calculo))
-                        if cashback is not None and tarjeta and getattr(cashback, "base_calculo", None) is not None
-                        else None
-                    )
-                    # Lo que la base cobró de verdad (en un reintento es lo
-                    # del primer intento, no lo que hoy calcula la pantalla).
-                    canje = Decimal(str(_venta.monto_monedero or 0)).quantize(Decimal("0.01"))
-                    confirmando = True
+                    r = {
+                        "cashback_monto": Decimal(cashback.monto) if cashback is not None else _CERO,
+                        # Regla B: la base con la que el servidor abonó (ya sin la comisión).
+                        "base_tarjeta": (
+                            Decimal(str(cashback.base_calculo))
+                            if cashback is not None and tarjeta
+                            and getattr(cashback, "base_calculo", None) is not None
+                            else None
+                        ),
+                        "tasa": getattr(cashback, "tasa_snapshot", None) if cashback is not None else None,
+                        # Lo que la base cobró de verdad (en un reintento es lo
+                        # del primer intento, no lo que hoy calcula la pantalla).
+                        "canje": Decimal(str(_venta.monto_monedero or 0)).quantize(Decimal("0.01")),
+                    }
+                    estado["confirmando"] = True
                     session.commit()
                 except Exception:
                     session.rollback()
                     raise
                 # Ya quedó registrada: nada de aquí en adelante la deshace.
-                self._monedero_op = None
+                estado["registrada"] = True
                 try:
-                    saldo = mon.resumen_cliente(session, int(c["id"])).disponible
+                    r["saldo"] = mon.resumen_cliente(session, int(c["id"])).disponible
                 except Exception:  # noqa: BLE001 — solo es el saldo impreso
                     _logger.exception("Monedero: venta registrada, no se pudo leer el saldo")
-                    saldo = None
+                    r["saldo"] = None
+                return r
+
+        try:
+            r = correr_sin_congelar(self, "Cobrando con saldo del Monedero…", _registrar)
         except Exception as exc:  # noqa: BLE001
+            if estado.get("registrada"):
+                self._monedero_op = None
+            confirmando = estado["confirmando"]
             if confirmando and _es_error_de_red(exc):
                 self._avisar_sin_conexion()
                 QMessageBox.warning(self, "Monedero", MENSAJE_CONFIRMACION_INCIERTA)
@@ -856,6 +908,11 @@ class MonederoVentaMixin:
                 _logger.exception("Monedero: falló la venta con saldo")
                 QMessageBox.warning(self, "Monedero", f"No se registró la venta.\n\n{exc}")
             return
+        self._monedero_op = None
+        canje = r["canje"]
+        cashback_monto = r["cashback_monto"]
+        base_tarjeta = r["base_tarjeta"]
+        saldo = r["saldo"]
 
         info = {
             **self._cliente_para_ticket(),
@@ -863,7 +920,7 @@ class MonederoVentaMixin:
             "por_cobrar": total - canje,
             "metodo": "Tarjeta" if tarjeta else "Efectivo",
             "cashback": cashback_monto,
-            **({"tasa": cashback.tasa_snapshot, "base_tarjeta": base_tarjeta} if base_tarjeta is not None else {}),
+            **({"tasa": r["tasa"], "base_tarjeta": base_tarjeta} if base_tarjeta is not None else {}),
             "saldo": saldo,
         }
         tickets: list[str] = []
