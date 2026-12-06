@@ -57,7 +57,9 @@ class ReconnectWatchdogTests(unittest.TestCase):
             window._on_db_refresh_ready(new_rows, None)
         self.assertEqual(window.catalog_snapshot_rows, new_rows)
         self.assertEqual(window._find_row_by_sku("SKU-NEW")["producto_nombre_base"], "Nuevo")
-        save_cache.assert_called_once_with(new_rows)
+        # 2026-12-06: el disco lo escribe el hilo de fondo, no la pantalla
+        # (ver test_catalogo_sin_trabar).
+        save_cache.assert_not_called()
         self.assertTrue(window.offline_banner.isHidden())
 
     def test_db_down_keeps_cache_and_shows_offline_banner(self) -> None:
