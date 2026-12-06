@@ -374,3 +374,62 @@ class HistorialDeClientaTest(_Base):
                      cliente_id=mama.id, momento=AHORA)
         self.assertEqual(len(cw.historial_de_clienta(self.s, hija)), 1)
         self.assertEqual(cw.historial_de_clienta(self.s, hija)[0].que, "Apartado listo")
+
+
+class GraciasCompraTest(_Base):
+    """2026-12-06, Dany eligió «Gracias tras la compra»: aviso el día
+    siguiente, salvo que la compra le haya abonado Monedero (ese aviso ya da
+    las gracias) o que haya pedido BAJA."""
+
+    def _gracias(self):
+        return [a for a in cw.avisos_pendientes(self.s, AHORA) if a.tipo == cw.AVISO_GRACIAS_COMPRA]
+
+    def test_compra_de_ayer_da_gracias_una_vez(self):
+        ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)
+        self.s.add(LibretaVenta(employee_code="VEND-2", employee_name="V", tipo="venta", monto_total=D("50"),
+                                monto_neto=D("50"), operacion_uuid=str(uuid.uuid4()), detalle=[],
+                                cliente_id=ana.id, created_at=AHORA - timedelta(days=1, minutes=5)))
+        self.s.flush()
+        g = self._gracias()
+        self.assertEqual(len(g), 1)
+        self.assertEqual(g[0].texto, "Hola Ana 👋, gracias por tu compra en MAXIMODA. Te recomendamos guardar "
+                                     "tu ticket: lo necesitas para cualquier cambio de talla.")
+
+    def test_compra_de_hoy_espera_a_manana_y_la_vieja_ya_no(self):
+        self._clienta("Hoy", "4420000002", compro_hace_dias=0)
+        self._clienta("Vieja", "4420000003", compro_hace_dias=5)
+        self.assertEqual(self._gracias(), [])
+
+    def test_si_la_compra_abono_monedero_no_repite(self):
+        ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)
+        venta = self.s.scalar(select(LibretaVenta).where(LibretaVenta.cliente_id == ana.id))
+        mov = self._abono(ana, hace_dias=1)
+        mov.libreta_venta_id = venta.id
+        self.s.flush()
+        self.assertEqual(self._gracias(), [])
+
+    def test_menciona_su_monedero_si_tiene_saldo(self):
+        ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)
+        self._abono(ana, hace_dias=40)  # saldo de otra compra
+        g = self._gracias()
+        self.assertEqual(len(g), 1)
+        self.assertTrue(g[0].texto.endswith("🎁 Tu Monedero MAXIMODA tiene $32.80 esperándote para tu próxima compra."))
+
+    def test_baja_y_empleada_no(self):
+        ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)
+        cw.marcar_baja(self.s, ana.id, usuario_id=self.admin.id, momento=AHORA)
+        bety = self._clienta("Bety", "4420000002", compro_hace_dias=None)
+        self.s.add(LibretaVenta(employee_code="VEND-2", employee_name="V", tipo="venta", monto_total=D("50"),
+                                monto_neto=D("50"), operacion_uuid=str(uuid.uuid4()), detalle=[],
+                                descuento_empleada=True, cliente_id=bety.id,
+                                created_at=AHORA - timedelta(days=1)))
+        self.s.flush()
+        self.assertEqual(self._gracias(), [])
+
+    def test_cuenta_como_su_aviso_del_dia(self):
+        ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)
+        self._abono(ana, hace_dias=2)  # aviso de Monedero de otra compra: va primero
+        avisos = [a for a in cw.avisos_pendientes(self.s, AHORA) if a.telefono == "524420000001" or a.cliente_id == ana.id]
+        gracias = [a for a in avisos if a.tipo == cw.AVISO_GRACIAS_COMPRA]
+        self.assertEqual(len(gracias), 1)
+        self.assertIsNotNone(gracias[0].pospuesto)

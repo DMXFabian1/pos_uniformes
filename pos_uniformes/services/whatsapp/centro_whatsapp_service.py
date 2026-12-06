@@ -78,6 +78,7 @@ AVISO_MONEDERO_ABONO = "monedero_abono"
 AVISO_MONEDERO_VENCE = "monedero_vence"
 AVISO_APARTADO_VENCE = "apartado_vence"
 AVISO_APARTADO_LIQUIDADO = "apartado_liquidado"
+AVISO_GRACIAS_COMPRA = "gracias_compra"
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,9 @@ class Reglas:
     dias_aviso_monedero_vence: int = 15
     #: Hasta cuántos días después de liquidado se avisa que está listo.
     dias_aviso_liquidado: int = 30
+    #: «Gracias por tu compra»: sale desde el día siguiente y hasta estos días
+    #: después (2026-12-06, Dany eligió el aviso de gracias).
+    dias_aviso_gracias: int = 2
 
 
 REGLAS = Reglas()
@@ -575,6 +579,18 @@ def texto_monedero_vence(nombre: str, monto: Decimal, vence: datetime | None) ->
     )
 
 
+def texto_gracias_compra(nombre: str, saldo: Decimal) -> str:
+    # Texto elegido por Dany (2026-12-06, versión «Corto»): que guarde el ticket.
+    texto = (
+        f"Hola {primer_nombre(nombre)} 👋, gracias por tu compra en {TIENDA}. "
+        "Te recomendamos guardar tu ticket: lo necesitas para cualquier cambio de talla."
+    )
+    if saldo and saldo > 0:
+        # Línea del Monedero elegida por Dany (2026-12-06, versión «Regalo»).
+        texto += f" 🎁 Tu Monedero {TIENDA} tiene {_dinero(saldo)} esperándote para tu próxima compra."
+    return texto
+
+
 def _plantillas(session) -> dict[str, str]:
     from pos_uniformes.database.models import ConfiguracionNegocio
     from pos_uniformes.services.configuracion.settings_whatsapp_template_service import (
@@ -710,6 +726,48 @@ def avisos_pendientes(session, momento: datetime | None = None, reglas: Reglas =
             _rellenar(plantillas["layaway_liquidated"], datos),
         )
 
+    # Gracias por la compra: desde el día siguiente. Una por clienta y día de
+    # compra. Si esa compra le abonó Monedero no sale: el aviso del Monedero ya
+    # le da las gracias. Tampoco a quien pidió BAJA (es más cortesía que
+    # servicio y no la queremos molestar).
+    hoy_tienda = inicio_del_dia(momento)
+    desde_gracias = hoy_tienda - timedelta(days=reglas.dias_aviso_gracias)
+    con_abono = set(
+        session.scalars(
+            select(MonederoMovimiento.libreta_venta_id).where(
+                MonederoMovimiento.tipo == mon.CASHBACK,
+                MonederoMovimiento.libreta_venta_id.is_not(None),
+                MonederoMovimiento.created_at >= desde_gracias - timedelta(days=1),
+            )
+        ).all()
+    )
+    vistas: set[tuple[int, str]] = set()
+    for venta, cliente in session.execute(
+        select(LibretaVenta, Cliente)
+        .join(Cliente, Cliente.id == LibretaVenta.cliente_id)
+        .where(
+            LibretaVenta.tipo == "venta",
+            LibretaVenta.privado.is_(False),
+            LibretaVenta.descuento_empleada.is_(False),
+            LibretaVenta.created_at >= desde_gracias,
+            LibretaVenta.created_at < hoy_tienda,
+            Cliente.whatsapp_baja_en.is_(None),
+        )
+        .order_by(LibretaVenta.created_at)
+    ).all():
+        if venta.id in con_abono:
+            continue
+        dia = ahora(venta.created_at).astimezone(_zona()).date().isoformat()
+        if (cliente.id, dia) in vistas:
+            continue
+        vistas.add((cliente.id, dia))
+        agregar(
+            f"{AVISO_GRACIAS_COMPRA}:{cliente.id}:{dia}", AVISO_GRACIAS_COMPRA, cliente.id, cliente.nombre,
+            cliente.telefono,
+            f"🙏 Gracias por su compra del {_fecha(venta.created_at)} ({_dinero(venta.monto_total)})",
+            texto_gracias_compra(cliente.nombre, _saldo(session, cliente.id, momento)),
+        )
+
     # Máximo `max_avisos_dia` por teléfono: los demás se posponen a mañana.
     salida: list[Aviso] = []
     cuenta = dict(avisos_hoy)
@@ -750,6 +808,7 @@ _NOMBRE_AVISO = {
     AVISO_MONEDERO_VENCE: "Monedero por vencer",
     AVISO_APARTADO_VENCE: "apartado por vencer",
     AVISO_APARTADO_LIQUIDADO: "apartado listo",
+    AVISO_GRACIAS_COMPRA: "gracias por su compra",
 }
 
 
