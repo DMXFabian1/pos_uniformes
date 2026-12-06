@@ -67,6 +67,28 @@ class EstadoActualizacionTests(unittest.TestCase):
         popen.assert_called_once()
         self.assertIn(str(bat), popen.call_args.args[0])
 
+    def test_lanzar_actualizador_no_abre_la_ventana_dentro_de_la_app(self) -> None:
+        # La ventana del lanzador heredaba el directorio del exe (la carpeta
+        # app) y Windows no dejaba renombrarla: «algo tiene abierta la carpeta
+        # del kiosko» (2026-12-06). Se abre desde la carpeta del lanzador.
+        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"upd_cwd_{os.getpid()}"
+        tmp.mkdir(parents=True, exist_ok=True)
+        bat = tmp / "lanzador_satelite.bat"
+        bat.write_text("@echo off\n", encoding="utf-8")
+        with patch.object(upd, "_share_dir", return_value=tmp), \
+                patch.object(upd.subprocess, "Popen") as popen, \
+                patch.object(Path, "exists", autospec=True,
+                             side_effect=lambda p: str(p) == str(bat)):
+            self.assertTrue(upd.lanzar_actualizador())
+        self.assertEqual(popen.call_args.kwargs["cwd"], str(tmp))
+
+    def test_directorio_del_lanzador_de_red_es_el_de_windows(self) -> None:
+        bat = Path(r"\\servidor\pos_updates\lanzador_satelite.bat")
+        with patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}):
+            self.assertEqual(upd._directorio_para_el_lanzador(bat), r"C:\Windows")
+        local = Path("/kiosko/PresupuestosSatelite/lanzador_satelite.bat")
+        self.assertEqual(upd._directorio_para_el_lanzador(local), str(local.parent))
+
     def test_lanzar_actualizador_sin_lanzador_devuelve_false(self) -> None:
         with patch.object(upd, "_share_dir", return_value=None), \
                 patch.object(Path, "exists", return_value=False), \
