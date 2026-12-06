@@ -8,13 +8,15 @@ rem   1. Crea el certificado HTTPS de la tienda (mkcert).
 rem   2. Compila la PWA (pwa\dist).
 rem   3. Reinicia el supervisor con el codigo nuevo.
 rem  Despues la actualizacion normal la mantiene sola.
+rem  actualizar_pc_principal.bat lo llama solo cuando hace
+rem  falta (sinpausa); tambien se puede correr con doble clic.
 rem =====================================================
 setlocal
 
 net session >nul 2>&1
 if errorlevel 1 (
     echo Pidiendo permiso de administrador...
-    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%~1' -Verb RunAs -Wait"
     exit /b 0
 )
 
@@ -43,12 +45,13 @@ powershell -NoProfile -Command "try { [System.Net.ServicePointManager]::ServerCe
 
 echo.
 echo ============================================
+"pos_uniformes\%PY%" -m pos_uniformes.scripts.pwa_vendedora_tienda --marcar
 echo  LISTO. En cada iPhone (una sola vez):
 echo   1. Safari: http://IP-DE-ESTA-PC:8000/certificado
 echo   2. Ajustes: instalar el perfil y activar la confianza
 echo   3. Abrir https://IP-DE-ESTA-PC:8443 y Agregar a inicio
 echo ============================================
-pause
+if /I not "%~1"=="sinpausa" pause
 exit /b 0
 
 :error

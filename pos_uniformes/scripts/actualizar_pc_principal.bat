@@ -54,6 +54,16 @@ echo   root@maximoda:~# [3/3] tareas y servicios al dia
 echo.
 call scripts\postactualizacion.bat --pasos-unicos
 
+rem PWA de vendedoras: la primera vez (o si le falta algo) se instala sola.
+rem Pide permiso de administrador UNA vez (Node, certificado, firewall 8443).
+pushd "%~dp0..\.."
+"%~dp0..\.venv\Scripts\python.exe" -m pos_uniformes.scripts.pwa_vendedora_tienda --falta
+if errorlevel 1 (
+    echo   [i] instalando la PWA de vendedoras - acepta el permiso de administrador
+    call "%~dp0instalar_pwa_vendedora.bat" sinpausa
+)
+popd
+
 echo.
 echo   +======================================================================+
 echo   ^|                                                                      ^|

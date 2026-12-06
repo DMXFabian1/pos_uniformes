@@ -53,8 +53,10 @@ supervisor (la de la Libreta, `:8000`) entrega esta PWA ya compilada:
 | HTTPS (para la cámara) | La primera actualización crea con mkcert una autoridad de la tienda y un certificado para la IP de la PC en `pos_uniformes/data/certs_pwa/` (fuera del repo). El supervisor, al verlos, levanta otra copia de la API con HTTPS en **8443**. |
 | Encendida siempre | El supervisor revisa cada 60 s que `:8000` y `:8443` contesten y los levanta si se cayeron. Arranca solo al iniciar sesión en Windows. |
 
-**La primera vez en la PC principal** (o si algo no quedó): doble clic en
-`pos_uniformes\scripts\instalar_pwa_vendedora.bat`. Pide permiso de
+**La primera vez en la PC principal** (o si algo no quedó) es automático:
+`actualizar_pc_principal.bat` revisa si falta algo y, si falta, corre solo
+`pos_uniformes\scripts\instalar_pwa_vendedora.bat` (también se puede correr
+con doble clic). Pide permiso de
 administrador (instala Node y mkcert, abre el 8443), crea el certificado,
 compila la PWA y reinicia el supervisor, todo con la ventana a la vista. Si
 falla, muestra en pantalla lo último de `logs\pwa_*.log`.

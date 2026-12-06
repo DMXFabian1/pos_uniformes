@@ -210,8 +210,33 @@ def certificados() -> bool:
     return True
 
 
+def ruta_marca_instalada() -> Path:
+    return _base() / "data" / "pwa_vendedora_instalada.txt"
+
+
+def falta_instalar(*, hay_certs: bool, hay_dist: bool, marcada: bool) -> bool:
+    """¿Hay que correr el instalador (con permisos de administrador)? (puro).
+
+    La marca la deja el instalador al terminar bien: así corre UNA vez (también
+    para relevar al supervisor viejo) y después solo si algo desapareció."""
+    return not (hay_certs and hay_dist and marcada)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if "--falta" in argv:
+        from pos_uniformes.api.pwa_vendedora import dir_certs
+
+        falta = falta_instalar(
+            hay_certs=(dir_certs() / "cert.pem").exists() and (dir_certs() / "key.pem").exists(),
+            hay_dist=(dir_pwa() / "dist" / "index.html").exists(),
+            marcada=ruta_marca_instalada().exists(),
+        )
+        return 1 if falta else 0
+    if "--marcar" in argv:
+        ruta_marca_instalada().parent.mkdir(parents=True, exist_ok=True)
+        ruta_marca_instalada().write_text("ok", encoding="utf-8")
+        return 0
     ok = True
     if "--certificados" in argv or not argv:
         ok = certificados() and ok
