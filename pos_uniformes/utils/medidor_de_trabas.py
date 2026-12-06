@@ -124,7 +124,7 @@ class MedidorDeTrabas:
                 if texto:
                     logger.warning(texto)
             except Exception:  # noqa: BLE001 — el medidor nunca tumba nada
-                pass
+                logger.debug("El medidor de trabas no pudo revisar", exc_info=True)
 
 
 _archivo_fallas = None  # abierto todo el proceso: faulthandler escribe ahí al morir
