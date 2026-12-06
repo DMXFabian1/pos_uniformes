@@ -399,6 +399,13 @@ def _build_anuncios_boxes(dialog: QWidget) -> list[QGroupBox]:
                         else None
                     ),
                     creado_por="satelite",
+                    # Sin «ahora» ni «Enterada» es un cartel para rotar: desde
+                    # el 6 dic 2026 solo la vitrina rota en el kiosko.
+                    tipo=(
+                        asvc.TIPO_VITRINA
+                        if not inmediato_chk.isChecked() and not acuse_chk.isChecked()
+                        else asvc.TIPO_AVISO
+                    ),
                 )
                 if inmediato_chk.isChecked():
                     asvc.notificar(session, "inmediato", anuncio.id)
