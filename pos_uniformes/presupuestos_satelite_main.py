@@ -135,7 +135,12 @@ def main() -> int:
     from pos_uniformes.utils.kiosk_logging import configurar_log_kiosko
     from pos_uniformes.utils.log_rotativo import nivel_configurado
 
-    configurar_log_kiosko(nivel=nivel_configurado())
+    ruta_del_log = configurar_log_kiosko(nivel=nivel_configurado())
+    # Medidor de trabas y registro de cierres de golpe (2026-12-06): no cambia
+    # nada de lo que se ve; deja en el log dónde se trabó la pantalla.
+    from pos_uniformes.utils import medidor_de_trabas
+
+    app._medidor_de_trabas = medidor_de_trabas.instalar(ruta_del_log.parent if ruta_del_log else None)
     app.setApplicationName(satellite_internal_name())  # carpeta de datos: no cambiar
     app.setOrganizationName("POSUniformes")
     from pos_uniformes.utils.qt_spanish import instalar_espanol_qt
