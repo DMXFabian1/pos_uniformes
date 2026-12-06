@@ -392,8 +392,8 @@ class GraciasCompraTest(_Base):
         self.s.flush()
         g = self._gracias()
         self.assertEqual(len(g), 1)
-        self.assertIn("gracias por tu compra en MAXIMODA", g[0].texto)
-        self.assertNotIn("Monedero", g[0].texto)
+        self.assertEqual(g[0].texto, "Hola Ana 👋, gracias por tu compra en MAXIMODA. Te recomendamos guardar "
+                                     "tu ticket: lo necesitas para cualquier cambio de talla.")
 
     def test_compra_de_hoy_espera_a_manana_y_la_vieja_ya_no(self):
         self._clienta("Hoy", "4420000002", compro_hace_dias=0)
@@ -413,7 +413,7 @@ class GraciasCompraTest(_Base):
         self._abono(ana, hace_dias=40)  # saldo de otra compra
         g = self._gracias()
         self.assertEqual(len(g), 1)
-        self.assertIn("$32.80 en tu Monedero", g[0].texto)
+        self.assertTrue(g[0].texto.endswith("Además tienes $32.80 en tu Monedero para tu próxima compra."))
 
     def test_baja_y_empleada_no(self):
         ana = self._clienta("Ana", "4420000001", compro_hace_dias=1)

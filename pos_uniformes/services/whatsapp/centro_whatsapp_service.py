@@ -580,12 +580,13 @@ def texto_monedero_vence(nombre: str, monto: Decimal, vence: datetime | None) ->
 
 
 def texto_gracias_compra(nombre: str, saldo: Decimal) -> str:
+    # Texto elegido por Dany (2026-12-06, versión «Corto»): que guarde el ticket.
     texto = (
         f"Hola {primer_nombre(nombre)} 👋, gracias por tu compra en {TIENDA}. "
-        "Si algo no quedó de talla, aquí te ayudamos con el cambio."
+        "Te recomendamos guardar tu ticket: lo necesitas para cualquier cambio de talla."
     )
     if saldo and saldo > 0:
-        texto += f" Recuerda que tienes {_dinero(saldo)} en tu Monedero para tu próxima compra."
+        texto += f" Además tienes {_dinero(saldo)} en tu Monedero para tu próxima compra."
     return texto
 
 
