@@ -16,6 +16,14 @@ class NecesitaCompilarTests(unittest.TestCase):
         self.assertFalse(t.necesita_compilar(huella="a", guardada="a", hay_dist=True))
 
 
+class FaltaInstalarTests(unittest.TestCase):
+    def test_solo_con_todo_y_la_marca_no_falta(self) -> None:
+        self.assertFalse(t.falta_instalar(hay_certs=True, hay_dist=True, marcada=True))
+        self.assertTrue(t.falta_instalar(hay_certs=True, hay_dist=True, marcada=False))
+        self.assertTrue(t.falta_instalar(hay_certs=False, hay_dist=True, marcada=True))
+        self.assertTrue(t.falta_instalar(hay_certs=True, hay_dist=False, marcada=True))
+
+
 class HuellaTests(unittest.TestCase):
     def test_cambia_con_src_y_no_con_dist(self) -> None:
         with tempfile.TemporaryDirectory() as d:
