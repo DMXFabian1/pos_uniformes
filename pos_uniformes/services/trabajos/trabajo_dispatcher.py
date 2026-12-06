@@ -208,6 +208,12 @@ class TrabajoDispatcher:
     def is_running(self) -> bool:
         return self._running
 
+    @property
+    def ultimo_poll_sin_base(self) -> bool:
+        """True si la última vuelta falló por la base (no por cola vacía).
+        Lo usa el ciclo de fondo del kiosko para esperar el intervalo largo."""
+        return self._last_poll_db_down
+
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _tick(self) -> None:
