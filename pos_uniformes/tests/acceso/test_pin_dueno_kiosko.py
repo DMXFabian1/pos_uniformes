@@ -980,6 +980,9 @@ class WatchdogCopiaPinTests(_ConCopiaLocal):
             patch("pos_uniformes.services.foto_local_cache_service.sincronizar"),
             patch.object(qsw, "nombres_por_codigo"),
             patch.object(qsw, "list_all_active_links", return_value=["liga"]),
+            # El hilo de fondo guarda en disco desde 2026-12-06: aquí no.
+            patch.object(qsw, "save_catalog_cache"),
+            patch.object(qsw, "save_school_links_cache"),
             # Los anuncios no se tocan aquí: que fallen al empezar (el ciclo los tolera).
             patch("pos_uniformes.services.kiosko.satellite_identity_service.get_satellite_id",
                   side_effect=RuntimeError("fuera de la prueba")),

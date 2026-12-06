@@ -669,6 +669,9 @@ class QuoteSatelliteWindow(
                             anuncios_ok = True
                         except Exception:  # noqa: BLE001
                             anuncios_ok = False
+                if rows:
+                    # El disco y la comparación, aquí y no en la pantalla.
+                    rows = self._catalogo_en_segundo_plano(rows, links)
             except Exception:  # noqa: BLE001 — nunca tumbar por el watchdog
                 rows = None
                 links = None
@@ -683,6 +686,43 @@ class QuoteSatelliteWindow(
                     self._avisar_acuse_atrasado(subido)
 
         threading.Thread(target=_worker, daemon=True, name="satellite-db-watchdog").start()
+
+    #: Páginas que muestran el catálogo o el guiado (se repintan al entrar).
+    _PAGINAS_DEL_CATALOGO = ("catalog", "guided")
+    _catalogo_por_repintar = False
+
+    def _catalogo_en_segundo_plano(self, rows, links):
+        """En el hilo de fondo del watchdog (2026-12-06): guarda el catálogo y
+        las escuelas en disco, y si el catálogo llegó igual al que ya se tiene,
+        devuelve ESA misma lista para que la pantalla no rehaga nada. Nunca
+        lanza: un disco ocupado no debe tumbar el refresco."""
+        actuales = self.catalog_snapshot_rows
+        try:
+            sin_cambios = rows == actuales
+        except Exception:  # noqa: BLE001
+            sin_cambios = False
+        if sin_cambios:
+            rows = actuales
+        else:
+            try:
+                save_catalog_cache(rows)
+            except Exception:  # noqa: BLE001
+                logger.debug("No se pudo guardar el catálogo en disco", exc_info=True)
+        if links is not None:
+            try:
+                save_school_links_cache(links)
+            except Exception:  # noqa: BLE001
+                logger.debug("No se pudieron guardar las escuelas en disco", exc_info=True)
+        return rows
+
+    def _repintar_catalogo_si_hace_falta(self) -> None:
+        """El catálogo y el guiado con las filas de ahora, solo si cambiaron."""
+        if not self._catalogo_por_repintar:
+            return
+        self._catalogo_por_repintar = False
+        self._rebuild_catalog_level_combo()
+        self._refresh_catalog_browser()
+        self._refresh_guided_browser()
 
     def _reconectar_ahora(self) -> None:
         """Botón «Reconectar» de la barra amarilla: el mismo chequeo de fondo
@@ -715,26 +755,22 @@ class QuoteSatelliteWindow(
         disp = getattr(self, "_trabajo_dispatcher", None)
         if disp is not None:
             QTimer.singleShot(0, disp.drain)
-        self.catalog_snapshot_rows = rows
-        self._rebuild_sku_index()
-        try:
-            save_catalog_cache(rows)
-        except Exception:  # noqa: BLE001
-            logger.debug("Error ignorado en _on_db_refresh_ready", exc_info=True)
-            pass
+        # 2026-12-06 (revisión de la Venta rápida): esto corre cada 5 min en
+        # el hilo de la pantalla, en plena venta. El disco (catalog_cache.json,
+        # ~13 MB) ya lo escribió el hilo de fondo; si nada cambió, el hilo
+        # manda la MISMA lista y no hay nada que rehacer; y el catálogo y el
+        # guiado se repintan solo si están a la vista (si no, al entrar).
         if links is not None:
             self._school_links = links
-            try:
-                save_school_links_cache(links)
-            except Exception:  # noqa: BLE001
-                logger.debug("Error ignorado en _on_db_refresh_ready", exc_info=True)
-                pass
-        # Repintar lo que muestra el catálogo: con el arranque cache-first,
-        # este es el camino por el que llegan las filas frescas — sin esto,
-        # el navegador y el combo de niveles se quedan con el cache de disco.
-        self._rebuild_catalog_level_combo()
-        self._refresh_catalog_browser()
-        self._refresh_guided_browser()
+        if rows is not self.catalog_snapshot_rows:
+            self.catalog_snapshot_rows = rows
+            self._rebuild_sku_index()
+            # Repintar lo que muestra el catálogo: con el arranque cache-first,
+            # este es el camino por el que llegan las filas frescas — sin esto,
+            # el navegador y el combo de niveles se quedan con el cache de disco.
+            self._catalogo_por_repintar = True
+        if getattr(self, "current_page_key", None) in self._PAGINAS_DEL_CATALOGO:
+            self._repintar_catalogo_si_hace_falta()
         self._set_db_connectivity_banner(online=True)
         if a_mano:
             self._set_status("Listo: de vuelta con la PC principal.")
@@ -2124,6 +2160,9 @@ class QuoteSatelliteWindow(
         self.page_stack.setCurrentIndex(page_index_map[page_key])
         button_map[page_key].setChecked(True)
         self._set_status(page_title_map[page_key])
+        if page_key in self._PAGINAS_DEL_CATALOGO:
+            # Llegó catálogo nuevo mientras se estaba en otra página (2026-12-06).
+            self._repintar_catalogo_si_hace_falta()
         if page_key == "calendario":
             self.conteos_panel.refresh()
         if page_key == "conteos":
