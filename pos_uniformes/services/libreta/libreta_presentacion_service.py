@@ -65,3 +65,30 @@ def texto_movimiento(row, *, con_dia: bool = False) -> str:
         # Unida con otra venta (2026-11-13): la misma clienta, 1 operación.
         texto += "  🔗 misma clienta"
     return texto + f"\n      {describir_detalle(list(row.detalle or []))}"
+
+
+def texto_monto_libreta(row) -> tuple[str, str]:
+    """(texto, explicación) de la columna «Monto» de la Libreta del dueño.
+
+    2026-12-06, Daniel: «no me aparece la resta del dinero que se usó en
+    monedero, me marca la venta completa». El cajón ya restaba el saldo; la
+    columna solo enseñaba el total. Ahora, si parte se pagó con saldo, lo
+    dice junto al total: «$694.00 · −$42.50 saldo». La explicación (para el
+    globito) separa cuánto fue con saldo y cuánto en efectivo o tarjeta.
+    """
+    from decimal import Decimal
+
+    from pos_uniformes.services.libreta.libreta_service import pagos_de
+
+    total = Decimal(str(getattr(row, "monto_total", 0) or 0))
+    texto = f"${total:,.2f}"
+    if str(getattr(row, "tipo", "")) != "venta":
+        return texto, ""
+    pagos = pagos_de(row)
+    if pagos.monedero <= 0:
+        return texto, ""
+    metodo, resto = ("con tarjeta", pagos.tarjeta) if pagos.tarjeta > 0 else ("en efectivo", pagos.efectivo)
+    explicacion = f"Monedero ${pagos.monedero:,.2f}"
+    if resto > 0:
+        explicacion += f" · {metodo} ${resto:,.2f}"
+    return f"{texto} · −${pagos.monedero:,.2f} saldo", explicacion

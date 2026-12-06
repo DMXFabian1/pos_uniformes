@@ -3424,6 +3424,7 @@ class LibretaDelKioskoMixin:
         # Ventas unidas en una operación (2026-11-13): «🔗 con 12:00 · …».
         from pos_uniformes.services.libreta.libreta_unir_service import horas_de_las_otras
         from pos_uniformes.ui.helpers import libreta_unir_helper
+        from pos_uniformes.services.libreta.libreta_presentacion_service import texto_monto_libreta
 
         horas_unidas = horas_de_las_otras(self._libreta_rows_completas)
         for i, row in enumerate(rows):
@@ -3458,9 +3459,12 @@ class LibretaDelKioskoMixin:
                 i, 4, QTableWidgetItem(str(getattr(row, "comisiones", 0) or 0))
             )
             self.libreta_table.setItem(i, 5, QTableWidgetItem(prendas_txt))
-            self.libreta_table.setItem(
-                i, 6, QTableWidgetItem(f"${Decimal(str(row.monto_total or 0)):,.2f}")
-            )
+            # Con saldo del Monedero dice cuánto fue con saldo (2026-12-06).
+            monto_txt, monto_ayuda = texto_monto_libreta(row)
+            monto_item = QTableWidgetItem(monto_txt)
+            if monto_ayuda:
+                monto_item.setToolTip(monto_ayuda)
+            self.libreta_table.setItem(i, 6, monto_item)
             if a_cuenta:
                 self._pintar_fila_a_cuenta(i)
             libreta_unir_helper.pintar_fila(self.libreta_table, i, row)
