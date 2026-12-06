@@ -76,6 +76,8 @@ EVENTO_QUITAR_BAJA = "whatsapp_baja_quitada"
 # Tipos de aviso de servicio (también son el inicio de su `clave`).
 AVISO_MONEDERO_ABONO = "monedero_abono"
 AVISO_MONEDERO_VENCE = "monedero_vence"
+#: Cuántos abonos caben en un aviso sumado (la clave guarda sus ids en 80 letras).
+MAX_ABONOS_SUMADOS = 8
 AVISO_APARTADO_VENCE = "apartado_vence"
 AVISO_APARTADO_LIQUIDADO = "apartado_liquidado"
 AVISO_GRACIAS_COMPRA = "gracias_compra"
@@ -615,7 +617,13 @@ def _rellenar(plantilla: str, datos: dict[str, str]) -> str:
 def avisos_pendientes(session, momento: datetime | None = None, reglas: Reglas = REGLAS) -> list[Aviso]:
     """Los avisos de servicio que faltan por mandar, sin tocar nada."""
     momento = ahora(momento)
-    ya = set(session.execute(select(WhatsappMensaje.clave, WhatsappMensaje.telefono)).all())
+    ya = set()
+    for clave, telefono in session.execute(select(WhatsappMensaje.clave, WhatsappMensaje.telefono)).all():
+        ya.add((clave, telefono))
+        # Un aviso de abonos sumados («monedero_abono:12+15») cubre cada abono.
+        if clave.startswith(f"{AVISO_MONEDERO_ABONO}:") and "+" in clave:
+            for mov_id in clave.split(":", 1)[1].split("+"):
+                ya.add((f"{AVISO_MONEDERO_ABONO}:{mov_id}", telefono))
     hoy = inicio_del_dia(momento)
     avisos_hoy: dict[str, int] = {}
     for (tel,) in session.execute(
@@ -642,12 +650,29 @@ def avisos_pendientes(session, momento: datetime | None = None, reglas: Reglas =
         .where(MonederoMovimiento.tipo == mon.CASHBACK, MonederoMovimiento.created_at >= desde_abono)
         .order_by(MonederoMovimiento.created_at)
     ).all()
+    # Si una clienta tiene varios abonos sin avisar, van sumados en un solo
+    # aviso (Dany, 2026-12-06: «no sería mejor ir sumándolos?»). Su clave
+    # junta los abonos («monedero_abono:12+15») y, al marcarlo, ninguno
+    # vuelve a salir.
+    pendientes_abono: dict[int, tuple[Cliente, list]] = {}
     for mov, cliente in abonos:
+        telefono = normalizar_telefono(cliente.telefono)
+        if not telefono or (f"{AVISO_MONEDERO_ABONO}:{mov.id}", telefono) in ya:
+            continue
+        pendientes_abono.setdefault(cliente.id, (cliente, []))[1].append(mov)
+    for cliente, movs in pendientes_abono.values():
+        movs = movs[-MAX_ABONOS_SUMADOS:]  # la clave cabe en 80 letras
         saldo = _saldo(session, cliente.id, momento)
+        total = sum((Decimal(m.monto or 0) for m in movs), Decimal("0"))
+        vence = max((m.expira_at for m in movs if m.expira_at is not None), default=None)
+        descripcion = f"⭐ Monedero abonado {_dinero(total)}"
+        if len(movs) > 1:
+            descripcion += f" ({' + '.join(_dinero(m.monto) for m in movs)})"
         agregar(
-            f"{AVISO_MONEDERO_ABONO}:{mov.id}", AVISO_MONEDERO_ABONO, cliente.id, cliente.nombre, cliente.telefono,
-            f"⭐ Monedero abonado {_dinero(mov.monto)}",
-            texto_monedero_abono(cliente.nombre, mov.monto, saldo, mov.expira_at),
+            f"{AVISO_MONEDERO_ABONO}:{'+'.join(str(m.id) for m in movs)}",
+            AVISO_MONEDERO_ABONO, cliente.id, cliente.nombre, cliente.telefono,
+            descripcion,
+            texto_monedero_abono(cliente.nombre, total, saldo, vence),
         )
 
     # Saldo del Monedero que vence pronto (un aviso por clienta y fecha).
