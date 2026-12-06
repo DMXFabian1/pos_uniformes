@@ -1,8 +1,16 @@
 """Controlador de la cartelera de anuncios del satélite.
 
 Junta el overlay con la lógica de:
-- **Cartelera:** tras N segundos sin que nadie toque la pantalla, muestra el
-  overlay y rota entre los anuncios activos (cada uno su `duracion_seg`).
+- **Cartelera (vitrina):** tras N segundos sin que nadie toque la pantalla,
+  muestra el overlay y rota SOLO entre las imágenes de la vitrina
+  (`tipo == "vitrina"`, cada una su `duracion_seg`). Desde el 6 dic 2026 los
+  avisos para las empleadas ya no rotan ahí: una clienta no tiene por qué ver
+  «falta cambio en caja» entre dos promos (parte 3 de la vitrina).
+- **Aviso pendiente:** un aviso con «Enterada» al que le dieron «Luego» vuelve
+  a salir solo, a los 2 min sin tocar. Si nadie lo contesta en 10 min, le cede
+  la pantalla a la vitrina, y regresa 2 min después de que alguien la quite.
+  Antes regresaba dentro de la rotación y la detenía: se quedaba fijo frente a
+  las clientas.
 - **Aviso inmediato:** muestra un anuncio apenas llega (NOTIFY), encima de lo
   que se esté haciendo; se cierra al tocar o tras unos segundos.
 - **Acuse:** si el aviso lo pide (los que manda Daniel por Telegram), no se
@@ -33,10 +41,17 @@ _logger = logging.getLogger(__name__)
 #: para la vitrina («que activen cada 10 minutos sin tocar el kiosko»). Los
 #: avisos de Telegram no esperan esto: salen al llegar.
 _INACTIVIDAD_DEFAULT_SEG = 600
+#: Un aviso con «Luego» vuelve a salir a los 2 min sin tocar (como antes).
+_RECORDATORIO_AVISO_SEG = 120
 _CHEQUEO_INACTIVIDAD_MS = 10_000   # cada cuánto se revisa la inactividad
 _INMEDIATO_AUTO_CERRAR_SEG = 20    # el aviso inmediato se cierra solo tras esto
 _ANTIREBOTE_SEG = 0.8              # ignora descartes en el primer instante
 _REINTENTO_OCUPADO_MS = 4_000      # cada cuánto se vuelve a intentar si está ocupada
+
+
+def es_de_vitrina(anuncio: dict) -> bool:
+    """¿Es publicidad de la vitrina? Un cache sin tipo es de antes: aviso."""
+    return (anuncio.get("tipo") or "aviso") == "vitrina"
 
 
 class AnuncioCartelera(QObject):
@@ -48,6 +63,7 @@ class AnuncioCartelera(QObject):
         *,
         overlay: AnuncioOverlay | None = None,
         inactividad_seg: int = _INACTIVIDAD_DEFAULT_SEG,
+        recordatorio_seg: int = _RECORDATORIO_AVISO_SEG,
         now_fn: Callable[[], float] | None = None,
         al_acusar: Callable[[dict], None] | None = None,
     ) -> None:
@@ -75,8 +91,12 @@ class AnuncioCartelera(QObject):
         self._actual: dict | None = None
         self._now = now_fn or time.monotonic
         self._inactividad_seg = inactividad_seg
+        self._recordatorio_seg = recordatorio_seg
 
+        #: Lo que rota en la cartelera: solo imágenes de la vitrina.
         self._anuncios: list[dict] = []
+        #: Avisos que piden «Enterada» y nadie ha contestado en esta pantalla.
+        self._pendientes: list[dict] = []
         self._idx = 0
         self._en_cartelera = False
         self._inmediato = False
@@ -121,8 +141,10 @@ class AnuncioCartelera(QObject):
         en un índice inválido.
         """
         # Lo ya acusado aquí no vuelve, aunque siga activo para otras pantallas.
-        self._anuncios = [
-            a for a in (anuncios or []) if a.get("id") not in self._acusados
+        vivos = [a for a in (anuncios or []) if a.get("id") not in self._acusados]
+        self._anuncios = [a for a in vivos if es_de_vitrina(a)]
+        self._pendientes = [
+            a for a in vivos if not es_de_vitrina(a) and a.get("pide_acuse")
         ]
         if self._en_cartelera:
             if not self._anuncios:
@@ -195,12 +217,27 @@ class AnuncioCartelera(QObject):
     # ── Interno ────────────────────────────────────────────────────────────────
 
     def _chequear_inactividad(self) -> None:
-        if self._en_cartelera or self._inmediato or not self._anuncios:
+        if self._en_cartelera:
             return
         if self.ocupada():
             return  # hay un diálogo abierto: la cartelera no se mete
-        if self._now() - self._ultima_actividad >= self._inactividad_seg:
+        ahora = self._now()
+        if self._inmediato:
+            # Un aviso sin contestar no se queda para siempre frente a las
+            # clientas: a los 10 min le cede la pantalla a la vitrina.
+            if (
+                self._anuncios
+                and self._necesita_acuse(self._actual)
+                and ahora - self._mostrado_en >= self._inactividad_seg
+            ):
+                self._entrar_cartelera()
+            return
+        quieto = ahora - self._ultima_actividad
+        if self._anuncios and quieto >= self._inactividad_seg:
             self._entrar_cartelera()
+            return
+        if self._pendientes and quieto >= self._recordatorio_seg:
+            self.mostrar_inmediato(self._pendientes[0])
 
     def _entrar_cartelera(self) -> None:
         if not self._anuncios:
@@ -277,6 +314,7 @@ class AnuncioCartelera(QObject):
             # recado volvía a salir toda la tarde (Daniel, 02/10: "ya no salir
             # de nuevo, solo que me avise que ya se enteraron y ya").
             self._anuncios = [a for a in self._anuncios if a.get("id") != anuncio_id]
+            self._pendientes = [a for a in self._pendientes if a.get("id") != anuncio_id]
         self._ultima_actividad = self._now()
         self._cerrar_overlay()
         if self._al_acusar_cb is not None:
@@ -307,6 +345,10 @@ class AnuncioCartelera(QObject):
     @property
     def indice_actual(self) -> int:
         return self._idx
+
+    @property
+    def pendientes(self) -> list[dict]:
+        return list(self._pendientes)
 
     @property
     def acusados(self) -> set:
