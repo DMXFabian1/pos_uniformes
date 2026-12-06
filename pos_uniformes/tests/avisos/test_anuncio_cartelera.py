@@ -32,8 +32,10 @@ class _Reloj:
 
 def _anuncios():
     return [
-        {"id": 1, "titulo": "A", "mensaje": "uno", "imagen_path": None, "duracion_seg": 5},
-        {"id": 2, "titulo": "B", "mensaje": "dos", "imagen_path": None, "duracion_seg": 5},
+        {"id": 1, "titulo": "A", "mensaje": "uno", "imagen_path": None, "duracion_seg": 5,
+         "tipo": "vitrina"},
+        {"id": 2, "titulo": "B", "mensaje": "dos", "imagen_path": None, "duracion_seg": 5,
+         "tipo": "vitrina"},
     ]
 
 
@@ -565,13 +567,15 @@ class SinPcPrincipalAlAcusarTests(unittest.TestCase):
         self.addCleanup(ctrl.stop)
         ctrl.set_anuncios([_aviso(7), _anuncios()[0]])
         self.assertNotIn(7, [a["id"] for a in ctrl._anuncios])
+        self.assertNotIn(7, [a["id"] for a in ctrl.pendientes])
         self.assertIn(7, ctrl.acusados)
 
     def test_lo_que_no_se_acuso_si_sigue_saliendo(self) -> None:
         ctrl = self._cartelera()
         self.addCleanup(ctrl.stop)
         ctrl.set_anuncios([_aviso(7)])
-        self.assertEqual([a["id"] for a in ctrl._anuncios], [7])
+        # Sigue pendiente: volverá a salir solo (ya no dentro de la vitrina).
+        self.assertEqual([a["id"] for a in ctrl.pendientes], [7])
 
     def test_una_cola_ilegible_no_impide_arrancar(self) -> None:
         from pathlib import Path
@@ -582,7 +586,8 @@ class SinPcPrincipalAlAcusarTests(unittest.TestCase):
         ctrl = self._cartelera()
         self.addCleanup(ctrl.stop)
         ctrl.set_anuncios([_aviso(7)])
-        self.assertEqual([a["id"] for a in ctrl._anuncios], [7])
+        # Sigue pendiente: volverá a salir solo (ya no dentro de la vitrina).
+        self.assertEqual([a["id"] for a in ctrl.pendientes], [7])
 
 
 class NoEstorbaMientrasImprimeTests(unittest.TestCase):
@@ -663,3 +668,89 @@ class NoEstorbaMientrasImprimeTests(unittest.TestCase):
         del self.overlay.render_anuncio          # vuelve el de verdad
         self.ctrl.mostrar_inmediato(_anuncios()[1])
         self.assertTrue(self.overlay.isVisible())
+
+
+class SoloLaVitrinaRotaTests(unittest.TestCase):
+    """Parte 3 de la vitrina (6 dic 2026): en la rotación solo van promos.
+
+    Dany: «hazlo», a la recomendación de que los recados de las empleadas no
+    salgan entre las imágenes, y de que un aviso con «Luego» no detenga la
+    vitrina frente a las clientas.
+    """
+
+    def setUp(self) -> None:
+        self.parent = QWidget()
+        self.parent.resize(800, 600)
+        self.parent.show()
+        self.reloj = _Reloj()
+        self.ctrl = AnuncioCartelera(
+            self.parent, inactividad_seg=600, recordatorio_seg=120, now_fn=self.reloj
+        )
+        self.overlay = self.ctrl._overlay
+
+    def tearDown(self) -> None:
+        self.ctrl.stop()
+        self.parent.close()
+
+    def _recado(self, anuncio_id=30):
+        return {"id": anuncio_id, "titulo": "Falta cambio en caja", "mensaje": None,
+                "imagen_path": None, "duracion_seg": 8, "pide_acuse": False, "tipo": "aviso"}
+
+    def test_un_recado_no_rota_con_la_vitrina(self) -> None:
+        self.ctrl.set_anuncios([_anuncios()[0], self._recado(), _anuncios()[1]])
+        self.assertEqual([a["id"] for a in self.ctrl._anuncios], [1, 2])
+
+    def test_un_cache_viejo_sin_tipo_es_aviso(self) -> None:
+        self.ctrl.set_anuncios([{"id": 5, "titulo": "x", "imagen_path": None}])
+        self.reloj.avanzar(700)
+        self.ctrl._chequear_inactividad()
+        self.assertFalse(self.overlay.isVisible())
+
+    def test_solo_recados_no_enciende_nada(self) -> None:
+        self.ctrl.set_anuncios([self._recado()])
+        self.reloj.avanzar(700)
+        self.ctrl._chequear_inactividad()
+        self.assertFalse(self.overlay.isVisible())
+
+    def test_el_aviso_con_luego_vuelve_solo_a_los_dos_minutos(self) -> None:
+        self.ctrl.set_anuncios([_aviso(7), *_anuncios()])
+        self.reloj.avanzar(60)
+        self.ctrl._chequear_inactividad()
+        self.assertFalse(self.overlay.isVisible())
+        self.reloj.avanzar(70)
+        self.ctrl._chequear_inactividad()
+        self.assertTrue(self.overlay.isVisible())
+        self.assertTrue(self.overlay.pide_acuse)
+        self.assertFalse(self.ctrl._en_cartelera)
+
+    def test_sin_contestar_le_cede_la_pantalla_a_la_vitrina(self) -> None:
+        self.ctrl.set_anuncios([_aviso(7), *_anuncios()])
+        self.reloj.avanzar(130)
+        self.ctrl._chequear_inactividad()  # sale el aviso
+        self.reloj.avanzar(300)
+        self.ctrl._chequear_inactividad()
+        self.assertTrue(self.overlay.pide_acuse)  # todavía no
+        self.reloj.avanzar(310)
+        self.ctrl._chequear_inactividad()
+        self.assertTrue(self.ctrl._en_cartelera)
+        self.assertFalse(self.overlay.pide_acuse)
+        self.assertEqual(self.ctrl.indice_actual, 0)
+
+    def test_un_aviso_recien_llegado_no_se_lo_come_la_vitrina(self) -> None:
+        # El kiosko llevaba media hora quieto y llega un aviso de Telegram.
+        self.ctrl.set_anuncios(_anuncios())
+        self.reloj.avanzar(1800)
+        self.ctrl.mostrar_inmediato(_aviso(8))
+        self.reloj.avanzar(10)
+        self.ctrl._chequear_inactividad()
+        self.assertTrue(self.overlay.pide_acuse)
+        self.assertFalse(self.ctrl._en_cartelera)
+
+    def test_enterada_lo_quita_de_pendientes(self) -> None:
+        self.ctrl.set_anuncios([_aviso(7), *_anuncios()])
+        self.ctrl.mostrar_inmediato(_aviso(7))
+        self.overlay.acusado.emit()
+        self.assertEqual(self.ctrl.pendientes, [])
+        self.reloj.avanzar(130)
+        self.ctrl._chequear_inactividad()
+        self.assertFalse(self.overlay.isVisible())
