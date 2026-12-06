@@ -21,7 +21,14 @@ logger = logging.getLogger(__name__)
 
 _DATA_SUBDIR = "data"
 _QUEUE_FILENAME = "libreta_pendiente.json"
+#: Cuida SOLO el archivo (leer y escribir, milisegundos). Nunca se tiene
+#: puesto mientras se habla con la base: si no, la venta siguiente esperaba
+#: a que terminara la subida de la anterior (6 dic 2026, revisión de la
+#: Venta rápida: con una subida de 3 s, la venta de atrás se trabó 2.8 s).
 _LOCK = threading.Lock()
+#: Una subida a la vez. Dos subidas a la par podrían subir la misma venta dos
+#: veces; antes eso lo impedía `_LOCK`, que también trababa el mostrador.
+_DRENADO_LOCK = threading.Lock()
 
 
 def _queue_path() -> Path:
@@ -337,6 +344,45 @@ def registrar_entrada(session, entry: dict):
     return _subir(session, entry)
 
 
+def _clave(entry: dict) -> str:
+    """Cómo reconocer una entrada al volver a leer el archivo: por su uuid, o
+    por su contenido completo si no trae (las de antes y los cortes)."""
+    uuid = entry.get("operacion_uuid")
+    if uuid:
+        return f"uuid:{uuid}"
+    return "contenido:" + json.dumps(entry, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _despues_de_subir(actuales: list[dict], leidas: list[dict], resultado: list[dict | None]) -> list[dict]:
+    """El archivo tal como queda tras una subida hecha sin el candado puesto.
+
+    `actuales` es lo que hay HOY en el archivo; `leidas`, lo que se leyó antes
+    de subir, y `resultado[i]` lo que pasó con `leidas[i]`: None si subió, o la
+    entrada con su intento anotado si no. Así:
+
+    - lo que subió se quita;
+    - lo que no subió queda con su intento anotado, en su mismo lugar;
+    - lo que se anotó mientras se subía se queda tal cual, al final;
+    - si una que NO subió ya no está en el archivo (se apartó por dañado en
+      ese rato), se vuelve a poner: nunca se borra una venta que no subió.
+    """
+    pendientes: dict[str, list[dict | None]] = {}
+    for entrada, que_paso in zip(leidas, resultado):
+        pendientes.setdefault(_clave(entrada), []).append(que_paso)
+    quedan: list[dict] = []
+    for entrada in actuales:
+        lista = pendientes.get(_clave(entrada))
+        if lista:
+            que_paso = lista.pop(0)
+            if que_paso is not None:
+                quedan.append(que_paso)
+        else:
+            quedan.append(entrada)
+    for lista in pendientes.values():
+        quedan.extend(e for e in lista if e is not None)
+    return quedan
+
+
 def drenar_pendientes(session) -> int:
     """Sube las operaciones pendientes a la base. Devuelve cuántas subieron.
 
@@ -354,16 +400,17 @@ def drenar_pendientes(session) -> int:
     - nunca se borra una venta que no subió.
 
     Si el commit final falla, la cola queda intacta (nada se pierde)."""
-    with _LOCK:
-        entries = _load_raw()
-    if not entries:
-        _avisar_rescates(session)
-        _conciliar_respaldos(session)
-        return 0
-    with _LOCK:
-        entries = _load_raw()
+    with _DRENADO_LOCK:
+        with _LOCK:
+            entries = _load_raw()
+        if not entries:
+            _avisar_rescates(session)
+            _conciliar_respaldos(session)
+            return 0
+        # Se sube SIN el candado del archivo: mientras tanto se puede seguir
+        # cobrando y anotando. Lo que llegue en ese rato se conserva abajo.
         subidas = 0
-        restantes: list[dict] = []
+        resultado: list[dict | None] = []   # por entrada leída: None = subió
         por_avisar: list[dict] = []
         for entry in entries:
             try:
@@ -371,6 +418,7 @@ def drenar_pendientes(session) -> int:
                     if not _ya_esta_en_la_base(session, entry):
                         _subir(session, entry)
                 subidas += 1
+                resultado.append(None)
             except Exception as exc:  # noqa: BLE001
                 if _es_de_red(exc):
                     raise                     # cola intacta; se reintenta luego
@@ -382,9 +430,10 @@ def drenar_pendientes(session) -> int:
                 if fallida["intentos"] >= INTENTOS_PARA_AVISAR and not entry.get("avisado"):
                     fallida["avisado"] = True
                     por_avisar.append(fallida)
-                restantes.append(fallida)
+                resultado.append(fallida)
         session.commit()
-        _save_raw(restantes)
+        with _LOCK:
+            _save_raw(_despues_de_subir(_load_raw(), entries, resultado))
     if por_avisar:
         _avisar_a_daniel(session, por_avisar)
     _avisar_rescates(session)
@@ -493,9 +542,11 @@ def drenar_cortes(session) -> int:
     from pos_uniformes.services.libreta.libreta_service import guardar_corte
 
     subidos = 0
-    with _LOCK:
-        entries = _load_cortes()
-        restantes: list[dict] = []
+    with _DRENADO_LOCK:
+        with _LOCK:
+            entries = _load_cortes()
+        # Igual que las ventas: se sube sin el candado del archivo.
+        resultado: list[dict | None] = []
         for entry in entries:
             try:
                 guardar_corte(
@@ -509,10 +560,12 @@ def drenar_cortes(session) -> int:
                     creado_por=str(entry.get("creado_por", "")),
                 )
                 subidos += 1
+                resultado.append(None)
             except Exception:  # noqa: BLE001 — el que falle se reintenta luego
                 session.rollback()
-                restantes.append(entry)
+                resultado.append(entry)
         if entries:
-            _save_cortes(restantes)
+            with _LOCK:
+                _save_cortes(_despues_de_subir(_load_cortes(), entries, resultado))
     _avisar_rescates(session)
     return subidos
