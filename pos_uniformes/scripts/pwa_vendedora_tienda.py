@@ -135,7 +135,10 @@ def _npm() -> str | None:
 
 def _mkcert() -> str | None:
     local = Path(os.environ.get("LOCALAPPDATA", ""))
-    return _buscar("mkcert", local / "Microsoft" / "WinGet" / "Links" / "mkcert.exe")
+    pf = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+    # winget deja los portables en Links del usuario, o en Program Files si corrió como administrador.
+    return _buscar("mkcert", local / "Microsoft" / "WinGet" / "Links" / "mkcert.exe",
+                   pf / "WinGet" / "Links" / "mkcert.exe")
 
 
 def compilar(*, forzar: bool = False) -> bool:
@@ -217,7 +220,20 @@ def main(argv: list[str] | None = None) -> int:
         c = compilar(forzar="--forzar" in argv)
         print("PWA compilada:", "al día" if c else "falló (ver logs/pwa_compilar.log)")
         ok = ok and c
+    if not ok:
+        _mostrar_logs()
     return 0 if ok else 1
+
+
+def _mostrar_logs() -> None:
+    """Lo último de cada log de la PWA, para verlo en la ventana sin buscarlo."""
+    for p in sorted((_base() / "logs").glob("pwa_*.log")):
+        try:
+            lineas = p.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-15:]
+        except Exception:  # noqa: BLE001
+            continue
+        print(f"\n--- {p.name} ---")
+        print("\n".join(lineas) or "(vacío)")
 
 
 if __name__ == "__main__":

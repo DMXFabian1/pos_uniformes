@@ -89,5 +89,41 @@ class ServiciosRealesTests(unittest.TestCase):
             self.assertEqual([s.nombre for s in sup.servicios_reales()], ["PWA", "PWA segura (HTTPS)"])
 
 
+
+class RelevoTests(unittest.TestCase):
+    """Con la bandera, el supervisor se releva para correr el código nuevo."""
+
+    def _main_con_bandera(self, *, relevo: bool) -> tuple[int, list]:
+        vueltas: list = []
+
+        def _vuelta(servicios, **kw):
+            vueltas.append(kw["reiniciar_todo"])
+            raise KeyboardInterrupt  # cortar el bucle tras una vuelta
+
+        with patch.object(sup, "tomar_candado", return_value=True), patch.object(sup, "_configurar_log"), patch.object(
+            sup, "servicios_reales", return_value=[]
+        ), patch.object(sup, "hay_bandera", return_value=True), patch.object(
+            sup, "relevar", return_value=relevo
+        ), patch.object(sup, "vuelta", side_effect=_vuelta):
+            try:
+                codigo = sup.main([])
+            except KeyboardInterrupt:
+                codigo = None
+        return codigo, vueltas
+
+    def test_con_relevo_sale_sin_reiniciar_en_el_sitio(self) -> None:
+        codigo, vueltas = self._main_con_bandera(relevo=True)
+        self.assertEqual(codigo, 0)
+        self.assertEqual(vueltas, [])
+
+    def test_sin_relevo_reinicia_en_el_sitio(self) -> None:
+        _, vueltas = self._main_con_bandera(relevo=False)
+        self.assertEqual(vueltas, [True])
+
+    def test_fuera_de_windows_no_hay_relevo(self) -> None:
+        with patch.object(sup.sys, "platform", "darwin"):
+            self.assertFalse(sup.relevar())
+
+
 if __name__ == "__main__":
     unittest.main()

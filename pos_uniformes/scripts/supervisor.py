@@ -11,8 +11,10 @@ una abría una consola un instante y arrancaba Python de cero). Aquí:
 - candado (mutex): si ya hay un supervisor, el nuevo sale.
 - `--reiniciar`: al arrancar reinicia bot y PWA (código nuevo).
 - `--pedir-reinicio`: deja una bandera en data/ y sale; el supervisor que ya
-  corre la ve en su siguiente vuelta y reinicia ambos. Lo usa la
-  actualización, sin abrir nada.
+  corre la ve en su siguiente vuelta y se RELEVA: suelta el candado, lanza
+  un supervisor nuevo con `--reiniciar` y sale. Así el supervisor mismo
+  también corre el código nuevo (2026-12-06: el viejo seguía en memoria con
+  su lista de servicios de antes y nunca levantó la PWA segura en 8443).
 - log en logs/supervisor.log.
 """
 
@@ -74,6 +76,43 @@ def tomar_candado() -> bool:
         return False
     global _MUTEX
     _MUTEX = handle
+    return True
+
+
+def soltar_candado() -> None:
+    global _MUTEX
+    if _MUTEX is None or not sys.platform.startswith("win"):
+        return
+    import ctypes
+
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    kernel32.ReleaseMutex(_MUTEX)
+    kernel32.CloseHandle(_MUTEX)
+    _MUTEX = None
+
+
+def relevar(log=None) -> bool:
+    """Lanza un supervisor nuevo (código nuevo) que reinicia todo, y avisa si
+    este debe salir. Fuera de Windows no hay relevo: se reinicia en el sitio."""
+    if not sys.platform.startswith("win"):
+        return False
+    import subprocess
+
+    vbs = Path(__file__).resolve().parent / "correr_oculto.vbs"
+    soltar_candado()
+    try:
+        subprocess.Popen(
+            ["wscript.exe", str(vbs), "supervisor.bat", "--reiniciar"],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except Exception:  # noqa: BLE001 — sin relevo, este sigue y reinicia en el sitio
+        if log:
+            log.exception("Supervisor: no se pudo lanzar el relevo")
+        tomar_candado()
+        return False
+    if log:
+        log.info("Supervisor: relevo lanzado con el código nuevo; este sale.")
     return True
 
 
@@ -214,7 +253,11 @@ def main(argv: list[str] | None = None) -> int:
     log.info("Supervisor arrancando: %s", ", ".join(s.nombre for s in servicios))
     reiniciar = "--reiniciar" in argv
     while True:
-        hechos = vuelta(servicios, reiniciar_todo=reiniciar or hay_bandera(), log=log, avisar=_avisar)
+        if hay_bandera():
+            if relevar(log):
+                return 0
+            reiniciar = True
+        hechos = vuelta(servicios, reiniciar_todo=reiniciar, log=log, avisar=_avisar)
         reiniciar = False
         for h in hechos:
             log.info(h)
