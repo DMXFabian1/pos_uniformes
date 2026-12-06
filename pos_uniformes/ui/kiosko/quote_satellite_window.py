@@ -106,6 +106,7 @@ from pos_uniformes.services.kiosko.quote_kiosk_lookup_service import QuoteKioskL
 from pos_uniformes.services.ventas.sale_selected_client_service import find_active_sale_client_by_code
 from pos_uniformes.ui.helpers.date_field_helper import configure_friendly_date_edit
 from pos_uniformes.ui.helpers.flow_layout import FlowLayout
+from pos_uniformes.ui.helpers.foco_de_escaneo import FocoDeEscaneo
 from pos_uniformes.ui.helpers.quote_cart_view_helper import build_quote_cart_view
 from pos_uniformes.ui.helpers.quote_feedback_helper import build_quote_guard_feedback
 from pos_uniformes.ui.helpers.quote_scanned_client_helper import build_quote_scanned_client_ui_state
@@ -1142,6 +1143,9 @@ class QuoteSatelliteWindow(
         content_layout.addWidget(self._build_sidebar())
         content_layout.addWidget(self._build_page_stack(), 1)
         content.setLayout(content_layout)
+        # El cursor siempre regresa al campo de escribir en Consultar y
+        # Venta rápida (Dany, 6 dic 2026). Ver ui/helpers/foco_de_escaneo.py.
+        self._foco_de_escaneo = FocoDeEscaneo(self, self._destino_del_foco)
 
         root = QWidget()
         root_layout = QVBoxLayout()
@@ -1389,6 +1393,14 @@ class QuoteSatelliteWindow(
             logger.debug("Error ignorado en _scrollable", exc_info=True)
             pass
         return scroll
+
+    def _destino_del_foco(self):
+        """Qué enfocar en la página activa, o None si no lleva foco fijo."""
+        if self.current_page_key == "quicksale":
+            return self.quick_sale_widget.focus_input
+        if self.current_page_key == "kiosk":
+            return self.kiosk_scan_input.setFocus
+        return None
 
     def _build_page_stack(self) -> QWidget:
         self.page_stack.addWidget(self._scrollable(self._build_kiosk_page()))
