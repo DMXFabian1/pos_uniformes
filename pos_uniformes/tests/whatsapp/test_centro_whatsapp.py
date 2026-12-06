@@ -249,10 +249,44 @@ class AvisosTest(_Base):
         self._abono(gaby, hace_dias=10)
         self.assertEqual(cw.avisos_pendientes(self.s, AHORA), [])
 
-    def test_uno_al_dia_por_clienta(self):
+    def test_varios_abonos_van_sumados_en_un_aviso(self):
+        # Dany, 2026-12-06: «no sería mejor ir sumándolos?»
+        xochitl = self._clienta("Xochitl Machuca", "4420000085")
+        self._abono(xochitl, "13.45", hace_dias=2)
+        self._abono(xochitl, "14.45", hace_dias=1)
+        avisos = cw.avisos_pendientes(self.s, AHORA)
+        self.assertEqual(len(avisos), 1)
+        aviso = avisos[0]
+        self.assertIsNone(aviso.pospuesto)
+        self.assertIn("$27.90", aviso.texto)
+        self.assertIn("$27.90 ($13.45 + $14.45)", aviso.descripcion)
+        self.assertLessEqual(len(aviso.clave), 80)
+        cw.registrar_aviso(self.s, aviso, estado=cw.ENVIADO, usuario_id=self.admin.id, momento=AHORA)
+        self.assertEqual(cw.avisos_pendientes(self.s, AHORA), [])
+        self.assertEqual(cw.avisos_pendientes(self.s, AHORA + timedelta(days=1)), [])
+        # Un abono nuevo después sí avisa, solo con lo nuevo.
+        self._abono(xochitl, "5", hace_dias=0)
+        nuevo = cw.avisos_pendientes(self.s, AHORA + timedelta(days=1))
+        self.assertEqual(len(nuevo), 1)
+        self.assertIn("Monedero abonado $5.00", nuevo[0].descripcion)
+
+    def test_saltar_el_aviso_sumado_salta_todos(self):
         gaby = self._clienta("Gabriela")
         self._abono(gaby, "10")
         self._abono(gaby, "20")
+        aviso = cw.avisos_pendientes(self.s, AHORA)[0]
+        cw.registrar_aviso(self.s, aviso, estado=cw.SALTADO, usuario_id=self.admin.id, momento=AHORA)
+        self.assertEqual(cw.avisos_pendientes(self.s, AHORA), [])
+
+    def test_aviso_de_un_solo_abono_guarda_la_clave_de_siempre(self):
+        gaby = self._clienta("Gabriela")
+        mov = self._abono(gaby, "10")
+        self.assertEqual(cw.avisos_pendientes(self.s, AHORA)[0].clave, f"monedero_abono:{mov.id}")
+
+    def test_uno_al_dia_por_clienta(self):
+        gaby = self._clienta("Gabriela")
+        self._abono(gaby, "10")
+        self._abono(gaby, "20", hace_dias=350, vence_en_dias=10)  # además, saldo por vencer
         avisos = cw.avisos_pendientes(self.s, AHORA)
         self.assertEqual([a.pospuesto is None for a in avisos], [True, False])
         with self.assertRaises(cw.CentroWhatsappError):
@@ -314,7 +348,7 @@ class ResumenTelegramTest(_Base):
         bety = self._clienta("Bety", "4420000002")
         self._abono(ana)
         self._abono(bety)
-        self._abono(bety, "10")  # segundo aviso de Bety: se pospone
+        self._abono(bety, "10", hace_dias=350, vence_en_dias=10)  # segundo aviso de Bety: se pospone
         texto = cw.texto_resumen(self.s, AHORA)
         self.assertTrue(texto.startswith("📱 WHATSAPP"))
         self.assertIn("Por mandar: 2 avisos (2 Monedero abonado)", texto)
