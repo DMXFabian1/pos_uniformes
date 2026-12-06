@@ -133,20 +133,36 @@ class MotorVentaMixin:
         compradora = getattr(self, "_compradora", None)
         if not (c and c.get("id")) and compradora is None:
             return True
-        try:
+        cliente_id = int(c["id"]) if c and c.get("id") else None
+
+        def _leer():
+            """Solo la base, en otro hilo: nada de widgets aquí."""
             from pos_uniformes.database.connection import get_session
             from pos_uniformes.services.nomina import incentivo_empleada_service as inc
             from pos_uniformes.services.fidelizacion import monedero_service as mon
 
+            r = estado = None
             with get_session() as session:
-                if c and c.get("id"):
-                    r = mon.resumen_cliente(session, int(c["id"]))
-                    c.update(
-                        tiene_monedero=r.tiene_monedero, estado=r.estado, disponible=r.disponible,
-                        tasa=r.tasa, descuento_disponible=r.descuento_disponible, programa=r.programa,
-                    )
+                if cliente_id is not None:
+                    r = mon.resumen_cliente(session, cliente_id)
                 if compradora is not None:
-                    self._compradora = inc.estado_compradora(session, compradora.codigo, compradora.nombre)
+                    estado = inc.estado_compradora(session, compradora.codigo, compradora.nombre)
+            return r, estado
+
+        try:
+            # 2026-12-06 (revisión de la Venta rápida): la lectura va en otro
+            # hilo y la pantalla no se congela mientras la base contesta; si
+            # tarda, sale «Revisando con el servidor…» (como el cobro con saldo).
+            from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
+
+            r, estado = correr_sin_congelar(self, "Revisando con el servidor…", _leer)
+            if r is not None:
+                c.update(
+                    tiene_monedero=r.tiene_monedero, estado=r.estado, disponible=r.disponible,
+                    tasa=r.tasa, descuento_disponible=r.descuento_disponible, programa=r.programa,
+                )
+            if estado is not None:
+                self._compradora = estado
         except Exception:  # noqa: BLE001 — sin conexión se cobra con lo que hay
             _logger.warning("Motor: no se pudo revisar con el servidor antes de cobrar", exc_info=True)
             return False
