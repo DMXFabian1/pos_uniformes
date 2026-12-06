@@ -1,6 +1,12 @@
 # POS Uniformes
 
-Sistema de punto de venta de una tienda de uniformes escolares. Todo en español (código, docs, commits).
+Sistema de punto de venta de **MAXIMODA**, una tienda de uniformes escolares. Todo en español (código, docs, commits). En lo que ve la gente se dice MAXIMODA.
+
+Son dos programas:
+- **Oficina MAXIMODA** (`main.py`, nombre interno «POS Uniformes»): la oficina de Daniel, desde donde manda las actualizaciones a la PC principal.
+- **Kiosko MAXIMODA** (`presupuestos_satelite_main.py`, nombre interno «Kiosko de Presupuestos»; en el código y los docs se le dice «satélite»): la pantalla de cara a la clienta en el piso.
+
+Los nombres internos (`APP_INTERNAL_NAME` y `SATELLITE_INTERNAL_NAME` en `pos_uniformes/utils/app_metadata.py`) no se cambian: deciden la carpeta de datos de Qt y la sesión de WhatsApp.
 
 ## Ramas: dónde está el trabajo de verdad
 
@@ -27,7 +33,7 @@ Python 3.12. Cada carpeta de trabajo usa su `pos_uniformes/.venv`. Si no existe,
 # Pruebas: SIEMPRE desde pos_uniformes/ (pytest.ini vive ahí; desde la raíz falla
 # la colección de test_pruebas_no_tocan_datos_reales.py por `from tests.conftest`)
 cd pos_uniformes
-"$PY" -m pytest tests/test_lo_que_toque.py -q      # mientras se trabaja
+"$PY" -m pytest tests/<dominio>/test_lo_que_toque.py -q   # mientras se trabaja
 "$PY" -m pytest tests --fast -q                    # lo puro: ~1600 pruebas en ~11 s
 "$PY" -m pytest tests -n 6 --dist load -q          # todo (ver aviso abajo)
 # Smoke de arranque
@@ -36,7 +42,7 @@ cd pos_uniformes
 ./dev.sh
 ```
 
-**Suite completa (2026-11-11):** corre limpia desde `pos_uniformes/` (5171 pruebas, 0 fallas). Desde la raíz falla la colección de `test_pruebas_no_tocan_datos_reales.py`. El visor de PDF necesita `PyQt6.QtPdf`: desde PyQt6-WebEngine 6.140 viene aparte, en el paquete `PyQt6-Pdf` (`pip install PyQt6-Pdf`).
+**Suite completa:** corre desde `pos_uniformes/` (2026-12-06: unas 7970 pruebas). **Antes de integrar cualquier PR se corre completa en la Mac de Daniel**: es su regla del camino más seguro. Desde la raíz falla la colección de `test_pruebas_no_tocan_datos_reales.py`. El visor de PDF necesita `PyQt6.QtPdf`: desde PyQt6-WebEngine 6.140 viene aparte, en el paquete `PyQt6-Pdf` (`pip install PyQt6-Pdf`).
 
 Las pruebas de Qt corren siempre en `QT_QPA_PLATFORM=offscreen` (lo pone `tests/conftest.py`). Un «Fatal Python error: Aborted» en una prueba de Qt que pasa sola suele ser una ventana de OTRA prueba que sigue viva: su `QTimer` dispara después y un mock que truena dentro de un slot tumba el proceso (así caía `test_satellite_splash`, por `test_satellite_db_resilience`, 2026-11-30). Detener los timers y quitar los mocks con `addCleanup`. Si `test_startup_smoke::test_database_preflight_passes` falla con "base desactualizada", es la base de prueba local que va atrás: `POS_UNIFORMES_DB_HOST=127.0.0.1 POS_UNIFORMES_DB_NAME=pos_uniformes_test "$PY" -m alembic upgrade head` desde `pos_uniformes/` (solo esa base; nunca la caja).
 
@@ -52,12 +58,13 @@ Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `pyt
 ## Reglas de arquitectura (de `pos_uniformes/docs/protocolo_cambios.md`)
 
 - `ui/pos/main_window.py` es el coordinador y el archivo más delicado. **No agregarle lógica nueva**: va en `services/` (servicio puro y probado) o en un dialog, vista o helper propio, y `main_window.py` solo conecta. No leerlo completo: buscar el método y leer solo ese rango.
-- Una regla de negocio nueva lleva su prueba en `pos_uniformes/tests/test_<servicio>.py`.
+- `services/` y `tests/` están por carpetas de dominio (`services/fidelizacion/`, `tests/fidelizacion/`…; la lista en `pos_uniformes/docs/ARQUITECTURA.md`). Un servicio nuevo va en la carpeta de su dominio, y su prueba en la carpeta del mismo dominio en `tests/` (si no hay, en la raíz de `tests/`).
+- Una regla de negocio nueva lleva su prueba.
 - No mezclar refactor con comportamiento nuevo ni tocar dos dominios a la vez.
 
 ## Documentación: el vault de Obsidian manda
 
-- La documentación viva está en el vault `~/Documents/Obsidian Vault/`, ordenado por áreas (2026-12-03): el POS vive en `1 Tienda/POS Uniformes/` (con `Gestor de Precios/`, `Mapa Tienda/` y `Arasaka/` al lado; la PWA vieja está en `9 Archivo/`). La entrada es `Índice POS Uniformes.md`, y la nota de la sesión actual es `Sesión de Trabajo.md`. Las notas no llevan número desde el 2026-12-03 (la entrada es `Índice POS Uniformes.md`) y están en carpetas por tema: **buscarlas por nombre**, no por ruta; el mapa de rutas está en la nota `Cómo funciona la bóveda.md` de la raíz del vault.
+- La documentación viva está en el vault `~/Documents/Obsidian Vault/`, ordenado por áreas (2026-12-03): el POS vive en `1 Tienda/POS Uniformes/` (con `Gestor de Precios/`, `Mapa Tienda/` y `Arasaka/` al lado). La app del celular de las vendedoras (`pwa/`) tiene su nota `PWA de vendedoras`; sus notas de mayo de 2026 quedaron en `9 Archivo/`. La entrada es `Índice POS Uniformes.md`, y la nota de la sesión actual es `Sesión de Trabajo.md`. Las notas no llevan número desde el 2026-12-03 (la entrada es `Índice POS Uniformes.md`) y están en carpetas por tema: **buscarlas por nombre**, no por ruta; el mapa de rutas está en la nota `Cómo funciona la bóveda.md` de la raíz del vault.
 - `pos_uniformes/docs/obsidian/` (una copia vieja con secretos) salió del repo el 2026-11-19 y está en `.gitignore`: **no volver a copiar notas del vault al repo**.
 - El mapa vigente del código es `pos_uniformes/docs/ARQUITECTURA.md`: si un cambio lo vuelve falso, corregirlo en el mismo PR. Los docs viejos (arquitectura, diagrama de base, mapa de módulos, planes y checklists de marzo a julio) se movieron a `pos_uniformes/docs/_historico/` el 2026-11-30. Ante una contradicción, ganan el código y el vault.
 - Las notas del vault usan wikilinks `[[Nota]]` y tienen nombres únicos. Para revisarlo, usar la skill `obsidian-notes`.

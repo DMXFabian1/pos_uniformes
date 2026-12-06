@@ -15,7 +15,7 @@ description: Flujo para agregar o corregir funcionalidad en el POS (pos_uniforme
 
 ## 2. Implementar
 
-- **Regla de negocio:** función o clase pura en `services/<dominio>_service.py`, sin Qt y sin sesión de base de datos si se puede (recibe datos y regresa un dataclass o un dict).
+- **Regla de negocio:** función o clase pura en la carpeta de su dominio, `services/<dominio>/<algo>_service.py` (la lista de carpetas está en `pos_uniformes/docs/ARQUITECTURA.md`), sin Qt y sin sesión de base de datos si se puede (recibe datos y regresa un dataclass o un dict).
 - **UI nueva:** un dialog, vista o helper propio en `ui/dialogs/`, `ui/views/` o `ui/helpers/`. En `main_window.py` solo se conecta la señal.
 - **API:** router en `api/routers/`, schema en `api/schemas/` y lógica en `services/`.
 - Usar dinero con `Decimal`, nunca `float`. Mensajes al usuario en español; al personal se le muestran nombres, nunca códigos como `VEND-1`.
@@ -32,10 +32,10 @@ description: Flujo para agregar o corregir funcionalidad en el POS (pos_uniforme
 
 Desde `pos_uniformes/`, no desde la raíz:
 ```bash
-"$PY" -m pytest tests/test_<servicio>.py -q                      # la nueva primero
+"$PY" -m pytest tests/<dominio>/test_<servicio>.py -q             # la nueva primero (o en tests/ si el dominio no tiene carpeta)
 "$PY" -m pytest tests --fast -q > /tmp/t.log 2>&1; tail -3 /tmp/t.log
 ```
-Mostrar solo el resumen y los nombres de las pruebas que fallan. Las pruebas marcadas `db` necesitan PostgreSQL. Si fallan por conexión, decirlo y no darlas por regresión. La suite completa (`-n 6`) se cuelga hoy en la Mac (ver `CLAUDE.md`). No esperarla: avisar que no corrió.
+Mostrar solo el resumen y los nombres de las pruebas que fallan. Las pruebas marcadas `db` necesitan PostgreSQL. Si fallan por conexión, decirlo y no darlas por regresión. La suite completa (`-n 6`) la corre Daniel en su Mac antes de integrar cualquier PR (regla del camino más seguro, ver `CLAUDE.md`). Si no se pudo correr aquí, decirlo y no dar el PR por listo para integrar sin ese resultado.
 
 ## 5. Cerrar
 
