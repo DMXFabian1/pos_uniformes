@@ -159,11 +159,13 @@ def refrescar(session, entrada: EntradaVenta, *, cliente_id: int | None = None) 
     if entrada.cliente is not None and cid is not None:
         monedero = mon.monedero_de_cliente(session, int(cid))
         activo = monedero is None or monedero.estado == mon.ACTIVO
-        pct_mayoreo = mon.descuento_disponible(session, int(cid), fecha)
+        # El programa se lee una vez para el % y el descuento (2026-12-06).
+        beneficios = mon.beneficios_de_cliente(session, int(cid), fecha)
+        pct_mayoreo = beneficios.descuento
         cambios["cliente"] = replace(
             entrada.cliente,
             id=int(cid),
-            tasa_monedero=mon.tasa_para_cliente(session, int(cid), fecha),
+            tasa_monedero=beneficios.tasa,
             pct_mayoreo=pct_mayoreo,
             activo=activo,
         )

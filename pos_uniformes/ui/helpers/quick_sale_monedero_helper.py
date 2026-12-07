@@ -878,7 +878,7 @@ class MonederoVentaMixin:
                 # Ya quedó registrada: nada de aquí en adelante la deshace.
                 estado["registrada"] = True
                 try:
-                    r["saldo"] = mon.resumen_cliente(session, int(c["id"])).disponible
+                    r["saldo"] = mon.disponible_de_cliente(session, int(c["id"]))
                 except Exception:  # noqa: BLE001 — solo es el saldo impreso
                     _logger.exception("Monedero: venta registrada, no se pudo leer el saldo")
                     r["saldo"] = None

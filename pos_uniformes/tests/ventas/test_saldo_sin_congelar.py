@@ -81,6 +81,8 @@ class CobroEnOtroHiloTest(_Base):
                    side_effect=_registrar) as reg, \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("21.07"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
+                   return_value=D("21.07")), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
             w._on_ticket_venta()
         self.assertEqual(hilos, ["sin-congelar"])
