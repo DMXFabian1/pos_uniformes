@@ -290,6 +290,16 @@ class MonederoVentaMixin:
             c and c["en_linea"] and c["por_qr"] and c["estado"] == "activo" and c["disponible"] > 0
         )
 
+    def _cobra_con_saldo(self) -> bool:
+        """¿Esta venta se va a cobrar con saldo del Monedero?
+
+        Daniel eligió (2026-12-07) quitar la revisión previa con la base
+        (`_revisar_con_servidor`) en estos cobros: la caja ya revisa lo mismo
+        dentro del cobro (T3, `registrar_venta_con_monedero`) y, si algo
+        cambió, no cobra nada y avisa «El total cambió». Son ~7 idas menos."""
+        _s, _d, total = self._compute_totals()
+        return self._canje_actual(Decimal(str(total)).quantize(Decimal("0.01"))) > 0
+
     def _canje_actual(self, total: Decimal) -> Decimal:
         if not self._usar_saldo or not self._puede_usar_saldo() or not self._items:
             return _CERO
