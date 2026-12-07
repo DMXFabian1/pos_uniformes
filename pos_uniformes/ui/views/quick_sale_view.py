@@ -3046,7 +3046,7 @@ class QuickSaleWidget(
                 return
             card = forma == "tarjeta"
             a_cuenta = forma if not isinstance(forma, str) else None
-            if not self._revisar_con_servidor():
+            if not (a_cuenta is None and self._cobra_con_saldo()) and not self._revisar_con_servidor():
                 return
         else:
             respuesta = self._ask_venta_options()
@@ -3054,7 +3054,7 @@ class QuickSaleWidget(
                 # «Regresar a la venta» / Esc / ✕: no se cobra nada.
                 return
             wants_copy, card, sin_ticket = respuesta
-            if not self._revisar_con_servidor():
+            if not self._cobra_con_saldo() and not self._revisar_con_servidor():
                 return
             _s, _d, _t = self._compute_totals()
             if sin_ticket and self._canje_actual(_t) > 0:

@@ -124,6 +124,8 @@ class CanjeTest(_Base):
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), cashback)) as reg, \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("21.07"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
+                   return_value=D("21.07")), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route, \
              patch(f"{_MOD}.route_tickets") as route_cola, \
              patch.object(w, "_registrar_en_libreta") as cola:
@@ -157,6 +159,8 @@ class CanjeTest(_Base):
                    return_value=(SimpleNamespace(monto_monedero=D("37.00")), MagicMock(), None)), \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
+                   return_value=D("0")), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
             w._cobrar_con_monedero(False, True)
         tickets = route.call_args.args[2]
@@ -243,6 +247,8 @@ class ConfirmacionInciertaTest(_Base):
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero", **reg_kw) as reg, \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("0.42"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
+                   return_value=D("0.42")), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
             w._on_ticket_venta()
@@ -302,6 +308,8 @@ class ConfirmacionInciertaTest(_Base):
              patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
                    return_value=self._venta_ok()), \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
+                   side_effect=OperationalError("saldo", {}, Exception("down"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
                    side_effect=OperationalError("saldo", {}, Exception("down"))), \
              patch.object(helper.QMessageBox, "warning") as aviso, \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:

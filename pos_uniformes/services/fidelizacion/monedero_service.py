@@ -579,7 +579,11 @@ def tasa_para_cliente(session, cliente_id: int | None, momento: datetime | None 
     el interruptor), si el cliente no tiene programa o si su programa da 0 %."""
     if cliente_id is None or tasa_vigente(session, momento) is None:
         return None
-    programa = programa_en(session, cliente_id, momento)
+    return _tasa_del_programa(programa_en(session, cliente_id, momento))
+
+
+def _tasa_del_programa(programa: Programa | None) -> Decimal | None:
+    """El % al Monedero de un programa ya leído (sin ir a la base)."""
     if programa is None:
         return None
     tasa = Decimal(str(programa.tasa_monedero or 0))
@@ -592,11 +596,36 @@ def descuento_disponible(session, cliente_id: int | None, momento: datetime | No
     depende del interruptor del Monedero: es su precio de mayoreo."""
     if cliente_id is None:
         return None
-    programa = programa_en(session, cliente_id, momento)
+    return _descuento_del_programa(programa_en(session, cliente_id, momento))
+
+
+def _descuento_del_programa(programa: Programa | None) -> Decimal | None:
+    """El % de descuento de un programa ya leído (solo los que lo permiten)."""
     if programa is None or not programa.permite_descuento:
         return None
     tasa = Decimal(str(programa.tasa_monedero or 0))
     return tasa if tasa > 0 else None
+
+
+@dataclass(frozen=True)
+class BeneficiosCliente:
+    """Programa, % al Monedero y % de descuento del cliente en un momento."""
+
+    programa: Programa | None
+    tasa: Decimal | None
+    descuento: Decimal | None
+
+
+def beneficios_de_cliente(session, cliente_id: int, momento: datetime | None = None) -> BeneficiosCliente:
+    """Lo mismo que `programa_en` + `tasa_para_cliente` + `descuento_disponible`,
+    pero leyendo el programa UNA vez (2026-12-06, Daniel: «hay que optimizar»).
+
+    Antes cada una iba a la base por su cuenta: tres lecturas iguales del
+    programa por cliente. Las reglas son las mismas funciones de arriba."""
+    momento = _ahora(momento)
+    programa = programa_en(session, cliente_id, momento)
+    tasa = None if tasa_vigente(session, momento) is None else _tasa_del_programa(programa)
+    return BeneficiosCliente(programa, tasa, _descuento_del_programa(programa))
 
 
 def guardar_config(session, *, tasa, habilitado: bool, usuario_id: int, nota: str | None = None) -> MonederoConfig:
@@ -783,10 +812,10 @@ def resumen_cliente(session, cliente_id: int, momento: datetime | None = None) -
     if cliente is None:
         raise MonederoError("El cliente no existe.")
     monedero = monedero_de_cliente(session, cliente.id)
-    tasa = tasa_para_cliente(session, cliente.id, momento)
-    descuento = descuento_disponible(session, cliente.id, momento)
-    prog = programa_en(session, cliente.id, momento)
-    nombre_programa = prog.nombre if prog is not None else None
+    # Una sola lectura del programa para el %, el descuento y el nombre.
+    b = beneficios_de_cliente(session, cliente.id, momento)
+    tasa, descuento = b.tasa, b.descuento
+    nombre_programa = b.programa.nombre if b.programa is not None else None
     if monedero is None:
         return ResumenCliente(cliente.id, cliente.codigo_cliente, cliente.nombre, False, ACTIVO, _CERO, None, _CERO,
                               tasa, descuento, nombre_programa)
@@ -804,6 +833,18 @@ def resumen_cliente(session, cliente_id: int, momento: datetime | None = None) -
         descuento,
         nombre_programa,
     )
+
+
+def disponible_de_cliente(session, cliente_id: int, momento: datetime | None = None) -> Decimal:
+    """Solo el saldo disponible (el renglón «Saldo en monedero» del ticket).
+
+    Es el mismo `disponible` de `resumen_cliente`, sin leer el programa ni la
+    configuración, que el ticket no usa (2026-12-06): 3 idas a la base en
+    lugar de 7 al terminar un cobro con saldo."""
+    monedero = monedero_de_cliente(session, int(cliente_id))
+    if monedero is None:
+        return _CERO
+    return saldo(session, monedero.id, momento).disponible
 
 
 # ─── Movimientos ─────────────────────────────────────────────────────────

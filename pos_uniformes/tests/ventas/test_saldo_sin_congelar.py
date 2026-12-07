@@ -81,6 +81,8 @@ class CobroEnOtroHiloTest(_Base):
                    side_effect=_registrar) as reg, \
              patch("pos_uniformes.services.fidelizacion.monedero_service.resumen_cliente",
                    return_value=SimpleNamespace(disponible=D("21.07"))), \
+             patch("pos_uniformes.services.fidelizacion.monedero_service.disponible_de_cliente",
+                   return_value=D("21.07")), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
             w._on_ticket_venta()
         self.assertEqual(hilos, ["sin-congelar"])
@@ -134,3 +136,57 @@ class TelefonoUnaSolaVezTest(_Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SinRevisionDobleTest(_Base):
+    """Daniel eligió (2026-12-07) «Quitarla en cobros con saldo»: la caja ya
+    revisa todo dentro del cobro (T3), así que el kiosko no la lee antes."""
+
+    def _cobrar(self, w):
+        with patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
+             patch.object(w, "_revisar_con_servidor", return_value=True) as revisar, \
+             patch.object(w, "_cobrar_con_monedero") as con_saldo, \
+             patch.object(w, "_registrar_y_vaciar", return_value=True), \
+             patch.object(w, "_registrar_en_libreta", return_value=True), \
+             patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets"), \
+             patch("pos_uniformes.ui.views.quick_sale_view.route_tickets"):
+            w._on_ticket_venta()
+        return revisar, con_saldo
+
+    def test_con_saldo_no_hay_revision_previa(self):
+        w = self._widget()
+        w._cliente = _cliente()
+        w._usar_saldo = True
+        revisar, con_saldo = self._cobrar(w)
+        revisar.assert_not_called()
+        con_saldo.assert_called_once()
+
+    def test_sin_saldo_se_revisa_como_siempre(self):
+        w = self._widget()
+        w._cliente = _cliente()
+        w._usar_saldo = False
+        revisar, con_saldo = self._cobrar(w)
+        revisar.assert_called_once()
+        con_saldo.assert_not_called()
+
+    def test_el_servidor_frena_el_cobro_si_algo_cambio(self):
+        """Sin revisión previa, el cobro con saldo sigue sin cobrar a ciegas:
+        si la caja calcula otro total, no se registra nada y se avisa."""
+        from pos_uniformes.services.beneficios_servidor import CalculoCambio
+
+        w = self._widget()
+        w._cliente = _cliente()
+        w._usar_saldo = True
+        with patch.object(w, "_ask_venta_options", return_value=(False, False, False)), \
+             patch.object(w, "_revisar_con_servidor") as revisar, \
+             patch.object(w, "_refrescar_contexto_motor", return_value=True), \
+             patch("pos_uniformes.database.connection.get_session", _sesion(MagicMock())), \
+             patch("pos_uniformes.services.libreta.libreta_service.registrar_venta_con_monedero",
+                   side_effect=CalculoCambio({"saldo_usado": ("37.00", "20.00")})), \
+             patch.object(helper.QMessageBox, "warning") as aviso, \
+             patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as route:
+            w._on_ticket_venta()
+        revisar.assert_not_called()
+        route.assert_not_called()
+        self.assertEqual(aviso.call_args.args[1], "El total cambió")
+        self.assertEqual(len(w._items), 1)
