@@ -105,6 +105,8 @@ QPushButton#calPago:disabled { background: #c9d6c2; color: #f4f7f2; }
 QPushButton#calPrimario { background: #a84f2d; color: #ffffff; border: none; font-weight: 800; }
 QPushButton#calPrimario:disabled { background: #d9c7bb; color: #f8f2e9; }
 QPushButton#calSuave { background: #f8f2e9; color: #73341c; border: 1px solid #ddd0c0; }
+QPushButton#calBorrarPago { background: #ffffff; color: #a5381f; border: 1.5px solid #e2b3a6; }
+QPushButton#calBorrarPago:pressed { background: #fbe9e4; }
 """
 
 
@@ -503,6 +505,14 @@ class CalendarioEmpleadasDialog(QDialog):
             self.pago_nota.setObjectName("calNota")
             self.pago_nota.setWordWrap(True)
             v_dia.addWidget(self.pago_nota)
+            # Un pago registrado por error (descansó y el corte la pagó igual):
+            # se borra desde el mismo día, sin ir al historial (Nayeli, 2026-12-09).
+            # Solo aparece en un día que tiene pago.
+            self.btn_borrar_pago = QPushButton("🗑 Borrar este pago")
+            self.btn_borrar_pago.setObjectName("calBorrarPago")
+            self.btn_borrar_pago.clicked.connect(self._borrar_pago)
+            self.btn_borrar_pago.setVisible(False)
+            v_dia.addWidget(self.btn_borrar_pago)
             # Un pago que se registró otro día (desde el bot, al día siguiente):
             # se corrige aquí sin deshacerlo (Stayce, 2026-10-20).
             self.btn_mover_pago = QPushButton("📅 Cambiar la fecha de un pago")
@@ -652,6 +662,7 @@ class CalendarioEmpleadasDialog(QDialog):
             "btn_trabajo",
             "btn_quitar",
             "btn_pago",
+            "btn_borrar_pago",
             "btn_guardar",
         ):
             btn = getattr(self, nombre, None)
@@ -711,6 +722,11 @@ class CalendarioEmpleadasDialog(QDialog):
             return
         btn.setText(f"💵 Le pagué el {_fecha_corta(fecha)}")
         ya_pagado = self._horario is not None and estado_del_dia(self._horario, fecha) == PAGO
+        # «Borrar este pago» solo en un día con pago (aunque luego se haya
+        # marcado «Descansó» encima: el pago sigue ahí y hay que poder quitarlo).
+        tiene_pago = self._horario is not None and fecha in self._horario.pagos
+        self.btn_borrar_pago.setVisible(tiene_pago)
+        self.btn_borrar_pago.setEnabled(tiene_pago and self._online)
         if fecha > hoy:
             btn.setEnabled(False)
             self.pago_nota.setText("Ese día todavía no llega. Si le pagas hoy por adelantado, elige el día de hoy.")
@@ -760,6 +776,43 @@ class CalendarioEmpleadasDialog(QDialog):
         )
         if pago is not None:
             self._recargar()
+
+    def _borrar_pago(self) -> None:
+        """Borra el pago del día elegido, si NO se le entregó ese dinero."""
+        from pos_uniformes.services.nomina.nomina_service import borrar_pago_del_dia
+
+        fecha = self._fecha_seleccionada()
+        code = self._codigo_activo()
+        nombre = self._combo.currentText() if self._combo is not None else code
+        texto = (
+            f"¿Borrar el pago a {nombre} del {_fecha_corta(fecha)}?\n\n"
+            "Se quita el registro y la marca 💵 del calendario, y su próximo pago "
+            "vuelve a contar desde antes de ese día (comisiones incluidas).\n\n"
+            "Úsalo solo si NO le diste ese dinero."
+        )
+        if QMessageBox.question(self, "Borrar pago", texto) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            from pos_uniformes.database.connection import get_session
+
+            with get_session() as session:
+                r = borrar_pago_del_dia(session, code, fecha, creado_por="VEND-1")
+        except (ValueError, PermissionError) as exc:
+            QMessageBox.warning(self, "No se pudo", str(exc))
+            return
+        except Exception:  # noqa: BLE001
+            logger.exception("Calendario: no se pudo borrar el pago")
+            QMessageBox.warning(self, "Sin conexión", "No se pudo borrar. Revisa la conexión.")
+            return
+        monto = f" de ${r['total']:,.2f}" if r.get("total") is not None else ""
+        cuando = r["fecha_ultimo_pago"]
+        ciclo = f" Su último pago queda el {_fecha_corta(cuando)}." if cuando else ""
+        regresado = r.get("prestamo_regresado") or 0
+        extra = f" Su préstamo de ${regresado:,.2f} vuelve a estar pendiente." if regresado else ""
+        QMessageBox.information(
+            self, "Pago borrado", f"Se borró el pago{monto} del {_fecha_corta(fecha)}.{ciclo}{extra}"
+        )
+        self._recargar()
 
     def _mover_fecha_pago(self) -> None:
         """Elige uno de los últimos pagos de la empleada y le cambia el día."""
