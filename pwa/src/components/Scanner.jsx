@@ -1,41 +1,31 @@
 /**
- * Componente de camara para escanear QR (etiquetas y tarjeta de la clienta).
- * - fps 20, formatos limitados = deteccion rapida
- * - Flash verde + haptic + beep al detectar
- * - Linea de escaneo animada
- * - Boton de linterna (torch)
- * - Botones de zoom (1x / 2x / 3x)
- * - Manejo de permiso denegado con instrucciones claras
+ * Camara para escanear QR (etiquetas y tarjeta de la clienta).
  *
- * Imagen a pantalla completa: html5-qrcode pinta el <video> al ancho del
- * contenedor con su proporcion natural. Lo centramos y lo agrandamos con
- * `transform: scale()` hasta cubrir todo el hueco (como object-fit: cover).
- * El transform no cambia clientWidth/clientHeight, asi que la libreria sigue
- * recortando bien el area de lectura; el qrbox se calcula ya dividido entre
- * esa escala para que coincida con el marco que ve la vendedora.
+ * Camara y lector propios (antes html5-qrcode):
+ * - getUserMedia + <video> a pantalla completa (object-cover).
+ * - Se lee SOLO el area del marco y a la resolucion real del video
+ *   (services/encuadre), con BarcodeDetector nativo si existe y si no con
+ *   zxing-wasm (lib/lectorQr), mucho mas rapido en iPhone.
+ * - `active=false` NO apaga la camara: solo deja de leer. Asi, al cerrar la
+ *   ficha de un producto la siguiente lectura es inmediata (no hay que prender
+ *   y enfocar desde cero). Se apaga al desmontar (cambiar de pestaña).
+ * - Pitido que si suena en iPhone (lib/pitido), destello y vibracion (Android).
+ * - Zoom 1x/2x/3x relativo al lente principal, linterna, pista de enfoque.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
+import { recorteDelMarco, tamañoDeLectura } from '../services/encuadre'
+import { leerQr, prepararLector } from '../lib/lectorQr'
+import { pitido, instalarDesbloqueoAudio } from '../lib/pitido'
 
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(1850, ctx.currentTime)
-    gain.gain.setValueAtTime(0.3, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12)
-    osc.start(ctx.currentTime)
-    osc.stop(ctx.currentTime + 0.12)
-    osc.onended = () => ctx.close()
-  } catch (_) {}
-}
+instalarDesbloqueoAudio()
+prepararLector()
 
-// Tamaño del marco guia en pantalla (px CSS). El area real de lectura es esta.
+// Tamaño del marco guia en pantalla (px CSS). Es el area que se lee.
 const MARCO = { w: 260, h: 160 }
+
+// Pausa entre lecturas: lo bastante corta para sentirse inmediato y sin
+// calentar el telefono.
+const PAUSA_LECTURA_MS = 60
 
 // iPhone con 2 o 3 lentes: Safari abre la camara "virtual" en el gran angular
 // (zoom 1 = 0.5x de la app Camara), que se ve chiquito y borroso de cerca.
@@ -57,10 +47,6 @@ async function esCamaraMultiLente(track) {
 // cerca que el lente no alcanza a enfocar: se sugiere alejarlo un poco.
 const PISTA_ENFOQUE_MS = 3500
 
-// Las etiquetas de la tienda y la tarjeta de la clienta son QR (el POS no
-// imprime codigos de barras). Buscar solo QR lee mas rapido y sin lecturas falsas.
-const FORMATS = [Html5QrcodeSupportedFormats.QR_CODE]
-
 function isPermissionError(e) {
   const msg = (e?.message ?? e?.toString() ?? '').toLowerCase()
   return (
@@ -74,15 +60,19 @@ function isPermissionError(e) {
 
 /**
  * `repeatGuard` (opcional, de services/conteo.crearGuardiaRepeticion): cuando
- * se pasa, la camara no se detiene entre lecturas y la misma etiqueta solo
- * dispara una vez hasta que sale del cuadro (para contar pieza por pieza).
+ * se pasa, la misma etiqueta solo dispara una vez hasta que sale del cuadro
+ * (para contar pieza por pieza).
  */
 export default function Scanner({ onScan, active = true, repeatGuard = null }) {
-  const containerId = 'qr-scanner-container'
-  const onScanRef   = useRef(onScan)
+  const videoRef    = useRef(null)
+  const marcoRef    = useRef(null)
   const trackRef    = useRef(null)
+  const onScanRef   = useRef(onScan)
+  const guardRef    = useRef(repeatGuard)
+  const activeRef   = useRef(active)
+  const pistaTimer  = useRef(null)
   const [flash,     setFlash]     = useState(false)
-  const [ready,     setReady]     = useState(false) // pulso verde "listo"
+  const [ready,     setReady]     = useState(false) // pulso "listo" al reactivar
   const [torch,     setTorch]     = useState(false)
   const [hasTorch,  setHasTorch]  = useState(false)
   const [camError,  setCamError]  = useState(null)
@@ -90,169 +80,157 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
   const [zoom,      setZoom]      = useState(1)
   const [zoomRange, setZoomRange] = useState(null)
   const [zoomBase,  setZoomBase]  = useState(1) // zoom que equivale a "1x"
-  const [escala,    setEscala]    = useState(1) // cuanto se agranda el video para cubrir
-  const marcoRef    = useRef(null)
   const [pista,     setPista]     = useState(false) // "aleja un poco el telefono"
-  const pistaTimer  = useRef(null)
   onScanRef.current = onScan
-  const guardRef = useRef(repeatGuard)
   guardRef.current = repeatGuard
+  activeRef.current = active
 
-  // Sincronizar torch
+  function armarPista() {
+    setPista(false)
+    clearTimeout(pistaTimer.current)
+    pistaTimer.current = setTimeout(() => {
+      if (activeRef.current) setPista(true)
+    }, PISTA_ENFOQUE_MS)
+  }
+
+  // Linterna
   useEffect(() => {
     const track = trackRef.current
-    if (!track?.applyConstraints) return
+    if (!track?.applyConstraints || !hasTorch) return
     track.applyConstraints({ advanced: [{ torch }] }).catch(() => {})
-  }, [torch])
+  }, [torch, hasTorch])
 
-  // Sincronizar zoom
+  // Zoom
   useEffect(() => {
     const track = trackRef.current
     if (!track?.applyConstraints || !zoomRange) return
     track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {})
   }, [zoom, zoomRange])
 
-  // Reset al desactivar / pulso "listo" al reactivar
-  const prevActiveRef = useRef(false)
+  // Pausa / reanuda la lectura (la camara sigue prendida)
+  const prevActiveRef = useRef(active)
   useEffect(() => {
-    if (!active) {
-      setTorch(false)
-      setHasTorch(false)
-      setCamError(null)
-      setZoom(1)
-      setZoomRange(null)
-      setZoomBase(1)
-      setEscala(1)
-      trackRef.current = null
-    } else if (!prevActiveRef.current && active) {
-      // Acaba de reactivarse — mostrar pulso verde
+    if (active && !prevActiveRef.current) {
       setReady(true)
       setTimeout(() => setReady(false), 700)
+      guardRef.current?.sinCodigo?.()
     }
+    if (active) armarPista()
+    else { clearTimeout(pistaTimer.current); setPista(false) }
     prevActiveRef.current = active
   }, [active])
 
+  // Camara: se prende al montar y se apaga al desmontar
   useEffect(() => {
-    if (!active) return
     setCamError(null)
+    let alive  = true
+    let stream = null
+    let timer  = null
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
 
-    let alive   = true
-    let scanner = null
-
-    async function start() {
-      await new Promise(r => setTimeout(r, 60))
-      if (!alive) return
-
-      const container = document.getElementById(containerId)
-      if (container) container.innerHTML = ''
-
+    async function prender() {
       try {
-        scanner = new Html5Qrcode(containerId, {
-          formatsToSupport: FORMATS,
-          verbose: false,
-          experimentalFeatures: {
-            useBarCodeDetector: true, // BarcodeDetector nativo en Android Chrome (3-5x mas rapido)
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width:  { ideal: 1920 },
+            height: { ideal: 1080 },
           },
         })
-
-        await scanner.start(
-          { facingMode: 'environment' },
-          {
-            fps: 30,
-            // Sin aspectRatio: forzar 1.5 en un iPhone vertical dejaba el video
-            // como una franja horizontal arriba y todo lo demas en negro.
-            qrbox: (vw, vh) => {
-              const hueco = marcoRef.current
-              const s = hueco
-                ? Math.max(hueco.clientWidth / vw, hueco.clientHeight / vh, 1)
-                : 1
-              setEscala(s)
-              return {
-                width:  Math.max(60, Math.min(vw, Math.round(MARCO.w / s))),
-                height: Math.max(60, Math.min(vh, Math.round(MARCO.h / s))),
-              }
-            },
-            disableFlip: true,
-            videoConstraints: {
-              facingMode: { ideal: 'environment' },
-              width:  { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          },
-          (decoded) => {
-            if (!alive) return
-            if (guardRef.current && !guardRef.current.leido(decoded)) return
-            armarPista()
-            beep()
-            if (navigator.vibrate) navigator.vibrate(55)
-            setFlash(true)
-            setTimeout(() => setFlash(false), 280)
-            onScanRef.current(decoded)
-          },
-          () => {
-            // onError silencioso: se llama en cada cuadro sin codigo.
-            guardRef.current?.sinCodigo()
-          }
-        )
-
-        try {
-          const video = document.getElementById(containerId)?.querySelector('video')
-          const track = video?.srcObject?.getVideoTracks?.()[0]
-          if (track?.applyConstraints) {
-            trackRef.current = track
-            const caps = track.getCapabilities?.()
-            if (caps?.zoom) {
-              // En iPhone de varios lentes arrancar en el lente principal.
-              const multi = await esCamaraMultiLente(track)
-              const base = multi && caps.zoom.max >= 2 ? 2 : Math.max(1, caps.zoom.min)
-              await track.applyConstraints({ advanced: [{ zoom: base }] }).catch(() => {})
-              if (!alive) return
-              setZoomBase(base)
-              setZoom(base)
-              setZoomRange({ min: caps.zoom.min, max: caps.zoom.max })
-            }
-            if (caps?.torch && alive) setHasTorch(true)
-            // Enfoque continuo: en iPhone solo agarra si se pide ya con el video
-            // corriendo, asi que se pide ahora y otra vez un momento despues.
-            const enfocar = () => alive && track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
-            await enfocar()
-            setTimeout(enfocar, 1500)
-          }
-        } catch (_) {}
-
       } catch (e) {
-        if (!alive) return
-        setCamError(isPermissionError(e) ? 'denied' : 'unavailable')
+        if (alive) setCamError(isPermissionError(e) ? 'denied' : 'unavailable')
+        return
       }
+      if (!alive) { stream.getTracks().forEach(t => t.stop()); return }
+
+      const video = videoRef.current
+      if (!video) { stream.getTracks().forEach(t => t.stop()); if (alive) setRetryKey(k => k + 1); return }
+      video.srcObject = stream
+      await video.play().catch(() => {})
+
+      const track = stream.getVideoTracks()[0]
+      trackRef.current = track
+      // Si iOS apaga la camara (app en segundo plano), se vuelve a prender.
+      track.addEventListener('ended', () => { if (alive) setRetryKey(k => k + 1) })
+
+      try {
+        const caps = track.getCapabilities?.()
+        if (caps?.zoom) {
+          const multi = await esCamaraMultiLente(track)
+          const base = multi && caps.zoom.max >= 2 ? 2 : Math.max(1, caps.zoom.min)
+          await track.applyConstraints({ advanced: [{ zoom: base }] }).catch(() => {})
+          if (!alive) return
+          setZoomBase(base)
+          setZoom(base)
+          setZoomRange({ min: caps.zoom.min, max: caps.zoom.max })
+        }
+        if (caps?.torch && alive) setHasTorch(true)
+        // Enfoque continuo: en iPhone solo agarra con el video ya corriendo,
+        // asi que se pide ahora y otra vez un momento despues.
+        const enfocar = () => alive && track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
+        await enfocar()
+        setTimeout(enfocar, 1500)
+      } catch { /* sin zoom/linterna no pasa nada */ }
+
+      if (activeRef.current) armarPista()
+      vuelta()
     }
 
-    // Cada lectura reinicia la cuenta; si se vence, aparece la pista.
-    function armarPista() {
-      setPista(false)
-      clearTimeout(pistaTimer.current)
-      pistaTimer.current = setTimeout(() => { if (alive) setPista(true) }, PISTA_ENFOQUE_MS)
+    async function vuelta() {
+      if (!alive) return
+      const video = videoRef.current
+      const hueco = marcoRef.current
+      if (activeRef.current && video && hueco && video.readyState >= 2) {
+        const r = recorteDelMarco({
+          vw: video.videoWidth, vh: video.videoHeight,
+          cw: hueco.clientWidth, ch: hueco.clientHeight,
+          mw: MARCO.w, mh: MARCO.h,
+        })
+        if (r) {
+          const { w, h } = tamañoDeLectura(r)
+          if (canvas.width !== w) canvas.width = w
+          if (canvas.height !== h) canvas.height = h
+          ctx.drawImage(video, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h)
+          let codigo = null
+          try { codigo = await leerQr(canvas) } catch { /* lector no listo */ }
+          if (alive && activeRef.current) {
+            if (!codigo) guardRef.current?.sinCodigo()
+            else if (!guardRef.current || guardRef.current.leido(codigo)) {
+              armarPista()
+              pitido()
+              if (navigator.vibrate) navigator.vibrate(55)
+              setFlash(true)
+              setTimeout(() => setFlash(false), 280)
+              onScanRef.current(codigo)
+            }
+          }
+        }
+      }
+      timer = setTimeout(vuelta, PAUSA_LECTURA_MS)
     }
 
-    start().then(() => { if (alive) armarPista() })
+    prender()
 
     return () => {
       alive = false
+      clearTimeout(timer)
       clearTimeout(pistaTimer.current)
       setPista(false)
       setTorch(false)
-      setZoom(1)
+      setHasTorch(false)
       setZoomRange(null)
-      setEscala(1)
       trackRef.current = null
-      // html5-qrcode lanza de forma SINCRONA si la camara nunca arranco
-      // (permiso negado, camara ocupada, salir antes de que inicie). Sin el
-      // try, ese throw tumbaba React y la siguiente pantalla quedaba en blanco.
-      if (scanner) {
-        try { scanner.stop().catch(() => {}) } catch { /* no estaba corriendo */ }
-        scanner = null
-      }
+      stream?.getTracks().forEach(t => t.stop())
+      if (videoRef.current) videoRef.current.srcObject = null
     }
-  }, [active, retryKey])
+  }, [retryKey])
+
+  // Atajos de zoom relativos al lente principal: 1x, 2x, 3x (los que quepan)
+  const pasosZoom = zoomRange
+    ? [1, 2, 3].map(n => n * zoomBase).filter(z => z <= zoomRange.max + 0.01)
+    : []
 
   // ── Error ──
   if (camError) {
@@ -290,19 +268,17 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
     )
   }
 
-  // Atajos de zoom relativos al lente principal: 1x, 2x, 3x (los que quepan)
-  const pasosZoom = zoomRange
-    ? [1, 2, 3].map(n => n * zoomBase).filter(z => z <= zoomRange.max + 0.01)
-    : []
-
   // ── Vista normal ──
   return (
     <div ref={marcoRef} className="relative w-full h-full overflow-hidden bg-black">
-      {/* Video centrado y agrandado para cubrir todo el hueco (ver nota arriba) */}
-      <div
-        id={containerId}
-        className="scanner-video absolute left-0 right-0 top-1/2"
-        style={{ transform: `translateY(-50%) scale(${escala})`, transformOrigin: 'center center' }}
+      {/* Video a pantalla completa (object-cover); services/encuadre traduce
+          el marco a pixeles del video para leer solo esa parte */}
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        autoPlay
+        className="absolute inset-0 w-full h-full object-cover"
       />
 
       {/* Flash */}
