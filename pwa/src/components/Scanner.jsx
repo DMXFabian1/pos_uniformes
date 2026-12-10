@@ -40,10 +40,22 @@ const MARCO = { w: 260, h: 160 }
 // iPhone con 2 o 3 lentes: Safari abre la camara "virtual" en el gran angular
 // (zoom 1 = 0.5x de la app Camara), que se ve chiquito y borroso de cerca.
 // zoom 2 equivale al lente principal (el 1x de la app Camara).
-function esCamaraMultiLente(track) {
+// Si el nombre no lo dice (cambia segun el idioma del iPhone), se cuenta cuantas
+// camaras expone Safari: con 3 o mas (frontal + 2 traseras) es de varios lentes.
+async function esCamaraMultiLente(track) {
   const label = (track?.label ?? '').toLowerCase()
-  return /triple|dual|dos lentes|doble/.test(label)
+  if (/triple|dual|dos lentes|doble/.test(label)) return true
+  if (!/iphone|ipad/i.test(navigator.userAgent)) return false
+  try {
+    const camaras = (await navigator.mediaDevices.enumerateDevices())
+      .filter(d => d.kind === 'videoinput')
+    return camaras.length >= 3
+  } catch { return false }
 }
+
+// Si en unos segundos no lee nada, casi siempre es que el telefono esta tan
+// cerca que el lente no alcanza a enfocar: se sugiere alejarlo un poco.
+const PISTA_ENFOQUE_MS = 3500
 
 const FORMATS = [
   Html5QrcodeSupportedFormats.QR_CODE,
@@ -86,6 +98,8 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
   const [zoomBase,  setZoomBase]  = useState(1) // zoom que equivale a "1x"
   const [escala,    setEscala]    = useState(1) // cuanto se agranda el video para cubrir
   const marcoRef    = useRef(null)
+  const [pista,     setPista]     = useState(false) // "aleja un poco el telefono"
+  const pistaTimer  = useRef(null)
   onScanRef.current = onScan
   const guardRef = useRef(repeatGuard)
   guardRef.current = repeatGuard
@@ -174,6 +188,7 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
           (decoded) => {
             if (!alive) return
             if (guardRef.current && !guardRef.current.leido(decoded)) return
+            armarPista()
             beep()
             if (navigator.vibrate) navigator.vibrate(55)
             setFlash(true)
@@ -194,15 +209,20 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
             const caps = track.getCapabilities?.()
             if (caps?.zoom) {
               // En iPhone de varios lentes arrancar en el lente principal.
-              const base = esCamaraMultiLente(track) && caps.zoom.max >= 2 ? 2 : Math.max(1, caps.zoom.min)
+              const multi = await esCamaraMultiLente(track)
+              const base = multi && caps.zoom.max >= 2 ? 2 : Math.max(1, caps.zoom.min)
               await track.applyConstraints({ advanced: [{ zoom: base }] }).catch(() => {})
               if (!alive) return
               setZoomBase(base)
               setZoom(base)
               setZoomRange({ min: caps.zoom.min, max: caps.zoom.max })
             }
-            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
             if (caps?.torch && alive) setHasTorch(true)
+            // Enfoque continuo: en iPhone solo agarra si se pide ya con el video
+            // corriendo, asi que se pide ahora y otra vez un momento despues.
+            const enfocar = () => alive && track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
+            await enfocar()
+            setTimeout(enfocar, 1500)
           }
         } catch (_) {}
 
@@ -212,10 +232,19 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
       }
     }
 
-    start()
+    // Cada lectura reinicia la cuenta; si se vence, aparece la pista.
+    function armarPista() {
+      setPista(false)
+      clearTimeout(pistaTimer.current)
+      pistaTimer.current = setTimeout(() => { if (alive) setPista(true) }, PISTA_ENFOQUE_MS)
+    }
+
+    start().then(() => { if (alive) armarPista() })
 
     return () => {
       alive = false
+      clearTimeout(pistaTimer.current)
+      setPista(false)
       setTorch(false)
       setZoom(1)
       setZoomRange(null)
@@ -307,6 +336,17 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
           <div className="absolute left-4 right-4 h-[2px] animate-scan rounded-full"
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(168,79,45,0.8) 30%, rgba(168,79,45,0.8) 70%, transparent 100%)' }} />
         </div>
+      </div>
+
+      {/* Pista de enfoque, justo arriba del marco */}
+      <div
+        className={`absolute left-0 right-0 flex justify-center pointer-events-none transition-opacity duration-300
+          ${pista ? 'opacity-100' : 'opacity-0'}`}
+        style={{ top: `calc(50% - ${MARCO.h / 2 + 52}px)` }}
+      >
+        <p className="text-white text-sm font-semibold bg-black/55 backdrop-blur-md px-4 py-2 rounded-full">
+          ¿No enfoca? Aleja un poco el teléfono
+        </p>
       </div>
 
       {/* Controles justo debajo del marco: zoom y linterna.
