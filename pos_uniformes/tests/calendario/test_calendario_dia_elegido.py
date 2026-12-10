@@ -33,7 +33,9 @@ def _qdate(d: date) -> QDate:
     return QDate(d.year, d.month, d.day)
 
 
-class DiaElegidoTests(unittest.TestCase):
+class _CalendarioDeStayce(unittest.TestCase):
+    """El calendario del dueño, con Stayce elegida y su último pago hace 4 días."""
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
@@ -70,6 +72,8 @@ class DiaElegidoTests(unittest.TestCase):
             self.d._combo.setCurrentIndex(i)
         self.addCleanup(self.d.deleteLater)
 
+
+class DiaElegidoTests(_CalendarioDeStayce):
     def test_hoy_el_boton_dice_el_dia_y_se_puede_pagar(self) -> None:
         self.d.cal.setSelectedDate(_qdate(HOY))
         self.assertIn(cal._fecha_corta(HOY), self.d.btn_pago.text())
@@ -103,6 +107,39 @@ class DiaElegidoTests(unittest.TestCase):
         self.assertIn("Comisiones desde el último pago", self.d.banner.toolTip())
         self.assertEqual(self.d._pie_pago.text(), "en 3 días")                # cobra cada 7: pagada hace 4
         self.assertIn("días", self.d._pie_descanso.text())
+
+
+class BorrarPagoDesdeElCalendarioTests(_CalendarioDeStayce):
+    """«🗑 Borrar este pago» (Nayeli, 2026-12-09): descansó y salía pagada."""
+
+    def test_solo_aparece_en_un_dia_con_pago(self) -> None:
+        self.d.cal.setSelectedDate(_qdate(HOY - timedelta(days=1)))
+        self.assertTrue(self.d.btn_borrar_pago.isHidden())
+        self.d.cal.setSelectedDate(_qdate(HOY - timedelta(days=4)))
+        self.assertFalse(self.d.btn_borrar_pago.isHidden())
+        self.assertTrue(self.d.btn_borrar_pago.isEnabled())
+
+    def test_al_confirmar_se_borra_y_el_dia_queda_libre(self) -> None:
+        from PyQt6.QtWidgets import QMessageBox
+
+        dia = HOY - timedelta(days=4)
+        self.d.cal.setSelectedDate(_qdate(dia))
+        with patch.object(cal.QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
+                patch.object(cal.QMessageBox, "information") as aviso:
+            self.d._borrar_pago()
+        self.assertIn("Se borró el pago", aviso.call_args[0][2])
+        self.assertNotIn(dia, self.d._horario.pagos)
+        self.assertTrue(self.d.btn_borrar_pago.isHidden())
+        self.assertTrue(self.d.btn_pago.isEnabled())                 # se puede volver a apuntar
+
+    def test_si_dice_que_no_no_se_borra(self) -> None:
+        from PyQt6.QtWidgets import QMessageBox
+
+        dia = HOY - timedelta(days=4)
+        self.d.cal.setSelectedDate(_qdate(dia))
+        with patch.object(cal.QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+            self.d._borrar_pago()
+        self.assertIn(dia, self.d._horario.pagos)
 
 
 class PalabrasDeFechaTests(unittest.TestCase):

@@ -327,6 +327,66 @@ def deshacer_pago(session, pago_id: int, *, creado_por: str) -> dict:
     return resumen
 
 
+def borrar_pago_del_dia(session, employee_code: str, fecha: date, *, creado_por: str) -> dict:
+    """Borra el pago de ESE día desde el calendario de la Libreta (SOLO Daniel).
+
+    El caso (Dany, 2026-12-09): Nayeli descansó el fin de semana y aun así el
+    calendario la mostraba pagada; desde el calendario no había forma de
+    quitarlo (solo desde «Historial de pagos», que pocos encuentran).
+
+    - Si ese día hay un pago guardado (`empleada_pago`), se deshace igual que
+      en el historial (`deshacer_pago`): se va el registro, la marca 💵 y el
+      ciclo vuelve a contar desde antes; el préstamo descontado vuelve a deberse.
+    - Si solo quedó la marca 💵 sin pago guardado (marcas viejas), se quita la
+      marca y, si ese era su último pago, el ciclo regresa al pago anterior.
+    """
+    from pos_uniformes.database.models import EmpleadaEvento, EmpleadaHorario, EmpleadaPago
+    from pos_uniformes.services.nomina.calendario_empleadas_service import PAGO
+
+    if str(creado_por or "").strip().upper() != "VEND-1":
+        raise PermissionError("Solo Daniel puede borrar pagos.")
+    code = str(employee_code).strip().upper()
+    pago = (
+        session.query(EmpleadaPago)
+        .filter(EmpleadaPago.employee_code == code, EmpleadaPago.fecha == fecha)
+        .order_by(EmpleadaPago.created_at.desc())
+        .first()
+    )
+    if pago is not None:
+        return {**deshacer_pago(session, int(pago.id), creado_por=creado_por), "solo_marca": False}
+
+    marcas = session.query(EmpleadaEvento).filter(
+        EmpleadaEvento.employee_code == code, EmpleadaEvento.fecha == fecha, EmpleadaEvento.tipo == PAGO
+    ).all()
+    if not marcas:
+        raise ValueError(f"El {fecha:%d/%m} no tiene ningún pago registrado.")
+    for ev in marcas:
+        session.delete(ev)
+    session.flush()
+    horario = session.get(EmpleadaHorario, code)
+    fecha_restaurada = None
+    if horario is not None and horario.fecha_ultimo_pago == fecha:
+        # El último pago que quede antes de ese día (guardado o solo marcado).
+        previo_pago = (
+            session.query(EmpleadaPago.fecha)
+            .filter(EmpleadaPago.employee_code == code, EmpleadaPago.fecha < fecha)
+            .order_by(EmpleadaPago.fecha.desc())
+            .first()
+        )
+        previa_marca = (
+            session.query(EmpleadaEvento.fecha)
+            .filter(EmpleadaEvento.employee_code == code, EmpleadaEvento.tipo == PAGO, EmpleadaEvento.fecha < fecha)
+            .order_by(EmpleadaEvento.fecha.desc())
+            .first()
+        )
+        candidatas = [fila[0] for fila in (previo_pago, previa_marca) if fila is not None]
+        fecha_restaurada = max(candidatas) if candidatas else None
+        horario.fecha_ultimo_pago = fecha_restaurada
+    session.commit()
+    return {"employee_code": code, "employee_name": code, "fecha": fecha, "total": None,
+            "fecha_ultimo_pago": fecha_restaurada, "prestamo_regresado": 0, "solo_marca": True}
+
+
 def mover_fecha_pago(session, pago_id: int, nueva_fecha: date, *, creado_por: str) -> dict:
     """Corrige el DÍA de un pago que se registró tarde (SOLO Daniel, VEND-1).
 
