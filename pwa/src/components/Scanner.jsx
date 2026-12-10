@@ -4,8 +4,15 @@
  * - Flash verde + haptic + beep al detectar
  * - Linea de escaneo animada
  * - Boton de linterna (torch)
- * - Slider de zoom
+ * - Botones de zoom (1x / 2x / 3x)
  * - Manejo de permiso denegado con instrucciones claras
+ *
+ * Imagen a pantalla completa: html5-qrcode pinta el <video> al ancho del
+ * contenedor con su proporcion natural. Lo centramos y lo agrandamos con
+ * `transform: scale()` hasta cubrir todo el hueco (como object-fit: cover).
+ * El transform no cambia clientWidth/clientHeight, asi que la libreria sigue
+ * recortando bien el area de lectura; el qrbox se calcula ya dividido entre
+ * esa escala para que coincida con el marco que ve la vendedora.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
@@ -25,6 +32,17 @@ function beep() {
     osc.stop(ctx.currentTime + 0.12)
     osc.onended = () => ctx.close()
   } catch (_) {}
+}
+
+// Tamaño del marco guia en pantalla (px CSS). El area real de lectura es esta.
+const MARCO = { w: 260, h: 160 }
+
+// iPhone con 2 o 3 lentes: Safari abre la camara "virtual" en el gran angular
+// (zoom 1 = 0.5x de la app Camara), que se ve chiquito y borroso de cerca.
+// zoom 2 equivale al lente principal (el 1x de la app Camara).
+function esCamaraMultiLente(track) {
+  const label = (track?.label ?? '').toLowerCase()
+  return /triple|dual|dos lentes|doble/.test(label)
 }
 
 const FORMATS = [
@@ -65,6 +83,9 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
   const [retryKey,  setRetryKey]  = useState(0)
   const [zoom,      setZoom]      = useState(1)
   const [zoomRange, setZoomRange] = useState(null)
+  const [zoomBase,  setZoomBase]  = useState(1) // zoom que equivale a "1x"
+  const [escala,    setEscala]    = useState(1) // cuanto se agranda el video para cubrir
+  const marcoRef    = useRef(null)
   onScanRef.current = onScan
   const guardRef = useRef(repeatGuard)
   guardRef.current = repeatGuard
@@ -92,6 +113,8 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
       setCamError(null)
       setZoom(1)
       setZoomRange(null)
+      setZoomBase(1)
+      setEscala(1)
       trackRef.current = null
     } else if (!prevActiveRef.current && active) {
       // Acaba de reactivarse — mostrar pulso verde
@@ -124,16 +147,23 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
           },
         })
 
-        // Caja pequeña = menos píxeles por frame = detección más rápida
-        const boxW = Math.min(Math.round(window.innerWidth * 0.52), 210)
-        const boxH = Math.round(boxW * 0.62)
-
         await scanner.start(
           { facingMode: 'environment' },
           {
             fps: 30,
-            qrbox: { width: boxW, height: boxH },
-            aspectRatio: 1.5,
+            // Sin aspectRatio: forzar 1.5 en un iPhone vertical dejaba el video
+            // como una franja horizontal arriba y todo lo demas en negro.
+            qrbox: (vw, vh) => {
+              const hueco = marcoRef.current
+              const s = hueco
+                ? Math.max(hueco.clientWidth / vw, hueco.clientHeight / vh, 1)
+                : 1
+              setEscala(s)
+              return {
+                width:  Math.max(60, Math.min(vw, Math.round(MARCO.w / s))),
+                height: Math.max(60, Math.min(vh, Math.round(MARCO.h / s))),
+              }
+            },
             disableFlip: true,
             videoConstraints: {
               facingMode: { ideal: 'environment' },
@@ -162,16 +192,17 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
           if (track?.applyConstraints) {
             trackRef.current = track
             const caps = track.getCapabilities?.()
-            // Forzar lente principal en iOS (zoom 2x = lente 1x real)
-            if (caps?.zoom && caps.zoom.max >= 1) {
-              await track.applyConstraints({ advanced: [{ zoom: 1.0 }] }).catch(() => {})
-              setZoom(1.0)
+            if (caps?.zoom) {
+              // En iPhone de varios lentes arrancar en el lente principal.
+              const base = esCamaraMultiLente(track) && caps.zoom.max >= 2 ? 2 : Math.max(1, caps.zoom.min)
+              await track.applyConstraints({ advanced: [{ zoom: base }] }).catch(() => {})
+              if (!alive) return
+              setZoomBase(base)
+              setZoom(base)
+              setZoomRange({ min: caps.zoom.min, max: caps.zoom.max })
             }
             await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
-            if (caps?.torch) setHasTorch(true)
-            if (caps?.zoom) {
-              setZoomRange({ min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step ?? 0.1 })
-            }
+            if (caps?.torch && alive) setHasTorch(true)
           }
         } catch (_) {}
 
@@ -188,6 +219,7 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
       setTorch(false)
       setZoom(1)
       setZoomRange(null)
+      setEscala(1)
       trackRef.current = null
       // html5-qrcode lanza de forma SINCRONA si la camara nunca arranco
       // (permiso negado, camara ocupada, salir antes de que inicie). Sin el
@@ -235,10 +267,20 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
     )
   }
 
+  // Atajos de zoom relativos al lente principal: 1x, 2x, 3x (los que quepan)
+  const pasosZoom = zoomRange
+    ? [1, 2, 3].map(n => n * zoomBase).filter(z => z <= zoomRange.max + 0.01)
+    : []
+
   // ── Vista normal ──
   return (
-    <div className="relative w-full h-full overflow-hidden bg-black">
-      <div id={containerId} className="w-full h-full" />
+    <div ref={marcoRef} className="relative w-full h-full overflow-hidden bg-black">
+      {/* Video centrado y agrandado para cubrir todo el hueco (ver nota arriba) */}
+      <div
+        id={containerId}
+        className="scanner-video absolute left-0 right-0 top-1/2"
+        style={{ transform: `translateY(-50%) scale(${escala})`, transformOrigin: 'center center' }}
+      />
 
       {/* Flash */}
       <div className={`absolute inset-0 pointer-events-none transition-opacity duration-200
@@ -247,12 +289,11 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
 
       {/* Viñeta oscura alrededor del area de escaneo */}
       <div className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse 55% 35% at center, transparent 0%, rgba(0,0,0,0.55) 100%)' }} />
+        style={{ background: 'radial-gradient(ellipse 60% 32% at center, transparent 0%, rgba(0,0,0,0.5) 100%)' }} />
 
-      {/* Marco guia */}
+      {/* Marco guia (mismo tamaño que el area real de lectura) */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="relative w-60 h-40">
-          {/* Esquinas */}
+        <div className="relative" style={{ width: MARCO.w, height: MARCO.h }}>
           {[
             'top-0 left-0 border-t-[3px] border-l-[3px] rounded-tl-xl',
             'top-0 right-0 border-t-[3px] border-r-[3px] rounded-tr-xl',
@@ -260,7 +301,7 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
             'bottom-0 right-0 border-b-[3px] border-r-[3px] rounded-br-xl',
           ].map((cls, i) => (
             <span key={i} className={`absolute w-8 h-8 ${cls} transition-all duration-300
-              ${ready ? 'border-brand-400 shadow-[0_0_12px_rgba(168,79,45,0.5)]' : flash ? 'border-brand-400' : 'border-white/80'}`} />
+              ${ready ? 'border-brand-400 shadow-[0_0_12px_rgba(168,79,45,0.5)]' : flash ? 'border-brand-400' : 'border-white/90'}`} />
           ))}
           {/* Linea de escaneo */}
           <div className="absolute left-4 right-4 h-[2px] animate-scan rounded-full"
@@ -268,41 +309,46 @@ export default function Scanner({ onScan, active = true, repeatGuard = null }) {
         </div>
       </div>
 
-      {/* Controles superiores */}
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-        <div className="pointer-events-auto" />
-        {hasTorch && (
-          <button
-            onClick={() => setTorch(t => !t)}
-            className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center
-              transition-all active:scale-90 backdrop-blur-md
-              ${torch
-                ? 'bg-brand-400 text-white shadow-[0_0_16px_rgba(168,79,45,0.4)]'
-                : 'bg-white/10 text-white/70 border border-white/20'}`}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
-            </svg>
-          </button>
-        )}
-      </div>
-
-      {/* Zoom slider */}
-      {zoomRange && (
-        <div className="absolute bottom-5 left-8 right-8 flex items-center gap-3">
-          <svg className="w-4 h-4 text-white/40 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
-          </svg>
-          <input
-            type="range"
-            min={zoomRange.min}
-            max={zoomRange.max}
-            step={zoomRange.step}
-            value={zoom}
-            onChange={e => setZoom(Number(e.target.value))}
-            className="flex-1 h-1 accent-brand-400 cursor-pointer"
-          />
-          <span className="text-white/50 text-xs font-medium w-8 text-right tabular-nums">{zoom.toFixed(1)}x</span>
+      {/* Controles justo debajo del marco: zoom y linterna.
+          Van aqui (y no en las esquinas) para no taparse con los botones
+          que cada pantalla pone arriba y abajo. */}
+      {(pasosZoom.length > 1 || hasTorch) && (
+        <div
+          className="absolute left-0 right-0 flex items-center justify-center gap-3"
+          style={{ top: `calc(50% + ${MARCO.h / 2 + 18}px)` }}
+        >
+          {pasosZoom.length > 1 && (
+            <div className="flex items-center gap-1 bg-black/45 backdrop-blur-md rounded-full p-1">
+              {pasosZoom.map((z, i) => {
+                const activo = Math.abs(zoom - z) < 0.05
+                return (
+                  <button
+                    key={z}
+                    onClick={() => setZoom(z)}
+                    className={`min-w-[40px] h-9 px-2 rounded-full text-sm font-bold tabular-nums transition-all active:scale-90
+                      ${activo ? 'bg-white text-ink-900' : 'text-white/80'}`}
+                  >
+                    {i + 1}x
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {hasTorch && (
+            <button
+              onClick={() => setTorch(t => !t)}
+              aria-label={torch ? 'Apagar linterna' : 'Encender linterna'}
+              className={`w-11 h-11 rounded-full flex items-center justify-center
+                transition-all active:scale-90 backdrop-blur-md
+                ${torch
+                  ? 'bg-brand-400 text-white shadow-[0_0_16px_rgba(168,79,45,0.4)]'
+                  : 'bg-black/45 text-white/80'}`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+              </svg>
+            </button>
+          )}
         </div>
       )}
     </div>

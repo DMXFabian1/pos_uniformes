@@ -88,3 +88,8 @@
     min-width: 44px;
   }
 }
+
+/* Escaner (components/Scanner.jsx): el marco y la viñeta son nuestros, asi
+   que se oculta el sombreado propio de html5-qrcode. */
+.scanner-video #qr-shaded-region { display: none !important; }
+.scanner-video video { display: block; width: 100% !important; height: auto !important; }
