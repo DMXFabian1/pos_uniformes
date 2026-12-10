@@ -1,5 +1,5 @@
 /**
- * Componente de camara para escaneo de QR y codigos de barras.
+ * Componente de camara para escanear QR (etiquetas y tarjeta de la clienta).
  * - fps 20, formatos limitados = deteccion rapida
  * - Flash verde + haptic + beep al detectar
  * - Linea de escaneo animada
@@ -57,15 +57,9 @@ async function esCamaraMultiLente(track) {
 // cerca que el lente no alcanza a enfocar: se sugiere alejarlo un poco.
 const PISTA_ENFOQUE_MS = 3500
 
-const FORMATS = [
-  Html5QrcodeSupportedFormats.QR_CODE,
-  Html5QrcodeSupportedFormats.EAN_13,
-  Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.CODE_128,
-  Html5QrcodeSupportedFormats.CODE_39,
-  Html5QrcodeSupportedFormats.UPC_A,
-  Html5QrcodeSupportedFormats.UPC_E,
-]
+// Las etiquetas de la tienda y la tarjeta de la clienta son QR (el POS no
+// imprime codigos de barras). Buscar solo QR lee mas rapido y sin lecturas falsas.
+const FORMATS = [Html5QrcodeSupportedFormats.QR_CODE]
 
 function isPermissionError(e) {
   const msg = (e?.message ?? e?.toString() ?? '').toLowerCase()
