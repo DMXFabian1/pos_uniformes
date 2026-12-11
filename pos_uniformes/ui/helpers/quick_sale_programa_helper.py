@@ -231,7 +231,7 @@ class ProgramaClienteMixin:
         # 2026-11-12 (Daniel, «solucionemos estos»): con precio de empleada o
         # monedero bloqueado esta compra no abona; no se promete.
         desde_ahora = gana_desde_esta_compra(
-            descuento_empleada=bool(getattr(self, "_discount_active", False)),
+            descuento_empleada=self._es_compra_de_empleada(),
             estado_monedero=c.get("estado"),
         )
         respuesta = QMessageBox.question(

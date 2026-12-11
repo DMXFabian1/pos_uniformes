@@ -447,6 +447,45 @@ class KioskoTests(_Qt):
                 w._vaciar_carrito()
                 self.assertEqual(w._pct_otra_persona, D("5"))
 
+    def test_otra_persona_es_venta_normal_en_la_libreta(self) -> None:
+        """2026-12-11 (Daniel: «solo era un descuento que autoricé»): con
+        «Otra persona» elegida, la Libreta no la anota como compra de empleada
+        (cuenta como operación, lleva comisión y puede ganar Monedero)."""
+        from PyQt6.QtWidgets import QDialog
+
+        w = self._kiosko(ANA)
+
+        def tocar(dlg):
+            w._botones_otra_persona[D("15")].click()
+            return dlg.result()
+
+        with patch.object(w, "_cargar_empleadas_compradoras", return_value=[("VEND-3", "Ana")]), \
+             patch.object(QDialog, "exec", tocar):
+            w._elegir_compradora()
+        self.assertTrue(w._es_descuento_a_clienta())
+        self.assertFalse(w._es_compra_de_empleada())
+        entrada = _entrada(w)
+        self.assertFalse(entrada["descuento_empleada"])
+        self.assertTrue(entrada["calculo"]["entrada"]["otra_persona"])
+        self.assertEqual(w._compute_totals()[1], D("165.00"))  # el descuento sigue igual
+        self.assertGreater(lib.comisiones_de_operacion(entrada["items"], None, entrada["descuento_empleada"]), 0)
+        # Quitar el precio especial o la siguiente venta: se olvida.
+        w._vaciar_carrito()
+        self.assertFalse(w._otra_persona_elegida)
+
+    def test_cerrar_sin_elegir_o_sin_conexion_sigue_siendo_de_empleada(self) -> None:
+        from PyQt6.QtWidgets import QDialog
+
+        w = self._kiosko(ANA)
+        with patch.object(w, "_cargar_empleadas_compradoras", return_value=[("VEND-3", "Ana")]), \
+             patch.object(QDialog, "exec", return_value=QDialog.DialogCode.Rejected):
+            w._elegir_compradora()
+        self.assertTrue(_entrada(w)["descuento_empleada"])
+        w = self._kiosko(ANA)
+        with patch.object(w, "_cargar_empleadas_compradoras", return_value=None):
+            w._elegir_compradora()
+        self.assertTrue(_entrada(w)["descuento_empleada"])
+
     def test_otra_persona_los_tres_botones(self) -> None:
         from PyQt6.QtWidgets import QDialog
 

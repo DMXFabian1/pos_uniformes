@@ -151,6 +151,11 @@ class EntradaVenta:
     modalidad_mayorista: str | None = None        # C4: "descuento" | "monedero" | None
     descuento_empleada: bool = False              # autorizado
     compradora: CompradoraCtx | None = None       # None con descuento = «otra persona» (R2)
+    # 2026-12-11 (Daniel): «Otra persona» elegida a propósito = un descuento
+    # que el dueño autoriza a una clienta, no compra de empleada: sí gana
+    # Monedero y Leal. Sin elegirla (sin conexión o ventana cerrada) sigue
+    # siendo compra de empleada.
+    otra_persona: bool = False
     saldo_a_usar: Decimal = CERO
     saldo_disponible: Decimal = CERO
     pago_tarjeta: bool = False
@@ -247,6 +252,8 @@ def validar(entrada: EntradaVenta) -> None:
                 raise EntradaInvalida("restante_tope debe ser Decimal")
         if not entrada.descuento_empleada:
             raise EntradaInvalida("Hay compradora pero no está autorizado el descuento de empleada")
+    if entrada.otra_persona and (not entrada.descuento_empleada or entrada.compradora is not None):
+        raise EntradaInvalida("otra_persona va con el precio especial y sin compradora")
     _importe("saldo_a_usar", entrada.saldo_a_usar)
     _importe("saldo_disponible", entrada.saldo_disponible)
     r = entrada.reglas

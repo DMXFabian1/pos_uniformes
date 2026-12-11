@@ -47,6 +47,10 @@ class CompradoraEmpleadaMixin:
     _compradora = None
     #: El % de «Otra persona» elegido en «¿Quién compra?» (5, 10 o 15).
     _pct_otra_persona = inc.PCT_BASE
+    #: 2026-12-11 (Daniel): se tocó un botón de «Otra persona». Es un
+    #: descuento que el dueño autoriza a una clienta, no compra de empleada:
+    #: la Libreta lo anota como venta normal (comisión, operación y Monedero).
+    _otra_persona_elegida = False
 
     # ─── Discreto en la caja (2026-11-12) ─────────────────────────────
     #
@@ -379,6 +383,7 @@ class CompradoraEmpleadaMixin:
         cierra la ventana sin elegir: el 5 % de siempre."""
         self._compradora = None
         self._pct_otra_persona = inc.PCT_BASE
+        self._otra_persona_elegida = False
         empleadas = self._cargar_empleadas_compradoras()
         if not empleadas:
             return
@@ -453,6 +458,7 @@ class CompradoraEmpleadaMixin:
         entrada.setFocus()
         if dlg.exec() != QDialog.DialogCode.Accepted or "quien" not in elegida:
             self._pct_otra_persona = elegida.get("otra", inc.PCT_BASE)
+            self._otra_persona_elegida = "otra" in elegida
             return
         codigo, nombre = elegida["quien"]
         self._compradora = self._estado_de_compradora(codigo, nombre)
@@ -482,6 +488,7 @@ class CompradoraEmpleadaMixin:
     def _quitar_compradora(self) -> None:
         self._compradora = None
         self._pct_otra_persona = inc.PCT_BASE
+        self._otra_persona_elegida = False
         for it in getattr(self, "_items", []) or []:
             it.pop(inc.LLAVE_PCT, None)
 
@@ -536,6 +543,20 @@ class CompradoraEmpleadaMixin:
         if self._compradora is None:
             return Decimal(str(getattr(self, "_pct_otra_persona", inc.PCT_BASE)))
         return inc.PCT_BASE
+
+    def _es_descuento_a_clienta(self) -> bool:
+        """Precio especial con «Otra persona» elegida a propósito (2026-12-11)."""
+        return (
+            bool(getattr(self, "_discount_active", False))
+            and self._compradora is None
+            and bool(getattr(self, "_otra_persona_elegida", False))
+        )
+
+    def _es_compra_de_empleada(self) -> bool:
+        """Lo que la Libreta guarda como `descuento_empleada`: el precio
+        especial, salvo que sea un descuento autorizado a una clienta. Sin
+        conexión o con la ventana cerrada sin elegir sigue siendo de empleada."""
+        return bool(getattr(self, "_discount_active", False)) and not self._es_descuento_a_clienta()
 
     def _pct_otra_persona_motor(self) -> Decimal | None:
         """Para las reglas de la venta: None (el 5 % de siempre) salvo que se

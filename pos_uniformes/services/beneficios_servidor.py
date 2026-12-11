@@ -130,6 +130,8 @@ def entrada_desde_plano(d: dict) -> EntradaVenta:
         modalidad_mayorista=d.get("modalidad_mayorista"),
         descuento_empleada=bool(d.get("descuento_empleada")),
         compradora=compradora,
+        # 2026-12-11: fotografías de antes no lo traen (compra de empleada).
+        otra_persona=bool(d.get("otra_persona")),
         saldo_a_usar=Decimal(str(d.get("saldo_a_usar", "0.00"))),
         saldo_disponible=Decimal(str(d.get("saldo_disponible", "0.00"))),
         pago_tarjeta=bool(d.get("pago_tarjeta")),
