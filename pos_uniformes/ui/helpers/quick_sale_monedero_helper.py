@@ -399,8 +399,8 @@ class MonederoVentaMixin:
             return _CERO
         if self._pct_descuento_programa():
             return _CERO  # eligió descuento: esta compra no suma Monedero
-        if getattr(self, "_discount_active", False):
-            return _CERO  # D1: con descuento de empleada tampoco
+        if self._es_compra_de_empleada():
+            return _CERO  # D1: con descuento de empleada tampoco (a una clienta sí, 2026-12-11)
         from pos_uniformes.services.fidelizacion.monedero_service import calcular_cashback
 
         return calcular_cashback(self._base_cashback(total, canje, tarjeta), self._tasa_cashback(total, canje, tarjeta))
@@ -593,7 +593,7 @@ class MonederoVentaMixin:
         saldo_nota.setVisible(bool(saldo_nota.text()))
 
         pct_mayoreo = self._pct_descuento_programa()
-        con_empleada = bool(getattr(self, "_discount_active", False))
+        con_empleada = self._es_compra_de_empleada()
         gana_valor.setText("—")
         gana_nota.setText("")
         if pct_mayoreo:
@@ -843,7 +843,7 @@ class MonederoVentaMixin:
         datos_compradora = self._datos_compradora_para_cola()
         employee_code = str(self._employee_code or "")
         employee_name = str(self._employee_name or self._employee_code or "")
-        descuento_empleada = bool(self._discount_active)
+        descuento_empleada = self._es_compra_de_empleada()
         nombre_cliente = str(c.get("nombre") or "").strip() or None
 
         def _registrar() -> dict:

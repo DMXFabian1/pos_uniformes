@@ -157,6 +157,7 @@ def entrada_desde_carrito(
     origen_calculo: str | None = None,
     descuento_qr_pct=None,
     pct_otra_persona=None,
+    otra_persona: bool = False,
 ) -> EntradaVenta:
     asegurar_uids(items)
     lineas = tuple(linea_desde_item(it) for it in items if int(it.get("cantidad", 0) or 0) > 0)
@@ -173,6 +174,8 @@ def entrada_desde_carrito(
         ),
         descuento_empleada=bool(descuento_empleada),
         compradora=compradora_ctx(compradora, descuento_empleada=descuento_empleada),
+        # 2026-12-11: descuento que el dueño autoriza a una clienta.
+        otra_persona=bool(otra_persona and descuento_empleada and compradora is None),
         saldo_a_usar=a_usar,
         saldo_disponible=disponible,
         pago_tarjeta=bool(pago_tarjeta),

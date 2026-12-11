@@ -601,7 +601,8 @@ def calcular(entrada: EntradaVenta) -> Calculo:
         bloqueo = M.CLIENTE_INACTIVO
     elif modalidad == MODALIDAD_DESCUENTO and not sin_conexion:
         bloqueo = M.MAYOREO_SIN_MONEDERO
-    elif entrada.descuento_empleada:
+    elif entrada.descuento_empleada and not entrada.otra_persona:
+        # 2026-12-11: el descuento autorizado a una clienta sí gana.
         bloqueo = M.EMPLEADA_SIN_MONEDERO
     if bloqueo:
         motivos_ticket.append(bloqueo)
@@ -643,14 +644,14 @@ def calcular(entrada: EntradaVenta) -> Calculo:
     # Paso 8: Leal (C1, C2).
     bases_leal = []
     for g, cobrado, parte in zip(grupos, cobrados, partes_saldo):
-        if entrada.descuento_empleada:
+        if entrada.descuento_empleada and not entrada.otra_persona:
             bases_leal.append(CERO)
         elif g.rebajada:
             g.motivos.append(M.REBAJA_SIN_LEAL)
             bases_leal.append(CERO)
         else:
             bases_leal.append((cobrado - parte).quantize(CENT))
-    if entrada.descuento_empleada:
+    if entrada.descuento_empleada and not entrada.otra_persona:
         motivos_ticket.append(M.EMPLEADA_SIN_LEAL)
 
     # Armar el resultado.

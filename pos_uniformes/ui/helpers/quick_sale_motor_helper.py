@@ -90,6 +90,7 @@ class MotorVentaMixin:
             vendedora=getattr(self, "_employee_code", None),
             descuento_qr_pct=pct_qr,
             pct_otra_persona=self._pct_otra_persona_motor(),
+            otra_persona=self._es_descuento_a_clienta(),
         )
 
     def _calculo_motor(self, items: list[dict] | None = None, *, pago_tarjeta: bool = False, fecha=None):
