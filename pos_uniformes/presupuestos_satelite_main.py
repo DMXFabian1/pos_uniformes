@@ -117,6 +117,51 @@ def _modo_servidor_de_impresion(app) -> int:
     return correr(app, drenar=drenar, origen=origen)
 
 
+def _modo_medir(app) -> int:
+    """`--medir`: el Medidor MAXIMODA, SIN abrir el kiosko (2026-12-16).
+
+    Daniel: «si hacemos las pruebas aquí [en la Mac] es muy probable que nada
+    falle». El kiosko no tiene Python, así que el mismo .exe mide su PC: la
+    máquina, el disco, la red y las lecturas de Venta rápida y membresía.
+    SOLO LEE (la base se abre de solo lectura). Va antes del candado de
+    instancia única: se puede correr con el kiosko abierto.
+    """
+    import os
+    from pathlib import Path
+
+    from PyQt6.QtWidgets import QLabel
+
+    from pos_uniformes.services.diagnostico import medidor_pc_runner as runner
+    from pos_uniformes.utils.config import satellite_data_dir
+
+    aviso = QLabel("Medidor MAXIMODA\n\nMidiendo esta PC (solo lee, no cambia nada).\nTarda como un minuto…")
+    aviso.setWindowTitle("Medidor MAXIMODA")
+    aviso.setMargin(24)
+    aviso.setMinimumWidth(460)
+    aviso.show()
+    QApplication.processEvents()
+
+    def _avance(texto: str) -> None:
+        aviso.setText(f"Medidor MAXIMODA\n\nMidiendo esta PC (solo lee, no cambia nada).\n{texto}")
+        QApplication.processEvents()
+
+    carpeta = Path(satellite_data_dir()) / "reportes" / "mediciones"
+    try:
+        datos = runner.medir_todo(carpeta / "_prueba_disco", modo="Kiosko", avance=_avance)
+        txt, js = runner.guardar_reporte(datos, carpeta)
+        runner.copiar_a_compartida([txt, js])
+    except Exception as exc:  # noqa: BLE001 — se le dice a quien lo corrió
+        aviso.close()
+        QMessageBox.warning(None, "Medidor MAXIMODA", f"No se pudo terminar la medición.\n\n{exc}")
+        return 1
+    aviso.close()
+    try:
+        os.startfile(str(txt))  # type: ignore[attr-defined]  # Windows: Bloc de notas
+    except Exception:  # noqa: BLE001
+        QMessageBox.information(None, "Medidor MAXIMODA", f"Listo. El reporte quedó en:\n{txt}")
+    return 0
+
+
 def main() -> int:
     # Una excepcion que escape de un slot no debe cerrar el kiosko.
     install_satellite_excepthook()
@@ -127,6 +172,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     if "--servidor-impresion" in sys.argv:
         return _modo_servidor_de_impresion(app)
+    if "--medir" in sys.argv:
+        return _modo_medir(app)
     # Log a archivo: el .exe no tiene consola (console=False) y sin esto los
     # errores (p. ej. «cobrada sin anotar») no quedaban en ningún lado.
     # Nivel INFO, igual que el POS; con POS_UNIFORMES_LOG_NIVEL=DEBUG también
