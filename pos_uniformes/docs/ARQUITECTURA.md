@@ -122,6 +122,8 @@ Al agregar un servicio a una carpeta, se suma aquí en su renglón, con fecha si
   `trabajo`. Solo la PC con impresoras los imprime (`services/trabajos/trabajo_dispatcher.py`
   y `ui/helpers/trabajo_print_handlers.py`), con LISTEN/NOTIFY en el canal
   `trabajo_nuevo`. Detalle en [arquitectura_impresion.md](arquitectura_impresion.md).
+  El servidor de impresión anota en `logs/servidor_impresion.log`, que rota a
+  1 MB × 5 como `kiosko.log` (`utils/log_servidor_impresion.py`, 2026-12-16).
 - **El ↻ del POS principal** (`MainWindow.refresh_all`) corre después de casi
   cada acción. Lo que nadie ve no se rehace ahí: queda pendiente
   (`ui/helpers/refresco_pendiente.py`) y se rehace la primera vez que algo lo

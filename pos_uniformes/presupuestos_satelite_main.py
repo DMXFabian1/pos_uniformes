@@ -88,14 +88,13 @@ def _modo_servidor_de_impresion(app) -> int:
         es_servidor_de_impresion,
         tomar_candado,
     )
-    from pos_uniformes.utils.config import satellite_data_dir
+    from pos_uniformes.utils.log_servidor_impresion import manejador_rotativo
 
-    destino = satellite_data_dir() / "logs" / "servidor_impresion.log"
-    destino.parent.mkdir(parents=True, exist_ok=True)
+    # Con tope (1 MB × 5, 2026-12-16): antes crecía para siempre.
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.FileHandler(destino, encoding="utf-8")],
+        handlers=[manejador_rotativo()],
     )
     log = logging.getLogger("servidor_impresion")
 

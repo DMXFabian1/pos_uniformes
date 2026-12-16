@@ -26,15 +26,14 @@ logger = logging.getLogger("servidor_impresion")
 
 
 def _configurar_log(verboso: bool) -> None:
-    from pos_uniformes.utils.config import satellite_data_dir
+    from pos_uniformes.utils.log_servidor_impresion import manejador_rotativo
 
     nivel = logging.DEBUG if verboso else logging.INFO
-    destino = satellite_data_dir() / "logs" / "servidor_impresion.log"
-    destino.parent.mkdir(parents=True, exist_ok=True)
+    # Con tope (1 MB × 5, 2026-12-16): antes crecía para siempre.
     logging.basicConfig(
         level=nivel,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.FileHandler(destino, encoding="utf-8"), logging.StreamHandler(sys.stdout)],
+        handlers=[manejador_rotativo(), logging.StreamHandler(sys.stdout)],
     )
 
 
