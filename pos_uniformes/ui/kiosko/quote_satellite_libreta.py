@@ -1871,12 +1871,15 @@ class LibretaDelKioskoMixin:
             from pos_uniformes.services.nomina import compra_a_cuenta_service as cac
 
             with get_session() as session:
+                # Una sola lectura de sus préstamos para las tres cosas
+                # (2026-12-16; antes eran tres consultas a la misma tabla).
+                estado = pr.estado_para_libreta(session, code)
                 # La compra a cuenta se reconoce por columna (2026-11-12).
                 pendientes = [
-                    (float(p.monto), str(p.motivo), cac.es_compra(p)) for p in pr.pendientes_de(session, code)
+                    (float(p.monto), str(p.motivo), cac.es_compra(p)) for p in estado.pendientes
                 ]
-                por_cobrar = pr.total_por_cobrar(session, code)
-                disponible = pr.disponible_para(session, code)
+                por_cobrar = estado.por_cobrar
+                disponible = estado.disponible
                 no_autorizadas = [float(p.monto) for p in cac.rechazadas_recientes(session, code)]
         except Exception:  # noqa: BLE001 — sin servidor, mejor no ofrecerlo
             logger.exception("Libreta: no se pudo leer el préstamo")
