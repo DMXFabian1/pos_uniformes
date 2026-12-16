@@ -1531,18 +1531,24 @@ class LibretaDelKioskoMixin:
     def _refresh_libreta_view(self) -> None:
         if not self._libreta_code:
             return
+        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
+
+        # 2026-12-16 (revisión de optimización): primero se pregunta si la PC
+        # principal está; antes se leían el préstamo y el descanso sin saberlo
+        # y, con la PC apagada, cada uno esperaba su conexión: la Libreta se
+        # quedaba congelada unos 2.5 s cada vez que se abría. Sin base, los
+        # botones se esconden igual que cuando esa lectura fallaba.
+        en_linea = probe_database_host(0.5)
         # El botón de préstamo es parte de lo que ella ve: se refresca al
         # pintar la Libreta, no al validar el gafete.
-        self._libreta_prestamo_refrescar()
-        self._libreta_descanso_refrescar()
+        self._libreta_prestamo_refrescar(sin_base=not en_linea)
+        self._libreta_descanso_refrescar(sin_base=not en_linea)
         from pos_uniformes.services.libreta import libreta_local_queue_service as libreta_cola
         from pos_uniformes.services.libreta.libreta_service import (
             desde_el_corte,
             filtrar_operaciones,
             listar_operaciones,
         )
-        from pos_uniformes.services.kiosko.satellite_startup_service import probe_database_host
-
         # La ventana depende del periodo; "hoy" y "semana" comparten la de la
         # semana (hoy se filtra en memoria; la meta la necesita completa).
         desde, hasta = self._libreta_ventana_actual()
@@ -1555,7 +1561,7 @@ class LibretaDelKioskoMixin:
         nivel_avance = None
         afluencia_filas: list = []
         pendientes: list = []
-        if probe_database_host(0.5):
+        if en_linea:
             try:
                 with get_session() as session:
                     # Fold: lo pendiente local se sube antes de consultar.
@@ -1843,17 +1849,19 @@ class LibretaDelKioskoMixin:
         else:
             self._aplicar_seccion_libreta(key)
 
-    def _libreta_prestamo_refrescar(self) -> None:
+    def _libreta_prestamo_refrescar(self, *, sin_base: bool = False) -> None:
         """El botón solo para quien entró con su gafete, y con su estado.
 
-        Si ya pidió uno, no se le ofrece otra vez: se le dice en qué va."""
+        Si ya pidió uno, no se le ofrece otra vez: se le dice en qué va.
+        `sin_base`: ya se sabe que la PC principal no está; se esconde sin
+        intentar leer (como cuando la lectura falla)."""
         boton = getattr(self, "libreta_prestamo_button", None)
         aviso = getattr(self, "libreta_prestamo_aviso", None)
         if boton is None or aviso is None:
             return
         code = self._libreta_code
         es_dueno = str(code or "").upper() == "VEND-1"
-        if not code or es_dueno:
+        if not code or es_dueno or sin_base:
             boton.setVisible(False)
             aviso.setVisible(False)
             return
@@ -1980,8 +1988,11 @@ class LibretaDelKioskoMixin:
             except Exception:  # noqa: BLE001
                 logger.exception("Préstamo: no se pudo avisar")
 
-    def _libreta_descanso_refrescar(self) -> None:
-        """El botón solo para quien entró con su gafete, y con su estado."""
+    def _libreta_descanso_refrescar(self, *, sin_base: bool = False) -> None:
+        """El botón solo para quien entró con su gafete, y con su estado.
+
+        `sin_base`: ya se sabe que la PC principal no está; se esconde sin
+        intentar leer (como cuando la lectura falla)."""
         boton = getattr(self, "libreta_descanso_button", None)
         aviso = getattr(self, "libreta_descanso_aviso", None)
         if boton is None or aviso is None:
@@ -1996,6 +2007,12 @@ class LibretaDelKioskoMixin:
                 # Mientras el módulo esté en construcción, ni él lo ve (2026-10-13).
                 vac.setText("🏖️  Vacaciones del equipo")
                 vac.setVisible(str(code or "").upper() == "VEND-1" and not _vacaciones_en_obra())
+            return
+        if sin_base:
+            if vac is not None:
+                vac.setVisible(False)
+            boton.setVisible(False)
+            aviso.setVisible(False)
             return
         if vac is not None:
             self._libreta_vacaciones_refrescar(vac, code)

@@ -215,7 +215,7 @@ class ElBotonDeLaLibretaTest(unittest.TestCase):
         self.assertIn('es_dueno = str(code or "").upper() == "VEND-1"', self.fuente)
 
     def test_sin_gafete_no_se_ofrece(self):
-        self.assertIn("if not code or es_dueno:", self.fuente)
+        self.assertIn("if not code or es_dueno or sin_base:", self.fuente)
 
     def test_si_ya_pidio_uno_no_se_le_ofrece_otro(self):
         self.assertIn("pendiente_de(session, code)", self.fuente)
@@ -251,7 +251,7 @@ class ElBotonDeLaLibretaTest(unittest.TestCase):
         cuerpo = re.search(
             r"def _refresh_libreta_view.*?\n    def ", self.fuente, re.S
         ).group(0)
-        self.assertIn("self._libreta_prestamo_refrescar()", cuerpo)
+        self.assertIn("self._libreta_prestamo_refrescar(sin_base=not en_linea)", cuerpo)
 
 
 if __name__ == "__main__":
