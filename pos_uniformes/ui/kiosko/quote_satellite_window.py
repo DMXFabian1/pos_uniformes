@@ -493,20 +493,27 @@ class QuoteSatelliteWindow(
         )
 
     def _limpiar_trabajos_viejos(self) -> None:
-        try:
-            from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.trabajos import trabajos_service as trabajos_svc
+        """Borra los trabajos de impresión terminados hace más de 7 días.
 
-            with get_session() as session:
-                n = trabajos_svc.limpiar_trabajos_viejos(session, dias=7)
-                session.commit()
-            if n:
-                import logging
+        En un hilo aparte (revisión de optimización, 2026-12-16): corre a los
+        5 min de abrir y luego cada 6 h, y antes la pantalla esperaba a la base
+        mientras borraba. No pinta nada: solo deja su renglón en el log."""
+        import threading
 
-                logging.getLogger(__name__).info("Limpieza: %s trabajo(s) viejos borrados", n)
-        except Exception:  # noqa: BLE001 — la limpieza nunca debe molestar
-            logger.debug("Error ignorado en _limpiar_trabajos_viejos", exc_info=True)
-            pass
+        def _limpiar() -> None:
+            try:
+                from pos_uniformes.database.connection import get_session
+                from pos_uniformes.services.trabajos import trabajos_service as trabajos_svc
+
+                with get_session() as session:
+                    n = trabajos_svc.limpiar_trabajos_viejos(session, dias=7)
+                    session.commit()
+                if n:
+                    logger.info("Limpieza: %s trabajo(s) viejos borrados", n)
+            except Exception:  # noqa: BLE001 — la limpieza nunca debe molestar
+                logger.debug("Error ignorado en _limpiar_trabajos_viejos", exc_info=True)
+
+        threading.Thread(target=_limpiar, daemon=True, name="limpiar-trabajos").start()
 
     def _on_trabajo_event(self, trabajo_id, estado, error) -> None:
         import logging

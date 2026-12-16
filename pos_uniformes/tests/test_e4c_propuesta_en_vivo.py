@@ -47,17 +47,39 @@ class FranjaTests(unittest.TestCase):
 
     def _kiosko(self, lecturas):
         w = QuickSaleWidget(SimpleNamespace(offline_mode=False, _kiosk_lookup_from_cache=None, _db_online=True))
+        self.addCleanup(w.deleteLater)
         w._employee_code = "VEND-2"
         w._cliente = {"id": 7, "codigo": "CLI-000007", "nombre": "Ana López", "en_linea": True}
         cola = list(lecturas)
+        self.hilos_de_lectura: list[str] = []
 
-        def leer(_cliente_id):
-            w._programa_leido = cola.pop(0) if len(cola) > 1 else cola[0]
-            return w._programa_leido
+        def consultar(_cliente_id):
+            # 2026-12-16: la revisión cada 15 s lee en un hilo aparte; aquí se
+            # anota en cuál, para comprobar que no es el de la pantalla.
+            import threading
 
-        w._leer_programa = leer
+            self.hilos_de_lectura.append(threading.current_thread().name)
+            valor = cola.pop(0) if len(cola) > 1 else cola[0]
+            if isinstance(valor, Exception):
+                raise valor
+            return valor
+
+        parche = patch.object(ph, "_consultar_programa", side_effect=consultar)
+        parche.start()
+        self.addCleanup(parche.stop)
         w._flash_scan_hint = MagicMock()
         return w
+
+    def _esperar_respuesta(self, w, segundos: float = 3.0) -> None:
+        """La lectura de la revisión vuelve a la pantalla por su cuenta."""
+        import time
+
+        tope = time.monotonic() + segundos
+        while getattr(w, "_programa_revisando", False) and time.monotonic() < tope:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.app.processEvents()
+        self.assertFalse(getattr(w, "_programa_revisando", False), "la lectura nunca volvió")
 
     def test_mientras_espera_vigila_y_al_aprobar_cambia_solo(self) -> None:
         w = self._kiosko([ESPERANDO, APROBADO])
@@ -67,9 +89,47 @@ class FranjaTests(unittest.TestCase):
         self.assertEqual(w._programa_timer.interval(), ph.REVISAR_PROPUESTA_MS)
 
         w._programa_timer.timeout.emit()
+        self._esperar_respuesta(w)
         self.assertEqual(w._programa_label.text(), "★ Miembro Maximoda Profesional")
         w._flash_scan_hint.assert_called_once_with("✅ Aprobado: Ana López ya es miembro de Maximoda Profesional")
         self.assertFalse(w._programa_timer.isActive(), "ya no hay nada que esperar")
+
+    def test_la_revision_no_lee_en_el_hilo_de_la_pantalla(self) -> None:
+        w = self._kiosko([ESPERANDO, ESPERANDO])
+        w._pintar_programa_bar()
+        w._revisar_propuesta()
+        self._esperar_respuesta(w)
+        self.assertEqual(self.hilos_de_lectura[-1], "programa-propuesta")
+        self.assertIn("esperando aprobación", w._programa_label.text())
+        self.assertTrue(w._programa_timer.isActive(), "sigue esperando respuesta")
+
+    def test_no_se_apilan_lecturas(self) -> None:
+        w = self._kiosko([ESPERANDO, ESPERANDO])
+        w._pintar_programa_bar()
+        antes = len(self.hilos_de_lectura)
+        w._programa_revisando = True        # la anterior no ha vuelto
+        w._revisar_propuesta()
+        self.assertEqual(len(self.hilos_de_lectura), antes)
+
+    def test_si_cambian_de_cliente_mientras_lee_no_se_pinta(self) -> None:
+        w = self._kiosko([ESPERANDO, APROBADO])
+        w._pintar_programa_bar()
+        w._cliente = {"id": 8, "codigo": "CLI-000008", "nombre": "Otra", "en_linea": True}
+        w._propuesta_revisada(7, APROBADO, None)   # llega tarde la del cliente 7
+        w._flash_scan_hint.assert_not_called()
+        self.assertIs(w._programa_leido, ESPERANDO)
+
+    def test_si_falla_la_revision_avisa_como_antes(self) -> None:
+        w = self._kiosko([ESPERANDO, OSError("se cayó el Wi-Fi"), ESPERANDO])
+        w._avisar_sin_conexion = MagicMock()
+        w._pintar_programa_bar()
+        with patch(
+            "pos_uniformes.ui.helpers.quick_sale_monedero_helper._es_error_de_red", return_value=True
+        ):
+            w._revisar_propuesta()
+            self._esperar_respuesta(w)
+        w._avisar_sin_conexion.assert_called_once()
+        w._flash_scan_hint.assert_not_called()
 
     def test_sin_propuesta_no_vigila(self) -> None:
         w = self._kiosko([RECHAZADO])
