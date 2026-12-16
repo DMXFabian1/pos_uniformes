@@ -122,7 +122,9 @@ class ProgramaClienteMixin:
         self._programa_timer.timeout.connect(self._revisar_propuesta)
         return bar
 
-    def _pintar_programa_bar(self) -> None:
+    def _pintar_programa_bar(self, *, sin_releer: bool = False) -> None:
+        """`sin_releer`: la lectura acaba de fallar; se pinta «sin conexión»
+        sin volver a preguntar a la base desde la pantalla (2026-12-16)."""
         bar = getattr(self, "_programa_bar", None)
         if bar is None:
             return
@@ -137,7 +139,7 @@ class ProgramaClienteMixin:
         leido = None
         if en_linea and cliente_id:
             leido = self._programa_leido
-            if leido is None or leido.cliente_id != int(cliente_id):
+            if (leido is None or leido.cliente_id != int(cliente_id)) and not sin_releer:
                 leido = self._leer_programa(int(cliente_id))
             if leido is None:
                 en_linea = False
@@ -165,44 +167,94 @@ class ProgramaClienteMixin:
             timer.stop()
 
     def _revisar_propuesta(self) -> None:
-        """Vuelve a leer el programa del cliente ligado mientras espera respuesta."""
+        """Vuelve a leer el programa del cliente ligado mientras espera respuesta.
+
+        La lectura va en un hilo aparte (revisión de optimización, 2026-12-16):
+        corre cada 15 s en plena venta y antes la pantalla esperaba a la base
+        (por Wi-Fi, en la PC lenta del kiosko). Lo que se ve es lo mismo: la
+        respuesta se pinta en la pantalla en cuanto llega."""
         c = getattr(self, "_cliente", None)
         antes = getattr(self, "_programa_leido", None)
         if not c or antes is None or not antes.pendiente or int(c.get("id") or 0) != antes.cliente_id:
             self._vigilar_propuesta(False)
             return
-        ahora = self._leer_programa(antes.cliente_id)
-        if ahora is not None:
-            aviso = aviso_de_respuesta(str(c.get("nombre") or "El cliente"), antes, ahora)
-            if aviso:
-                self._flash_scan_hint(aviso)
-        self._pintar_programa_bar()
+        # Una sola lectura a la vez, y se mira el hilo mismo, no una bandera:
+        # si la respuesta se perdiera, la siguiente vuelta lee otra vez; y si
+        # la base no contesta, nunca hay más de un hilo esperando (ni más de
+        # una conexión ocupada) por culpa de esta franja.
+        hilo = getattr(self, "_programa_hilo", None)
+        if hilo is not None and hilo.is_alive():
+            return
+        if not self._en_linea():
+            return   # sin la PC principal ni se intenta; se vuelve a ver en 15 s
+        puente = getattr(self, "_programa_puente", None)
+        if puente is None:
+            from pos_uniformes.ui.helpers.despachador_en_segundo_plano import PuenteAPantalla
+
+            puente = self._programa_puente = PuenteAPantalla(self)
+        al_volver = puente.avisar(self._propuesta_revisada)
+
+        def _leer() -> None:
+            try:
+                resultado = (_consultar_programa(antes.cliente_id), None)
+            except Exception as exc:  # noqa: BLE001 — se atiende en la pantalla
+                resultado = (None, exc)
+            try:
+                al_volver(antes, *resultado)
+            except RuntimeError:
+                pass   # la pantalla ya se cerró: no hay a quién avisarle
+
+        import threading
+
+        self._programa_hilo = threading.Thread(target=_leer, daemon=True, name="programa-propuesta")
+        self._programa_hilo.start()
+
+    def _propuesta_revisada(self, antes: "_Leido", ahora: "_Leido | None", error) -> None:
+        """En la pantalla: lo que trajo `_revisar_propuesta`, como antes.
+
+        Nunca deja escapar un error: la Venta rápida es lo primero."""
+        try:
+            if getattr(self, "_programa_leido", None) is not antes:
+                return   # mientras leía cambió el cliente o ya se releyó: esta respuesta es vieja
+            c = getattr(self, "_cliente", None)
+            if not c or int(c.get("id") or 0) != antes.cliente_id:
+                return
+            if error is not None:
+                # Antes, tras una falla, la pantalla volvía a preguntar a la
+                # base ella misma (y esperaba). Ahora pinta «sin conexión» de
+                # una vez, que es lo que salía cuando la segunda lectura
+                # también fallaba.
+                self._programa_leido = None
+                self._atender_falla_programa(error, antes.cliente_id)
+                self._pintar_programa_bar(sin_releer=True)
+                return
+            if ahora is not None:
+                self._programa_leido = ahora
+                aviso = aviso_de_respuesta(str(c.get("nombre") or "El cliente"), antes, ahora)
+                if aviso:
+                    self._flash_scan_hint(aviso)
+            self._pintar_programa_bar()
+        except Exception:  # noqa: BLE001 — una franja informativa no tumba la venta
+            _logger.exception("Programa: no se pudo pintar la revisión de la propuesta")
 
     def _leer_programa(self, cliente_id: int) -> _Leido | None:
         """Una consulta por cliente ligado (no en cada tecla). None si falla."""
         try:
-            from pos_uniformes.database.connection import get_session
-            from pos_uniformes.services.fidelizacion import membresia_service as ms
-
-            with get_session() as session:
-                e = ms.estado_de_cliente(session, cliente_id)
-                leido = _Leido(
-                    cliente_id=int(cliente_id),
-                    activa=e.activa.programa.nombre if e.activa else None,
-                    activa_clave=e.activa.programa.clave if e.activa else None,
-                    pendiente=e.pendiente.programa.nombre if e.pendiente else None,
-                )
+            leido = _consultar_programa(cliente_id)
         except Exception as exc:  # noqa: BLE001 — la venta sigue aunque esto falle
-            from pos_uniformes.ui.helpers.quick_sale_monedero_helper import _es_error_de_red
-
-            if _es_error_de_red(exc):
-                self._avisar_sin_conexion()
-            else:
-                _logger.exception("Programa: no se pudo leer el del cliente %s", cliente_id)
+            self._atender_falla_programa(exc, cliente_id)
             self._programa_leido = None
             return None
         self._programa_leido = leido
         return leido
+
+    def _atender_falla_programa(self, exc: Exception, cliente_id: int) -> None:
+        from pos_uniformes.ui.helpers.quick_sale_monedero_helper import _es_error_de_red
+
+        if _es_error_de_red(exc):
+            self._avisar_sin_conexion()
+        else:
+            _logger.exception("Programa: no se pudo leer el del cliente %s", cliente_id, exc_info=exc)
 
     def _releer_programa(self) -> None:
         self._programa_leido = None
@@ -317,3 +369,19 @@ class ProgramaClienteMixin:
                 QMessageBox.warning(self, "Programa", f"No se pudo guardar.\n\n{exc}")
         self._releer_programa()
         return ok
+
+
+def _consultar_programa(cliente_id: int) -> _Leido:
+    """Lee de la base en qué programa está el cliente. Solo datos, sin Qt: se
+    puede llamar desde cualquier hilo. Si falla, levanta el error."""
+    from pos_uniformes.database.connection import get_session
+    from pos_uniformes.services.fidelizacion import membresia_service as ms
+
+    with get_session() as session:
+        e = ms.estado_de_cliente(session, cliente_id)
+        return _Leido(
+            cliente_id=int(cliente_id),
+            activa=e.activa.programa.nombre if e.activa else None,
+            activa_clave=e.activa.programa.clave if e.activa else None,
+            pendiente=e.pendiente.programa.nombre if e.pendiente else None,
+        )
