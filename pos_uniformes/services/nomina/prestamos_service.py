@@ -15,6 +15,7 @@ que se descuente en su sueldo"*. Las tres decisiones que lo definen:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -78,6 +79,37 @@ def comprometido(session: Session, employee_code: str) -> Decimal:
 def disponible_para(session: Session, employee_code: str, hoy=None) -> Decimal:
     """Lo que todavía puede pedir hoy: el tope menos lo que ya tiene encima."""
     return max(tope_para(session, employee_code, hoy) - comprometido(session, employee_code), Decimal("0.00")).quantize(_CENT)
+
+
+@dataclass(frozen=True)
+class EstadoParaLibreta:
+    """Lo que la Libreta le enseña de sus préstamos al pintarse."""
+
+    pendientes: list[PrestamoEmpleada]   # sin respuesta, del más viejo al más nuevo
+    por_cobrar: Decimal                  # lo aprobado que todavía debe
+    disponible: Decimal                  # lo que todavía puede pedir hoy
+
+
+def estado_para_libreta(session: Session, employee_code: str, hoy=None) -> EstadoParaLibreta:
+    """Da lo mismo que `pendientes_de`, `total_por_cobrar` y `disponible_para`
+    juntos, pero lee sus préstamos abiertos UNA vez en vez de tres.
+
+    Revisión de optimización (2026-12-16): la Libreta se pinta en el hilo de
+    la pantalla del kiosko, que es una PC lenta y va por Wi-Fi; cada consulta
+    que se ahorra es un rato menos de pantalla quieta. Las reglas son las de
+    siempre: comprometido = lo pedido + lo aprobado; disponible = tope − eso.
+    """
+    abiertos = list(session.scalars(
+        select(PrestamoEmpleada).where(
+            PrestamoEmpleada.employee_code == str(employee_code),
+            PrestamoEmpleada.estado.in_((PEDIDO, APROBADO)),
+        ).order_by(PrestamoEmpleada.id)
+    ).all())
+    pendientes_ = [p for p in abiertos if p.estado == PEDIDO]
+    por_cobrar_ = sum((Decimal(str(p.monto)) for p in abiertos if p.estado == APROBADO), Decimal("0.00"))
+    comprometido_ = sum((Decimal(str(p.monto)) for p in abiertos), Decimal("0.00")).quantize(_CENT)
+    disponible = max(tope_para(session, employee_code, hoy) - comprometido_, Decimal("0.00")).quantize(_CENT)
+    return EstadoParaLibreta(pendientes=pendientes_, por_cobrar=por_cobrar_, disponible=disponible)
 
 
 def pedir(session: Session, *, employee_code: str, nombre: str, monto, motivo: str) -> PrestamoEmpleada:

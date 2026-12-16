@@ -396,9 +396,13 @@ def ahorrado_del_mes(session, compradora_code: str, mes: date) -> Decimal:
     return sum((ahorro_de(f.detalle or []) for f in filas), _CERO).quantize(_CENT)
 
 
-def estado_compradora(session, employee_code: str, nombre: str = "", *, hoy: date | None = None) -> EstadoCompradora:
+def estado_compradora(
+    session, employee_code: str, nombre: str = "", *, hoy: date | None = None, lista: list[Nivel] | None = None
+) -> EstadoCompradora:
+    """`lista`: los niveles, si ya se leyeron (así `avance` no los lee dos
+    veces; revisión de optimización, 2026-12-16)."""
     hoy = hoy or date.today()
-    lista = niveles(session)
+    lista = niveles(session) if lista is None else lista
     nivel = nivel_para(comisiones_del_mes(session, employee_code, mes_anterior(hoy)), lista)
     return EstadoCompradora(
         codigo=str(employee_code).upper(),
@@ -412,7 +416,7 @@ def estado_compradora(session, employee_code: str, nombre: str = "", *, hoy: dat
 def avance(session, employee_code: str, *, hoy: date | None = None) -> AvanceEmpleada:
     hoy = hoy or date.today()
     lista = niveles(session)
-    este = estado_compradora(session, employee_code, hoy=hoy)
+    este = estado_compradora(session, employee_code, hoy=hoy, lista=lista)
     com = comisiones_del_mes(session, employee_code, hoy)
     return AvanceEmpleada(
         pct_este_mes=este.porcentaje,
