@@ -34,6 +34,15 @@ CARPETA_REPORTES = Path(__file__).resolve().parents[1] / "reportes" / "medicione
 COMPARTIDA_LOCAL = Path(r"C:\pos_updates") / "mediciones"
 
 
+def modo_de_esta_pc(plataforma: str = sys.platform) -> str:
+    """Cómo se titula el reporte: la Mac es la referencia, Windows es la tienda."""
+    if plataforma == "darwin":
+        return "Mac (referencia)"
+    if plataforma == "win32":
+        return "PC principal"
+    return f"Otra PC ({plataforma})"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Medidor MAXIMODA (solo lectura)")
     parser.add_argument("--sin-base", action="store_true", help="no medir la caja")
@@ -52,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Medidor MAXIMODA: solo lee, no cambia nada. Tarda como un minuto.\n")
     datos = runner.medir_todo(
-        args.salida / "_prueba_disco", modo="PC principal / oficina",
+        args.salida / "_prueba_disco", modo=modo_de_esta_pc(),
         avance=lambda t: print(f"  … {t}", flush=True), con_base=not args.sin_base,
     )
     txt, _js = runner.guardar_reporte(datos, args.salida)

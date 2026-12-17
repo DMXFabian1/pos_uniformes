@@ -254,6 +254,12 @@ class ArranqueTests(unittest.TestCase):
         self.assertIn('if "--medir" in sys.argv:', principal)
         self.assertLess(principal.index('"--medir"'), principal.index("QLockFile"))
 
+    def test_el_reporte_dice_si_es_la_mac_o_la_tienda(self):
+        from pos_uniformes.scripts.medir_pc import modo_de_esta_pc
+
+        self.assertEqual(modo_de_esta_pc("darwin"), "Mac (referencia)")
+        self.assertEqual(modo_de_esta_pc("win32"), "PC principal")
+
     def test_bats_y_publicacion(self):
         kiosko = (RAIZ / "scripts" / "medir_kiosko.bat").read_text(encoding="utf-8")
         self.assertIn("--medir", kiosko)
