@@ -135,10 +135,12 @@ def texto_ticket_reimpresion(corte, datos, formato: str) -> str:
         return texto_ticket_corte_encargado(
             corte, venta_congruente(corte, datos), datos.pagos, datos.por_empleada, retiros=datos.retiros, reimpresion=True,
             tarjeta=getattr(datos, "tarjeta", None), tarjeta_ops=getattr(datos, "tarjeta_ops", None),
+            transferencia=getattr(datos, "transferencia", None), transferencia_ops=getattr(datos, "transferencia_ops", None),
         )
     return texto_ticket_corte(
         corte, datos.por_empleada, pagos=datos.pagos, venta_efectivo=datos.venta_efectivo, retiros=datos.retiros, reimpresion=True,
         tarjeta=getattr(datos, "tarjeta", None), tarjeta_ops=getattr(datos, "tarjeta_ops", None),
+        transferencia=getattr(datos, "transferencia", None), transferencia_ops=getattr(datos, "transferencia_ops", None),
     )
 
 
@@ -355,9 +357,9 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
             with get_session() as session:
                 nombres_por_codigo(session)
                 cortes = listar_cortes_mes(session, desde, hasta)
-                from pos_uniformes.services.cortes.historial_cortes_service import tarjeta_del_mes
+                from pos_uniformes.services.cortes.historial_cortes_service import fuera_del_cajon_del_mes
 
-                self._tarjeta_mes = tarjeta_del_mes(session, desde, hasta)
+                self._tarjeta_mes, self._transferencia_mes = fuera_del_cajon_del_mes(session, desde, hasta)
                 for c in cortes:
                     session.expunge(c)
         except Exception:  # noqa: BLE001
@@ -380,14 +382,20 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
                 self.tabla.setItem(i, j, _item(texto, centrado=j not in (2, 10), negrita=(j == 5)))
         self._pintar_cifras(None)
         if self._cortes:
-            t = totales_cortes(self._cortes, tarjeta=getattr(self, "_tarjeta_mes", 0))
+            t = totales_cortes(
+                self._cortes,
+                tarjeta=getattr(self, "_tarjeta_mes", 0),
+                transferencia=getattr(self, "_transferencia_mes", 0),
+            )
             self._pintar_cifras(t)
             if self._modo_real:
                 # Ctrl+Shift+R: «Vendido» = lo que de verdad se vendió (efectivo
                 # real + tarjeta) y lo entregado con su ajuste, aparte (2026-10-01).
                 texto = (
                     f"{t.cortes} corte(s) en el mes · Vendido: ${t.vendido:,.2f}"
-                    f"  (efectivo ${t.venta_real:,.2f} + tarjeta ${t.tarjeta:,.2f})"
+                    f"  (efectivo ${t.venta_real:,.2f} + tarjeta ${t.tarjeta:,.2f}"
+                    + (f" + transferencia ${t.transferencia:,.2f}" if t.transferencia else "")
+                    + ")"
                 )
                 if t.ajustes:
                     texto += f" · Entregado: ${t.venta:,.2f} (ajustado ${t.ajustes:,.2f})"

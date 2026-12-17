@@ -303,6 +303,8 @@ def _subir(session, entry: dict):
         origen=entry.get("origen"),
         created_at=_fecha(entry),
         pago_tarjeta=bool(entry.get("pago_tarjeta", False)),
+        # 2026-12-17: las anotaciones de antes no traen la llave (= no).
+        pago_transferencia=bool(entry.get("pago_transferencia", False)),
         monto_neto=(
             Decimal(str(entry["monto_neto"]))
             if entry.get("monto_neto") is not None

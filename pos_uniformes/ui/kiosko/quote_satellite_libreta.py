@@ -3207,6 +3207,7 @@ class LibretaDelKioskoMixin:
                     monto_total=monto,
                     monto_neto=_Dec(str(entry.get("monto_neto") or monto)),
                     pago_tarjeta=bool(entry.get("pago_tarjeta", False)),
+                    pago_transferencia=bool(entry.get("pago_transferencia", False)),
                     # Para que la regla única de «operación» la reconozca
                     # también sin red (2026-11-12).
                     descuento_empleada=bool(entry.get("descuento_empleada", False)),

@@ -65,6 +65,9 @@ class ResumenPeriodo:
     #: textos del corte los nombran aparte para que «$X (N operaciones)» no
     #: parezca que el dinero de los abonos salió de la nada.
     num_abonos: int = 0
+    #: Transferencia (2026-12-17): llega completa a la cuenta, no al cajón.
+    transferencia: Decimal = Decimal("0.00")
+    transferencia_ops: int = 0
 
     @property
     def hubo_movimiento(self) -> bool:
@@ -118,6 +121,8 @@ def resumir_periodo(rows: list) -> ResumenPeriodo:
     #: sus piezas, fila por fila como siempre.
     claves: set = set()
     ventas = abonos = apartados = tarjeta = efectivo = tarjeta_neto = monedero = Decimal("0.00")
+    transferencia = Decimal("0.00")
+    transferencia_ops = 0
     for row in rows:
         movimientos += 1
         if cuenta_como_operacion(row):
@@ -139,6 +144,9 @@ def resumir_periodo(rows: list) -> ResumenPeriodo:
         if pagos.tarjeta > 0:
             tarjeta += pagos.tarjeta
             tarjeta_neto += _d(getattr(row, "monto_neto", None) or pagos.tarjeta)
+        if pagos.transferencia > 0:
+            transferencia += pagos.transferencia
+            transferencia_ops += 1
     return ResumenPeriodo(
         operaciones=len(claves),
         piezas=piezas,
@@ -151,6 +159,8 @@ def resumir_periodo(rows: list) -> ResumenPeriodo:
         monedero=monedero.quantize(_CENT),
         movimientos=movimientos,
         num_abonos=num_abonos,
+        transferencia=transferencia.quantize(_CENT),
+        transferencia_ops=transferencia_ops,
     )
 
 
@@ -495,6 +505,9 @@ class DatosTicketEncargado:
     tarjeta_ops: int
     retiros: list
     tarjeta_neto: Decimal = Decimal("0.00")
+    #: Transferencia (2026-12-17): no está en el cajón; se nombra aparte.
+    transferencia: Decimal = Decimal("0.00")
+    transferencia_ops: int = 0
 
 
 def datos_ticket_encargado(session, desde: datetime | None, hasta: datetime) -> DatosTicketEncargado:
@@ -528,12 +541,19 @@ def datos_ticket_encargado(session, desde: datetime | None, hasta: datetime) -> 
         ),
         Decimal("0.00"),
     )
+    transferencias = [
+        pagos_de(r).transferencia
+        for r in visibles
+        if str(r.tipo) in ("venta", "abono") and pagos_de(r).transferencia > 0
+    ]
     from pos_uniformes.services.cajon.retiros_service import retiros_del_periodo
 
     retiros = retiros_del_periodo(session, desde, hasta)  # sin red: un papel sin retiros miente
     return DatosTicketEncargado(
         por_empleada=resumir_por_empleada(rows), tarjeta=tarjeta, tarjeta_ops=ops, retiros=retiros,
         tarjeta_neto=tarjeta_neto.quantize(_CENT),
+        transferencia=sum(transferencias, Decimal("0.00")).quantize(_CENT),
+        transferencia_ops=len(transferencias),
     )
 
 

@@ -360,6 +360,7 @@ def registrar_operacion(
     apartado_uuid: str | None = None,
     plazo_dias: int | None = None,
     cliente_por: str | None = None,
+    pago_transferencia: bool = False,
 ) -> LibretaVenta:
     """Anota una operación. `items` = líneas del carrito de venta rápida.
 
@@ -381,7 +382,11 @@ def registrar_operacion(
     operación se anota igual.
 
     `cliente_por` (2026-12-02): «qr» o «busqueda», cómo se identificó al
-    cliente. Solo se guarda (ver `normalizar_cliente_por`)."""
+    cliente. Solo se guarda (ver `normalizar_cliente_por`).
+
+    `pago_transferencia` (2026-12-17): el cobro llegó por transferencia; no
+    va al cajón ni paga comisión. Nunca junto con `pago_tarjeta`."""
+    _validar_un_metodo(bool(pago_tarjeta), bool(pago_transferencia))
     detalle = [
         {
             "sku": str(it.get("sku", "")),
@@ -420,6 +425,7 @@ def registrar_operacion(
             monto_total if monto_neto is None else Decimal(str(monto_neto)).quantize(Decimal("0.01"))
         ),
         pago_tarjeta=pago_tarjeta,
+        pago_transferencia=bool(pago_transferencia),
         descuento_empleada=descuento_empleada,
         detalle=detalle,
         origen=origen,
@@ -540,6 +546,7 @@ def registrar_venta_con_monedero(
     descuento_programa: Decimal | None = None,
     compradora_code: str | None = None,
     calculo: dict | None = None,
+    pago_transferencia: bool = False,
 ) -> tuple[LibretaVenta, object, object]:
     """Venta pagada (en parte o toda) con saldo del monedero. EN LÍNEA.
 
@@ -586,6 +593,7 @@ def registrar_venta_con_monedero(
         cliente=cliente,
         origen=origen,
         pago_tarjeta=pago_tarjeta,
+        pago_transferencia=pago_transferencia,
         monto_neto=(
             neto_de_cobro(monto_total, monto_monedero, pago_tarjeta) if monto_neto is None else monto_neto
         ),
@@ -615,11 +623,14 @@ def registrar_venta_con_monedero(
 
 @dataclass(frozen=True)
 class PagosOperacion:
-    """Reparto del cobro: monedero + (efectivo o tarjeta). Suman monto_total."""
+    """Reparto del cobro: monedero + (efectivo, tarjeta o transferencia).
+    Suman monto_total."""
 
     monedero: Decimal
     tarjeta: Decimal
     efectivo: Decimal
+    #: Transferencia (2026-12-17): ni cajón ni terminal; llega completa.
+    transferencia: Decimal = Decimal("0.00")
 
 
 def pagos_de(row) -> PagosOperacion:
@@ -631,7 +642,44 @@ def pagos_de(row) -> PagosOperacion:
     resto = (total - monedero).quantize(Decimal("0.01"))
     if bool(getattr(row, "pago_tarjeta", False)):
         return PagosOperacion(monedero, resto, Decimal("0.00"))
+    if bool(getattr(row, "pago_transferencia", False)):
+        return PagosOperacion(monedero, Decimal("0.00"), Decimal("0.00"), resto)
     return PagosOperacion(monedero, Decimal("0.00"), resto)
+
+
+# ─── Forma de pago: efectivo, tarjeta o transferencia ────────────────────
+
+FORMA_EFECTIVO = "efectivo"
+FORMA_TARJETA = "tarjeta"
+FORMA_TRANSFERENCIA = "transferencia"
+FORMAS_DE_PAGO = (FORMA_EFECTIVO, FORMA_TARJETA, FORMA_TRANSFERENCIA)
+
+#: Cómo se lee cada forma en pantalla, tickets y mensajes.
+NOMBRE_FORMA = {
+    FORMA_EFECTIVO: "Efectivo",
+    FORMA_TARJETA: "Tarjeta",
+    FORMA_TRANSFERENCIA: "Transferencia",
+}
+
+
+def forma_de_pago(row) -> str:
+    """«efectivo», «tarjeta» o «transferencia» de una fila (o dict) de la
+    Libreta. Antes del 2026-12-17 solo existía la casilla de tarjeta."""
+    leer = row.get if isinstance(row, dict) else (lambda k, d=None: getattr(row, k, d))
+    if bool(leer("pago_tarjeta", False)):
+        return FORMA_TARJETA
+    if bool(leer("pago_transferencia", False)):
+        return FORMA_TRANSFERENCIA
+    return FORMA_EFECTIVO
+
+
+def nombre_forma_de_pago(row) -> str:
+    return NOMBRE_FORMA[forma_de_pago(row)]
+
+
+def _validar_un_metodo(pago_tarjeta: bool, pago_transferencia: bool) -> None:
+    if pago_tarjeta and pago_transferencia:
+        raise ValueError("Un cobro es con tarjeta o con transferencia, no las dos.")
 
 
 def neto_de_cobro(monto_total, monto_monedero, pago_tarjeta: bool) -> Decimal:
@@ -1189,7 +1237,22 @@ MENSAJE_PAGO_CON_CAMBIOS = (
 )
 
 
-def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool):
+def cambiar_forma_pago_y_monedero(session, operacion_id: int, forma: str):
+    """Corrección de la forma de pago con las tres opciones (2026-12-17):
+    «efectivo», «tarjeta» o «transferencia». Misma regla que
+    `cambiar_pago_tarjeta_y_monedero` (recalcula el neto y, si entra o sale
+    la tarjeta, corrige el Monedero). Entre efectivo y transferencia el
+    Monedero no cambia: ninguna de las dos paga comisión."""
+    forma = str(forma or "").strip().lower()
+    if forma not in FORMAS_DE_PAGO:
+        raise ValueError(f"Forma de pago desconocida: {forma!r}")
+    return cambiar_pago_tarjeta_y_monedero(
+        session, operacion_id, forma == FORMA_TARJETA,
+        transferencia=forma == FORMA_TRANSFERENCIA,
+    )
+
+
+def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool, *, transferencia: bool = False):
     """Como `cambiar_pago_tarjeta`, y además corrige el cashback que ya se
     abonó, en la misma transacción (Daniel, 2026-12-01: «estaría bien
     arreglar eso»). Antes el Monedero se quedaba como se abonó: una venta
@@ -1199,6 +1262,10 @@ def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool):
     cambios de prenda no cambia de forma de pago: el cambio ya le quitó el
     Monedero de lo que regresó, y el reajuste lo contaría otra vez. Lanza
     `PagoNoCambiable`, igual que borrar esa venta tampoco se permite.
+
+    `transferencia` (2026-12-17): con tarjeta=False, deja el cobro como
+    transferencia en vez de efectivo. Cambiar entre esas dos no toca el
+    Monedero ni el neto (ninguna paga comisión).
 
     Devuelve (registro, ReajustePago | None); (None, None) si no existe."""
     from pos_uniformes.services import cambio_service
@@ -1214,6 +1281,7 @@ def cambiar_pago_tarjeta_y_monedero(session, operacion_id: int, tarjeta: bool):
     monedero = Decimal(str(getattr(entry, "monto_monedero", 0) or 0))
     neto = neto_de_cobro(total, monedero, bool(tarjeta))
     entry.pago_tarjeta = bool(tarjeta)
+    entry.pago_transferencia = bool(transferencia) and not bool(tarjeta)
     entry.monto_neto = neto
     reajuste = None
     if cambia and entry.cliente_id is not None:  # sin cliente no hay Monedero

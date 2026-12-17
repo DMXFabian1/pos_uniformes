@@ -154,3 +154,55 @@ class PagoConCambiosTest(_Tarjeta):
         v, _mov = self._venta_pago("1000", tarjeta=False)
         self.assertIsNotNone(self._cambiar(v, True))
         self.assertTrue(v.pago_tarjeta)
+
+
+class TransferenciaTest(_Tarjeta):
+    """Transferencia (Dany, 2026-12-17): no paga comisión, así que gana el
+    Monedero completo, como el efectivo."""
+
+    def _a(self, v, forma):
+        _entry, reajuste = lib.cambiar_forma_pago_y_monedero(self.s, v.id, forma)
+        return reajuste
+
+    def test_por_transferencia_gana_completo(self):
+        v = self._venta("1484", cuando=DIC)
+        v.pago_transferencia = True
+        self.s.flush()
+        mov = mon.acreditar_cashback(self.s, libreta_venta=v, momento=DIC)
+        self.assertEqual((mov.base_calculo, mov.tasa_snapshot, mov.monto), (D("1484.00"), D("5.00"), D("74.20")))
+
+    def test_de_efectivo_a_transferencia_no_mueve_el_monedero(self):
+        v, _ = self._venta_pago("1484", tarjeta=False)
+        self.assertIsNone(self._a(v, "transferencia"))
+        self.assertTrue(v.pago_transferencia)
+        self.assertFalse(v.pago_tarjeta)
+        self.assertEqual(v.monto_neto, D("1484.00"))
+        self.assertEqual(self._disponible(momento=DIC), D("74.20"))
+
+    def test_de_tarjeta_a_transferencia_le_devuelve_la_mitad(self):
+        v, _ = self._venta_pago("1484", tarjeta=True)  # $35.43
+        r = self._a(v, "transferencia")
+        self.assertEqual((r.antes, r.despues), (D("35.43"), D("74.20")))
+        self.assertIn("pago con transferencia", r.movimiento.motivo)
+        self.assertEqual((v.pago_tarjeta, v.pago_transferencia, v.monto_neto), (False, True, D("1484.00")))
+
+    def test_de_transferencia_a_tarjeta_apaga_la_transferencia(self):
+        v, _ = self._venta_pago("1484", tarjeta=False)
+        self._a(v, "transferencia")
+        self._a(v, "tarjeta")
+        self.assertEqual((v.pago_tarjeta, v.pago_transferencia), (True, False))
+        self.assertEqual(self._disponible(momento=DIC), D("35.43"))
+
+    def test_forma_desconocida(self):
+        v, _ = self._venta_pago("100", tarjeta=False)
+        with self.assertRaises(ValueError):
+            self._a(v, "cheque")
+
+    def test_la_base_no_deja_las_dos(self):
+        from sqlalchemy.exc import IntegrityError
+
+        v, _ = self._venta_pago("100", tarjeta=True)
+        v.pago_transferencia = True
+        with self.assertRaises(IntegrityError):
+            self.s.flush()
+        self.s.rollback()

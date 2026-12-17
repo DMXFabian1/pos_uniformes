@@ -337,6 +337,8 @@ def hacer_corte_y_avisar(
         texto = texto_ticket_corte_encargado(
             auto.corte, venta_papel, auto.pagos, datos.por_empleada, retiros=datos.retiros,
             tarjeta=datos.tarjeta, tarjeta_ops=datos.tarjeta_ops, ya_pagados=ya_pagados, tarjeta_neto=getattr(datos, "tarjeta_neto", None),
+            transferencia=getattr(datos, "transferencia", None),
+            transferencia_ops=getattr(datos, "transferencia_ops", None),
             # El fondo de papá no salía en el ticket del corte del celular, sí en
             # el del kiosko (auditoría 2026-11-07, #6).
             entradas=entradas,

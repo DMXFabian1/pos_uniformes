@@ -2341,6 +2341,10 @@ class LibretaVenta(Base):
             "monto_monedero >= 0 AND monto_monedero <= monto_total",
             name="libreta_monto_monedero_valido",
         ),
+        CheckConstraint(
+            "NOT (pago_tarjeta AND pago_transferencia)",
+            name="libreta_un_solo_metodo_de_pago",
+        ),
         Index("uq_libreta_venta_operacion_uuid", "operacion_uuid", unique=True),
     )
 
@@ -2359,6 +2363,12 @@ class LibretaVenta(Base):
     # si fue pago con tarjeta); igual a monto_total en efectivo.
     monto_neto: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
     pago_tarjeta: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    #: Transferencia (Dany, 2026-12-17): el cobro llegó por transferencia a la
+    #: cuenta. No está en el cajón y no paga comisión (monto_neto = cobrado).
+    #: Nunca junto con pago_tarjeta; si los dos son falsos, fue efectivo.
+    pago_transferencia: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Privado del dueño: el encargado no ve el DINERO de este cobro en
     # ninguna parte (ticket, pantalla, celular). Las comisiones y piezas sí
     # cuentan: la empleada cobra lo que trabajó. Solo cobros con TARJETA:

@@ -78,12 +78,13 @@ def _nombre_pila(p) -> str:
     return (getattr(p, "employee_name", "") or getattr(p, "employee_code", "") or "?").split()[0]
 
 
-def _bloque_cuenta(lines, *, corte, venta, tarjeta, tarjeta_ops, pagos_restar, retiros, sacar, tarjeta_neto=None, entradas=None) -> None:
+def _bloque_cuenta(lines, *, corte, venta, tarjeta, tarjeta_ops, pagos_restar, retiros, sacar, tarjeta_neto=None, entradas=None, transferencia=None, transferencia_ops=None) -> None:
     """La cuenta de un corte, de arriba abajo (pedido de Daniel 2026-09-09):
 
         Reactivo en caja        (primera línea; se queda igual)
         Venta en efectivo
-        Con tarjeta (N) / VENTA TOTAL   (solo si hubo tarjeta)
+        Con tarjeta (N) / Transferencia (N) / VENTA TOTAL
+                                (solo si hubo tarjeta o transferencia)
         ── Venta en efectivo − pagos − gastos ══ SACAR DE LA VENTA
 
     Sin "EN CAJA" ni "Se retira": la venta es la que manda y todo lo que
@@ -100,8 +101,14 @@ def _bloque_cuenta(lines, *, corte, venta, tarjeta, tarjeta_ops, pagos_restar, r
         lines.append(tk_row("Reactivo en caja:", f"${reactivo_ini:,.2f}"))
         lines.append(tk_mid())
     lines.append(tk_row("Venta en efectivo:", f"${venta:,.2f}"))
-    con_tarjeta = tarjeta_monto > 0
-    if con_tarjeta:
+    transferencia_monto = Decimal(transferencia or 0).quantize(Decimal("0.01"))
+    solo_tarjeta = tarjeta_monto > 0
+    con_transferencia = transferencia_monto > 0
+    # «con_tarjeta» = hubo dinero fuera del cajón (tarjeta o transferencia):
+    # entonces sale VENTA TOTAL y la resta repite «Venta en efectivo».
+    con_tarjeta = solo_tarjeta or con_transferencia
+    llega = Decimal("0.00")
+    if solo_tarjeta:
         # Lo que LLEGA por la terminal (neto del 4.5%) es la cifra que manda
         # (Daniel 2026-09-14); lo cobrado no va en el papel.
         from pos_uniformes.services.libreta.libreta_service import aplicar_comision_terminal
@@ -109,8 +116,20 @@ def _bloque_cuenta(lines, *, corte, venta, tarjeta, tarjeta_ops, pagos_restar, r
         llega = Decimal(tarjeta_neto if tarjeta_neto is not None else aplicar_comision_terminal(tarjeta_monto)).quantize(Decimal("0.01"))
         cuantas = f" ({tarjeta_ops})" if tarjeta_ops else ""
         lines.append(tk_row(f"Tarjeta, llega{cuantas}:", f"${llega:,.2f}"))
-        lines.append(tk_row("VENTA TOTAL:", f"${(venta + llega):,.2f}"))
-        lines.append(tk_line("  (la tarjeta no esta en el cajon)"))
+    if con_transferencia:
+        # Transferencia (2026-12-17): llega completa, sin comisión.
+        cuantas = f" ({transferencia_ops})" if transferencia_ops else ""
+        lines.append(tk_row(f"Transferencia{cuantas}:", f"${transferencia_monto:,.2f}"))
+    if con_tarjeta:
+        lines.append(tk_row("VENTA TOTAL:", f"${(venta + llega + transferencia_monto):,.2f}"))
+        if solo_tarjeta and con_transferencia:
+            lines.append(tk_line("  (tarjeta y transferencia no"))
+            lines.append(tk_line("   estan en el cajon)"))
+        elif con_transferencia:
+            lines.append(tk_line("  (la transferencia no esta en el"))
+            lines.append(tk_line("   cajon)"))
+        else:
+            lines.append(tk_line("  (la tarjeta no esta en el cajon)"))
     entradas = list(entradas or [])
     restas = list(pagos_restar or []) or list(retiros or []) or entradas
     if restas:
@@ -249,7 +268,7 @@ def _bloque_pago_dueno(lines: list[str], pago_dueno: list[str] | None) -> None:
     lines.append(tk_bot())
 
 
-def texto_ticket_corte(corte, por_empleada: list | None = None, *, pagos: list | None = None, venta_efectivo=None, retiros: list | None = None, reimpresion: bool = False, tarjeta=None, tarjeta_ops: int | None = None, tarjeta_neto=None, entradas: list | None = None, pago_dueno: list[str] | None = None) -> str:
+def texto_ticket_corte(corte, por_empleada: list | None = None, *, pagos: list | None = None, venta_efectivo=None, retiros: list | None = None, reimpresion: bool = False, tarjeta=None, tarjeta_ops: int | None = None, tarjeta_neto=None, entradas: list | None = None, pago_dueno: list[str] | None = None, transferencia=None, transferencia_ops: int | None = None) -> str:
     """Ticket del dueño (CORTE DE CAJA): misma cuenta simple que el del
     encargado + POR EMPLEADA con operaciones. Sin esperado ni diferencia.
 
@@ -290,7 +309,7 @@ def texto_ticket_corte(corte, por_empleada: list | None = None, *, pagos: list |
     # Sin las listas (p.ej. corte viejo o ticket rápido) las restas salen como totales.
     pagos_restar = pagos or ([SimpleNamespace(employee_name="empleadas", total=total_pagos)] if total_pagos > 0 else [])
     gastos_restar = retiros or ([SimpleNamespace(motivo="otros", monto=total_gastos)] if total_gastos > 0 else [])
-    _bloque_cuenta(lines, corte=corte, venta=venta, tarjeta=tarjeta, tarjeta_ops=tarjeta_ops, pagos_restar=pagos_restar, retiros=gastos_restar, sacar=sacar, tarjeta_neto=tarjeta_neto, entradas=entradas)
+    _bloque_cuenta(lines, corte=corte, venta=venta, tarjeta=tarjeta, tarjeta_ops=tarjeta_ops, pagos_restar=pagos_restar, retiros=gastos_restar, sacar=sacar, tarjeta_neto=tarjeta_neto, entradas=entradas, transferencia=transferencia, transferencia_ops=transferencia_ops)
     if not con_reactivo:
         lines.append(tk_row("Total del dia:", f"${Decimal(corte.monto_final):,.2f}"))
     if pagos:
@@ -390,6 +409,8 @@ def texto_estado_caja(estado: EstadoCaja) -> str:
     ]
     if r.tarjeta:
         partes.append(f"Con tarjeta llega ${r.tarjeta_neto:,.2f} (cobrado ${r.tarjeta:,.2f}; no está en el cajón)")
+    if getattr(r, "transferencia", 0):
+        partes.append(f"Por transferencia ${r.transferencia:,.2f} (no está en el cajón)")
     if estado.entradas:
         partes.append(f"Entró al cajón sin ser venta (fondo de papá...): +${estado.entradas:,.2f}")
     if estado.pagos:
@@ -410,6 +431,8 @@ def texto_estado_caja_sin_totales(estado: EstadoCaja) -> str:
     ]
     if r.tarjeta:
         partes.append(f"Con tarjeta llega ${r.tarjeta_neto:,.2f} (cobrado ${r.tarjeta:,.2f}; no está en el cajón)")
+    if getattr(r, "transferencia", 0):
+        partes.append(f"Por transferencia ${r.transferencia:,.2f} (no está en el cajón)")
     if estado.entradas:
         partes.append(f"Entró al cajón sin ser venta (fondo de papá...): +${estado.entradas:,.2f}")
     return "\n".join(partes)
@@ -462,6 +485,7 @@ def texto_ticket_corte_encargado(
     corte, venta_efectivo, pagos: list, por_empleada: list | None = None, retiros: list | None = None,
     reimpresion: bool = False, tarjeta=None, tarjeta_ops: int | None = None, ya_pagados: list | None = None, tarjeta_neto=None,
     entradas: list | None = None, pago_dueno: list[str] | None = None,
+    transferencia=None, transferencia_ops: int | None = None,
 ) -> str:
     """Ticket simple para el encargado: la cuenta (reactivo · venta · restas ·
     SACAR), a quién pagar con desglose y las comisiones.
@@ -494,7 +518,8 @@ def texto_ticket_corte_encargado(
             lines.append(parte.center(_TW))
     lines.append("")
     _bloque_cuenta(lines, corte=corte, venta=venta_efectivo, tarjeta=tarjeta, tarjeta_ops=tarjeta_ops, tarjeta_neto=tarjeta_neto,
-                   pagos_restar=pagos + ya_pagados, retiros=retiros, sacar=sacar, entradas=entradas)
+                   pagos_restar=pagos + ya_pagados, retiros=retiros, sacar=sacar, entradas=entradas,
+                   transferencia=transferencia, transferencia_ops=transferencia_ops)
     _bloque_pagos(lines, pagos, ya_pagados, total=False)
     if por_empleada:
         lines.append("")
