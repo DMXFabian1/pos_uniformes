@@ -196,6 +196,9 @@ Publicar-Archivo "lanzador_satelite.bat"
 # Reparador para el kiosko (cuando el .exe se copia a medias o el lanzador
 # se dano).
 Publicar-Archivo "reparar_satelite.bat" -Opcional
+# Medidor MAXIMODA (2026-12-16): el kiosko lo corre desde la carpeta
+# compartida; abre el mismo .exe con --medir (solo lee).
+Publicar-Archivo "medir_kiosko.bat" -Opcional
 # El instalador del servidor de impresion del kiosko tambien: ahi no hay
 # repo ni Python, asi que tiene que llegar por la carpeta compartida.
 Publicar-Archivo "instalar_servidor_impresion_kiosko.bat" -Opcional

@@ -1975,6 +1975,10 @@ def open_satellite_admin_dialog(parent: QWidget) -> None:
     _seccion("🎃   Temporada", _build_temporada_box(dialog), _build_fechas_box(dialog))
     _grupo("POCO USADO")
     _seccion("🧰   Mantenimiento", conteo_box, _build_precios_box(dialog))
+    # Medidor MAXIMODA (2026-12-16): «algo de prueba… en el menú de administrador».
+    from pos_uniformes.ui.helpers.medidor_pc_helper import construir_caja as _caja_medidor
+
+    _seccion("🧪   Pruebas", _caja_medidor(dialog))
 
     def _al_escoger(fila: int) -> None:
         item = menu.item(fila)
