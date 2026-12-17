@@ -172,7 +172,7 @@ def atender_volver(argumento: str, *, volver=None) -> str:
     if (argumento or "").strip().lower() not in ("si", "sí"):
         return mensaje(
             "⏪", "Volver a la versión anterior",
-            principal="Esto regresa los KIOSKOS a la versión anterior (la toman al abrir).",
+            principal="Esto regresa los KIOSKOS a la versión anterior (cada uno la toma solo en cuanto esté libre).",
             detalle=(
                 "La base no se regresa y la PC principal se queda como está. Sirve para "
                 "cuando la versión nueva salió mala."

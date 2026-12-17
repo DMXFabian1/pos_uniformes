@@ -299,7 +299,10 @@ def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resu
     else:
         renglones.append("• Base: sin cambios")
     if "publicar" in pasos:
-        renglones.append("• Kioskos: publicado; se actualizan solos al abrir")
+        renglones.append(
+            "• Kioskos: publicado; cada uno se reinicia solo en cuanto esté libre (sin venta "
+            "a medias y 2 min sin tocarlo) y te aviso cuando quede"
+        )
     elif pausa:
         renglones.append("• Kioskos: en pausa (se volvió a la versión anterior)")
     return _fin(ACTUALIZADO, "\n".join(renglones))
@@ -365,8 +368,8 @@ def volver_kioskos(
         return False, texto
     escribir_marca(MARCA_PAUSA, commit_actual)
     texto = (
-        f"↩ Los kioskos vuelven a la versión {vuelve_a}: la toman al abrir (o con «Buscar "
-        f"actualizaciones»). La publicación de {commit_actual} queda en pausa hasta que llegue "
+        f"↩ Los kioskos vuelven a la versión {vuelve_a}: cada uno la toma solo en cuanto esté "
+        "libre (o al abrir). La publicación de {commit_actual} queda en pausa hasta que llegue "
         "un cambio nuevo. Para deshacer esto, corre de nuevo volver_version_anterior.bat."
     )
     if conoce is None:
