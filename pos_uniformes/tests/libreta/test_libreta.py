@@ -1701,21 +1701,52 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
             _refresh_libreta_view=MagicMock(),
         )
         cm = MagicMock(); cm.__enter__ = lambda s: "sesion"; cm.__exit__ = lambda s, *a: False
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
-                patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", return_value=cm), \
-                patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero",
+        _MODK = "pos_uniformes.ui.kiosko.quote_satellite_libreta"
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value="tarjeta") as pregunta, \
+                patch(f"{_MODK}.get_session", return_value=cm), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero",
                       return_value=(row, None)) as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
-        cambiar.assert_called_once_with("sesion", 7, True)  # efectivo → tarjeta
+        self.assertEqual(pregunta.call_args.args[1], "efectivo")  # le dice cómo está
+        cambiar.assert_called_once_with("sesion", 7, "tarjeta")  # efectivo → tarjeta
         # 2026-12-01: también corrige el Monedero; sin cliente, no avisa nada.
         fake._set_status.assert_called_once_with("Pago cambiado a TARJETA.")
         fake._refresh_libreta_view.assert_called_once()
 
-        # Una empleada no puede.
-        fake._libreta_is_owner = False
-        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero") as cambiar:
+        # 2026-12-17: también a transferencia; cancelar no cambia nada.
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value="transferencia"), \
+                patch(f"{_MODK}.get_session", return_value=cm), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero",
+                      return_value=(row, None)) as cambiar:
+            QuoteSatelliteWindow._cambiar_pago_libreta(fake)
+        cambiar.assert_called_once_with("sesion", 7, "transferencia")
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value=None), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_not_called()
+
+        # Una empleada no puede.
+        fake._libreta_is_owner = False
+        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero") as cambiar:
+            QuoteSatelliteWindow._cambiar_pago_libreta(fake)
+        cambiar.assert_not_called()
+
+    def test_pregunta_ofrece_las_otras_dos(self) -> None:
+        from PyQt6.QtWidgets import QApplication, QMessageBox
+
+        from pos_uniformes.ui.kiosko.quote_satellite_libreta import preguntar_forma_de_pago_nueva
+
+        self._app = QApplication.instance() or QApplication([])
+        vistos = []
+
+        def _exec(caja):
+            vistos.extend(b.text() for b in caja.buttons())
+            [b for b in caja.buttons() if b.text() == "Transferencia"][0].click()
+            return 0
+
+        with patch.object(QMessageBox, "exec", _exec):
+            self.assertEqual(preguntar_forma_de_pago_nueva(None, "tarjeta"), "transferencia")
+        self.assertEqual(sorted(vistos), ["Cancelar", "Efectivo", "Transferencia"])
 
 
 class LibretaDuenoRedisenoTests(unittest.TestCase):

@@ -127,6 +127,8 @@ class Cifras:
     cobrado: Decimal = Decimal("0.00")      # efectivo + lo que llega por terminal (ventas, abonos y cambios)
     efectivo: Decimal = Decimal("0.00")
     tarjeta_neto: Decimal = Decimal("0.00")
+    #: Transferencia (2026-12-17): entra completa, sin comisión.
+    transferencia: Decimal = Decimal("0.00")
     operaciones: int = 0                    # ventas + apartados (el abono no es operación, Daniel 2026-11-12)
     ventas: int = 0                         # para el ticket promedio
     importe_ventas: Decimal = Decimal("0.00")
@@ -170,9 +172,10 @@ def cifras(rows: list, *, ajuste: Decimal = Decimal("0.00"), cobrables: list | N
     importe = sum((Decimal(str(x.monto_total or 0)) for x in ventas), Decimal("0.00"))
     piezas = sum(int(x.piezas or 0) for x in rows if str(getattr(x, "tipo", "")) in ("venta", "apartado"))
     return Cifras(
-        cobrado=(efectivo + r.tarjeta_neto).quantize(_CENT),
+        cobrado=(efectivo + r.tarjeta_neto + r.transferencia).quantize(_CENT),
         efectivo=efectivo,
         tarjeta_neto=r.tarjeta_neto,
+        transferencia=r.transferencia,
         # Un abono no es operación (Daniel, 2026-11-12: «no cuentan como
         # operación»). Solo se quitan los abonos: la compra de una empleada
         # con precio especial sigue contando aquí, igual que en `ventas` y
@@ -235,7 +238,7 @@ def cobrado_por_dia(rows: list, desde: date, hasta: date, *, cobrables: list | N
     while d <= hasta:
         r = resumir_periodo(dinero_por_dia.get(d, []))
         piezas = sum(int(x.piezas or 0) for x in por_dia.get(d, []) if str(x.tipo) in ("venta", "apartado"))
-        cobrado = r.efectivo + Decimal(ajustes.get(d) or 0) + r.tarjeta_neto
+        cobrado = r.efectivo + Decimal(ajustes.get(d) or 0) + r.tarjeta_neto + r.transferencia
         salida.append(Dia(d, cobrado.quantize(_CENT), piezas))
         d += timedelta(days=1)
     return salida

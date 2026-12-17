@@ -442,7 +442,8 @@ def pintar(window, t: "tb.Tablero") -> None:
     a, b = t.ahora, t.antes
     window.ana_cobrado.poner(
         _pesos(a.cobrado), tb.cambio(a.cobrado, b.cobrado), comparado,
-        f"efectivo {_pesos(a.efectivo)} + tarjeta {_pesos(a.tarjeta_neto)}",
+        f"efectivo {_pesos(a.efectivo)} + tarjeta {_pesos(a.tarjeta_neto)}"
+        + (f" + transferencia {_pesos(a.transferencia)}" if getattr(a, "transferencia", 0) else ""),
     )
     window.ana_operaciones.poner(str(a.operaciones), tb.cambio(a.operaciones, b.operaciones), comparado,
                                  f"{a.ventas} venta{'s' if a.ventas != 1 else ''}")

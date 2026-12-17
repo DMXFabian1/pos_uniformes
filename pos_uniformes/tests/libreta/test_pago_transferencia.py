@@ -182,3 +182,34 @@ class SubirDeLaColaTest(unittest.TestCase):
         fila = self._subir()
         self.assertFalse(fila.pago_transferencia)
         self.assertEqual(lib.forma_de_pago(fila), "efectivo")
+
+
+class CifrasQueSumanLoQueEntroTest(unittest.TestCase):
+    """«Cobrado» / «Entró» cuentan la transferencia completa."""
+
+    def _filas(self):
+        from datetime import datetime
+
+        filas = [_fila("1000"), _fila("500", transferencia=True), _fila("300", tarjeta=True, neto="286.50")]
+        for f in filas:
+            f.created_at = datetime(2026, 12, 17, 12, 0)
+            f.privado = False
+            f.detalle = []
+        return filas
+
+    def test_resumen_pos(self):
+        from pos_uniformes.services.resumen_pos_service import cifras_periodo
+
+        self.assertEqual(cifras_periodo(self._filas()).cobrado, D("1786.50"))
+
+    def test_tablero(self):
+        from pos_uniformes.services.analitica.analitica_tablero_service import cifras
+
+        c = cifras(self._filas())
+        self.assertEqual((c.cobrado, c.transferencia), (D("1786.50"), D("500.00")))
+
+    def test_entro_de_telegram(self):
+        from pos_uniformes.services.resumen_diario_service import DatosResumen, entro_real
+
+        d = DatosResumen(fecha=None, efectivo=D("1000"), tarjeta=D("300"), transferencia=D("500"))
+        self.assertEqual(entro_real(d), D("1800"))

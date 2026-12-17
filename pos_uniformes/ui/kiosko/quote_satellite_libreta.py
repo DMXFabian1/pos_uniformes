@@ -49,6 +49,29 @@ from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
+def preguntar_forma_de_pago_nueva(parent, actual: str) -> str | None:
+    """«Este registro está como EFECTIVO. ¿Cambiarlo a…?» con un botón por
+    cada una de las otras dos formas (2026-12-17: ya son tres). Devuelve
+    «efectivo», «tarjeta» o «transferencia», o None si se cancela."""
+    from pos_uniformes.services.libreta.libreta_service import FORMAS_DE_PAGO, NOMBRE_FORMA
+
+    caja = QMessageBox(parent)
+    caja.setWindowTitle("Cambiar forma de pago")
+    caja.setIcon(QMessageBox.Icon.Question)
+    caja.setText(
+        f"Este registro está como {NOMBRE_FORMA[actual].upper()}.\n¿Cambiarlo a…?\n\n"
+        "El neto se recalcula solo (4.5% de terminal si es tarjeta; "
+        "transferencia y efectivo no pagan comisión)."
+    )
+    botones = {}
+    for forma in FORMAS_DE_PAGO:
+        if forma != actual:
+            botones[caja.addButton(NOMBRE_FORMA[forma], QMessageBox.ButtonRole.AcceptRole)] = forma
+    caja.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+    caja.exec()
+    return botones.get(caja.clickedButton())
+
+
 def _vacaciones_en_obra() -> bool:
     """Vacaciones no se estrena todavía (Daniel, 2026-10-13); ver
     `vacaciones_service.EN_CONSTRUCCION`."""
@@ -2489,7 +2512,10 @@ class LibretaDelKioskoMixin:
             partes.append(f"{piezas} pieza{'s' if piezas != 1 else ''}")
         monto = getattr(row, "monto_total", None)
         if monto is not None:
-            texto = f"${Decimal(monto):,.2f}" + (" con tarjeta" if getattr(row, "pago_tarjeta", False) else "")
+            from pos_uniformes.services.libreta.libreta_service import FORMA_EFECTIVO, forma_de_pago
+
+            forma = forma_de_pago(row)
+            texto = f"${Decimal(monto):,.2f}" + (f" con {forma}" if forma != FORMA_EFECTIVO else "")
             monedero = Decimal(str(getattr(row, "monto_monedero", 0) or 0))
             if monedero > 0:
                 texto += f" (${monedero:,.2f} con monedero)"
@@ -2615,6 +2641,8 @@ class LibretaDelKioskoMixin:
         encabezado += f" · {nombre}"
         if getattr(row, "pago_tarjeta", False):
             encabezado += " · 💳 tarjeta"
+        elif getattr(row, "pago_transferencia", False):
+            encabezado += " · 🏦 transferencia"
         if Decimal(str(getattr(row, "monto_monedero", 0) or 0)) > 0:
             encabezado += " · 👛 monedero"
         titulo = QLabel(encabezado)
@@ -2726,8 +2754,9 @@ class LibretaDelKioskoMixin:
         dialog.activateWindow()
 
     def _cambiar_pago_libreta(self) -> None:
-        """Alterna tarjeta/efectivo del registro seleccionado (solo dueño)
-        y recalcula el neto. Para cuando la empleada olvidó marcarlo."""
+        """Cambia la forma de pago del registro seleccionado (solo dueño):
+        efectivo, tarjeta o transferencia (2026-12-17), y recalcula el neto.
+        Para cuando la empleada olvidó marcarlo."""
         if not self._libreta_is_owner:
             return
         rows = list(getattr(self, "_libreta_rows_pintadas", []) or [])
@@ -2747,25 +2776,18 @@ class LibretaDelKioskoMixin:
                 "Actualizar en un momento e inténtalo de nuevo.",
             )
             return
-        era_tarjeta = bool(getattr(row, "pago_tarjeta", False))
-        nuevo_modo = "EFECTIVO" if era_tarjeta else "TARJETA"
-        confirmacion = QMessageBox.question(
-            self,
-            "Cambiar forma de pago",
-            f"Este registro está como {'TARJETA' if era_tarjeta else 'EFECTIVO'}.\n"
-            f"¿Cambiarlo a {nuevo_modo}?\n\n"
-            "El neto se recalcula solo (4.5% de terminal si es tarjeta).",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if confirmacion != QMessageBox.StandardButton.Yes:
+        from pos_uniformes.services.libreta.libreta_service import NOMBRE_FORMA, forma_de_pago
+
+        nueva = preguntar_forma_de_pago_nueva(self, forma_de_pago(row))
+        if nueva is None:
             return
+        nuevo_modo = NOMBRE_FORMA[nueva].upper()
         from pos_uniformes.services.fidelizacion.monedero_service import texto_reajuste_pago
-        from pos_uniformes.services.libreta.libreta_service import PagoNoCambiable, cambiar_pago_tarjeta_y_monedero
+        from pos_uniformes.services.libreta.libreta_service import PagoNoCambiable, cambiar_forma_pago_y_monedero
 
         try:
             with get_session() as session:
-                _entry, reajuste = cambiar_pago_tarjeta_y_monedero(session, int(entry_id), not era_tarjeta)
+                _entry, reajuste = cambiar_forma_pago_y_monedero(session, int(entry_id), nueva)
                 aviso = texto_reajuste_pago(reajuste)
                 no_quitado = reajuste.no_quitado if reajuste is not None else 0
         except PagoNoCambiable as exc:
@@ -3007,6 +3029,7 @@ class LibretaDelKioskoMixin:
             monto_total=getattr(row, "monto_total", None),
             monto_monedero=getattr(row, "monto_monedero", None),
             pago_tarjeta=bool(getattr(row, "pago_tarjeta", False)),
+            **({"pago_transferencia": True} if getattr(row, "pago_transferencia", False) else {}),
             descuento_programa=getattr(row, "descuento_programa", None),
             # M2: con fotografía, los importes que se cobraron.
             calculo=getattr(row, "calculo", None),
@@ -3457,6 +3480,8 @@ class LibretaDelKioskoMixin:
             tipo_txt = str(row.tipo).capitalize()
             if getattr(row, "pago_tarjeta", False):
                 tipo_txt += " (tarjeta)"
+            elif getattr(row, "pago_transferencia", False):
+                tipo_txt += " (transferencia)"
             if getattr(row, "privado", False):
                 tipo_txt = f"🔒 {tipo_txt}"  # este dinero no sale del corte
             a_cuenta = getattr(self, "_libreta_a_cuenta", {}).get(getattr(row, "id", None))

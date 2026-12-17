@@ -17,7 +17,7 @@ _logger = logging.getLogger(__name__)
 #: Lo que se copia de la venta para mostrarla fuera de la sesión de la base.
 _CAMPOS = (
     "id", "tipo", "detalle", "cliente", "employee_name", "employee_code", "descuento_empleada",
-    "created_at", "monto_total", "monto_monedero", "pago_tarjeta", "descuento_programa",
+    "created_at", "monto_total", "monto_monedero", "pago_tarjeta", "pago_transferencia", "descuento_programa",
     "calculo", "operacion_uuid", "piezas",
 )
 
@@ -90,6 +90,7 @@ class FolioVentaMixin:
             monto_total=v.monto_total,
             monto_monedero=v.monto_monedero,
             pago_tarjeta=bool(v.pago_tarjeta),
+            pago_transferencia=bool(getattr(v, "pago_transferencia", False)),
             descuento_programa=v.descuento_programa,
             calculo=v.calculo,
             operacion_uuid=v.operacion_uuid,

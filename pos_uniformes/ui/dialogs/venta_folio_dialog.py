@@ -51,7 +51,12 @@ def datos_de_venta(v) -> dict:
     resto = max(total - monedero, _CERO)
     pagos = []
     if resto > 0:
-        pagos.append(("💳 Tarjeta" if v.pago_tarjeta else "💵 Efectivo", resto))
+        if v.pago_tarjeta:
+            pagos.append(("💳 Tarjeta", resto))
+        elif getattr(v, "pago_transferencia", False):  # 2026-12-17
+            pagos.append(("🏦 Transferencia", resto))
+        else:
+            pagos.append(("💵 Efectivo", resto))
     if monedero > 0:
         pagos.append(("👛 Monedero", monedero))
     articulos = []

@@ -331,7 +331,13 @@ QPlainTextEdit#cortesTicket { background: #ffffff; border: 1px solid #e6dccb; bo
         efectivo = t.venta_real if self._modo_real else t.venta      # lo real solo con Ctrl+Shift+R
         for titulo, valor, pie, acento in (
             ("Cortes del mes", str(t.cortes), "", False),
-            ("Vendido", f"${(efectivo + t.tarjeta):,.2f}", f"efectivo ${efectivo:,.2f} + tarjeta ${t.tarjeta:,.2f}", True),
+            (
+                "Vendido",
+                f"${(efectivo + t.tarjeta + t.transferencia):,.2f}",
+                f"efectivo ${efectivo:,.2f} + tarjeta ${t.tarjeta:,.2f}"
+                + (f" + transferencia ${t.transferencia:,.2f}" if t.transferencia else ""),
+                True,
+            ),
             ("Pagos a empleadas", f"${t.pagos:,.2f}", "", False),
             ("Gastos", f"${t.otros_retiros:,.2f}", "", False),
         ):

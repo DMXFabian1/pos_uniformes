@@ -72,7 +72,8 @@ def cifras_periodo(rows: list, *, ajuste: Decimal = Decimal("0.00"), incluir_pri
         ventas=contar_operaciones(operaciones, ("venta",)),
         apartados=contar_operaciones(operaciones, ("apartado",)),
         piezas=sum(int(getattr(r, "piezas", 0) or 0) for r in operaciones),
-        cobrado=(r.efectivo + Decimal(ajuste or 0) + r.tarjeta_neto).quantize(_CENT),
+        # La transferencia (2026-12-17) llega completa, como el efectivo.
+        cobrado=(r.efectivo + Decimal(ajuste or 0) + r.tarjeta_neto + r.transferencia).quantize(_CENT),
     )
 
 

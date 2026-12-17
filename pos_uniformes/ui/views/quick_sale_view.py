@@ -2533,6 +2533,7 @@ class QuickSaleWidget(
         descuento_programa=None,
         calculo: dict | None = None,
         operacion_uuid: str | None = None,
+        pago_transferencia: bool = False,
     ) -> str | None:
         """Reconstruye el ticket de una operación YA registrada en la Libreta
         (para reimprimir si la impresora falló). No registra nada ni toca el
@@ -2602,7 +2603,7 @@ class QuickSaleWidget(
                     monedero = {
                         "canje": canje,
                         "por_cobrar": max(total.quantize(Decimal("0.01")) - canje, Decimal("0.00")),
-                        "metodo": "Tarjeta" if pago_tarjeta else "Efectivo",
+                        "metodo": "Tarjeta" if pago_tarjeta else ("Transferencia" if pago_transferencia else "Efectivo"),
                     }
                 return self._build_venta_text(
                     fecha_str=fecha_str, reimpresion=True, monedero=monedero, folio=operacion_uuid

@@ -87,7 +87,12 @@ def texto_monto_libreta(row) -> tuple[str, str]:
     pagos = pagos_de(row)
     if pagos.monedero <= 0:
         return texto, ""
-    metodo, resto = ("con tarjeta", pagos.tarjeta) if pagos.tarjeta > 0 else ("en efectivo", pagos.efectivo)
+    if pagos.tarjeta > 0:
+        metodo, resto = "con tarjeta", pagos.tarjeta
+    elif pagos.transferencia > 0:  # 2026-12-17
+        metodo, resto = "por transferencia", pagos.transferencia
+    else:
+        metodo, resto = "en efectivo", pagos.efectivo
     explicacion = f"Monedero ${pagos.monedero:,.2f}"
     if resto > 0:
         explicacion += f" · {metodo} ${resto:,.2f}"
