@@ -146,3 +146,39 @@ class HistorialTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SubirDeLaColaTest(unittest.TestCase):
+    """La anotación local con la llave nueva llega a la base."""
+
+    def setUp(self) -> None:
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session
+
+        from pos_uniformes.database.connection import Base
+
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        self.s = Session(engine)
+        self.addCleanup(self.s.close)
+        self.addCleanup(self.s.rollback)
+
+    def _subir(self, **extra):
+        from pos_uniformes.services.libreta.libreta_local_queue_service import _subir
+
+        entrada = {
+            "employee_code": "VEND-2", "employee_name": "Ana", "tipo": "venta", "items": [],
+            "monto_total": "350.00", "monto_neto": "350.00", "pago_tarjeta": False,
+            "origen": "prueba", "created_at": "2026-12-17T12:00:00-06:00", **extra,
+        }
+        return _subir(self.s, entrada)
+
+    def test_transferencia(self):
+        fila = self._subir(pago_transferencia=True)
+        self.assertTrue(fila.pago_transferencia)
+        self.assertEqual(lib.forma_de_pago(fila), "transferencia")
+
+    def test_anotacion_de_antes_es_efectivo(self):
+        fila = self._subir()
+        self.assertFalse(fila.pago_transferencia)
+        self.assertEqual(lib.forma_de_pago(fila), "efectivo")

@@ -315,6 +315,47 @@ def _tarjeta_caja(titulo: str):
     return marco, ly
 
 
+def _si_transferencia(transferencia: bool) -> dict:
+    """`{"pago_transferencia": True}` solo si fue transferencia (2026-12-17).
+
+    Así las llamadas de siempre (efectivo o tarjeta) quedan idénticas a las
+    de antes y solo la transferencia lleva la llave nueva."""
+    return {"pago_transferencia": True} if transferencia else {}
+
+
+#: Los tres botones de «¿Cómo pagó?» (texto sin palomita).
+_FORMAS_DE_PAGO_BOTON = (
+    ("efectivo", "💵  Efectivo"),
+    ("tarjeta", "💳  Tarjeta"),
+    ("transferencia", "🏦  Transferencia"),
+)
+
+
+def _botones_forma_pago(fila, estilo: str):
+    """Pone en `fila` los botones Efectivo · Tarjeta · Transferencia (uno
+    elegido a la vez, con ✓; arranca en Efectivo) y los devuelve en ese
+    orden. Los usan la ventana de cobro, el abono y el anticipo del apartado
+    (antes cada una tenía sus dos botones copiados; 2026-12-17)."""
+    botones = []
+    for _forma, texto in _FORMAS_DE_PAGO_BOTON:
+        btn = QPushButton(texto)
+        btn.setCheckable(True)
+        btn.setAutoDefault(False)
+        btn.setStyleSheet(estilo)
+        fila.addWidget(btn)
+        botones.append(btn)
+
+    def _elegir(elegido) -> None:
+        for btn, (_forma, texto) in zip(botones, _FORMAS_DE_PAGO_BOTON):
+            btn.setChecked(btn is elegido)
+            btn.setText(f"✓ {texto}" if btn is elegido else texto)
+
+    for btn in botones:
+        btn.clicked.connect(lambda _=False, b=btn: _elegir(b))
+    _elegir(botones[0])
+    return tuple(botones)
+
+
 def _totales_de_fotografia(foto: dict | None):
     """(subtotal, descuento_total, total) de la fotografía de una venta, o None."""
     calc = (foto or {}).get("calculo") if isinstance(foto, dict) else None
@@ -1481,6 +1522,8 @@ class QuickSaleWidget(
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
         plazo_dias: int | None = None,
+        pago_transferencia: bool = False,
+        anticipo_transferencia: bool = False,
     ) -> bool:
         """Anota la operación en la Libreta: local primero (nunca bloquea el
         mostrador), y un hilo la sube a la base.
@@ -1504,6 +1547,8 @@ class QuickSaleWidget(
                 tipo, cliente=cliente, pago_tarjeta=pago_tarjeta,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
                 plazo_dias=plazo_dias,
+                pago_transferencia=pago_transferencia,
+                anticipo_transferencia=anticipo_transferencia,
             )
         except Exception:  # noqa: BLE001 — la Libreta nunca rompe el flujo de tickets
             _logger.exception("No se pudo preparar la operacion para la Libreta")
@@ -1525,6 +1570,8 @@ class QuickSaleWidget(
         anticipo: Decimal | None,
         anticipo_tarjeta: bool,
         plazo_dias: int | None = None,
+        pago_transferencia: bool = False,
+        anticipo_transferencia: bool = False,
     ) -> list[dict]:
         """Foto completa de la operación, tomada del carrito UNA sola vez.
 
@@ -1582,6 +1629,8 @@ class QuickSaleWidget(
                 "monto_total": str(total),
                 "monto_neto": str(neto),
                 "pago_tarjeta": bool(pago_tarjeta),
+                # 2026-12-17: la llave solo va cuando fue transferencia.
+                **({"pago_transferencia": True} if pago_transferencia and not pago_tarjeta else {}),
                 "descuento_empleada": self._es_compra_de_empleada(),
                 **self._datos_compradora_para_cola(),
                 **({"descuento_programa": str(pct_programa)} if pct_programa else {}),
@@ -1603,6 +1652,7 @@ class QuickSaleWidget(
                     pago_tarjeta=anticipo_tarjeta,
                     origen=origen,
                     operacion_uuid=str(_uuid.uuid4()),
+                    **_si_transferencia(anticipo_transferencia and not anticipo_tarjeta),
                     # El anticipo queda ligado a SU apartado (2026-12-02).
                     apartado_uuid=entradas[0]["operacion_uuid"],
                 )
@@ -2086,6 +2136,8 @@ class QuickSaleWidget(
         anticipo: Decimal | None = None,
         anticipo_tarjeta: bool = False,
         plazo_dias: int | None = None,
+        pago_transferencia: bool = False,
+        anticipo_transferencia: bool = False,
     ) -> bool:
         """Anota en la Libreta y vacía el carrito en el mismo acto.
 
@@ -2105,6 +2157,11 @@ class QuickSaleWidget(
         )
         if tipo == "apartado" and plazo_dias:
             extra["plazo_dias"] = plazo_dias
+        # 2026-12-17: solo se pasa cuando es transferencia, para que lo de
+        # siempre (efectivo o tarjeta) se anote exactamente igual que antes.
+        extra.update(_si_transferencia(pago_transferencia))
+        if tipo == "apartado" and anticipo_transferencia:
+            extra["anticipo_transferencia"] = True
         retenidas_antes = len(self._anotaciones_pendientes)
         anotada = bool(
             self._registrar_en_libreta(tipo, cliente=cliente, pago_tarjeta=pago_tarjeta, **extra)
@@ -2192,11 +2249,12 @@ class QuickSaleWidget(
         code = self._clean_scanned_code(raw)
         return bool(code) and code == str(self._employee_code or "").upper()
 
-    def _ask_card_payment(self) -> bool | None:
-        """Pregunta si el pago fue con tarjeta (ventas con descuento de
-        empleada, donde no aparece el diálogo de copia). Táctil: dos
-        botones grandes, un toque responde. None si se cierra sin elegir:
-        el ticket sale directo al contestar, así que cerrar no cobra."""
+    def _ask_forma_pago(self) -> str | None:
+        """Pregunta cómo pagó (ventas con descuento de empleada, donde no
+        aparece el diálogo de copia): «efectivo», «tarjeta» o, desde
+        2026-12-17, «transferencia». Táctil: botones grandes, un toque
+        responde. None si se cierra sin elegir: el ticket sale directo al
+        contestar, así que cerrar no cobra."""
         dlg = QDialog(self)
         dlg.setWindowTitle("Forma de pago")
         dlg.setMinimumWidth(420)
@@ -2211,7 +2269,7 @@ class QuickSaleWidget(
         title.setStyleSheet("font-size: 19px; font-weight: 800; color: #73341c;")
         ly.addWidget(title)
 
-        respuesta: dict = {"tarjeta": None}
+        respuesta: dict = {"forma": None}
         fila = QHBoxLayout()
         fila.setSpacing(10)
         _BTN = (
@@ -2226,24 +2284,30 @@ class QuickSaleWidget(
         btn_tarjeta = QPushButton("💳  Tarjeta")
         btn_tarjeta.setStyleSheet(_BTN.format(
             bg="#a84f2d", fg="#ffffff", borde="none", press="#8a4326"))
+        btn_transferencia = QPushButton("🏦  Transferencia")
+        btn_transferencia.setStyleSheet(_BTN.format(
+            bg="#f8f2e9", fg="#73341c", borde="1px solid #ddd0c0", press="#e8dbc7"))
 
-        def _responder(tarjeta: bool) -> None:
-            respuesta["tarjeta"] = tarjeta
+        def _responder(forma: str) -> None:
+            respuesta["forma"] = forma
             dlg.accept()
 
-        for btn, es_tarjeta in ((btn_efectivo, False), (btn_tarjeta, True)):
+        for btn, forma in (
+            (btn_efectivo, "efectivo"), (btn_tarjeta, "tarjeta"), (btn_transferencia, "transferencia"),
+        ):
             btn.setAutoDefault(False)
-            btn.clicked.connect(lambda _=False, t=es_tarjeta: _responder(t))
+            btn.clicked.connect(lambda _=False, f=forma: _responder(f))
             fila.addWidget(btn, 1)
         ly.addLayout(fila)
         dlg.setLayout(ly)
         dlg.exec()
-        return respuesta["tarjeta"]
+        return respuesta["forma"]
 
-    def _ask_venta_options(self) -> tuple[bool, bool, bool] | None:
+    def _ask_venta_options(self) -> tuple[bool, bool, bool, bool] | None:
         """La ventana de cobro: forma de pago, copia y «sin ticket» en una.
 
-        Devuelve (con_copia, pago_tarjeta, sin_ticket), o None si regresa a
+        Devuelve (con_copia, pago_tarjeta, sin_ticket, pago_transferencia)
+        (la transferencia, desde 2026-12-17), o None si regresa a
         la venta (botón, Esc o ✕): desde 2026-11-24 el ticket sale directo al
         contestar, ya no hay vista previa donde arrepentirse, así que cerrar
         esta ventana NO cobra. Default: sin copia, efectivo, con ticket.
@@ -2300,24 +2364,7 @@ class QuickSaleWidget(
         )
         pago_row = QHBoxLayout()
         pago_row.setSpacing(10)
-        btn_efectivo = QPushButton("💵  Efectivo")
-        btn_tarjeta = QPushButton("💳  Tarjeta")
-        for btn in (btn_efectivo, btn_tarjeta):
-            btn.setCheckable(True)
-            btn.setAutoDefault(False)
-            btn.setStyleSheet(_TOGGLE)
-            pago_row.addWidget(btn)
-        btn_efectivo.setChecked(True)
-        btn_efectivo.setText("✓ 💵  Efectivo")
-
-        def _set_pago(tarjeta: bool) -> None:
-            btn_tarjeta.setChecked(tarjeta)
-            btn_efectivo.setChecked(not tarjeta)
-            btn_efectivo.setText("✓ 💵  Efectivo" if not tarjeta else "💵  Efectivo")
-            btn_tarjeta.setText("✓ 💳  Tarjeta" if tarjeta else "💳  Tarjeta")
-
-        btn_efectivo.clicked.connect(lambda: _set_pago(False))
-        btn_tarjeta.clicked.connect(lambda: _set_pago(True))
+        btn_efectivo, btn_tarjeta, btn_transferencia = _botones_forma_pago(pago_row, _TOGGLE)
         ly.addLayout(pago_row)
 
         hint = QLabel("¿Copia para la tienda? Escanea tu gafete.  Enter = imprimir aquí.")
@@ -2455,7 +2502,7 @@ class QuickSaleWidget(
         if dlg.result() != QDialog.DialogCode.Accepted:
             return None
         # La forma de pago vale aunque conteste "solo ticket del cliente".
-        return wants_copy, btn_tarjeta.isChecked(), sin_ticket
+        return wants_copy, btn_tarjeta.isChecked(), sin_ticket, btn_transferencia.isChecked()
 
     def _total_para_cobrar_txt(self) -> str:
         """«Total $850.00» para la ventana de cobro; con saldo de monedero,
@@ -3049,6 +3096,7 @@ class QuickSaleWidget(
             if forma is None:
                 return
             card = forma == "tarjeta"
+            transferencia = forma == "transferencia"
             a_cuenta = forma if not isinstance(forma, str) else None
             if not (a_cuenta is None and self._cobra_con_saldo()) and not self._revisar_con_servidor():
                 return
@@ -3057,25 +3105,27 @@ class QuickSaleWidget(
             if respuesta is None:
                 # «Regresar a la venta» / Esc / ✕: no se cobra nada.
                 return
-            wants_copy, card, sin_ticket = respuesta
+            wants_copy, card, sin_ticket, *resto = respuesta
+            # 2026-12-17: el cuarto valor es «pagó por transferencia».
+            transferencia = bool(resto and resto[0])
             if not self._cobra_con_saldo() and not self._revisar_con_servidor():
                 return
             _s, _d, _t = self._compute_totals()
             if sin_ticket and self._canje_actual(_t) > 0:
                 # Con saldo la venta se confirma en línea antes de todo.
-                self._cobrar_con_monedero(card, False, sin_ticket=True)
+                self._cobrar_con_monedero(card, False, sin_ticket=True, **_si_transferencia(transferencia))
                 return
             if sin_ticket:
                 # Se anota igual (piezas, comisiones, forma de pago) y el
                 # carrito se vacía; nada va a la impresora. Reimpresión:
                 # Libreta → 🖨 Reimprimir (build_reprint_ticket).
-                if self._registrar_y_vaciar("venta", pago_tarjeta=card):
+                if self._registrar_y_vaciar("venta", pago_tarjeta=card, **_si_transferencia(transferencia)):
                     self._avisar_sin_ticket()
                 self._scan_input.setFocus()
                 return
         _subtotal, _desc, total_venta = self._compute_totals()
         if a_cuenta is None and self._canje_actual(total_venta) > 0:
-            self._cobrar_con_monedero(card, wants_copy)
+            self._cobrar_con_monedero(card, wants_copy, **_si_transferencia(transferencia))
             return
         # 2026-11-12: si ya no le cabe a cuenta se sabe antes de imprimir, y
         # la empleada elige efectivo o tarjeta sin rehacer el ticket.
@@ -3097,7 +3147,7 @@ class QuickSaleWidget(
             # una sola transacción (2026-11-12, compra_a_cuenta_service).
             if a_cuenta is not None and self._anotar_a_cuenta(a_cuenta):
                 return
-            self._registrar_y_vaciar("venta", pago_tarjeta=card)
+            self._registrar_y_vaciar("venta", pago_tarjeta=card, **_si_transferencia(transferencia))
 
         # La Libreta registra cuando la impresión arranca. Desde 2026-11-24
         # (las empleadas pedían menos toques) el ticket sale directo, sin la
@@ -3188,23 +3238,7 @@ class QuickSaleWidget(
         )
         pago_row = QHBoxLayout()
         pago_row.setSpacing(10)
-        btn_efectivo = QPushButton("✓ 💵  Efectivo")
-        btn_tarjeta = QPushButton("💳  Tarjeta")
-        for btn in (btn_efectivo, btn_tarjeta):
-            btn.setCheckable(True)
-            btn.setAutoDefault(False)
-            btn.setStyleSheet(_TOGGLE)
-            pago_row.addWidget(btn)
-        btn_efectivo.setChecked(True)
-
-        def _set_pago(tarjeta: bool) -> None:
-            btn_tarjeta.setChecked(tarjeta)
-            btn_efectivo.setChecked(not tarjeta)
-            btn_efectivo.setText("✓ 💵  Efectivo" if not tarjeta else "💵  Efectivo")
-            btn_tarjeta.setText("✓ 💳  Tarjeta" if tarjeta else "💳  Tarjeta")
-
-        btn_efectivo.clicked.connect(lambda: _set_pago(False))
-        btn_tarjeta.clicked.connect(lambda: _set_pago(True))
+        btn_efectivo, btn_tarjeta, btn_transferencia = _botones_forma_pago(pago_row, _TOGGLE)
         ly.addLayout(pago_row)
 
         error_label = QLabel("")
@@ -3245,7 +3279,10 @@ class QuickSaleWidget(
                 error_label.setVisible(True)
                 return
             dlg.accept()
-            self._registrar_abono(nombre, monto, pago_tarjeta=btn_tarjeta.isChecked())
+            self._registrar_abono(
+                nombre, monto, pago_tarjeta=btn_tarjeta.isChecked(),
+                **_si_transferencia(btn_transferencia.isChecked()),
+            )
 
         btn_ok.clicked.connect(_confirmar)
         btn_row.addWidget(btn_cancel, 1)
@@ -3265,6 +3302,7 @@ class QuickSaleWidget(
         pago_tarjeta: bool,
         aviso: str = "Abono registrado",
         apartado_uuid: str | None = None,
+        pago_transferencia: bool = False,
     ) -> bool:
         """Encola el abono. True si quedó anotado."""
         try:
@@ -3275,6 +3313,7 @@ class QuickSaleWidget(
             cola.encolar_operacion(
                 self._entrada_abono(
                     cliente, monto, pago_tarjeta=pago_tarjeta, origen=self._origen_satelite(),
+                    **_si_transferencia(pago_transferencia),
                     # Abono a un apartado elegido: su identidad y su liga.
                     operacion_uuid=str(_uuid.uuid4()) if apartado_uuid else None,
                     apartado_uuid=apartado_uuid,
@@ -3299,6 +3338,7 @@ class QuickSaleWidget(
         origen: str | None,
         operacion_uuid: str | None = None,
         apartado_uuid: str | None = None,
+        pago_transferencia: bool = False,
     ) -> dict:
         from datetime import timezone as _tz
 
@@ -3312,6 +3352,8 @@ class QuickSaleWidget(
             "monto_total": str(monto),
             "monto_neto": str(neto),
             "pago_tarjeta": bool(pago_tarjeta),
+            # 2026-12-17: la llave solo va cuando fue transferencia.
+            **({"pago_transferencia": True} if pago_transferencia and not pago_tarjeta else {}),
             # Los abonos NO dan comisión — pero sí quedan registrados.
             "comisiones": 0,
             "descuento_empleada": False,
@@ -3421,23 +3463,7 @@ class QuickSaleWidget(
         )
         pago_row = QHBoxLayout()
         pago_row.setSpacing(10)
-        btn_efectivo = QPushButton("✓ 💵  Efectivo")
-        btn_tarjeta = QPushButton("💳  Tarjeta")
-        for btn in (btn_efectivo, btn_tarjeta):
-            btn.setCheckable(True)
-            btn.setAutoDefault(False)
-            btn.setStyleSheet(_TOGGLE)
-            pago_row.addWidget(btn)
-        btn_efectivo.setChecked(True)
-
-        def _set_pago(tarjeta: bool) -> None:
-            btn_tarjeta.setChecked(tarjeta)
-            btn_efectivo.setChecked(not tarjeta)
-            btn_efectivo.setText("✓ 💵  Efectivo" if not tarjeta else "💵  Efectivo")
-            btn_tarjeta.setText("✓ 💳  Tarjeta" if tarjeta else "💳  Tarjeta")
-
-        btn_efectivo.clicked.connect(lambda: _set_pago(False))
-        btn_tarjeta.clicked.connect(lambda: _set_pago(True))
+        btn_efectivo, btn_tarjeta, btn_transferencia = _botones_forma_pago(pago_row, _TOGGLE)
         ly.addLayout(pago_row)
 
         # Plazo (Daniel, 2026-12-01): en junio y julio se elige 1, 2 o 3
@@ -3532,6 +3558,7 @@ class QuickSaleWidget(
         if anticipo is not None and anticipo <= 0:
             anticipo = None
         anticipo_tarjeta = btn_tarjeta.isChecked()
+        anticipo_transferencia = btn_transferencia.isChecked()
         plazo_dias = plazos.dias_de(plazo_meses["valor"])
         # El folio (QR) del apartado se decide antes de imprimir y la Libreta
         # lo guarda como su identidad: con él se abona y se entrega (2026-12-01).
@@ -3544,11 +3571,13 @@ class QuickSaleWidget(
             nombre, copy_label="CLIENTE", include_terms=True,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
             plazo_dias=plazo_dias, folio=folio,
+            **({"anticipo_transferencia": True} if anticipo_transferencia else {}),
         )
         tienda_text = self._build_apartado_text(
             nombre, copy_label="COPIA TIENDA", include_terms=False,
             anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
             plazo_dias=plazo_dias, folio=folio,
+            **({"anticipo_transferencia": True} if anticipo_transferencia else {}),
         )
         route_tickets(
             self,
@@ -3558,6 +3587,7 @@ class QuickSaleWidget(
                 "apartado", cliente=nombre,
                 anticipo=anticipo, anticipo_tarjeta=anticipo_tarjeta,
                 plazo_dias=plazo_dias,
+                **({"anticipo_transferencia": True} if anticipo_transferencia else {}),
             ),
         )
         self._scan_input.setFocus()
@@ -3888,6 +3918,7 @@ class QuickSaleWidget(
         anticipo_tarjeta: bool = False,
         plazo_dias: int | None = None,
         folio: str | None = None,
+        anticipo_transferencia: bool = False,
     ) -> str:
         biz_name, biz_phone, biz_addr = self._load_business_info()
         now = fecha_str or datetime.now().strftime("%d/%m/%Y %H:%M")
@@ -3946,8 +3977,9 @@ class QuickSaleWidget(
         renglones = 5
         if anticipo is not None and restante is not None:
             # El anticipo (lo que dejó HOY) ocupa el primer renglón del
-            # registro; marca la forma de pago si fue con tarjeta.
-            forma = " (tarjeta)" if anticipo_tarjeta else ""
+            # registro; marca la forma de pago si fue con tarjeta o (desde
+            # 2026-12-17) transferencia, abreviada para que quepa igual.
+            forma = " (tarjeta)" if anticipo_tarjeta else (" (transf.)" if anticipo_transferencia else "")
             lines.append(tk_mid())
             lines.append(
                 tk_line(

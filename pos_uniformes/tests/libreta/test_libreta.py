@@ -258,11 +258,11 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         ]
         return widget
 
-    def _run_venta(self, widget, encolar, *, card: bool = False) -> None:
+    def _run_venta(self, widget, encolar, *, card: bool = False, transferencia: bool = False) -> None:
         """Dispara Ticket Venta y simula que la impresión SÍ arrancó."""
         llamadas_previas = encolar.call_count
         with patch.object(widget, "_load_business_info", return_value=("M", "", "")), \
-                patch.object(widget, "_ask_venta_options", return_value=(False, card, False)), \
+                patch.object(widget, "_ask_venta_options", return_value=(False, card, False, transferencia)), \
                 patch.object(widget, "_drenar_libreta_en_background"), \
                 patch("pos_uniformes.ui.views.quick_sale_view.route_tickets") as route:
             widget._on_ticket_venta()
@@ -285,6 +285,26 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         # Efectivo: neto = total, sin bandera de tarjeta.
         self.assertEqual(entry["monto_neto"], "1030.00")
         self.assertFalse(entry["pago_tarjeta"])
+
+    def test_venta_por_transferencia(self) -> None:
+        """2026-12-17: sin comisión (neto = total) y con su bandera."""
+        widget = self._make_widget()
+        with patch(
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+        ) as encolar:
+            self._run_venta(widget, encolar, transferencia=True)
+        entry = encolar.call_args.args[0]
+        self.assertFalse(entry["pago_tarjeta"])
+        self.assertTrue(entry["pago_transferencia"])
+        self.assertEqual(entry["monto_neto"], entry["monto_total"])
+
+    def test_venta_en_efectivo_no_lleva_la_llave_nueva(self) -> None:
+        widget = self._make_widget()
+        with patch(
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+        ) as encolar:
+            self._run_venta(widget, encolar)
+        self.assertNotIn("pago_transferencia", encolar.call_args.args[0])
 
     def test_venta_con_tarjeta_registra_neto(self) -> None:
         widget = self._make_widget()
@@ -376,6 +396,17 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         entry = encolar.call_args.args[0]
         self.assertIsNone(entry["cliente"])
         self.assertEqual(entry["monto_total"], "150.00")
+
+    def test_abono_por_transferencia(self) -> None:
+        widget = self._make_widget()
+        with patch.object(widget, "_drenar_libreta_en_background"), \
+                patch(
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+                ) as encolar:
+            widget._registrar_abono("Ana", Decimal("500.00"), pago_tarjeta=False, pago_transferencia=True)
+        entry = encolar.call_args.args[0]
+        self.assertTrue(entry["pago_transferencia"])
+        self.assertEqual(entry["monto_neto"], "500.00")
 
     def test_abono_con_tarjeta_calcula_neto(self) -> None:
         widget = self._make_widget()

@@ -229,14 +229,16 @@ def abonar_desde_libreta(
 
     monto = _d(entry.monto_total)
     tarjeta = bool(entry.pago_tarjeta)
+    # 2026-12-17: transferencia tampoco es efectivo del cajón.
+    transferencia = bool(getattr(entry, "pago_transferencia", False)) and not tarjeta
     es_anticipo = str(entry.cliente or "").endswith(SUFIJO_ANTICIPO) and not apartado.abonos
     abono = ApartadoAbono(
         apartado=apartado,
         usuario_id=None,
         libreta_venta_id=entry.id,
         monto=monto,
-        metodo_pago="Tarjeta" if tarjeta else "Efectivo",
-        monto_efectivo=Decimal("0.00") if tarjeta else monto,
+        metodo_pago="Tarjeta" if tarjeta else ("Transferencia" if transferencia else "Efectivo"),
+        monto_efectivo=Decimal("0.00") if (tarjeta or transferencia) else monto,
         referencia="ANTICIPO" if es_anticipo else None,
         seller_employee_code=str(entry.employee_code or "").upper() or None,
         seller_employee_display_name=(entry.employee_name or None),

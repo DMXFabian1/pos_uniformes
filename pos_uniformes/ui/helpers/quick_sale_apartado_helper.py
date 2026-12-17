@@ -98,7 +98,9 @@ class ApartadoKioskoMixin:
             reimprimir = lambda: self._reimprimir_venta(venta)  # noqa: E731
         dialogo = ApartadoDialog(
             resumen, self,
-            abonar=lambda monto, tarjeta: self._abonar_a_apartado(dialogo.resumen, monto, tarjeta),
+            abonar=lambda monto, tarjeta, transferencia=False: self._abonar_a_apartado(
+                dialogo.resumen, monto, tarjeta, transferencia=transferencia,
+            ),
             entregar=lambda: self._entregar_apartado(dialogo.resumen),
             reimprimir=reimprimir,
             cancelar=lambda: self._cancelar_apartado(dialogo.resumen, parent=dialogo),
@@ -106,11 +108,12 @@ class ApartadoKioskoMixin:
         dialogo.exec()
 
     # ── acciones ────────────────────────────────────────────────────────
-    def _abonar_a_apartado(self, resumen, monto: Decimal, tarjeta: bool) -> str | None:
+    def _abonar_a_apartado(self, resumen, monto: Decimal, tarjeta: bool, *, transferencia: bool = False) -> str | None:
         """Encola el abono ligado a su apartado. None si quedó anotado."""
         anotado = self._registrar_abono(
             resumen.cliente, monto, pago_tarjeta=tarjeta,
             aviso="Abono registrado en su apartado", apartado_uuid=resumen.operacion_uuid,
+            **({"pago_transferencia": True} if transferencia and not tarjeta else {}),
         )
         return None if anotado else "No se pudo guardar el abono; inténtalo de nuevo."
 

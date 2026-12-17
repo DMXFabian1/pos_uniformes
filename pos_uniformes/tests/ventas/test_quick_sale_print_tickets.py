@@ -71,6 +71,18 @@ class QuickSaleTicketDialogTests(unittest.TestCase):
         registrar.assert_called_once_with("venta", cliente=None, pago_tarjeta=True)
         self.assertEqual(widget._items, [])
 
+    def test_venta_por_transferencia_se_anota_como_transferencia(self) -> None:
+        # 2026-12-17: el cuarto valor de la ventana de cobro llega a la Libreta.
+        widget = self._make_widget()
+        widget._discount_active = False
+        with patch.object(widget, "_load_business_info", return_value=("MAXIMODA", "", "")), \
+                patch.object(widget, "_ask_venta_options", return_value=(False, False, True, True)), \
+                patch.object(widget, "_registrar_en_libreta") as registrar, \
+                patch(f"{_MOD}.route_tickets") as opd:
+            widget._on_ticket_venta()
+        opd.assert_not_called()
+        registrar.assert_called_once_with("venta", cliente=None, pago_tarjeta=False, pago_transferencia=True)
+
     def test_venta_with_copy_confirmed_prints_store_copy(self) -> None:
         widget = self._make_widget()
         widget._discount_active = False
@@ -249,7 +261,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
     def test_dialog_returns_copy_and_card_tuple(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._fake_exec_scanning("EMPÑVEND-1")):
-            self.assertEqual(widget._ask_venta_options(), (True, False, False))
+            self.assertEqual(widget._ask_venta_options(), (True, False, False, False))
 
     def test_scan_confirms_copy_only_for_session_employee(self) -> None:
         widget = self._make_widget()
@@ -273,7 +285,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
     def test_own_badge_scan_answers_yes(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._fake_exec_scanning("EMPÑVEND-1")):
-            wants_copy, _card, _sin = widget._ask_venta_options()
+            wants_copy, _card, _sin, _transferencia = widget._ask_venta_options()
         self.assertTrue(wants_copy)
 
     def test_boton_sin_ticket(self) -> None:
@@ -286,7 +298,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
             return 0
 
         with patch.object(QDialog, "exec", _exec):
-            self.assertEqual(widget._ask_venta_options(), (False, False, True))
+            self.assertEqual(widget._ask_venta_options(), (False, False, True, False))
 
     def test_foreign_scan_does_not_answer(self) -> None:
         # El gafete ajeno no contesta: la ventana sigue abierta y, si luego
@@ -312,12 +324,27 @@ class AskStoreCopyScanTests(unittest.TestCase):
     def test_solo_ticket_contesta_sin_copia(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._exec_clic("soloTicketButton")):
-            self.assertEqual(widget._ask_venta_options(), (False, False, False))
+            self.assertEqual(widget._ask_venta_options(), (False, False, False, False))
 
     def test_solo_ticket_con_tarjeta(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._exec_clic("soloTicketButton", tarjeta=True)):
-            self.assertEqual(widget._ask_venta_options(), (False, True, False))
+            self.assertEqual(widget._ask_venta_options(), (False, True, False, False))
+
+    def test_solo_ticket_con_transferencia(self) -> None:
+        """2026-12-17: tercer botón de pago en la ventana de cobro."""
+        widget = self._make_widget()
+
+        def _exec(dlg):
+            from PyQt6.QtWidgets import QPushButton
+
+            botones = dlg.findChildren(QPushButton)
+            [b for b in botones if "Transferencia" in b.text()][0].click()
+            [b for b in botones if b.objectName() == "soloTicketButton"][0].click()
+            return 0
+
+        with patch.object(QDialog, "exec", _exec):
+            self.assertEqual(widget._ask_venta_options(), (False, False, False, True))
 
     def test_ya_no_hay_boton_con_copia(self) -> None:
         # Daniel, 2026-11-24: se quitó; la copia sale escaneando el gafete.
@@ -338,7 +365,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
         widget = self._make_widget()
         widget._destino_ticket = {"identificador": "viejo", "nombre": "Vieja"}
         with patch.object(QDialog, "exec", self._exec_clic("soloTicketButton")):
-            self.assertEqual(widget._ask_venta_options(), (False, False, False))
+            self.assertEqual(widget._ask_venta_options(), (False, False, False, False))
         self.assertIsNone(widget._destino_ticket)
 
     def test_mandar_a_la_pc_principal(self) -> None:
@@ -347,7 +374,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
         ]
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._exec_clic("mandarAButton", tarjeta=True)):
-            self.assertEqual(widget._ask_venta_options(), (False, True, False))
+            self.assertEqual(widget._ask_venta_options(), (False, True, False, False))
         self.assertEqual(widget._destino_ticket, {"identificador": "PC-1", "nombre": "PC principal"})
 
     def test_pc_apagada_no_se_puede_elegir(self) -> None:
@@ -370,7 +397,7 @@ class AskStoreCopyScanTests(unittest.TestCase):
     def test_enter_con_el_campo_vacio_es_solo_ticket(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", self._fake_exec_scanning("")):
-            self.assertEqual(widget._ask_venta_options(), (False, False, False))
+            self.assertEqual(widget._ask_venta_options(), (False, False, False, False))
 
     def test_regresar_o_cerrar_no_cobra(self) -> None:
         widget = self._make_widget()
@@ -449,7 +476,7 @@ class CobroEnUnPasoTests(unittest.TestCase):
     def test_empleada_que_cierra_forma_de_pago_no_cobra(self) -> None:
         widget = self._make_widget()
         widget._discount_active = True
-        with patch.object(widget, "_ask_card_payment", return_value=None), \
+        with patch.object(widget, "_ask_forma_pago", return_value=None), \
                 patch.object(widget, "_opciones_a_cuenta", return_value=([], None)), \
                 patch.object(widget, "_registrar_y_vaciar") as registrar, \
                 patch(f"{_MOD}.route_tickets") as opd:
@@ -460,7 +487,7 @@ class CobroEnUnPasoTests(unittest.TestCase):
     def test_cerrar_forma_de_pago_es_none(self) -> None:
         widget = self._make_widget()
         with patch.object(QDialog, "exec", lambda dlg: 0):
-            self.assertIsNone(widget._ask_card_payment())
+            self.assertIsNone(widget._ask_forma_pago())
 
 
 class QuickSaleBusinessInfoTests(unittest.TestCase):

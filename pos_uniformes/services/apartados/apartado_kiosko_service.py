@@ -324,7 +324,9 @@ def cancelar(
     return por_id(session, apartado.id)
 
 
-def con_abono_pendiente(resumen_: ResumenApartado, monto: Decimal, *, tarjeta: bool) -> ResumenApartado:
+def con_abono_pendiente(
+    resumen_: ResumenApartado, monto: Decimal, *, tarjeta: bool, transferencia: bool = False,
+) -> ResumenApartado:
     """Cómo queda el apartado con un abono que aún va en la cola (para
     enseñarlo al momento, antes de que suba)."""
     from dataclasses import replace
@@ -336,7 +338,12 @@ def con_abono_pendiente(resumen_: ResumenApartado, monto: Decimal, *, tarjeta: b
         abonado=resumen_.abonado + monto,
         saldo=saldo,
         estado=EstadoApartado.LIQUIDADO.value if saldo <= 0 else resumen_.estado,
-        abonos=resumen_.abonos + (AbonoVisto(datetime.now(timezone.utc), monto, "Tarjeta" if tarjeta else "Efectivo", False),),
+        abonos=resumen_.abonos + (
+            AbonoVisto(
+                datetime.now(timezone.utc), monto,
+                "Tarjeta" if tarjeta else ("Transferencia" if transferencia else "Efectivo"), False,
+            ),
+        ),
     )
 
 
