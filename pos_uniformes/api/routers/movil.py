@@ -1003,6 +1003,8 @@ def dueno_hacer_corte(
             tarjeta=None if body.ocultar_tarjeta else estado.resumen.tarjeta,
             tarjeta_ops=None if body.ocultar_tarjeta else contar_tarjeta(rows_periodo),
             tarjeta_neto=None if body.ocultar_tarjeta else estado.resumen.tarjeta_neto,
+            transferencia=estado.resumen.transferencia,
+            transferencia_ops=estado.resumen.transferencia_ops,
             ya_pagados=pagos_registrados_del_periodo(db, estado.desde, estado.hasta),
             entradas=entradas,
             pago_dueno=lineas_pago_dueno(db, estado.hasta),

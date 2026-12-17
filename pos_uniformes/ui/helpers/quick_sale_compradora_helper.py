@@ -169,15 +169,12 @@ class CompradoraEmpleadaMixin:
         return ([] if razon else opciones), razon
 
     def _ask_pago_empleada(self):
-        """«¿Cómo paga?»: "efectivo", "tarjeta" o la opción a cuenta elegida.
-        None si se cerró sin elegir."""
+        """«¿Cómo paga?»: "efectivo", "tarjeta", "transferencia" (2026-12-17)
+        o la opción a cuenta elegida. None si se cerró sin elegir."""
         _s, _d, total = self._compute_totals()
         def _efectivo_o_tarjeta():
             # Cerrar sin elegir no cobra: el ticket sale directo (2026-11-24).
-            tarjeta = self._ask_card_payment()
-            if tarjeta is None:
-                return None
-            return "tarjeta" if tarjeta else "efectivo"
+            return self._ask_forma_pago()
 
         if self._canje_actual(total) > 0:
             return _efectivo_o_tarjeta()
@@ -194,6 +191,7 @@ class CompradoraEmpleadaMixin:
             "QPushButton { border-radius: 14px; min-height: 60px; font-size: 17px; font-weight: 800; padding: 0 14px; }"
             "QPushButton#efectivo { background: white; color: #73341c; border: 1.5px solid #e2cdb6; }"
             "QPushButton#tarjeta { background: #a84f2d; color: white; border: none; }"
+            "QPushButton#transferencia { background: white; color: #73341c; border: 1.5px solid #e2cdb6; }"
             "QPushButton#cuenta { background: #ebe3ff; color: #4a2a99; border: 1.5px solid #cfc0f5; }"
             "QPushButton:pressed { background: #ecdfcf; }"
         )
@@ -211,7 +209,11 @@ class CompradoraEmpleadaMixin:
 
         fila = QHBoxLayout()
         fila.setSpacing(10)
-        for texto, nombre, valor in (("💵  Efectivo", "efectivo", "efectivo"), ("💳  Tarjeta", "tarjeta", "tarjeta")):
+        for texto, nombre, valor in (
+            ("💵  Efectivo", "efectivo", "efectivo"),
+            ("💳  Tarjeta", "tarjeta", "tarjeta"),
+            ("🏦  Transferencia", "transferencia", "transferencia"),
+        ):
             b = QPushButton(texto)
             b.setObjectName(nombre)
             b.setAutoDefault(False)

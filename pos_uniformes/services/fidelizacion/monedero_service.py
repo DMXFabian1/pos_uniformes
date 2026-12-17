@@ -1071,7 +1071,9 @@ def reajustar_cashback_por_pago(
     momento = _ahora(momento)
     previos = sum(1 for m in movimientos_de_operacion(session, libreta_venta.id) if _es_reajuste_pago(m))
     llave = f"{PREFIJO_REAJUSTE_PAGO}:{original.id}:{previos + 1}"
-    forma = "tarjeta" if con_tarjeta or getattr(libreta_venta, "pago_tarjeta", False) else "efectivo"
+    from pos_uniformes.services.libreta.libreta_service import forma_de_pago
+
+    forma = "tarjeta" if con_tarjeta else forma_de_pago(libreta_venta)
     motivo = (
         f"Corrección: la venta {_ref_venta(libreta_venta)} se cambió a pago con {forma}. "
         f"Cashback {tasa}% sobre ${base:,.2f} = ${despues:,.2f} (antes ${antes:,.2f})"

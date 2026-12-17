@@ -165,7 +165,7 @@ class ApartadoDialog(QDialog):
             cuentas.addWidget(_etiqueta("ABONOS", f"color: {GRIS}; font-size: 12px; font-weight: 800; border-top: 1px solid {BORDE}; padding-top: 6px;"))
             for a in r.abonos:
                 que = "Anticipo" if a.anticipo else "Abono"
-                forma = " (tarjeta)" if a.forma == "Tarjeta" else ""
+                forma = {"Tarjeta": " (tarjeta)", "Transferencia": " (transferencia)"}.get(a.forma, "")
                 cuentas.addWidget(_etiqueta(f"{_fecha(a.fecha)}  {que}{forma}  ${a.monto:,.2f}", f"color: {TINTA}; font-size: 14px;"))
         ly.addWidget(marco)
 
@@ -179,14 +179,17 @@ class ApartadoDialog(QDialog):
             pago = QHBoxLayout()
             self.btn_efectivo = QPushButton("✓ 💵  Efectivo")
             self.btn_tarjeta = QPushButton("💳  Tarjeta")
-            for b in (self.btn_efectivo, self.btn_tarjeta):
+            # 2026-12-17: tercer método.
+            self.btn_transferencia = QPushButton("🏦  Transferencia")
+            for b in (self.btn_efectivo, self.btn_tarjeta, self.btn_transferencia):
                 b.setCheckable(True)
                 b.setAutoDefault(False)
                 b.setStyleSheet(_TOGGLE)
                 pago.addWidget(b)
             self.btn_efectivo.setChecked(True)
-            self.btn_efectivo.clicked.connect(lambda: self._set_tarjeta(False))
-            self.btn_tarjeta.clicked.connect(lambda: self._set_tarjeta(True))
+            self.btn_efectivo.clicked.connect(lambda: self._set_forma("efectivo"))
+            self.btn_tarjeta.clicked.connect(lambda: self._set_forma("tarjeta"))
+            self.btn_transferencia.clicked.connect(lambda: self._set_forma("transferencia"))
             ly.addLayout(pago)
 
         self.error = _etiqueta("", f"color: {ROJO}; font-size: 14px; font-weight: 800;")
@@ -251,10 +254,17 @@ class ApartadoDialog(QDialog):
 
     # ── acciones ────────────────────────────────────────────────────────
     def _set_tarjeta(self, tarjeta: bool) -> None:
-        self.btn_tarjeta.setChecked(tarjeta)
-        self.btn_efectivo.setChecked(not tarjeta)
-        self.btn_efectivo.setText("💵  Efectivo" if tarjeta else "✓ 💵  Efectivo")
-        self.btn_tarjeta.setText("✓ 💳  Tarjeta" if tarjeta else "💳  Tarjeta")
+        self._set_forma("tarjeta" if tarjeta else "efectivo")
+
+    def _set_forma(self, forma: str) -> None:
+        """Marca uno de los tres botones de pago (con ✓)."""
+        for boton, nombre, texto in (
+            (self.btn_efectivo, "efectivo", "💵  Efectivo"),
+            (self.btn_tarjeta, "tarjeta", "💳  Tarjeta"),
+            (self.btn_transferencia, "transferencia", "🏦  Transferencia"),
+        ):
+            boton.setChecked(forma == nombre)
+            boton.setText(f"✓ {texto}" if forma == nombre else texto)
 
     def _avisar(self, texto: str) -> None:
         self.error.setText(texto)
@@ -267,11 +277,14 @@ class ApartadoDialog(QDialog):
             self._avisar(problema)
             return
         tarjeta = self.btn_tarjeta.isChecked()
-        error = self._abonar(monto, tarjeta) if self._abonar is not None else "No disponible."
+        transferencia = self.btn_transferencia.isChecked()
+        # La transferencia va como tercer valor solo cuando aplica (2026-12-17).
+        extra = (True,) if transferencia else ()
+        error = self._abonar(monto, tarjeta, *extra) if self._abonar is not None else "No disponible."
         if error:
             self._avisar(error)
             return
-        self.resumen = k.con_abono_pendiente(self.resumen, monto, tarjeta=tarjeta)
+        self.resumen = k.con_abono_pendiente(self.resumen, monto, tarjeta=tarjeta, transferencia=transferencia)
         self._pintar()
 
     def _on_cancelar(self) -> None:

@@ -754,8 +754,13 @@ class MonederoVentaMixin:
 
     # ─── Venta con saldo (en línea) ──────────────────────────────────────
 
-    def _cobrar_con_monedero(self, tarjeta: bool, con_copia: bool, *, sin_ticket: bool = False) -> None:
+    def _cobrar_con_monedero(
+        self, tarjeta: bool, con_copia: bool, *, sin_ticket: bool = False, pago_transferencia: bool = False,
+    ) -> None:
         """Confirma la venta con saldo en la base ANTES de imprimir.
+
+        `pago_transferencia` (2026-12-17): el resto (lo que no cubrió el
+        saldo) llegó por transferencia; para el Monedero cuenta como efectivo.
 
         Si no hay conexión o el saldo ya no alcanza, no se registra nada y el
         carrito queda igual para cobrarlo de otra forma."""
@@ -825,7 +830,8 @@ class MonederoVentaMixin:
         huella = (
             # Sin el monto de saldo: si se reescanea el QR tras un corte, el
             # saldo leído ya trae descontado el canje anterior y cambiaría.
-            int(c["id"]), str(total), bool(tarjeta), bool(self._discount_active), str(pct_mayoreo or ""),
+            int(c["id"]), str(total), bool(tarjeta), bool(pago_transferencia),
+            bool(self._discount_active), str(pct_mayoreo or ""),
             tuple((it["sku"], it["cantidad"], it["precio"], it.get("desc_empleada_pct")) for it in items),
         )
         previa = getattr(self, "_monedero_op", None)
@@ -860,6 +866,7 @@ class MonederoVentaMixin:
                         cliente=nombre_cliente,
                         operacion_uuid=operacion_uuid,
                         pago_tarjeta=bool(tarjeta),
+                        pago_transferencia=bool(pago_transferencia) and not tarjeta,
                         descuento_empleada=descuento_empleada,
                         origen=origen,
                         descuento_programa=pct_mayoreo,
@@ -928,7 +935,7 @@ class MonederoVentaMixin:
             **self._cliente_para_ticket(),
             "canje": canje,
             "por_cobrar": total - canje,
-            "metodo": "Tarjeta" if tarjeta else "Efectivo",
+            "metodo": "Tarjeta" if tarjeta else ("Transferencia" if pago_transferencia else "Efectivo"),
             "cashback": cashback_monto,
             **({"tasa": r["tasa"], "base_tarjeta": base_tarjeta} if base_tarjeta is not None else {}),
             "saldo": saldo,

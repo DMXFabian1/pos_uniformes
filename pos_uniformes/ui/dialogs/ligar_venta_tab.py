@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 from pos_uniformes.database.connection import get_session
 from pos_uniformes.services.fidelizacion import ligar_venta_service as lig
 from pos_uniformes.services.fidelizacion import monedero_service as mon
+from pos_uniformes.services.libreta.libreta_service import nombre_forma_de_pago
 
 _logger = logging.getLogger(__name__)
 
@@ -169,7 +170,7 @@ class LigarVentaTab(QWidget):
         def _consulta(session):
             ventas = [
                 (v.id, v.created_at, v.employee_name or v.employee_code, Decimal(str(v.monto_total)),
-                 "Tarjeta" if v.pago_tarjeta else "Efectivo")
+                 nombre_forma_de_pago(v))
                 for v in lig.ventas_sin_cliente(session)
             ]
             clientes = [(c.id, c.codigo_cliente, c.nombre, c.created_at) for c in lig.clientes_recientes(session)]

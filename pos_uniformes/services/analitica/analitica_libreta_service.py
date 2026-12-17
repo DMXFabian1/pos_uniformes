@@ -49,6 +49,8 @@ class FilaVenta:
     employee_code: str
     employee_name: str
     tarjeta: bool
+    #: Desde 2026-12-17 (si no es tarjeta, puede ser transferencia).
+    transferencia: bool = False
     # Del catálogo (se llenan en `enriquecer`; vacíos si el SKU ya no existe)
     escuela: str = ""
     tipo_pieza: str = ""
@@ -102,6 +104,7 @@ def desglosar(rows: list) -> list[FilaVenta]:
                     employee_code=str(getattr(row, "employee_code", "") or "").upper(),
                     employee_name=str(getattr(row, "employee_name", "") or ""),
                     tarjeta=bool(getattr(row, "pago_tarjeta", False)),
+                    transferencia=bool(getattr(row, "pago_transferencia", False)),
                 )
             )
     return filas
@@ -219,7 +222,9 @@ def por_hora(filas: list[FilaVenta]) -> list[Grupo]:
 
 
 def por_forma_pago(filas: list[FilaVenta]) -> list[Grupo]:
-    return _agrupar(filas, lambda f: "Tarjeta" if f.tarjeta else "Efectivo")
+    return _agrupar(
+        filas, lambda f: "Tarjeta" if f.tarjeta else ("Transferencia" if f.transferencia else "Efectivo")
+    )
 
 
 @dataclass(frozen=True)

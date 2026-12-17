@@ -57,7 +57,7 @@ def _entradas(session, desde: datetime, *, solo_empleada: str | None = None) -> 
 
     `solo_empleada` limita todo a un codigo (lo usan las pruebas para no
     depender de lo demas que haya en la base)."""
-    from sqlalchemy import case, func, literal_column, select
+    from sqlalchemy import and_, case, func, literal_column, select
 
     from pos_uniformes.database import models as m
     from pos_uniformes.services.libreta.libreta_service import TIPOS_OPERACION, clave_operacion_sql
@@ -115,8 +115,10 @@ def _entradas(session, desde: datetime, *, solo_empleada: str | None = None) -> 
 
     lineas += _sub("por donde entro")
     for etiqueta, condicion in (
-        ("Efectivo", lv.pago_tarjeta.is_(False)),
+        ("Efectivo", and_(lv.pago_tarjeta.is_(False), lv.pago_transferencia.is_(False))),
         ("Tarjeta", lv.pago_tarjeta.is_(True)),
+        # 2026-12-17: tercer método.
+        ("Transfer.", lv.pago_transferencia.is_(True)),
     ):
         # Lo pagado con monedero no entro por efectivo ni tarjeta: una venta
         # pagada toda con saldo no cuenta aqui.
@@ -127,6 +129,8 @@ def _entradas(session, desde: datetime, *, solo_empleada: str | None = None) -> 
                 func.count(),
             ).where(*filtro, no_apartado, condicion, lv.monto_total > lv.monto_monedero)
         ).one()
+        if etiqueta == "Transfer." and not c:
+            continue  # sin transferencias el informe queda como antes
         parte = f" ({t / total * 100:.0f}%)" if total else ""
         lineas.append(f"{etiqueta:<9} {_pesos(t):>14}{parte:<7} neto {_pesos(n):>14}  {c:,} cobros")
     if monedero:

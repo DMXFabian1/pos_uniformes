@@ -58,6 +58,8 @@ class DatosResumen:
     apartados: Decimal = Decimal("0.00")
     efectivo: Decimal = Decimal("0.00")
     tarjeta: Decimal = Decimal("0.00")
+    #: Transferencia (2026-12-17): no está en el cajón ni pasa por la terminal.
+    transferencia: Decimal = Decimal("0.00")
     por_empleada: list[tuple[str, int, int]] = field(default_factory=list)  # (nombre, operaciones, comisiones)
     cortes: list[CorteResumen] = field(default_factory=list)
     horas_sin_corte: float | None = None  # desde el último corte (None = nunca)
@@ -127,7 +129,10 @@ def formatear(d: DatosResumen) -> str:
             lineas.append(f"• Abonos: {_pesos(d.abonos)}")
         if d.apartados_n:
             lineas.append(f"• {_apartados(d.apartados_n)} (no es dinero cobrado)")
-        lineas.append(f"• Efectivo: {_pesos(d.efectivo)} · Tarjeta: {_pesos(d.tarjeta)}")
+        lineas.append(
+            f"• Efectivo: {_pesos(d.efectivo)} · Tarjeta: {_pesos(d.tarjeta)}"
+            + (f" · Transferencia: {_pesos(d.transferencia)}" if d.transferencia else "")
+        )
         if d.por_empleada:
             lineas.append("• Por empleada: " + ", ".join(f"{n} {o} ops/{c} com." for n, o, c in d.por_empleada))
     else:
@@ -228,10 +233,10 @@ def formatear(d: DatosResumen) -> str:
 # ─── Acceso a datos ──────────────────────────────────────────────────────
 
 def entro_real(d: "DatosResumen") -> Decimal:
-    """Lo que entró: efectivo + tarjeta. Los abonos ya vienen dentro de esas
-    dos (`resumir_periodo` suma cada abono a su forma de pago); sumarlos otra
-    vez inflaba «Entró» en `/hoy` (auditoría 2026-11-07)."""
-    return d.efectivo + d.tarjeta
+    """Lo que entró: efectivo + tarjeta + transferencia (2026-12-17). Los
+    abonos ya vienen dentro (`resumir_periodo` suma cada abono a su forma de
+    pago); sumarlos otra vez inflaba «Entró» en `/hoy` (auditoría 2026-11-07)."""
+    return d.efectivo + d.tarjeta + d.transferencia
 
 
 def texto_hoy(d: DatosResumen, *, quien_esta: list[str] | None = None, ahora=None) -> str:
@@ -262,7 +267,10 @@ def texto_hoy(d: DatosResumen, *, quien_esta: list[str] | None = None, ahora=Non
             else "Todavía no se registra ninguna venta."
         )
     else:
-        lineas.append(f"efectivo {_pesos(d.efectivo)} · tarjeta {_pesos(d.tarjeta)}")
+        lineas.append(
+            f"efectivo {_pesos(d.efectivo)} · tarjeta {_pesos(d.tarjeta)}"
+            + (f" · transferencia {_pesos(d.transferencia)}" if d.transferencia else "")
+        )
         if d.abonos:
             lineas.append(f"(incluye {_pesos(d.abonos)} de abonos)")
         lineas.append(f"🛍 {d.operaciones} operaciones · {d.piezas} piezas")
@@ -336,6 +344,7 @@ def recolectar(session, hoy: date | None = None, *, todo_el_dia: bool = False) -
     r = resumir_periodo(rows)
     d.operaciones, d.piezas = r.operaciones, r.piezas
     d.ventas, d.abonos, d.apartados, d.efectivo, d.tarjeta = r.ventas, r.abonos, r.apartados, r.efectivo, r.tarjeta
+    d.transferencia = r.transferencia
     # Con la regla única (2026-11-12): el apartado de una empleada con precio
     # especial no cuenta como apartado nuevo.
     d.apartados_n = sum(1 for row in rows if cuenta_como_operacion(row, ("apartado",)))

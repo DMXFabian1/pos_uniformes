@@ -73,6 +73,7 @@ def filas_ventas(rows, a_cuenta: dict | None = None) -> list[dict[str, object]]:
                 "monto_neto": _d(getattr(row, "monto_neto", None)),
                 "monto_monedero": _d(getattr(row, "monto_monedero", None)),
                 "pago_tarjeta": bool(getattr(row, "pago_tarjeta", False)),
+                "pago_transferencia": bool(getattr(row, "pago_transferencia", False)),
                 "privado": bool(getattr(row, "privado", False)),
                 "compra_empleada": bool(getattr(row, "descuento_empleada", False)),
                 "compra_a_cuenta": a_cuenta.get(getattr(row, "id", None)) or "",

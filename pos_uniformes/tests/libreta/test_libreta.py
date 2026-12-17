@@ -258,11 +258,11 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         ]
         return widget
 
-    def _run_venta(self, widget, encolar, *, card: bool = False) -> None:
+    def _run_venta(self, widget, encolar, *, card: bool = False, transferencia: bool = False) -> None:
         """Dispara Ticket Venta y simula que la impresión SÍ arrancó."""
         llamadas_previas = encolar.call_count
         with patch.object(widget, "_load_business_info", return_value=("M", "", "")), \
-                patch.object(widget, "_ask_venta_options", return_value=(False, card, False)), \
+                patch.object(widget, "_ask_venta_options", return_value=(False, card, False, transferencia)), \
                 patch.object(widget, "_drenar_libreta_en_background"), \
                 patch("pos_uniformes.ui.views.quick_sale_view.route_tickets") as route:
             widget._on_ticket_venta()
@@ -285,6 +285,26 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         # Efectivo: neto = total, sin bandera de tarjeta.
         self.assertEqual(entry["monto_neto"], "1030.00")
         self.assertFalse(entry["pago_tarjeta"])
+
+    def test_venta_por_transferencia(self) -> None:
+        """2026-12-17: sin comisión (neto = total) y con su bandera."""
+        widget = self._make_widget()
+        with patch(
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+        ) as encolar:
+            self._run_venta(widget, encolar, transferencia=True)
+        entry = encolar.call_args.args[0]
+        self.assertFalse(entry["pago_tarjeta"])
+        self.assertTrue(entry["pago_transferencia"])
+        self.assertEqual(entry["monto_neto"], entry["monto_total"])
+
+    def test_venta_en_efectivo_no_lleva_la_llave_nueva(self) -> None:
+        widget = self._make_widget()
+        with patch(
+            "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+        ) as encolar:
+            self._run_venta(widget, encolar)
+        self.assertNotIn("pago_transferencia", encolar.call_args.args[0])
 
     def test_venta_con_tarjeta_registra_neto(self) -> None:
         widget = self._make_widget()
@@ -376,6 +396,17 @@ class QuickSaleLibretaHookTests(unittest.TestCase):
         entry = encolar.call_args.args[0]
         self.assertIsNone(entry["cliente"])
         self.assertEqual(entry["monto_total"], "150.00")
+
+    def test_abono_por_transferencia(self) -> None:
+        widget = self._make_widget()
+        with patch.object(widget, "_drenar_libreta_en_background"), \
+                patch(
+                    "pos_uniformes.services.libreta.libreta_local_queue_service.encolar_operacion"
+                ) as encolar:
+            widget._registrar_abono("Ana", Decimal("500.00"), pago_tarjeta=False, pago_transferencia=True)
+        entry = encolar.call_args.args[0]
+        self.assertTrue(entry["pago_transferencia"])
+        self.assertEqual(entry["monto_neto"], "500.00")
 
     def test_abono_con_tarjeta_calcula_neto(self) -> None:
         widget = self._make_widget()
@@ -1670,21 +1701,52 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
             _refresh_libreta_view=MagicMock(),
         )
         cm = MagicMock(); cm.__enter__ = lambda s: "sesion"; cm.__exit__ = lambda s, *a: False
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
-                patch("pos_uniformes.ui.kiosko.quote_satellite_libreta.get_session", return_value=cm), \
-                patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero",
+        _MODK = "pos_uniformes.ui.kiosko.quote_satellite_libreta"
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value="tarjeta") as pregunta, \
+                patch(f"{_MODK}.get_session", return_value=cm), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero",
                       return_value=(row, None)) as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
-        cambiar.assert_called_once_with("sesion", 7, True)  # efectivo → tarjeta
+        self.assertEqual(pregunta.call_args.args[1], "efectivo")  # le dice cómo está
+        cambiar.assert_called_once_with("sesion", 7, "tarjeta")  # efectivo → tarjeta
         # 2026-12-01: también corrige el Monedero; sin cliente, no avisa nada.
         fake._set_status.assert_called_once_with("Pago cambiado a TARJETA.")
         fake._refresh_libreta_view.assert_called_once()
 
-        # Una empleada no puede.
-        fake._libreta_is_owner = False
-        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_pago_tarjeta_y_monedero") as cambiar:
+        # 2026-12-17: también a transferencia; cancelar no cambia nada.
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value="transferencia"), \
+                patch(f"{_MODK}.get_session", return_value=cm), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero",
+                      return_value=(row, None)) as cambiar:
+            QuoteSatelliteWindow._cambiar_pago_libreta(fake)
+        cambiar.assert_called_once_with("sesion", 7, "transferencia")
+        with patch(f"{_MODK}.preguntar_forma_de_pago_nueva", return_value=None), \
+                patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero") as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         cambiar.assert_not_called()
+
+        # Una empleada no puede.
+        fake._libreta_is_owner = False
+        with patch("pos_uniformes.services.libreta.libreta_service.cambiar_forma_pago_y_monedero") as cambiar:
+            QuoteSatelliteWindow._cambiar_pago_libreta(fake)
+        cambiar.assert_not_called()
+
+    def test_pregunta_ofrece_las_otras_dos(self) -> None:
+        from PyQt6.QtWidgets import QApplication, QMessageBox
+
+        from pos_uniformes.ui.kiosko.quote_satellite_libreta import preguntar_forma_de_pago_nueva
+
+        self._app = QApplication.instance() or QApplication([])
+        vistos = []
+
+        def _exec(caja):
+            vistos.extend(b.text() for b in caja.buttons())
+            [b for b in caja.buttons() if b.text() == "Transferencia"][0].click()
+            return 0
+
+        with patch.object(QMessageBox, "exec", _exec):
+            self.assertEqual(preguntar_forma_de_pago_nueva(None, "tarjeta"), "transferencia")
+        self.assertEqual(sorted(vistos), ["Cancelar", "Efectivo", "Transferencia"])
 
 
 class LibretaDuenoRedisenoTests(unittest.TestCase):

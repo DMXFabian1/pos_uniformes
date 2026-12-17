@@ -597,6 +597,9 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 tarjeta=None if sin_tarjeta.isChecked() else estado.resumen.tarjeta,
                 tarjeta_ops=None if sin_tarjeta.isChecked() else contar_tarjeta(rows),
                 tarjeta_neto=None if sin_tarjeta.isChecked() else estado.resumen.tarjeta_neto,
+                # La transferencia sale siempre: la casilla solo esconde la tarjeta.
+                transferencia=estado.resumen.transferencia,
+                transferencia_ops=estado.resumen.transferencia_ops,
                 ya_pagados=pagos_periodo,              # los del periodo ya salieron del cajón
                 entradas=entradas_periodo,
                 pago_dueno=pago_dueno,                 # solo recordatorio
@@ -837,6 +840,8 @@ def hacer_corte_automatico(parent: QWidget | None, *, creado_por: str):
                 tarjeta=datos.tarjeta,
                 tarjeta_ops=datos.tarjeta_ops,
                 tarjeta_neto=getattr(datos, "tarjeta_neto", None),
+                transferencia=getattr(datos, "transferencia", None),
+                transferencia_ops=getattr(datos, "transferencia_ops", None),
                 ya_pagados=pagos_previos_del_periodo(session, resultado),
                 pago_dueno=lineas_pago_dueno(session, resultado.estado.hasta),
             )
