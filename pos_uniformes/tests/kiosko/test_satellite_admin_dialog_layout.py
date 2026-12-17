@@ -81,11 +81,12 @@ class AdminDialogTabsTests(unittest.TestCase):
         # «Te…». Ahora es un menú a la izquierda, agrupado.
         dialog = self._build_dialog()
         opciones = self._opciones(dialog)
-        self.assertEqual(len(opciones), 7)
+        # 2026-12-16: + «Pruebas» (Medidor MAXIMODA).
+        self.assertEqual(len(opciones), 8)
         for esperado in ("Conexión y versión", "Impresoras", "Cámaras", "Búsqueda",
-                         "Anuncios", "Temporada", "Mantenimiento"):
+                         "Anuncios", "Temporada", "Mantenimiento", "Pruebas"):
             self.assertTrue(any(esperado in o for o in opciones), (esperado, opciones))
-        self.assertEqual(dialog.paginas.count(), 7)
+        self.assertEqual(dialog.paginas.count(), 8)
         self.assertIsNone(dialog.findChild(QTabWidget))
 
     def test_cada_opcion_abre_su_pagina_y_los_letreros_no_se_eligen(self) -> None:
@@ -100,7 +101,7 @@ class AdminDialogTabsTests(unittest.TestCase):
                 vistos.add(indice)
             else:
                 self.assertFalse(menu.item(fila).flags() & Qt.ItemFlag.ItemIsEnabled)
-        self.assertEqual(vistos, set(range(7)))
+        self.assertEqual(vistos, set(range(8)))
 
     def test_abre_en_conexion(self) -> None:
         dialog = self._build_dialog()
@@ -113,6 +114,14 @@ class AdminDialogTabsTests(unittest.TestCase):
         pagina = dialog.paginas.widget(dialog.menu.item(fila).data(Qt.ItemDataRole.UserRole))
         titulos = {gb.title() for gb in pagina.findChildren(QGroupBox)}
         self.assertEqual(titulos, {"Calendario de conteos", "Cambiar el precio de una prenda"})
+
+    def test_pruebas_trae_el_medidor_de_esta_pc(self) -> None:
+        # 2026-12-16, Daniel: «que fuera algo de prueba… en el menú de administrador».
+        dialog = self._build_dialog()
+        fila = next(i for i in range(dialog.menu.count()) if "Pruebas" in dialog.menu.item(i).text())
+        pagina = dialog.paginas.widget(dialog.menu.item(fila).data(Qt.ItemDataRole.UserRole))
+        titulos = {gb.title() for gb in pagina.findChildren(QGroupBox)}
+        self.assertEqual(titulos, {"🧪  Medir esta PC (prueba)"})
 
     def test_la_conexion_es_una_sola_tarjeta_y_dice_la_version_de_verdad(self) -> None:
         with patch("pos_uniformes.utils.app_metadata.version_visible", return_value="6 nov · abc1234"):
