@@ -4022,6 +4022,11 @@ class QuickSaleWidget(
     def is_session_active(self) -> bool:
         return bool(self._employee_code)
 
+    def piezas_en_venta(self) -> int:
+        """Renglones de la venta que se está armando (0 = no hay venta a medias).
+        Lo pregunta el kiosko antes de reiniciarse solo para actualizar."""
+        return len(self._items)
+
     def focus_input(self) -> None:
         if self._employee_code:
             self._scan_input.setFocus()

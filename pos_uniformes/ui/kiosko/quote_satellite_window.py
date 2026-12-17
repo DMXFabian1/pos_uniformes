@@ -312,10 +312,22 @@ class QuoteSatelliteWindow(
         self._db_refresh_ready.connect(self._on_db_refresh_ready)
         self._conteo_banner_ready.connect(self._on_conteo_banner_ready)
         self._conteos_datos_listos.connect(self._on_conteos_datos_listos)
-        self._update_disponible.connect(self._ofrecer_actualizacion)
-        # Buscar actualizaciones en background poco después de arrancar
-        # (también hay botón manual en el admin Ctrl+Shift+A).
+        # Actualizaciones (16 dic 2026): Daniel publica cuando quiere con
+        # «/actualizar si»; el kiosko abierto revisa cada 2 min y, si hay algo
+        # nuevo, se reinicia solo cuando está libre. Ya no le sale la ventana
+        # «Actualización disponible» a la clienta (esa queda solo para el botón
+        # del admin, Ctrl+Shift+A). Reglas en services/kiosko/actualizacion_sola_service.py.
+        self._update_disponible.connect(self._tomar_actualizacion_sola)
         QTimer.singleShot(20_000, self._buscar_actualizacion_en_background)
+        from pos_uniformes.services.kiosko.actualizacion_sola_service import (
+            MINUTOS_ENTRE_REVISIONES,
+        )
+
+        self._update_timer = QTimer(self)
+        self._update_timer.setInterval(MINUTOS_ENTRE_REVISIONES * 60_000)
+        self._update_timer.timeout.connect(self._buscar_actualizacion_en_background)
+        self._update_timer.start()
+        QTimer.singleShot(15_000, self._avisar_version_al_arrancar)
 
         if self.offline_mode:
             self._init_offline(offline_catalog_cache or [])
@@ -2024,8 +2036,20 @@ class QuoteSatelliteWindow(
     # ── Actualizaciones (buscar y aplicar vía el lanzador) ───────────────
 
     def _buscar_actualizacion_en_background(self) -> None:
-        """Chequeo silencioso post-arranque; si hay versión nueva, la ofrece."""
+        """Chequeo silencioso (al arrancar y cada 2 min), en un hilo aparte.
+
+        Solo avisa a la ventana si toca intentarlo (`puede_intentar`): una
+        versión que ya se intentó y no entró no se vuelve a intentar sola.
+        Solo en el kiosko instalado: en desarrollo no hay lanzador.
+        """
+        import sys
         import threading
+
+        if not getattr(sys, "frozen", False):
+            return
+        if getattr(self, "_update_check_corriendo", False):
+            return  # el share lento no debe juntar hilos
+        self._update_check_corriendo = True
 
         def _worker() -> None:
             try:
@@ -2035,17 +2059,120 @@ class QuoteSatelliteWindow(
 
                 if not probe_database_host():
                     return
+                from pos_uniformes.services.kiosko import actualizacion_sola_service as sola
                 from pos_uniformes.services.kiosko.satellite_update_service import (
                     estado_actualizacion,
                 )
 
-                _local, remota, hay = estado_actualizacion()
-                if hay and remota:
+                local, remota, hay = estado_actualizacion()
+                intento = sola.leer_marca(sola.ARCHIVO_INTENTO)
+                if hay and remota and sola.puede_intentar(remota=remota, local=local, intento=intento):
                     self._update_disponible.emit(remota)
             except Exception:  # noqa: BLE001
                 logger.debug("Chequeo de actualización pospuesto", exc_info=True)
+            finally:
+                self._update_check_corriendo = False
 
         threading.Thread(target=_worker, daemon=True, name="update-check").start()
+
+    def _estado_para_actualizar(self):
+        """Lo que decide si el kiosko está libre para reiniciarse (sin red)."""
+        import time
+
+        from pos_uniformes.services.kiosko.actualizacion_sola_service import EstadoKiosko
+        from pos_uniformes.ui.helpers.cierre_inactividad_dueno import _hay_sesion_de_dueno
+
+        venta = getattr(self, "quick_sale_widget", None)
+        cierre = getattr(self, "_cierre_dueno", None)
+        return EstadoKiosko(
+            piezas_en_carrito=len(getattr(self, "quote_cart", None) or []),
+            piezas_en_venta_rapida=venta.piezas_en_venta() if venta is not None else 0,
+            cobros_sin_anotar=len(venta.claves_pendientes()) if venta is not None else 0,
+            sesion_de_dueno=bool(getattr(self, "_libreta_code", None)) or _hay_sesion_de_dueno(self),
+            ventana_encima=QApplication.activeModalWidget() is not None,
+            # Sin el reloj de inactividad no se sabe si lo están usando: 0 = esperar.
+            segundos_sin_tocar=(time.monotonic() - cierre.ultimo_toque) if cierre is not None else 0.0,
+        )
+
+    def _tomar_actualizacion_sola(self, remota: str) -> None:
+        """Hay versión nueva publicada: reiniciarse por el lanzador si está libre.
+
+        Si no está libre no hace nada: la siguiente revisión (2 min) vuelve a
+        preguntar. Nunca pregunta en pantalla.
+        """
+        from pos_uniformes.services.kiosko import actualizacion_sola_service as sola
+        from pos_uniformes.services.kiosko.satellite_update_service import (
+            lanzar_actualizador,
+            version_local,
+        )
+
+        try:
+            motivo = sola.motivo_para_esperar(self._estado_para_actualizar())
+        except Exception:  # noqa: BLE001 — si no se sabe si está libre, se espera
+            logger.exception("Actualización: no se pudo revisar si el kiosko está libre")
+            return
+        if motivo is not None:
+            logger.info("Actualización %s en espera: %s", remota, motivo)
+            return
+        local = version_local()
+        if not sola.puede_intentar(remota=remota, local=local, intento=sola.leer_marca(sola.ARCHIVO_INTENTO)):
+            return
+        try:
+            sola.escribir_marca(sola.ARCHIVO_INTENTO, remota)
+        except OSError:
+            # Sin la marca no hay freno contra reintentar en bucle: mejor no intentar.
+            logger.exception("Actualización: no se pudo anotar el intento; no se reinicia")
+            return
+        logger.info("Actualización: el kiosko está libre, se reinicia para tomar %s", remota)
+        if not lanzar_actualizador():
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
+            from pos_uniformes.services.satelite_registry_service import version_legible
+
+            self._avisar_telegram_aparte(sola.aviso_no_se_pudo_lanzar(
+                nombre=get_satellite_name(), remota=remota, local=local, legible=version_legible,
+            ))
+            return
+        self.close()
+        QApplication.quit()
+
+    def _avisar_version_al_arrancar(self) -> None:
+        """Por Telegram: «ya está en la versión …» o «intentó y no pudo»."""
+        import sys
+
+        if not getattr(sys, "frozen", False):
+            return
+        try:
+            from pos_uniformes.services.kiosko import actualizacion_sola_service as sola
+            from pos_uniformes.services.kiosko.satellite_identity_service import get_satellite_name
+            from pos_uniformes.services.kiosko.satellite_update_service import version_local
+            from pos_uniformes.services.satelite_registry_service import version_legible
+
+            aviso = sola.aviso_al_arrancar(
+                nombre=get_satellite_name(), local=version_local(),
+                intento=sola.leer_marca(sola.ARCHIVO_INTENTO),
+                ultima=sola.leer_marca(sola.ARCHIVO_ULTIMA),
+                legible=version_legible,
+            )
+            sola.escribir_marca(sola.ARCHIVO_INTENTO, aviso.intento)
+            sola.escribir_marca(sola.ARCHIVO_ULTIMA, aviso.ultima)
+        except Exception:  # noqa: BLE001 — un aviso nunca estorba al kiosko
+            logger.exception("Actualización: no se pudo revisar la versión al arrancar")
+            return
+        if aviso.texto:
+            self._avisar_telegram_aparte(aviso.texto)
+
+    def _avisar_telegram_aparte(self, texto: str) -> None:
+        import threading
+
+        def _mandar() -> None:
+            try:
+                from pos_uniformes.services.telegram.telegram_service import enviar_mensaje
+
+                enviar_mensaje(texto)
+            except Exception:  # noqa: BLE001
+                logger.exception("Actualización: no se pudo avisar por Telegram")
+
+        threading.Thread(target=_mandar, daemon=True, name="aviso-version").start()
 
     def buscar_actualizaciones_interactivo(self, parent=None) -> None:
         """Botón del admin: busca ahora y reporta el resultado con diálogos."""
