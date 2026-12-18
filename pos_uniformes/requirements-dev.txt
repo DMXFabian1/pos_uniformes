@@ -1,4 +1,8 @@
 # Solo para desarrollar y probar en la Mac. NO va a la tienda ni al exe.
 #     pos_uniformes/.venv/bin/python -m pip install -r pos_uniformes/requirements-dev.txt
-pytest>=8
+# 9.1+: en 9.0.x, una prueba con subTest(...) cuyos valores no son texto
+# (Decimal, NivelLealtad, una función) truena al reportar con xdist
+# («execnet DumpError: can't serialize»). Arreglado en pytest 9.1.0
+# (pytest-dev/pytest-xdist#1273). En la Mac eran 13 falsas fallas (2026-12-18).
+pytest>=9.1
 pytest-xdist>=3.6   # la suite completa repartida entre nucleos: 80 s -> 28 s
