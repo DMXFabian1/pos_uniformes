@@ -521,5 +521,46 @@ class EstadoTests(unittest.TestCase):
         self.assertIn("la misma versión", act.estado_en_texto(f.mundo()))
 
 
+class ConsolaCp1252Tests(unittest.TestCase):
+    """18 dic 2026: publicó bien y tronó al decir «✅ Tienda actualizada» en la
+    consola cp1252 de la PC principal: «La actualización no quedó» y sin Telegram."""
+
+    @staticmethod
+    def _decir_cp1252(dicho: list[str]):
+        def decir(texto: str) -> None:
+            texto.encode("cp1252")  # truena con ✅ 🛑 ⚠️ como la consola real
+            dicho.append(texto)
+        return decir
+
+    def test_un_emoji_no_tumba_la_actualizacion_ni_el_aviso(self) -> None:
+        f = _Falso()
+        dicho: list[str] = []
+        m = f.mundo()
+        m.decir = self._decir_cp1252(dicho)
+        r = act.actualizar(m)
+        self.assertEqual(r.que, act.ACTUALIZADO)
+        self.assertTrue(r.ok)
+        self.assertEqual(len(f.avisos), 1)
+        self.assertIn("✅", f.avisos[0])                    # Telegram sí lleva el emoji
+        self.assertTrue(any("Tienda actualizada" in d for d in dicho))  # pantalla sin él
+
+    def test_una_falla_tambien_se_avisa(self) -> None:
+        f = _Falso(build=False)
+        m = f.mundo()
+        m.decir = self._decir_cp1252([])
+        r = act.actualizar(m)
+        self.assertEqual(r.que, act.FALLO_BUILD)
+        self.assertEqual(len(f.avisos), 1)
+
+    def test_sin_consola_tampoco_truena(self) -> None:
+        def decir(_t: str) -> None:
+            raise OSError("sin consola")
+
+        f = _Falso()
+        m = f.mundo()
+        m.decir = decir
+        self.assertEqual(act.actualizar(m).que, act.ACTUALIZADO)
+
+
 if __name__ == "__main__":
     unittest.main()
