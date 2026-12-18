@@ -155,17 +155,30 @@ class FolioVentaMixin:
         from pos_uniformes.services import cambio_service as cs
         from pos_uniformes.ui.dialogs.cambio_dialog import CambioDialog
         from pos_uniformes.ui.dialogs.venta_folio_dialog import datos_de_venta
+        from pos_uniformes.ui.helpers.sin_congelar import correr_sin_congelar
 
         if not self._en_linea():
             QMessageBox.information(self, "Cambio", "Sin conexión: el cambio se puede hacer cuando vuelva la red.")
             return
-        try:
+        # 2026-12-18 (Daniel: «cambio de prenda sin trabas»): leer y guardar
+        # van en otro hilo; la pantalla sigue viva y, si tarda, sale «Un momento».
+        def _leer():
+            from pos_uniformes.services.fidelizacion import monedero_service as mon
+
             with get_session() as session:
                 v = session.get(LibretaVenta, int(venta.id))
                 renglones = cs.renglones_vendidos(session, v)
                 abono, ya = cs.contexto_cashback(session, v)
                 dias = cs.dias_desde(v)
                 cliente = (int(v.cliente_id), str(v.cliente or "")) if v.cliente_id else None
+                estados: dict[int, str | None] = {}
+                if cliente is not None:
+                    monedero = mon.monedero_de_cliente(session, cliente[0])
+                    estados[cliente[0]] = monedero.estado if monedero is not None else None
+                return renglones, abono, ya, dias, cliente, estados
+
+        try:
+            renglones, abono, ya, dias, cliente, estados = correr_sin_congelar(self, "Leyendo la venta…", _leer)
         except Exception as exc:  # noqa: BLE001
             _logger.exception("Cambio: no se pudo leer la venta %s", getattr(venta, "id", None))
             QMessageBox.warning(self, "Cambio", f"No se pudo leer la venta.\n\n{exc}")
@@ -176,27 +189,37 @@ class FolioVentaMixin:
 
         hecho: dict = {}
 
+        def _guardar(datos: dict):
+            with get_session() as session:
+                r = cs.registrar_cambio(
+                    session, venta_id=int(venta.id), regresa=datos["regresa"], lleva=datos["lleva"],
+                    employee_code=str(self._employee_code or ""), employee_name=str(self._employee_name or ""),
+                    cliente_id=datos["cliente_id"], pago_tarjeta=datos["pago_tarjeta"],
+                    pago_transferencia=bool(datos.get("pago_transferencia")),
+                    autorizo_dueno=datos["autorizo_dueno"], origen=self._origen_satelite(),
+                )
+                session.commit()
+                saldo = None
+                if r.cambio.cliente_id and r.cuenta.a_favor > 0:
+                    from pos_uniformes.services.fidelizacion import monedero_service as mon
+
+                    saldo = mon.resumen_cliente(session, int(r.cambio.cliente_id)).disponible
+                return r, saldo
+
         def registrar(datos: dict) -> str | None:
             try:
-                with get_session() as session:
-                    r = cs.registrar_cambio(
-                        session, venta_id=int(venta.id), regresa=datos["regresa"], lleva=datos["lleva"],
-                        employee_code=str(self._employee_code or ""), employee_name=str(self._employee_name or ""),
-                        cliente_id=datos["cliente_id"], pago_tarjeta=datos["pago_tarjeta"],
-                        autorizo_dueno=datos["autorizo_dueno"], origen=self._origen_satelite(),
-                    )
-                    session.commit()
-                    saldo = None
-                    if r.cambio.cliente_id and r.cuenta.a_favor > 0:
-                        from pos_uniformes.services.fidelizacion import monedero_service as mon
-
-                        saldo = mon.resumen_cliente(session, int(r.cambio.cliente_id)).disponible
-                    hecho["texto"] = self._build_cambio_text(r, saldo)
+                r, saldo = correr_sin_congelar(dialogo, "Guardando el cambio…", lambda: _guardar(datos))
             except cs.CambioError as exc:
                 return str(exc)
             except Exception as exc:  # noqa: BLE001
                 _logger.exception("Cambio: no se pudo registrar")
                 return f"No se pudo registrar el cambio.\n\n{exc}"
+            # El cambio ya quedó: el ticket se arma en la pantalla y, si
+            # fallara, no se debe ofrecer repetir el cambio.
+            try:
+                hecho["texto"] = self._build_cambio_text(r, saldo)
+            except Exception:  # noqa: BLE001
+                _logger.exception("Cambio %s: quedó registrado pero no se armó el ticket", r.cambio.id)
             return None
 
         dialogo = CambioDialog(
@@ -211,7 +234,11 @@ class FolioVentaMixin:
             elegir_cliente=lambda: self._elegir_cliente_para_cambio(dialogo),
             es_dueno=lambda codigo: self._dueno_autoriza_cambio(dialogo, codigo),
             registrar=registrar,
-            estado_monedero=self._estado_monedero_para_cambio,
+            estado_monedero=lambda cliente_id: (
+                estados[cliente_id] if cliente_id in estados
+                else correr_sin_congelar(dialogo, "Revisando el Monedero…",
+                                         lambda: self._estado_monedero_para_cambio(cliente_id))
+            ),
         )
         dialogo.exec()
         if hecho.get("texto"):
@@ -293,9 +320,16 @@ class FolioVentaMixin:
         if cargo_3pz > 0:
             lines.append(tk_row("Playera sin promo 3pz:", f"${tk_fmt(cargo_3pz)}"))
         lines.append(tk_mid())
+        sin_abonar = ((getattr(r.cambio, "calculo", None) or {}).get("cambio") or {}).get("a_favor_sin_abonar")
         if c.a_pagar > 0:
-            forma = "tarjeta" if r.cambio.pago_tarjeta else "efectivo"
+            from pos_uniformes.services.libreta.libreta_service import forma_de_pago
+
+            forma = forma_de_pago(r.cambio)
             lines.append(tk_row(f"PAGA ({forma}):", f"${tk_fmt(c.a_pagar)}"))
+        elif c.a_favor > 0 and sin_abonar:
+            # 2026-12-18: sin cliente, cerró parejo (hasta $50, o con el dueño).
+            lines.append(tk_row("A favor (sin abonar):", f"${tk_fmt(c.a_favor)}"))
+            lines.append(tk_center("Queda parejo"))
         elif c.a_favor > 0:
             lines.append(tk_row("A FAVOR EN MONEDERO:", f"${tk_fmt(c.a_favor)}"))
             # Lo a favor entra al Monedero como abono nuevo y vence a los 12

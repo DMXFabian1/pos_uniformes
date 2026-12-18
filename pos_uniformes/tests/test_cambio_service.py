@@ -144,6 +144,69 @@ class CambioTests(_Base):
         self.assertEqual(r.cuenta.a_favor, D("405.00"))
         self.assertEqual(self._saldo(), D("450.00"))
 
+    def test_sin_cliente_y_poco_a_favor_queda_parejo(self):
+        """2026-12-18 (Daniel): un cambio con $1 a favor y la venta sin cliente
+        no se pudo terminar ni con su gafete. Hasta $50 se cierra parejo."""
+        venta = self._venta([self._linea(self.v[0], "450")], "450")
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "449")])
+        self.assertEqual((r.cuenta.a_pagar, r.cuenta.a_favor), (D("0.00"), D("1.00")))
+        self.assertIsNone(r.cambio.cliente_id)
+        self.assertEqual(r.cambio.calculo["cambio"]["a_favor_sin_abonar"], "1.00")
+        self.assertEqual(self.s.scalars(select(mon.MonederoMovimiento)).all(), [])   # nada al Monedero
+        self.assertEqual((self._stock(self.v[0]), self._stock(self.v[1])), (3, 2))   # el stock sí cuadra
+
+    def test_sin_cliente_el_tope_es_50(self):
+        venta = self._venta([self._linea(self.v[0], "450")], "450")
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "400")])
+        self.assertEqual(r.cuenta.a_favor, D("50.00"))
+        self.assertIn("a_favor_sin_abonar", r.cambio.calculo["cambio"])
+        otra = self._venta([self._linea(self.v[0], "450")], "450")
+        with self.assertRaises(cs.NecesitaCliente) as error:
+            self._cambio(otra, {0: 1}, [self._linea(self.v[1], "399")])
+        self.assertIn("el dueño autorice", str(error.exception))
+        r = self._cambio(otra, {0: 1}, [self._linea(self.v[1], "399")], autorizo_dueno=True)
+        self.assertEqual(r.cambio.calculo["cambio"]["a_favor_sin_abonar"], "51.00")
+
+    def test_con_cliente_lo_poco_a_favor_si_va_al_monedero(self):
+        venta = self._venta([self._linea(self.v[0], "450")], "450", cliente=True)
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "404")])
+        self.assertEqual(r.cuenta.a_favor, D("1.00"))
+        self.assertNotIn("a_favor_sin_abonar", r.cambio.calculo["cambio"])
+        self.assertEqual(self._saldo(), D("46.00"))                 # 45 que tenía + 1
+
+    def test_saldo_sin_abonar(self):
+        f = cs.saldo_sin_abonar
+        self.assertFalse(f(D("0"), None))
+        self.assertTrue(f(D("0.50"), None))
+        self.assertTrue(f(D("50.00"), None))
+        self.assertFalse(f(D("50.01"), None))
+        self.assertTrue(f(D("50.01"), None, True))                   # con el dueño
+        self.assertFalse(f(D("1"), 7))                               # con cliente: a su Monedero
+        self.assertFalse(f(D("1"), 7, True))
+
+    def test_diferencia_por_transferencia(self):
+        """2026-12-18: la diferencia también por transferencia (como la venta, #158)."""
+        from pos_uniformes.services.cortes.corte_caja_service import resumir_periodo
+
+        venta = self._venta([self._linea(self.v[0], "200")], "200")
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "450")], pago_transferencia=True)
+        self.assertEqual(r.cuenta.a_pagar, D("250.00"))
+        self.assertEqual((r.cambio.pago_tarjeta, r.cambio.pago_transferencia), (False, True))
+        self.assertEqual(r.cambio.monto_neto, D("250.00"))           # sin comisión
+        self.assertEqual(lib.forma_de_pago(r.cambio), lib.FORMA_TRANSFERENCIA)
+        resumen = resumir_periodo([r.cambio])
+        self.assertEqual((resumen.ventas, resumen.transferencia, resumen.tarjeta), (D("250.00"), D("250.00"), D("0.00")))
+
+    def test_transferencia_sin_diferencia_no_se_marca(self):
+        venta = self._venta([self._linea(self.v[0], "450")], "450")
+        r = self._cambio(venta, {0: 1}, [self._linea(self.v[1], "450")], pago_transferencia=True)
+        self.assertFalse(r.cambio.pago_transferencia)
+
+    def test_tarjeta_y_transferencia_a_la_vez_no(self):
+        venta = self._venta([self._linea(self.v[0], "200")], "200")
+        with self.assertRaises(cs.CambioError):
+            self._cambio(venta, {0: 1}, [self._linea(self.v[1], "450")], pago_tarjeta=True, pago_transferencia=True)
+
     def test_razon_saldo_con_dueno(self):
         f = cs.razon_saldo_con_dueno
         self.assertIsNone(f(D("0"), 1, 1))

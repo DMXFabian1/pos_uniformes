@@ -109,6 +109,7 @@ class CambioDialog(QDialog):
         self.regresa: dict[int, int] = {}
         self.lleva: list[dict] = []
         self.tarjeta = False
+        self.transferencia = False   # 2026-12-18: la diferencia también por transferencia
         self.autorizado = dias <= cs.PLAZO_DIAS   # el plazo está bien (o lo autorizó el dueño)
         self.dueno = False                        # el dueño escaneó su gafete
         self._hay_liquidacion = any(r.liquidacion and r.disponibles for r in renglones)
@@ -196,13 +197,15 @@ class CambioDialog(QDialog):
         resultado.addStretch(1)
         self.btn_efectivo = QPushButton("💵 Efectivo")
         self.btn_tarjeta = QPushButton("💳 Tarjeta")
-        for b in (self.btn_efectivo, self.btn_tarjeta):
+        self.btn_transferencia = QPushButton("🏦 Transferencia")
+        for b in (self.btn_efectivo, self.btn_tarjeta, self.btn_transferencia):
             b.setCheckable(True)
             b.setStyleSheet(_BTN_PAGO)
             resultado.addWidget(b)
         self.btn_efectivo.setChecked(True)
         self.btn_efectivo.clicked.connect(lambda: self._pago(False))
         self.btn_tarjeta.clicked.connect(lambda: self._pago(True))
+        self.btn_transferencia.clicked.connect(lambda: self._pago(False, transferencia=True))
         self.ficha_cliente = _ficha("", "#f1e3e8", VINO)
         resultado.addWidget(self.ficha_cliente)
         self.btn_cliente = QPushButton("👤 Elegir cliente")
@@ -393,22 +396,31 @@ class CambioDialog(QDialog):
         self._fila_lleva[1].setText(_dinero(c.valor_lleva))
         paga = c.a_pagar > 0
         favor = c.a_favor > 0
+        destino = self._cliente[0] if self._cliente else None
+        # 2026-12-18: sin cliente y poco a favor (o con el dueño), cierra parejo.
+        sin_abonar = cs.saldo_sin_abonar(c.a_favor, destino, self.dueno)
         if not self.regresa:
             self.resultado.setText("Elige qué regresa")
         elif paga:
             self.resultado.setText(f"Paga {_dinero(c.a_pagar)}")
+        elif sin_abonar:
+            self.resultado.setText(f"A favor {_dinero(c.a_favor)} · queda parejo")
         elif favor:
             self.resultado.setText(f"A favor {_dinero(c.a_favor)} → Monedero")
         else:
             self.resultado.setText("Queda parejo")
         self.btn_efectivo.setVisible(paga)
         self.btn_tarjeta.setVisible(paga)
+        self.btn_transferencia.setVisible(paga)
         self.ficha_cliente.setVisible(favor and self._cliente is not None)
         if self._cliente is not None:
             self.ficha_cliente.setText(f"👤 {self._cliente[1]}")
         self.btn_cliente.setVisible(favor and self._cliente is None)
         notas = []
-        if favor and self._cliente is None:
+        if sin_abonar:
+            notas.append("La venta no tiene cliente: si lo eliges, se le abona a su Monedero; "
+                         "si no, el cambio se cierra parejo.")
+        elif favor and self._cliente is None:
             notas.append("La venta no tiene cliente: elígelo o regístralo para abonarle lo que queda a favor.")
         if self._abono > 0 and c.cashback_quitado > 0:
             notas.append("Se le quita el Monedero que ganó por lo que regresa.")
@@ -419,7 +431,8 @@ class CambioDialog(QDialog):
         self.nota.setVisible(bool(notas))
         self._pintar_plazo()
         self.btn_hacer.setEnabled(
-            bool(self.regresa) and self.autorizado and (not favor or self._cliente is not None)
+            bool(self.regresa) and self.autorizado
+            and (not favor or self._cliente is not None or sin_abonar)
             and (self.dueno or not self._razon_saldo(c))
         )
 
@@ -428,10 +441,14 @@ class CambioDialog(QDialog):
         Monedero bloqueado o cerrado → dueño."""
         c = c or self.calcular()
         destino = self._cliente[0] if self._cliente else None
-        return cs.razon_saldo_con_dueno(
+        razon = cs.razon_saldo_con_dueno(
             c.a_favor, self._cliente_venta, destino,
             self._estado_de(destino) if c.a_favor > 0 else None,
         )
+        if razon is None and destino is None and c.a_favor > cs.TOPE_A_FAVOR_SIN_CLIENTE:
+            # 2026-12-18: sin cliente y más del tope: cliente o dueño.
+            razon = cs.mensaje_sin_cliente(c.a_favor)
+        return razon
 
     def _estado_de(self, cliente_id: int | None) -> str | None:
         if cliente_id is None or self._estado_monedero is None:
@@ -486,10 +503,12 @@ class CambioDialog(QDialog):
                 "No se autorizó: hace falta el gafete del dueño y su PIN.",
             )
 
-    def _pago(self, tarjeta: bool) -> None:
-        self.tarjeta = tarjeta
-        self.btn_efectivo.setChecked(not tarjeta)
-        self.btn_tarjeta.setChecked(tarjeta)
+    def _pago(self, tarjeta: bool, transferencia: bool = False) -> None:
+        self.tarjeta = bool(tarjeta)
+        self.transferencia = bool(transferencia) and not self.tarjeta
+        self.btn_efectivo.setChecked(not self.tarjeta and not self.transferencia)
+        self.btn_tarjeta.setChecked(self.tarjeta)
+        self.btn_transferencia.setChecked(self.transferencia)
 
     def _pedir_cliente(self) -> None:
         elegido = self._elegir_cliente()
@@ -504,6 +523,7 @@ class CambioDialog(QDialog):
             "lleva": [dict(it) for it in self.lleva],
             "cliente_id": self._cliente[0] if self._cliente else None,
             "pago_tarjeta": self.tarjeta and c.a_pagar > 0,
+            "pago_transferencia": self.transferencia and c.a_pagar > 0,
             "autorizo_dueno": self.dueno and (
                 self._dias > cs.PLAZO_DIAS or any(self._renglones[i].liquidacion for i in self.regresa)
                 or bool(self._razon_saldo(c))

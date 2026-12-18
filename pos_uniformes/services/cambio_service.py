@@ -36,6 +36,17 @@ tiene). Lo que paga de diferencia se redondea como cualquier cobro (R1).
    (`razon_saldo_con_dueno`). Antes, dentro de los 15 días, regresar todo sin
    llevarse nada pasaba la venta entera al Monedero sin autorización.
 
+8. (2026-12-18, Daniel: un cambio con $1 a favor y la venta sin cliente no
+   se pudo terminar, ni con su gafete) Venta sin cliente y poco a favor: hasta
+   $50 (`TOPE_A_FAVOR_SIN_CLIENTE`; Daniel: «sube hasta 50, más de eso ya
+   necesita mi autorización») el cambio se cierra parejo, sin pedir
+   cliente ni dueño, y queda anotado en el cálculo («a_favor_sin_abonar»).
+   Arriba de $50, o se elige al cliente para abonarle, o el dueño autoriza
+   cerrarlo sin abonar (`saldo_sin_abonar`). Elegir cliente sigue igual.
+
+9. (2026-12-18) La diferencia que paga se puede cobrar en efectivo, tarjeta
+   o transferencia (`pago_transferencia`, igual que la venta desde el #158).
+
 En la Libreta queda una operación tipo «cambio»: su monto es la diferencia
 que entró al cajón (el corte la cuenta como dinero de venta), sin piezas ni
 comisiones (no es una venta nueva). El stock se mueve con su referencia: lo
@@ -91,6 +102,33 @@ class SaldoNecesitaDueno(CambioError):
 #: las devoluciones»). Un cambio de talla queda parejo y no lo toca; lo que
 #: pasa de aquí es, en la práctica, una devolución convertida en saldo.
 TOPE_A_FAVOR_SIN_DUENO = Decimal("300.00")
+
+#: Lo más que puede quedar a favor en un cambio de una venta SIN cliente y
+#: cerrarse parejo sin pedir nada (Daniel, 2026-12-18: un cambio con $1 a
+#: favor no se pudo terminar; «sube hasta 50, más de eso ya necesita mi
+#: autorización»). Arriba de esto: cliente o gafete del dueño.
+TOPE_A_FAVOR_SIN_CLIENTE = Decimal("50.00")
+
+
+def saldo_sin_abonar(a_favor, cliente_id, autorizo_dueno: bool = False) -> bool:
+    """¿Lo que queda a favor se queda sin abonar (el cambio cierra parejo)? (pura)
+
+    Solo cuando no hay cliente a quién abonarlo: hasta
+    `TOPE_A_FAVOR_SIN_CLIENTE` sin pedir nada; arriba, solo si el dueño lo
+    autorizó. Con cliente, lo a favor siempre va a su Monedero."""
+    a_favor = _d(a_favor)
+    if a_favor <= 0 or cliente_id is not None:
+        return False
+    return a_favor <= TOPE_A_FAVOR_SIN_CLIENTE or bool(autorizo_dueno)
+
+
+def mensaje_sin_cliente(a_favor) -> str:
+    """El aviso cuando queda más del tope a favor y la venta no tiene cliente."""
+    return (
+        f"Le quedan ${_d(a_favor):,.2f} a favor y la venta no tiene cliente: "
+        "elígelo o dalo de alta para abonarlo a su Monedero, "
+        "o que el dueño autorice cerrarlo sin abonar."
+    )
 
 
 def razon_saldo_con_dueno(
@@ -547,6 +585,7 @@ def registrar_cambio(
     employee_name: str = "",
     cliente_id: int | None = None,
     pago_tarjeta: bool = False,
+    pago_transferencia: bool = False,
     autorizo_dueno: bool = False,
     origen: str | None = None,
     momento: datetime | None = None,
@@ -572,12 +611,12 @@ def registrar_cambio(
     renglones, c = preparar(session, venta, regresa, lleva)
     if liquidacion_que_regresa(renglones, regresa) and not autorizo_dueno:
         raise EnLiquidacion(MENSAJE_LIQUIDACION)
+    if pago_tarjeta and pago_transferencia:
+        raise CambioError("La diferencia se paga con tarjeta o con transferencia, no con las dos.")
     cliente_id = cliente_id or venta.cliente_id
-    if c.a_favor > 0 and cliente_id is None:
-        raise NecesitaCliente(
-            f"Le quedan ${c.a_favor:,.2f} a favor y la venta no tiene cliente: "
-            "identifícalo o dalo de alta para abonarlo a su Monedero."
-        )
+    sin_abonar = saldo_sin_abonar(c.a_favor, cliente_id, autorizo_dueno)
+    if c.a_favor > 0 and cliente_id is None and not sin_abonar:
+        raise NecesitaCliente(mensaje_sin_cliente(c.a_favor))
     estado_destino = None
     if c.a_favor > 0 and cliente_id is not None:
         monedero_destino = mon.monedero_de_cliente(session, int(cliente_id))
@@ -616,8 +655,9 @@ def registrar_cambio(
         piezas=0,
         comisiones=0,
         monto_total=c.a_pagar,
-        monto_neto=neto_de_cobro(c.a_pagar, _CERO, bool(pago_tarjeta)),
+        monto_neto=neto_de_cobro(c.a_pagar, _CERO, bool(pago_tarjeta)),   # transferencia: sin comisión
         pago_tarjeta=bool(pago_tarjeta) and c.a_pagar > 0,
+        pago_transferencia=bool(pago_transferencia) and not pago_tarjeta and c.a_pagar > 0,
         descuento_empleada=False,
         detalle=renglones_regresa + renglones_lleva,
         origen=origen,
@@ -632,6 +672,7 @@ def registrar_cambio(
             "valor_lleva": str(c.valor_lleva),
             "a_pagar": str(c.a_pagar),
             "a_favor": str(c.a_favor),
+            **({"a_favor_sin_abonar": str(c.a_favor)} if sin_abonar else {}),
             "autorizo_dueno": bool(autorizo_dueno),
             **({"cargo_promo_3pz": str(c.cargo_promo_3pz)} if c.cargo_promo_3pz > 0 else {}),
         }},
@@ -640,7 +681,7 @@ def registrar_cambio(
     session.add(cambio)
     session.flush()
     _mover_stock(session, cambio, renglones_regresa + renglones_lleva)
-    if c.a_favor > 0:
+    if c.a_favor > 0 and not sin_abonar:
         mov = mon.ajustar(
             session, cliente_id=int(cliente_id), monto=c.a_favor, usuario_id=_admin_id(session),
             motivo=f"Saldo a favor por cambio de la venta {folio} ({cambio.employee_code})",

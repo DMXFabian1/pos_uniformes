@@ -101,6 +101,53 @@ class CambioDialogTests(_Qt):
         self.assertTrue(recibido[0]["pago_tarjeta"])
         self.assertEqual(recibido[0]["lleva"][0]["cantidad"], 1)
 
+    def test_sin_cliente_y_un_peso_a_favor_se_puede_hacer(self):
+        """2026-12-18 (Daniel): con $1 a favor y la venta sin cliente, el botón
+        se quedaba gris y ni su gafete lo desbloqueaba. Hasta $50 cierra parejo."""
+        recibido = []
+        dlg = self._dialogo(registrar=lambda d: recibido.append(d),
+                            renglones=[cs.RenglonVendido(0, "S1", "Pants", "8", 1, 0, D("250"), False)])
+        dlg._mover(0, +1)
+        dlg.agregar({"sku": "S9", "nombre": "Pants", "talla": "10", "precio": D("249")})
+        self.assertEqual(dlg.resultado.text(), "A favor $1.00 · queda parejo")
+        self.assertTrue(dlg.btn_hacer.isEnabled())
+        self.assertFalse(dlg.btn_cliente.isHidden())                 # se puede elegir cliente si quieren
+        self.assertIn("se cierra parejo", dlg.nota.text())
+        dlg.btn_hacer.click()
+        self.assertEqual((recibido[0]["cliente_id"], recibido[0]["autorizo_dueno"]), (None, False))
+
+    def test_sin_cliente_y_mas_de_50_pide_cliente_o_dueno(self):
+        recibido = []
+        dlg = self._dialogo(registrar=lambda d: recibido.append(d),
+                            renglones=[cs.RenglonVendido(0, "S1", "Pants", "8", 1, 0, D("250"), False)])
+        dlg._mover(0, +1)
+        dlg.agregar({"sku": "S9", "nombre": "Pants", "talla": "10", "precio": D("190")})
+        self.assertEqual(dlg.resultado.text(), "A favor $60.00 → Monedero")
+        self.assertFalse(dlg.btn_hacer.isEnabled())
+        self.assertFalse(dlg.aviso_plazo.isHidden())
+        self.assertIn("la venta no tiene cliente", dlg.texto_plazo.text())
+        dlg.gafete.setText("VEND-1")
+        dlg._autorizar()
+        self.assertEqual(dlg.resultado.text(), "A favor $60.00 · queda parejo")
+        self.assertTrue(dlg.btn_hacer.isEnabled())
+        dlg.btn_hacer.click()
+        self.assertTrue(recibido[0]["autorizo_dueno"])
+
+    def test_paga_la_diferencia_con_transferencia(self):
+        recibido = []
+        dlg = self._dialogo(registrar=lambda d: recibido.append(d))
+        dlg._mover(1, +1)
+        dlg.agregar({"sku": "S9", "nombre": "Pants", "talla": "10", "precio": D("450")})
+        self.assertFalse(dlg.btn_transferencia.isHidden())
+        dlg.btn_transferencia.click()
+        self.assertTrue(dlg.btn_transferencia.isChecked())
+        self.assertFalse(dlg.btn_efectivo.isChecked())
+        dlg.btn_hacer.click()
+        self.assertEqual((recibido[0]["pago_tarjeta"], recibido[0]["pago_transferencia"]), (False, True))
+        dlg.btn_tarjeta.click()                                      # cambia de idea: una sola forma
+        self.assertFalse(dlg.btn_transferencia.isChecked())
+        self.assertTrue(dlg.tarjeta)
+
     def test_a_favor_pide_cliente_y_quita_el_monedero_ganado(self):
         dlg = self._dialogo(abono=D("45"), renglones=[cs.RenglonVendido(0, "S1", "Pants", "8", 1, 0, D("450"), False)])
         dlg._mover(0, +1)
@@ -265,12 +312,22 @@ class CambioDesdeElKioskoTests(_Base):
             return 1
 
         w = self._kiosko()
+        avisos = []
+
+        def sin_congelar(_padre, texto, trabajo):
+            # SQLite en memoria no se comparte entre hilos: aquí corre igual.
+            avisos.append(texto)
+            return trabajo()
+
         with patch("pos_uniformes.database.connection.get_session", get_session), \
+             patch("pos_uniformes.ui.helpers.sin_congelar.correr_sin_congelar", sin_congelar), \
              patch.object(w, "_en_linea", return_value=True), \
              patch.object(w, "_load_business_info", return_value=("Maximoda", "", "")), \
              patch.object(CambioDialog, "exec", usar), \
              patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as imprimir:
             w._hacer_cambio(venta)
+        # 2026-12-18: leer y guardar el cambio no traban la pantalla.
+        self.assertEqual(avisos, ["Leyendo la venta…", "Guardando el cambio…"])
         imprimir.assert_called_once()
         ticket = imprimir.call_args.args[2][0]
         self.assertIn("Ticket de cambio", ticket)
@@ -282,6 +339,51 @@ class CambioDesdeElKioskoTests(_Base):
         self.assertEqual(self._stock(self.v[0]), 3)
         self.assertEqual(self._stock(self.v[1]), 2)
         self.assertEqual(self._saldo(), D("250.00"))
+
+    def _ticket_de(self, venta, regresa, lleva, forma=None):
+        from pos_uniformes.ui.dialogs.cambio_dialog import CambioDialog
+
+        sesion = self.s
+
+        @contextmanager
+        def get_session():
+            yield sesion
+
+        def usar(dlg):
+            dlg._mover(*regresa)
+            dlg.agregar(lleva)
+            if forma == "transferencia":
+                dlg.btn_transferencia.click()
+            dlg._hacer()
+            return 1
+
+        w = self._kiosko()
+        with patch("pos_uniformes.database.connection.get_session", get_session), \
+             patch("pos_uniformes.ui.helpers.sin_congelar.correr_sin_congelar", lambda _p, _t, f: f()), \
+             patch.object(w, "_en_linea", return_value=True), \
+             patch.object(w, "_load_business_info", return_value=("Maximoda", "", "")), \
+             patch.object(CambioDialog, "exec", usar), \
+             patch("pos_uniformes.ui.helpers.ticket_routing_helper.route_tickets") as imprimir:
+            w._hacer_cambio(venta)
+        imprimir.assert_called_once()
+        return imprimir.call_args.args[2][0]
+
+    def test_sin_cliente_un_peso_a_favor_imprime_parejo(self):
+        """2026-12-18: el caso de Daniel, de punta a punta."""
+        venta = self._venta([self._linea(self.v[0], "450")], "450")
+        nueva = self._linea(self.v[1], "449")
+        nueva.pop("cantidad")
+        ticket = self._ticket_de(venta, (0, +1), nueva)
+        self.assertIn("A favor (sin abonar):", ticket)
+        self.assertIn("Queda parejo", ticket)
+        self.assertNotIn("A FAVOR EN MONEDERO", ticket)
+
+    def test_diferencia_por_transferencia_en_el_ticket(self):
+        venta = self._venta([self._linea(self.v[0], "200")], "200")
+        nueva = self._linea(self.v[1], "450")
+        nueva.pop("cantidad")
+        ticket = self._ticket_de(venta, (0, +1), nueva, forma="transferencia")
+        self.assertIn("PAGA (transferencia):", ticket)
 
 
 if __name__ == "__main__":
