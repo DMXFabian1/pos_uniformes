@@ -111,18 +111,38 @@ def _commit_de_version(texto: str | None) -> str | None:
     return texto.rsplit("+", 1)[-1].strip() or None
 
 
+def _decir_sin_tronar(decir: Callable[[str], None], texto: str) -> None:
+    """Dice el texto en pantalla sin que un emoji tumbe la actualización.
+
+    La consola de la PC principal (y el log, cuando la salida va a archivo)
+    está en cp1252, que no tiene ✅ ni 🛑. El 18 dic 2026 la actualización
+    publicó bien a los kioskos y luego tronó al decir «✅ Tienda actualizada»
+    (UnicodeEncodeError): salió «La actualización no quedó» y no llegó el
+    Telegram. Decirlo en pantalla es lo de menos; nunca debe impedir avisar.
+    """
+    try:
+        decir(texto)
+    except UnicodeError:
+        try:
+            decir(texto.encode("ascii", "replace").decode("ascii"))
+        except Exception:  # noqa: BLE001
+            pass
+    except Exception:  # noqa: BLE001 — sin consola (pythonw) tampoco se detiene
+        pass
+
+
 def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resultado:
     """Deja la tienda en el código de ahora, o en el de antes. Nunca a medias."""
     pasos: list[str] = []
 
     def _fin(que: str, texto: str, *, avisar: bool = True) -> Resultado:
-        m.decir(texto)
+        _decir_sin_tronar(m.decir, texto)
         if avisar:
             m.avisar(texto)
         return Resultado(que, texto, tuple(pasos))
 
     if traer:
-        m.decir("Trayendo lo nuevo del repositorio...")
+        _decir_sin_tronar(m.decir, "Trayendo lo nuevo del repositorio...")
         if not m.traer():
             return _fin(
                 FALLO_TRAER,
@@ -217,7 +237,7 @@ def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resu
 
     # 1 — El build primero y sin publicar: si no sale, no se ha tocado nada.
     if falta_publicar:
-        m.decir("Build del kiosko (unos minutos; todavía no se publica)...")
+        _decir_sin_tronar(m.decir, "Build del kiosko (unos minutos; todavía no se publica)...")
         if not m.construir():
             cola = _regresar("falló el build")
             return _fin(
@@ -230,7 +250,7 @@ def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resu
     # 2 — Respaldo, y solo entonces migrar.
     respaldo: Path | None = None
     if pendientes:
-        m.decir("Respaldando la base antes de migrar...")
+        _decir_sin_tronar(m.decir, "Respaldando la base antes de migrar...")
         try:
             respaldo = m.respaldar()
         except Exception as exc:  # noqa: BLE001
@@ -241,7 +261,7 @@ def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resu
                 f"migra. La base NO se tocó. {cola}",
             )
         pasos.append("respaldo")
-        m.decir("Aplicando migraciones...")
+        _decir_sin_tronar(m.decir, "Aplicando migraciones...")
         if not m.migrar():
             cola = _regresar("falló la migración")
             return _fin(
@@ -253,7 +273,7 @@ def actualizar(m: Mundo, *, al_abrir: bool = False, traer: bool = False) -> Resu
 
     # 3 — Publicar al final: los kioskos nunca reciben un programa sin su base.
     if falta_publicar:
-        m.decir("Publicando a los kioskos (se guarda la versión anterior)...")
+        _decir_sin_tronar(m.decir, "Publicando a los kioskos (se guarda la versión anterior)...")
         if not m.publicar():
             # El código nuevo es el bueno: la base ya migró. Sin la marca de
             # fallida, el siguiente «abrir POS» vuelve a construir y publicar.
@@ -330,7 +350,7 @@ def volver_kioskos(
     anterior = carpeta / "PresupuestosSatelite_anterior"
     if not (anterior / "VERSION.txt").exists():
         texto = "No hay una versión anterior guardada: se guarda a partir de la siguiente actualización."
-        decir(texto)
+        _decir_sin_tronar(decir, texto)
         return False, texto
     vuelve_a = (anterior / "VERSION.txt").read_text(encoding="utf-8").strip()
     commit_anterior = _commit_de_version(vuelve_a)
@@ -342,7 +362,7 @@ def volver_kioskos(
             "Si la de ahora tiene un problema, hay que arreglarlo con un cambio nuevo (la base "
             "no se regresa)."
         )
-        decir(texto)
+        _decir_sin_tronar(decir, texto)
         avisar(texto)
         return False, texto
     temporal = carpeta / "PresupuestosSatelite_cambio"
@@ -363,7 +383,7 @@ def volver_kioskos(
             f"🛑 No se pudo volver a la versión anterior ({exc}). ¿Un kiosko está copiando "
             "ahora mismo? Espera un minuto y vuelve a intentar."
         )
-        decir(texto)
+        _decir_sin_tronar(decir, texto)
         avisar(texto)
         return False, texto
     escribir_marca(MARCA_PAUSA, commit_actual)
@@ -378,7 +398,7 @@ def volver_kioskos(
             "(dice «Programa desactualizado» o «Base de datos no lista»), corre de nuevo "
             "volver_version_anterior.bat para deshacerlo."
         )
-    decir(texto)
+    _decir_sin_tronar(decir, texto)
     avisar(texto)
     return True, texto
 
@@ -596,6 +616,15 @@ def estado_en_texto(m: Mundo) -> str:
     return "\n".join(renglones)
 
 
+def _salida_que_no_truena() -> None:
+    """Lo que la consola cp1252 no puede escribir sale como «?», sin error."""
+    for flujo in (sys.stdout, sys.stderr):
+        try:
+            flujo.reconfigure(errors="replace")
+        except Exception:  # noqa: BLE001 — flujos sin reconfigure (pruebas, pythonw)
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Actualiza la tienda con respaldo y vuelta atrás.")
     p.add_argument("--al-abrir", action="store_true", help="lo llama abrir_pos.bat: no reintenta lo que ya falló")
@@ -603,10 +632,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--volver", action="store_true", help="los kioskos vuelven a la versión anterior")
     p.add_argument("--estado", action="store_true", help="solo dice en qué versión está cada cosa")
     args = p.parse_args(argv)
+    _salida_que_no_truena()
 
     m = mundo_real()
     if args.estado:
-        print(estado_en_texto(m))
+        _decir_sin_tronar(print, estado_en_texto(m))
         return 0
     if args.volver:
         ok, _texto = volver_kioskos(
