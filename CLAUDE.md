@@ -46,6 +46,8 @@ cd pos_uniformes
 
 Las pruebas de Qt corren siempre en `QT_QPA_PLATFORM=offscreen` (lo pone `tests/conftest.py`). Un «Fatal Python error: Aborted» en una prueba de Qt que pasa sola suele ser una ventana de OTRA prueba que sigue viva: su `QTimer` dispara después y un mock que truena dentro de un slot tumba el proceso (así caía `test_satellite_splash`, por `test_satellite_db_resilience`, 2026-11-30). Detener los timers y quitar los mocks con `addCleanup`. Si `test_startup_smoke::test_database_preflight_passes` falla con "base desactualizada", es la base de prueba local que va atrás: `POS_UNIFORMES_DB_HOST=127.0.0.1 POS_UNIFORMES_DB_NAME=pos_uniformes_test "$PY" -m alembic upgrade head` desde `pos_uniformes/` (solo esa base; nunca la caja).
 
+Si con `-n 6` fallan pruebas con `execnet DumpError: can't serialize` (subpruebas con Decimal o enums), es pytest 9.0.x: actualizar con `pip install -r requirements-dev.txt` (pide pytest 9.1 o más; 2026-12-18).
+
 Para ahorrar tokens, mandar la salida a un archivo y mostrar solo el resumen y los nombres de las pruebas que fallan.
 Migraciones: Alembic en `pos_uniformes/migrations/versions/`. Se corren con `python -m alembic upgrade head` desde `pos_uniformes/`.
 
