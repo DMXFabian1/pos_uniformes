@@ -1708,6 +1708,7 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
                       return_value=(row, None)) as cambiar:
             QuoteSatelliteWindow._cambiar_pago_libreta(fake)
         self.assertEqual(pregunta.call_args.args[1], "efectivo")  # le dice cómo está
+        self.assertIs(pregunta.call_args.args[2], row)  # y de qué registro
         cambiar.assert_called_once_with("sesion", 7, "tarjeta")  # efectivo → tarjeta
         # 2026-12-01: también corrige el Monedero; sin cliente, no avisa nada.
         fake._set_status.assert_called_once_with("Pago cambiado a TARJETA.")
@@ -1732,21 +1733,50 @@ class CambiarPagoTarjetaTests(unittest.TestCase):
         cambiar.assert_not_called()
 
     def test_pregunta_ofrece_las_otras_dos(self) -> None:
-        from PyQt6.QtWidgets import QApplication, QMessageBox
+        """2026-12-19: ventana propia. Las tres formas siempre en el mismo
+        orden; la actual marcada y sin poder tocarse; Cancelar aparte."""
+        from decimal import Decimal
+        from types import SimpleNamespace
 
-        from pos_uniformes.ui.kiosko.quote_satellite_libreta import preguntar_forma_de_pago_nueva
+        from PyQt6.QtWidgets import QApplication, QDialog, QLabel
+
+        from pos_uniformes.ui.kiosko.quote_satellite_libreta import (
+            VentanaCambiarPago,
+            preguntar_forma_de_pago_nueva,
+        )
 
         self._app = QApplication.instance() or QApplication([])
-        vistos = []
+        vistas = []
 
-        def _exec(caja):
-            vistos.extend(b.text() for b in caja.buttons())
-            [b for b in caja.buttons() if b.text() == "Transferencia"][0].click()
+        def _exec(ventana):
+            vistas.append(ventana)
+            ventana.botones["transferencia"].click()
+            return 1
+
+        with patch.object(VentanaCambiarPago, "exec", _exec):
+            self.assertEqual(preguntar_forma_de_pago_nueva(None, "tarjeta"), "transferencia")
+        ventana = vistas[0]
+        self.assertEqual(list(ventana.botones), ["efectivo", "tarjeta", "transferencia"])
+        self.assertFalse(ventana.botones["tarjeta"].isEnabled())  # la actual no se elige
+        self.assertTrue(ventana.botones["efectivo"].isEnabled())
+
+        # Cancelar (o Esc) no elige nada.
+        def _cancela(ventana):
+            ventana.boton_cancelar.click()
             return 0
 
-        with patch.object(QMessageBox, "exec", _exec):
-            self.assertEqual(preguntar_forma_de_pago_nueva(None, "tarjeta"), "transferencia")
-        self.assertEqual(sorted(vistos), ["Cancelar", "Efectivo", "Transferencia"])
+        with patch.object(VentanaCambiarPago, "exec", _cancela):
+            self.assertIsNone(preguntar_forma_de_pago_nueva(None, "efectivo"))
+
+        # Con el registro: dice de quién es y el neto de cada opción.
+        row = SimpleNamespace(cliente="Stayce", tipo="venta", monto_total=Decimal("158"), monto_monedero=0)
+        v = VentanaCambiarPago(None, "efectivo", row)
+        textos = [lab.text() for lab in v.findChildren(QLabel)]
+        self.assertIn("Stayce · Venta · cobrado $158.00", textos)
+        self.assertIn("Neto $158.00", textos)  # transferencia: sin comisión
+        self.assertIn("Así está", textos)
+        self.assertTrue(any(t.startswith("Neto $15") and t != "Neto $158.00" for t in textos))  # tarjeta
+        self.assertIsInstance(v, QDialog)
 
 
 class LibretaDuenoRedisenoTests(unittest.TestCase):
