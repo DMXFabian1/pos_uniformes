@@ -49,27 +49,192 @@ from pos_uniformes.ui.views.quick_sale_view import QuickSaleWidget
 logger = logging.getLogger("pos_uniformes.ui.kiosko.quote_satellite_window")
 
 
-def preguntar_forma_de_pago_nueva(parent, actual: str) -> str | None:
-    """«Este registro está como EFECTIVO. ¿Cambiarlo a…?» con un botón por
-    cada una de las otras dos formas (2026-12-17: ya son tres). Devuelve
-    «efectivo», «tarjeta» o «transferencia», o None si se cancela."""
-    from pos_uniformes.services.libreta.libreta_service import FORMAS_DE_PAGO, NOMBRE_FORMA
+#: Qué le pasa al dinero con cada forma, en una línea (ventana de cambiar pago).
+_NOTA_FORMA = {
+    "efectivo": "Entra al cajón · sin comisión",
+    "tarjeta": "Terminal cobra 4.5%",
+    "transferencia": "No entra al cajón · sin comisión",
+}
+_EMOJI_FORMA = {"efectivo": "💵", "tarjeta": "💳", "transferencia": "📲"}
 
-    caja = QMessageBox(parent)
-    caja.setWindowTitle("Cambiar forma de pago")
-    caja.setIcon(QMessageBox.Icon.Question)
-    caja.setText(
-        f"Este registro está como {NOMBRE_FORMA[actual].upper()}.\n¿Cambiarlo a…?\n\n"
-        "El neto se recalcula solo (4.5% de terminal si es tarjeta; "
-        "transferencia y efectivo no pagan comisión)."
-    )
-    botones = {}
-    for forma in FORMAS_DE_PAGO:
-        if forma != actual:
-            botones[caja.addButton(NOMBRE_FORMA[forma], QMessageBox.ButtonRole.AcceptRole)] = forma
-    caja.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
-    caja.exec()
-    return botones.get(caja.clickedButton())
+_HOJA_CAMBIAR_PAGO = """
+QDialog#cambiarPago { background: #f6f0e6; }
+QLabel#cpTitulo { font-size: 20px; font-weight: 700; color: #2c2a27; }
+QLabel#cpFicha { font-size: 14px; color: #7a6f63; }
+QLabel#cpAyuda { font-size: 13px; color: #7a6f63; }
+QPushButton[class="cpOpcion"] {
+    background: #fffaf3; border: 2px solid #e2d6c6; border-radius: 14px;
+}
+QPushButton[class="cpOpcion"]:hover { border-color: #6b1f3a; background: #fbf1f4; }
+QPushButton[class="cpOpcion"]:pressed { background: #f1e3e8; }
+QPushButton[class="cpOpcion"]:disabled { background: #efe6d8; border: 2px dashed #cbbba6; }
+QLabel[class="cpEmoji"] { font-size: 30px; background: transparent; }
+QLabel[class="cpNombre"] { font-size: 18px; font-weight: 700; color: #6b1f3a; background: transparent; }
+QLabel[class="cpNeto"] { font-size: 15px; font-weight: 600; color: #2c2a27; background: transparent; }
+QLabel[class="cpNota"] { font-size: 12px; color: #7a6f63; background: transparent; }
+QLabel[class="cpActual"] { font-size: 12px; font-weight: 700; color: #ffffff;
+    background: #7a6f63; border-radius: 8px; padding: 2px 8px; }
+QPushButton#cpCancelar {
+    background: transparent; border: 1px solid #cbbba6; border-radius: 10px;
+    color: #6b1f3a; font-size: 14px; font-weight: 600; padding: 8px 22px;
+}
+QPushButton#cpCancelar:hover { background: #efe6d8; }
+"""
+
+
+def _ficha_del_registro(row) -> str:
+    """«Stayce Chavarria · venta · cobrado $158.00» (lo que haya)."""
+    if row is None:
+        return ""
+    partes = []
+    cliente = str(getattr(row, "cliente", "") or "").strip()
+    if cliente:
+        partes.append(cliente)
+    tipo = str(getattr(row, "tipo", "") or "").strip()
+    if tipo:
+        partes.append(tipo.capitalize())
+    try:
+        total = Decimal(str(getattr(row, "monto_total", 0) or 0)).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        total = None
+    if total is not None and total > 0:
+        partes.append(f"cobrado ${total:,.2f}")
+    return " · ".join(partes)
+
+
+def _neto_si_fuera(row, forma: str) -> Decimal | None:
+    """Lo que quedaría de neto con esa forma, o None si no se puede saber."""
+    if row is None:
+        return None
+    from pos_uniformes.services.libreta.libreta_service import FORMA_TARJETA, neto_de_cobro
+
+    try:
+        total = Decimal(str(getattr(row, "monto_total", 0) or 0))
+        if total <= 0:
+            return None
+        return neto_de_cobro(total, getattr(row, "monto_monedero", 0) or 0, forma == FORMA_TARJETA)
+    except Exception:  # noqa: BLE001 — la ventana se abre aunque no sepa el neto
+        logger.debug("Error ignorado en _neto_si_fuera", exc_info=True)
+        return None
+
+
+class VentanaCambiarPago(QDialog):
+    """Ventana para corregir la forma de pago de un registro de la Libreta.
+
+    2026-12-19, Dany con la captura del QMessageBox («¿podemos mejorar esta
+    vista?»). El aviso viejo ponía Transferencia | Cancelar | Tarjeta en un
+    mismo renglón, con Cancelar en medio y Tarjeta pintada como si fuera la
+    respuesta recomendada; no decía de quién era el registro ni cuánto
+    quedaría de neto. Ahora:
+
+    - Arriba, de quién es y cuánto se cobró.
+    - Las tres formas como botones grandes (táctil), en el mismo orden
+      siempre; la actual se ve marcada «Así está» y no se puede tocar.
+    - Cada opción dice el neto que quedaría y qué pasa con el dinero.
+    - Cancelar aparte, abajo; Esc también cancela.
+
+    Tocar una opción la elige de una vez: es la misma única pregunta de
+    antes, solo que más clara. Las reglas de dinero no cambian."""
+
+    def __init__(self, parent, actual: str, row=None) -> None:
+        super().__init__(parent)
+        from pos_uniformes.services.libreta.libreta_service import FORMAS_DE_PAGO, NOMBRE_FORMA
+
+        self.elegida: str | None = None
+        self.botones: dict[str, QPushButton] = {}
+        self.setObjectName("cambiarPago")
+        self.setWindowTitle("Cambiar forma de pago")
+        self.setModal(True)
+        self.setStyleSheet(_HOJA_CAMBIAR_PAGO)
+
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(28, 24, 28, 20)
+        raiz.setSpacing(10)
+
+        titulo = QLabel(f"Este registro está como {NOMBRE_FORMA[actual].upper()}")
+        titulo.setObjectName("cpTitulo")
+        raiz.addWidget(titulo)
+        ficha = _ficha_del_registro(row)
+        if ficha:
+            etiqueta = QLabel(ficha)
+            etiqueta.setObjectName("cpFicha")
+            etiqueta.setWordWrap(True)
+            raiz.addWidget(etiqueta)
+        raiz.addSpacing(8)
+
+        fila = QHBoxLayout()
+        fila.setSpacing(14)
+        for forma in FORMAS_DE_PAGO:
+            fila.addWidget(self._opcion(forma, NOMBRE_FORMA[forma], forma == actual, row))
+        raiz.addLayout(fila)
+
+        ayuda = QLabel(
+            "Toca la forma correcta. El neto se recalcula solo y, si hay clienta, "
+            "también su Monedero."
+        )
+        ayuda.setObjectName("cpAyuda")
+        ayuda.setWordWrap(True)
+        raiz.addSpacing(4)
+        raiz.addWidget(ayuda)
+
+        abajo = QHBoxLayout()
+        abajo.addStretch(1)
+        self.boton_cancelar = QPushButton("Cancelar")
+        self.boton_cancelar.setObjectName("cpCancelar")
+        self.boton_cancelar.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.boton_cancelar.setAutoDefault(False)
+        self.boton_cancelar.clicked.connect(self.reject)
+        abajo.addWidget(self.boton_cancelar)
+        raiz.addLayout(abajo)
+
+    def _opcion(self, forma: str, nombre: str, es_actual: bool, row) -> QPushButton:
+        boton = QPushButton()
+        boton.setProperty("class", "cpOpcion")
+        boton.setMinimumSize(200, 150)
+        boton.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        boton.setCursor(Qt.CursorShape.PointingHandCursor)
+        boton.setAutoDefault(False)
+        boton.setAccessibleName(nombre)
+        caja = QVBoxLayout(boton)
+        caja.setContentsMargins(12, 12, 12, 12)
+        caja.setSpacing(4)
+
+        def _etiqueta(texto: str, clase: str) -> QLabel:
+            lab = QLabel(texto)
+            lab.setProperty("class", clase)
+            lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lab.setWordWrap(True)
+            lab.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            caja.addWidget(lab, 0, Qt.AlignmentFlag.AlignHCenter)
+            return lab
+
+        _etiqueta(_EMOJI_FORMA.get(forma, ""), "cpEmoji")
+        _etiqueta(nombre, "cpNombre")
+        if es_actual:
+            _etiqueta("Así está", "cpActual")
+            boton.setEnabled(False)
+        else:
+            neto = _neto_si_fuera(row, forma)
+            if neto is not None:
+                _etiqueta(f"Neto ${neto:,.2f}", "cpNeto")
+            boton.clicked.connect(lambda _=False, f=forma: self._elegir(f))
+        _etiqueta(_NOTA_FORMA.get(forma, ""), "cpNota")
+        self.botones[forma] = boton
+        return boton
+
+    def _elegir(self, forma: str) -> None:
+        self.elegida = forma
+        self.accept()
+
+
+def preguntar_forma_de_pago_nueva(parent, actual: str, row=None) -> str | None:
+    """Abre `VentanaCambiarPago` (2026-12-19; antes era un QMessageBox).
+    Devuelve «efectivo», «tarjeta» o «transferencia», o None si se cancela.
+    `row` (el registro de la Libreta) es opcional: con él la ventana dice de
+    quién es, cuánto se cobró y el neto de cada opción."""
+    ventana = VentanaCambiarPago(parent, actual, row)
+    ventana.exec()
+    return ventana.elegida
 
 
 def _vacaciones_en_obra() -> bool:
@@ -2778,7 +2943,7 @@ class LibretaDelKioskoMixin:
             return
         from pos_uniformes.services.libreta.libreta_service import NOMBRE_FORMA, forma_de_pago
 
-        nueva = preguntar_forma_de_pago_nueva(self, forma_de_pago(row))
+        nueva = preguntar_forma_de_pago_nueva(self, forma_de_pago(row), row)
         if nueva is None:
             return
         nuevo_modo = NOMBRE_FORMA[nueva].upper()
