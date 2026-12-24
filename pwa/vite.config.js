@@ -40,7 +40,7 @@ export default defineConfig({
       includeAssets: ['icons/*.png'],
       manifest: pwaManifest,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
         runtimeCaching: [
           {
             // El catalogo cambia poco: se sirve del cache y se refresca detras.

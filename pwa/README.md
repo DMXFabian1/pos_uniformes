@@ -4,7 +4,7 @@ App web instalable para el teléfono de cada vendedora. Sirve para escanear y co
 
 **No cobra, no descuenta inventario y no corta caja.** Eso sigue siendo trabajo de `Caja` en el POS principal.
 
-- Stack: React 18, Vite 5, Tailwind 3, `vite-plugin-pwa` (Workbox) y `html5-qrcode` para la cámara.
+- Stack: React 18, Vite 5, Tailwind 3, `vite-plugin-pwa` (Workbox) y `zxing-wasm` para leer los QR de la cámara (en Android usa el lector nativo del navegador).
 - Backend: la API FastAPI del POS (`pos_uniformes/api/`), que corre en la PC principal y es la única que habla con PostgreSQL.
 - Red: solo el Wi-Fi de la tienda. Nada se expone a internet.
 
@@ -138,5 +138,4 @@ Se sigue el mismo protocolo que el POS principal ([`protocolo_cambios.md`](../po
 
 ## Problemas conocidos
 
-- `npm run build` advierte que un chunk pesa más de 500 kB (es `html5-qrcode`). No afecta en la LAN; si algún día importa, se carga la cámara con `import()` diferido.
 - El catálogo se cachea 4 h en el teléfono (Workbox `StaleWhileRevalidate`). Un cambio de precio se ve en la segunda carga.

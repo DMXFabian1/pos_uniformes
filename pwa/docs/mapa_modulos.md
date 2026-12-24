@@ -15,6 +15,7 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 - `catalog.js`: `guidedStep`, `groupVariantsByColor`, `isVisibleColor` (oculta "Sin color"), `selectFavoriteFamilies` (filtra, quita duplicados y ordena por `PIEZA_ORDER` y luego por nombre), `toggleInSet`, `hasMixedPrices`, `pushRecentSchool`, `validRecentSchools`, y las etiquetas `GENERO_LABEL` y `PRENDA_LABEL`.
 - `scan.js`: `resolveCode` (cliente → SKU → no reconocido, con las búsquedas inyectadas), `historyEntry`, `pushHistory` y `MAX_SCAN_HISTORY`.
 - `conteo.js`: reglas de «Contar» (vacío no es cero): `agruparEscuelas` (Contando ahora → Te toca → Nunca → Contadas, esconde las recientes), `filtrarBasicos`, `separarAbiertas`, `limpiarValor`, `capturaInicial` y `prendasConBorrador` (el borrador del teléfono gana), `sumar`, `indexarHoja`, `itemsDePrenda`, `prendaCompleta`, `avanceLocal`, `piezasDePrenda`, `primeraPendiente`, `resumenParaTerminar`, `queSeCuenta`, `colorVisible` y `crearGuardiaRepeticion` (el escáner no cuenta dos veces la misma etiqueta mientras sigue enfrente).
+- `encuadre.js`: `recorteDelMarco` (traduce el marco guía de la pantalla a píxeles del video con `object-cover`, para leer solo esa parte a resolución real) y `tamañoDeLectura`.
 - `format.js`: `formatMoney` (`1,234.50`), `formatDateTime`, `initials`, `plural`, `greeting`, `firstName` y `avatarColorIndex`.
 - `*.test.js`: pruebas de Vitest (`npm test`).
 
@@ -40,6 +41,8 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 ## `lib/`
 
 - `storage.js`: las llaves de `localStorage` (`KEYS` y `conteoBorradorKey(id)`) y la lectura y escritura seguras (no truena en modo privado).
+- `lectorQr.js`: `leerQr(canvas)` con `BarcodeDetector` nativo si existe (Android) y si no `zxing-wasm` (iPhone); el `.wasm` va dentro de la app para funcionar sin internet. `prepararLector()` lo carga antes de la primera lectura.
+- `pitido.js`: un solo `AudioContext` que se despierta con el primer toque (`instalarDesbloqueoAudio`), porque Safari deja mudo el audio que no nace de un toque; `pitido()`.
 
 ## `components/`: UI compartida
 
@@ -53,7 +56,7 @@ Qué hace cada archivo de `pwa/src/`. Actualízalo cuando agregues, muevas o bor
 - `icons.jsx`: `<Icon name="search|close|chevronLeft|chevronRight|heart|school|box|cart|document|chart|ticket" />`.
 - `PinKeypad.jsx`: teclado numérico del login.
 - `PullToRefresh.jsx`: jalar para recargar en las listas.
-- `Scanner.jsx`: cámara con `html5-qrcode`, linterna, zoom y manejo del permiso negado. Con `repeatGuard` no se detiene entre lecturas (contar pieza por pieza).
+- `Scanner.jsx`: cámara propia (`getUserMedia` + `<video>` a pantalla completa) que lee solo QR dentro del marco (`services/encuadre` + `lib/lectorQr`). Arranca en el lente principal en iPhone de varios lentes, botones 1x/2x/3x, linterna, pista «aleja un poco el teléfono» y manejo del permiso negado. `active=false` solo pausa la lectura: la cámara sigue prendida para que la siguiente lectura sea inmediata. Con `repeatGuard` la misma etiqueta no cuenta dos veces mientras sigue enfrente.
 - `SearchInput.jsx`: campo con lupa y botón para limpiar.
 - `Skeleton.jsx`: `Skeleton`, `CardSkeleton` y `ListSkeleton`.
 - `Spinner.jsx`: indicador de carga.
