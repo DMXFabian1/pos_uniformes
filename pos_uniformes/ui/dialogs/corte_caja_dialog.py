@@ -101,6 +101,10 @@ QPushButton#cortePrimario:hover { background: #a2583a; }
 QPushButton#corteChip { background: #ffffff; color: #6b1f3a; border: 1px solid #d9cdb8; border-radius: 16px;
                         font-size: 13px; font-weight: 700; padding: 6px 14px; }
 QPushButton#corteChip:hover { background: #f1e6d6; border-color: #6b1f3a; }
+QPushButton#corteTarjeta { background: #ffffff; color: #8a8177; border: 2px solid #d9cdb8; border-radius: 12px;
+                           font-weight: 700; text-align: left; padding: 12px 16px; }
+QPushButton#corteTarjeta:hover { border-color: #6b1f3a; }
+QPushButton#corteTarjeta:checked { background: #e7f3ec; color: #1c7c54; border: 2px solid #1c7c54; }
 QPushButton#corteCancelar { background: #fbf7f0; color: #8b4a2b; border: 1px solid #e6dccb; border-radius: 12px;
                             font-size: 15px; font-weight: 700; padding: 14px 20px; }
 """
@@ -140,6 +144,29 @@ def _cifra(titulo: str, valor: str, pie: str = "", *, acento: bool = False) -> Q
         p.setObjectName("corteCifraPie")
         ly.addWidget(p)
     return caja
+
+
+def _boton_tarjeta(sale: bool, tam_letra: str) -> QPushButton:
+    """El botón que decide si el pago con tarjeta sale en el ticket del corte.
+
+    Encendido = sale. Dice siempre cómo está, para no tener que adivinarlo."""
+    boton = QPushButton()
+    boton.setObjectName("corteTarjeta")
+    boton.setCheckable(True)
+    boton.setAutoDefault(False)
+    boton.setCursor(Qt.CursorShape.PointingHandCursor)
+    boton.setStyleSheet(tam_letra)
+
+    def _rotular(encendido: bool) -> None:
+        boton.setText(
+            "💳  Pago con tarjeta: SÍ sale en el ticket" if encendido
+            else "🔒  Pago con tarjeta: NO sale en el ticket"
+        )
+
+    boton.toggled.connect(_rotular)
+    boton.setChecked(sale)
+    _rotular(sale)
+    return boton
 
 
 def _card(titulo: str) -> tuple[QFrame, QVBoxLayout]:
@@ -259,6 +286,14 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
         n.setWordWrap(True)
         ly.addWidget(n)
 
+    # ¿Sale el pago con tarjeta en el papel? Solo lo ve Daniel y llega como lo
+    # dejó la última vez (2026-09-10). Era una casilla escondida en «Más
+    # opciones»; ahora es un botón a la vista (Daniel, 2026-12-25).
+    tarjeta_sale = _boton_tarjeta(not bool(getattr(parametros, "ocultar_tarjeta", False)), tam_etiqueta)
+    ly.addWidget(tarjeta_sale)
+    tarjeta_sale.setVisible(str(creado_por or "").strip().upper() == OWNER_CODE)
+    dlg.tarjeta_sale = tarjeta_sale    # para las pruebas
+
     # Desglose de lo que ya salió: marcado = salió del cajón en este periodo.
     casillas_hechos: list[tuple[QCheckBox, str, int, Decimal]] = []   # (casilla, "pago"/"retiro", id, monto)
     esperado_lbl = None
@@ -373,14 +408,6 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
         if etiqueta is not None and etiqueta.widget() is not None:
             etiqueta.widget().setStyleSheet(tam_etiqueta)
     mly.addLayout(form)
-    # Solo Daniel: dejar el papel sin la linea "Con tarjeta". Es por corte
-    # (arranca apagada); en pantalla la sigue viendo.
-    sin_tarjeta = QCheckBox("Ocultar los cobros con tarjeta (no salen en el ticket)")
-    # Llega como la dejó la última vez (2026-09-10).
-    sin_tarjeta.setChecked(bool(getattr(parametros, "ocultar_tarjeta", False)))
-    sin_tarjeta.setVisible(str(creado_por or "").strip().upper() == OWNER_CODE)
-    sin_tarjeta.setStyleSheet(tam_etiqueta)
-    mly.addWidget(sin_tarjeta)
     mas_card.setVisible(False)
     ly.addWidget(mas_card)
 
@@ -567,8 +594,9 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
             )
             from pos_uniformes.services.cortes.corte_caja_service import recordar_ocultar_tarjeta
 
-            recordar_ocultar_tarjeta(session, sin_tarjeta.isChecked())
-            if sin_tarjeta.isChecked():
+            ocultar_tarjeta = not tarjeta_sale.isChecked()
+            recordar_ocultar_tarjeta(session, ocultar_tarjeta)
+            if ocultar_tarjeta:
                 # Privados: desaparecen de TODO lo que ve el encargado (su
                 # ticket, su pantalla y su celular), no solo de este papel.
                 from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
@@ -594,10 +622,10 @@ def hacer_corte_caja(parent: QWidget | None, *, creado_por: str, grande: bool = 
                 [],                                    # este corte no registra pagos
                 por_empleada,
                 retiros=retiros_periodo,
-                tarjeta=None if sin_tarjeta.isChecked() else estado.resumen.tarjeta,
-                tarjeta_ops=None if sin_tarjeta.isChecked() else contar_tarjeta(rows),
-                tarjeta_neto=None if sin_tarjeta.isChecked() else estado.resumen.tarjeta_neto,
-                # La transferencia sale siempre: la casilla solo esconde la tarjeta.
+                tarjeta=None if ocultar_tarjeta else estado.resumen.tarjeta,
+                tarjeta_ops=None if ocultar_tarjeta else contar_tarjeta(rows),
+                tarjeta_neto=None if ocultar_tarjeta else estado.resumen.tarjeta_neto,
+                # La transferencia sale siempre: el botón solo esconde la tarjeta.
                 transferencia=estado.resumen.transferencia,
                 transferencia_ops=estado.resumen.transferencia_ops,
                 ya_pagados=pagos_periodo,              # los del periodo ya salieron del cajón
