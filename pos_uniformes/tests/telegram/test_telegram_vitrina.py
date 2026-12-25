@@ -26,6 +26,20 @@ AHORA = datetime(2026, 12, 5, 19, 30, tzinfo=timezone.utc)
 HOY = date(2026, 12, 5)
 
 
+class _RelojFijo(datetime):
+    """`datetime` cuyo now() siempre es AHORA: las fechas escritas en estas
+    pruebas («hasta 24dic») no se vencen con el calendario de verdad."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return AHORA.astimezone(tz)
+
+
+def _en_ahora(modulo):
+    """Para lo que no recibe `ahora=`: pone el reloj del módulo en AHORA."""
+    return patch.object(modulo, "datetime", _RelojFijo)
+
+
 def _png() -> bytes:
     from PIL import Image
 
@@ -138,7 +152,7 @@ class MandarTests(_BaseDB):
 
     def test_con_foto_basta_la_fecha(self) -> None:
         with patch("pos_uniformes.services.telegram.telegram_service.bajar_archivo",
-                   return_value=_png()):
+                   return_value=_png()), _en_ahora(vi):
             vi.mandar_foto(self.session, file_id="x", pie="hasta 24dic")
         a = self._uno()
         self.assertIsNotNone(a.imagen)
@@ -279,7 +293,7 @@ class BotTests(_BaseDB):
         msg = {"photo": [{"file_id": "g", "file_size": 9000}],
                "caption": "/vitrina hasta 24dic Suéteres"}
         with patch("pos_uniformes.services.telegram.telegram_service.bajar_archivo",
-                   return_value=_png()):
+                   return_value=_png()), _en_ahora(vi):
             bot.atender_foto(msg, session_factory=self.factory)
         with self.factory() as session:
             a = session.query(asvc.Anuncio).one()
@@ -347,7 +361,8 @@ class CadaAnioTests(_BaseDB):
     def test_si_es_temporada_sale_ya(self) -> None:
         texto = vi.mandar(self.session, "anual del 1dic al 25dic Navidad", ahora=AHORA)
         self.assertIn("PUESTA EN LA VITRINA", texto)
-        self.assertEqual(len(asvc.filas_para_cache(self.session)), 1)
+        with _en_ahora(asvc):
+            self.assertEqual(len(asvc.filas_para_cache(self.session)), 1)
 
     def test_sin_las_dos_fechas_no_se_pone(self) -> None:
         texto = vi.mandar(self.session, "cada año desde 1feb San Valentín", ahora=AHORA)
