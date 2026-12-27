@@ -5,6 +5,10 @@ Las empleadas lo pidieron (Daniel, 2026-11-07): ver su número de operaciones
 ahí, desde que abrió la tienda y no desde el último corte. Sin montos: solo
 cuántas y quién fue la última. Va chiquito, al pie de la tarjeta, para no
 desentonar con la escena de temporada.
+
+Las ventas privadas también cuentan (Daniel, 2026-12-27). Lo privado esconde
+el dinero de la tarjeta al encargado, y aquí no sale dinero. Antes se saltaban,
+y al hacer el corte sin tarjeta bajaba el número de quien cobró con tarjeta.
 """
 
 from __future__ import annotations
@@ -68,7 +72,6 @@ def resumen_de_hoy(session, *, hoy: date | None = None) -> ResumenHoy:
             # venta y apartado (el abono no, Daniel 2026-11-12); lo que compra
             # una empleada con precio especial no es operación de nadie.
             predicado_operacion(TIPOS_QUE_CUENTAN),
-            LibretaVenta.privado.is_(False),
         )
         .order_by(LibretaVenta.created_at)
     ).all()
