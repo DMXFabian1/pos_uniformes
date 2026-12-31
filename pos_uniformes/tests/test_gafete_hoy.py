@@ -28,9 +28,9 @@ class ResumenDeHoyTests(unittest.TestCase):
         self.s = Session(engine)
         self.addCleanup(self.s.close)
 
-    def _mov(self, code, nombre, hora, *, tipo="venta", privado=False, dia=HOY, empleada=False):
+    def _mov(self, code, nombre, hora, *, tipo="venta", tarjeta=False, dia=HOY, empleada=False):
         self.s.add(LibretaVenta(employee_code=code, employee_name=nombre, tipo=tipo, piezas=1,
-                                monto_total=Decimal("100"), privado=privado, descuento_empleada=empleada,
+                                monto_total=Decimal("100"), pago_tarjeta=tarjeta, descuento_empleada=empleada,
                                 created_at=datetime.combine(dia, hora)))
         self.s.commit()
 
@@ -53,12 +53,29 @@ class ResumenDeHoyTests(unittest.TestCase):
         r = gh.resumen_de_hoy(self.s, hoy=HOY)
         self.assertEqual(r.por_empleada, (("Stayce", 1),))
 
-    def test_lo_privado_del_dueno_y_los_retiros_no_son_operaciones(self) -> None:
-        self._mov("VEND-1", "Daniel", time(10, 0), privado=True)
+    def test_los_retiros_no_son_operaciones(self) -> None:
         self._mov("VEND-4", "Fanny Ortiz", time(10, 5), tipo="retiro")
         self._mov("VEND-4", "Fanny Ortiz", time(10, 6))
         r = gh.resumen_de_hoy(self.s, hoy=HOY)
         self.assertEqual(r.por_empleada, (("Fanny", 1),))
+
+    def test_el_corte_sin_tarjeta_no_le_baja_el_numero_a_nadie(self) -> None:
+        """Daniel, 2026-12-27: el corte del 26 dic escondió el cobro con
+        tarjeta de Stayce y su número bajó de 8 a 7. Debe seguir contando."""
+        from pos_uniformes.services.libreta.libreta_service import marcar_privadas_del_periodo
+        from pos_uniformes.services.nomina.nomina_service import OWNER_CODE
+
+        self._mov("VEND-4", "Fanny Ortiz", time(10, 0))
+        self._mov("VEND-5", "Stayce Chavarria", time(14, 48), tarjeta=True)
+        antes = gh.resumen_de_hoy(self.s, hoy=HOY)
+        ocultas = marcar_privadas_del_periodo(
+            self.s, None, datetime.combine(HOY, time(17, 48)), creado_por=OWNER_CODE,
+        )
+        self.assertEqual(ocultas, 1)
+        despues = gh.resumen_de_hoy(self.s, hoy=HOY)
+        self.assertEqual(despues, antes)
+        self.assertEqual(despues.por_empleada, (("Fanny", 1), ("Stayce", 1)))
+        self.assertEqual(despues.ultima, ("Stayce", "14:48"))
 
     def test_su_propia_compra_no_es_operacion(self) -> None:
         """Daniel, 2026-11-12: «tampoco quiero que le cuente como operación»."""
