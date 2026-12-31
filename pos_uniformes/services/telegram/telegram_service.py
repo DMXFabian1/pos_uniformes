@@ -92,7 +92,11 @@ def soltar_pool() -> None:
     _pool, _pool_verifica = None, None
 
 
-def _pedir(url: str, cuerpo: bytes | None, timeout: float, verificar: bool) -> str:
+_TIPO_FORMULARIO = "application/x-www-form-urlencoded"
+
+
+def _pedir(url: str, cuerpo: bytes | None, timeout: float, verificar: bool,
+           tipo: str = _TIPO_FORMULARIO) -> str:
     """Una llamada HTTP reutilizando la conexión. Cae a urllib si algo raro pasa.
 
     La red de seguridad importa: este es el único camino por el que habla el
@@ -109,7 +113,7 @@ def _pedir(url: str, cuerpo: bytes | None, timeout: float, verificar: bool) -> s
         else:
             resp = pool.request(
                 "POST", url, body=cuerpo, timeout=urllib3.Timeout(total=timeout),
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                headers={"Content-Type": tipo},
             )
         return resp.data.decode("utf-8")
     except Exception as exc:  # noqa: BLE001
@@ -123,7 +127,8 @@ def _pedir(url: str, cuerpo: bytes | None, timeout: float, verificar: bool) -> s
             raise
         _log.debug("Conexión reutilizada falló (%s); se va por el camino de siempre", exc)
         soltar_pool()
-        req = urllib.request.Request(url, data=cuerpo)
+        encabezados = {} if cuerpo is None else {"Content-Type": tipo}
+        req = urllib.request.Request(url, data=cuerpo, headers=encabezados)
         with urllib.request.urlopen(req, timeout=timeout, context=_contexto_ssl(verificar)) as resp:
             return resp.read().decode("utf-8")
 
@@ -172,12 +177,34 @@ def _es_de_certificado(exc: BaseException) -> bool:
     return False
 
 
-def _llamar(token: str, metodo: str, datos: dict | None = None, timeout: float = 15.0) -> dict:
+def _formulario_con_archivo(datos: dict, campo: str, nombre: str, contenido: bytes, mime: str) -> tuple[bytes, str]:
+    """(cuerpo, Content-Type) multipart: los datos y un archivo."""
+    import uuid
+
+    marca = uuid.uuid4().hex
+    partes = [
+        f'--{marca}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8")
+        for k, v in datos.items()
+    ]
+    partes.append(
+        f'--{marca}\r\nContent-Disposition: form-data; name="{campo}"; filename="{nombre}"\r\n'
+        f"Content-Type: {mime}\r\n\r\n".encode("utf-8") + contenido + b"\r\n"
+    )
+    partes.append(f"--{marca}--\r\n".encode("utf-8"))
+    return b"".join(partes), f"multipart/form-data; boundary={marca}"
+
+
+def _llamar(token: str, metodo: str, datos: dict | None = None, timeout: float = 15.0,
+            *, archivo: tuple[str, str, bytes, str] | None = None) -> dict:
+    """Una llamada al bot. `archivo`: (campo, nombre, contenido, mime) para subir uno."""
     global _aviso_inseguro
     url = _API.format(token=token, metodo=metodo)
     cuerpo = urllib.parse.urlencode(datos or {}).encode("utf-8")
 
     def _abrir(verificar: bool):
+        if archivo is not None:
+            multiparte, tipo = _formulario_con_archivo(datos or {}, *archivo)
+            return json.loads(_pedir(url, multiparte, timeout, verificar, tipo))
         return json.loads(_pedir(url, cuerpo if datos else None, timeout, verificar))
 
     try:
@@ -336,6 +363,22 @@ def enviar_y_dar_id(
     if botones:
         datos["reply_markup"] = botones
     respuesta = _llamar(token, "sendMessage", datos)
+    _anotar_para_barrer(respuesta=respuesta, conservar=conservar)
+    return int(((respuesta or {}).get("result") or {}).get("message_id") or 0)
+
+
+def enviar_foto(
+    png: bytes, *, pie: str = "", token: str | None = None, chat_id: str | None = None,
+    conservar: bool = False, timeout: float = 45.0,
+) -> int:
+    """Manda una imagen PNG con su pie. Devuelve el id del mensaje, apuntado
+    para el barrido igual que los de texto."""
+    token, chat_id = _credenciales(token, chat_id)
+    datos = {"chat_id": chat_id}
+    if pie:
+        datos["caption"] = pie
+    respuesta = _llamar(token, "sendPhoto", datos, timeout=timeout,
+                        archivo=("photo", "ticket.png", png, "image/png"))
     _anotar_para_barrer(respuesta=respuesta, conservar=conservar)
     return int(((respuesta or {}).get("result") or {}).get("message_id") or 0)
 

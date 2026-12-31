@@ -143,6 +143,8 @@ class TocarLosBotonesTests(unittest.TestCase):
 
 
 class MagicMockResultado:
+    ticket = ""
+
     def __init__(self, mensaje: str) -> None:
         self.mensaje = mensaje
         self.hecho = True
