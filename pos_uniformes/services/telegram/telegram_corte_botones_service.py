@@ -352,7 +352,7 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
                 session, creado_por=quien, nota=nota
             )
             session.commit()
-        return ("Corte hecho" if resultado.hecho else ""), resultado.mensaje, ""
+        return _respuesta_del_corte(resultado)
 
     if accion == "ok" and crudo:
         # «Hacer el corte y sacar $3,200»: se hace solo si siguen siendo $3,200.
@@ -391,9 +391,19 @@ def atender(dato: str, *, session_factory, quien: str) -> tuple[str, str, str]:
                 session, creado_por=quien, retirar=retirar, fondo=fondo
             )
             session.commit()
-        return ("Corte hecho" if resultado.hecho else ""), resultado.mensaje, ""
+        return _respuesta_del_corte(resultado)
 
     return "No conozco ese botón", "", ""
+
+
+def _respuesta_del_corte(resultado) -> tuple[str, str, str]:
+    """Lo que contesta el botón que hizo (o no) el corte. Si se hizo, el
+    mensaje lleva el ticket para que el bot mande su foto."""
+    from pos_uniformes.services.cortes.corte_remoto_service import CorteHecho
+
+    if not resultado.hecho:
+        return "", resultado.mensaje, ""
+    return "Corte hecho", CorteHecho(resultado.mensaje, resultado.ticket), ""
 
 
 def _cifra(crudo: str) -> Decimal | None:

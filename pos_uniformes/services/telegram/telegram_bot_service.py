@@ -1,7 +1,8 @@
 """Bot de Telegram para ordenar cosas desde el celular (solo Daniel).
 
 Comandos:
-    /corte        hace el corte ahora e imprime el ticket en la tienda
+    /corte        hace el corte ahora, imprime el ticket en la tienda y
+                  manda su foto al chat
     /corte 5000   igual, pero se retiran $5,000 (el ticket cuadra con eso)
     /corte sintarjeta   igual, pero los cobros con tarjeta quedan ocultos
     /nocorte      deja pasar el corte que se propuso hoy
@@ -47,6 +48,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
+from pos_uniformes.services.cortes.corte_remoto_service import CorteHecho
+
 logger = logging.getLogger("telegram_bot")
 
 CODIGO_REMOTO = "VEND-1"  # Daniel: el que manda /corte
@@ -58,7 +61,7 @@ CODIGO_REMOTO = "VEND-1"  # Daniel: el que manda /corte
 AYUDA_COMPLETA = (
     "❔ TODOS LOS COMANDOS\n"
     "\n🧾 CAJA\n"
-    "/corte — hacer el corte ahora e imprimir el ticket en la tienda\n"
+    "/corte — hacer el corte ahora, imprimir el ticket en la tienda y mandarte su foto\n"
     "/corte 5000 — el mismo corte, pero se retiran $5,000\n"
     "/corte sintarjeta — sin que se vean los cobros con tarjeta\n"
     "   (se pueden juntar: /corte 5000 sintarjeta)\n"
@@ -441,7 +444,7 @@ def atender_texto(texto: str, *, session_factory, hoy: date | None = None) -> st
             _retirar_propuesta_del_corte()
             # Marca para el bucle: solo esto se conserva como registro del
             # día; un error de /corte va a la pantalla (2026-11-20).
-            return CorteHecho(mensaje)
+            return CorteHecho(mensaje, hecho.ticket)
         return mensaje
     if cmd.nombre in ("actualizar", "actualiza"):
         from pos_uniformes.services.telegram import telegram_actualizar_service as tact
@@ -1363,6 +1366,7 @@ def escuchar(*, session_factory, token: str, chat_id: str, una_vez: bool = False
                         session_factory=session_factory,
                     )
                     _quitar_comando(msg, token=token, chat_id=chat_id)
+                    _mandar_foto_del_corte(respuesta, token=token, chat_id=chat_id)
                 else:
                     # Una sola pantalla (Daniel, 2026-11-20): la respuesta
                     # reescribe la pantalla de trabajo y el comando se quita.
@@ -1615,6 +1619,7 @@ def _atender_toque(toque: dict, *, session_factory, token: str, chat_id: str) ->
             _corte_hecho_en_un_mensaje(
                 tocado, resultado[1], es_el_menu=es_el_menu, token=token, chat_id=chat_id
             )
+            _mandar_foto_del_corte(resultado[1], token=token, chat_id=chat_id)
             return
         if es_el_menu or nace_vencido:
             # El menú fijado se queda siendo el menú. Si se reescribiera, al
@@ -1662,11 +1667,6 @@ def _es_comando_de_corte(texto: str) -> bool:
     return cmd is not None and cmd.nombre == "corte"
 
 
-class CorteHecho(str):
-    """La respuesta de un /corte que SÍ se hizo (2026-11-20). Es un texto
-    como cualquier otro; el bucle la reconoce para conservarla."""
-
-
 def _conservar_respuesta(texto: str, respuesta) -> bool:
     """¿La respuesta es el registro de un corte hecho? Solo eso se conserva;
     «No hay tanto en el cajón», «ya hay corte» o un error van a la pantalla."""
@@ -1687,6 +1687,17 @@ def _mandar_corte_hecho(texto: str, botones: str = "", *, token: str, chat_id: s
         logger.warning("No se pudo mandar el corte: %s", exc)
         if not telegram_service._ya_se_mando(exc):
             _encolar_aviso_del_corte(texto, session_factory=session_factory)
+
+
+def _mandar_foto_del_corte(mensaje: str, *, token: str, chat_id: str) -> None:
+    """Después del aviso, la foto del ticket (Daniel, 2026-12-31). Es un
+    extra: si falla, el corte y su aviso ya quedaron."""
+    try:
+        from pos_uniformes.services.telegram import telegram_foto_corte_service as foto
+
+        foto.mandar_aparte(mensaje, token=token, chat_id=chat_id)
+    except Exception:  # noqa: BLE001
+        logger.warning("No se pudo mandar la foto del corte", exc_info=True)
 
 
 def _encolar_aviso_del_corte(texto: str, *, session_factory=None) -> bool:
