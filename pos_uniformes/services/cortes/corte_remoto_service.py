@@ -20,6 +20,23 @@ class ResultadoCorte:
     hecho: bool
     mensaje: str
     impreso: bool = False
+    #: El texto del papel; "" si no se pudo armar completo. Con él se hace la
+    #: foto que llega al celular, aunque la impresora no lo haya recibido
+    #: (2026-12-31).
+    ticket: str = ""
+
+
+class CorteHecho(str):
+    """El mensaje de un corte que SÍ se hizo (2026-11-20). Es un texto como
+    cualquier otro; el bot lo reconoce para conservarlo y, desde 2026-12-31,
+    trae el ticket para mandar su foto."""
+
+    ticket: str = ""
+
+    def __new__(cls, mensaje: str, ticket: str = "") -> CorteHecho:
+        texto = super().__new__(cls, mensaje)
+        texto.ticket = ticket
+        return texto
 
 
 def texto_estado_actual(session, ahora: datetime | None = None) -> str:
@@ -331,6 +348,7 @@ def hacer_corte_y_avisar(
         entro = sum((Decimal(e.monto) for e in entradas), Decimal("0.00"))
         venta_papel = (Decimal(retirar) + total_pagos + ya_salio - entro).quantize(Decimal("0.01"))
     impreso = False
+    texto = ""
     try:
         if not papel_completo:
             raise RuntimeError("sin retiros o entradas: no se imprime un papel incompleto")
@@ -397,4 +415,4 @@ def hacer_corte_y_avisar(
         )
     else:
         lineas.append("🖨 Ticket en la cola de la impresora de la tienda." if impreso else "⚠️ El corte quedó guardado pero no se pudo encolar el ticket.")
-    return ResultadoCorte(True, "\n".join(lineas), impreso)
+    return ResultadoCorte(True, "\n".join(lineas), impreso, ticket=texto)
